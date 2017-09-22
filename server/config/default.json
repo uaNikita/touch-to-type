@@ -2,5 +2,11 @@
   "database": "mongodb://localhost:27017/typing-tutor",
   "saltRounds": 5,
   "secretKey": "white cat",
-  "port": 5550
+  "port": 5550,
+  "mail": {
+    "user": "touchtotype@gmail.com",
+    "clientId": "***REMOVED***",
+    "clientSecret": "***REMOVED***",
+    "refreshToken": "***REMOVED***"
+  }
 }
