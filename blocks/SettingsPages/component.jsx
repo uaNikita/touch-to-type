@@ -1,10 +1,7 @@
 import React from 'react';
-import CSSModules from 'react-css-modules';
 import { Switch, Redirect, Route, NavLink } from 'react-router-dom';
 
 import Keyboard from './Keyboard/container';
-
-import styles from './my-profile-pages.module.styl';
 
 const menuLinks = [
   {
@@ -19,8 +16,7 @@ const SettingsPages = ({ match: { url } }) => {
       key={linkUrl}
       className="submenu-link"
       activeClassName="submenu-link_selected"
-      to={url + linkUrl}
-      exact>
+      to={url + linkUrl}>
       {text}
     </NavLink>
   ));
@@ -40,4 +36,4 @@ const SettingsPages = ({ match: { url } }) => {
   );
 };
 
-export default CSSModules(SettingsPages, styles);
+export default SettingsPages;
