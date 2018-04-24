@@ -2,7 +2,7 @@ module.exports = {
   database: {
     host: 'localhost',
     port: 27017,
-    name: 'ttt'
+    name: 'ttt',
   },
   saltRounds: 5,
   secretKey: 'white cat',
@@ -12,6 +12,6 @@ module.exports = {
     clientId: '***REMOVED***',
     clientSecret: '***REMOVED***',
     refreshToken: '***REMOVED***',
-    from: 'Touch to type <touchtotype@gmail.com>'
-  }
+    from: 'Touch to type <touchtotype@gmail.com>',
+  },
 };
