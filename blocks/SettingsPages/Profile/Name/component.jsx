@@ -17,10 +17,7 @@ class Block extends Component {
 
     return setSettings(settings)
       .then((res) => {
-        if (res.ok) {
-          // console.log('res.ok');
-        }
-        else if (res.data.errors) {
+        if (res.data && res.data.errors) {
           throw new SubmissionError(res.data.errors);
         }
       });
@@ -38,7 +35,6 @@ class Block extends Component {
         <Field
           name="name"
           component={RenderField}
-          type="text"
           label="Name"
           loader
         />
