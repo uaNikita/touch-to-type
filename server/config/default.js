@@ -14,4 +14,6 @@ module.exports = {
     refreshToken: '***REMOVED***',
     from: 'Touch to type <touchtotype@gmail.com>',
   },
+  accessTokenLiveTime: '15m',
+  refreshTokenLiveTime: '30d',
 };
