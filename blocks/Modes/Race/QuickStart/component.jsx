@@ -1,10 +1,11 @@
 import React, { Component, Fragment } from 'react';
 import CSSModules from 'react-css-modules';
 import io from 'socket.io-client';
+import _ from 'lodash';
 
-import styles from './fast-race.module.styl';
-import { keyboards, languages } from "../../../../constants/languages";
-import _ from "lodash";
+import { keyboards } from 'Constants/languages';
+
+import styles from './quick-start.module.styl';
 
 class Block extends Component {
   socket = io('/races');
