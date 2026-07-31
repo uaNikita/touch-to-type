@@ -1,5 +1,4 @@
 import React, { Component } from 'react';
-import { TransitionGroup, CSSTransition } from 'react-transition-group';
 
 import Modal from 'Blocks/Modal/component';
 import DeleteAccountModal from './DeleteAccountModal/container';
@@ -44,20 +43,11 @@ class DeleteAccount extends Component {
           Delete account
         </button>
 
-        <TransitionGroup component={null}>
-          {modal && (
-            <CSSTransition
-              classNames="modal"
-              timeout={250}
-              mountOnEnter
-              unmountOnExit
-            >
-              <Modal onClose={this.handlerCloseModal}>
-                <DeleteAccountModal />
-              </Modal>
-            </CSSTransition>
-          )}
-        </TransitionGroup>
+        {modal && (
+          <Modal onClose={this.handlerCloseModal}>
+            <DeleteAccountModal />
+          </Modal>
+        )}
       </div>
     );
   }

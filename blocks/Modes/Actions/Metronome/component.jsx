@@ -1,5 +1,4 @@
 import React, { Component } from 'react';
-import { CSSTransition } from 'react-transition-group';
 import Slider from 'rc-slider';
 import _ from 'lodash';
 import classNames from 'classnames';
@@ -165,17 +164,7 @@ class Block extends Component {
           aria-label="Metronome"
         />
 
-        <CSSTransition
-          in={isSettingOpen}
-          timeout={300}
-          classNames={{
-            enter: styles.enter,
-            enterActive: styles['enter-active'],
-            exit: styles.exit,
-            exitActive: styles['exit-active'],
-          }}
-          unmountOnExit
-        >
+        {isSettingOpen && (
           <div className={`drop-down__dd ${styles['range-wrap']}`}>
             <Slider
               className={styles.slider}
@@ -186,7 +175,7 @@ class Block extends Component {
               onChange={this.onChangeHandler}
             />
           </div>
-        </CSSTransition>
+        )}
 
       </div>
     );

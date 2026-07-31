@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import { Link } from 'react-router-dom';
-import { TransitionGroup, CSSTransition } from 'react-transition-group';
 import _ from 'lodash';
 
 import { closestEl } from 'Utils';
@@ -262,24 +261,7 @@ class Block extends Component {
 
       content = (
         <>
-          <TransitionGroup>
-            {statusContent
-              ? (
-                <CSSTransition
-                  key={status}
-                  timeout={150}
-                  classNames={{
-                    enter: styles['animation-enter'],
-                    enterActive: styles['animation-enter_active'],
-                    exit: styles['animation-exit'],
-                    exitActive: styles['animation-exit_active'],
-                  }}
-                >
-                  {statusContent}
-                </CSSTransition>
-              )
-              : null}
-          </TransitionGroup>
+          {statusContent}
 
           <p className={styles.text}>
             <span className={styles.typed}>{typed}</span>

@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import { Field } from 'redux-form/immutable';
-import { CSSTransition } from 'react-transition-group';
 import DayPicker from 'react-day-picker';
 import dayjs from 'dayjs';
 import classNames from 'classnames';
@@ -126,17 +125,7 @@ class Block extends Component {
           }}
         />
 
-        <CSSTransition
-          in={show}
-          timeout={150}
-          classNames={{
-            enter: styles.enter,
-            enterActive: styles['enter-active'],
-            exit: styles.exit,
-            exitActive: styles['exit-active'],
-          }}
-          unmountOnExit
-        >
+        {show && (
           <div className={overlayClassName}>
             <div className="DayPickerInput-Overlay">
               <DayPicker
@@ -145,7 +134,7 @@ class Block extends Component {
               />
             </div>
           </div>
-        </CSSTransition>
+        )}
       </div>
     );
   }
