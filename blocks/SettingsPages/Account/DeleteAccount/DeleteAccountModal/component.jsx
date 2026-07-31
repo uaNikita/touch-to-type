@@ -59,7 +59,7 @@ class DeleteAccountModal extends Component {
           name="deleteMyAccount"
           component={RenderField}
           type="text"
-          label={'To verify, type "delete my account"'}
+          label='To verify, type "delete my account"'
         />
 
         <Field

@@ -35,6 +35,14 @@
     "import/no-unresolved": "off",
     "import/no-cycle": "off",
     "react/prop-types": "off",
+    "react/no-unknown-property": [
+      "error",
+      {
+        "ignore": [
+          "styleName"
+        ]
+      }
+    ],
     "react/jsx-one-expression-per-line": "off",
     "react/jsx-props-no-spreading": "off",
     "react/state-in-constructor": "off",
