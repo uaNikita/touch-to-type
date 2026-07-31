@@ -35,7 +35,8 @@ racesNamespace
         socket.type = 'user';
 
         socket.emit('registered');
-      } catch (e) {
+      }
+      catch (e) {
         let error = 'Forbidden';
 
         if (e.name === 'TokenExpiredError') {
@@ -136,7 +137,7 @@ racesNamespace
           fn(race.id);
         }
       })
-      .on('error', (e) => {
+      .on('error', e => {
         console.error(e);
       });
   });

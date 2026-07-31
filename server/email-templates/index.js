@@ -18,7 +18,6 @@ fs.readFile(getPathToTmpl('restore-access'), 'utf8', (err, data) => {
   exp.restoreAccess = _.template(data);
 });
 
-
 fs.readFile(getPathToTmpl('verify-email'), 'utf8', (err, data) => {
   if (err) throw err;
 

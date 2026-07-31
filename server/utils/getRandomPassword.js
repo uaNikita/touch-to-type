@@ -11,7 +11,6 @@ const getRandomPassword = () => {
   return pass;
 };
 
-
 const getValidRandomPassword = () => {
   let password = getRandomPassword();
 
