@@ -42,8 +42,9 @@ const initialState = Immutable.fromJS(defaults.syllable);
 
 export default (state = initialState, action = {}) => {
   switch (action.type) {
+    // fromJS, not a bare mergeDeep — see the note in redux/reducers/user.js
     case SET_STATE:
-      return state.mergeDeep(action.data);
+      return state.mergeDeep(Immutable.fromJS(action.data));
 
     case CLEAR_STATE:
       return state.merge(initialState);

@@ -179,6 +179,11 @@ differ from the dayjs ones the code used to carry: `yyyy` and `dd`, not `YYYY` a
 Call `.toJS()` at the container boundary when a component needs plain data. Reducers use
 `set`/`merge`/`update`/`setIn`/`updateIn`.
 
+Immutable 4 dropped the deep conversion its `merge` used to do in 3: `map.merge({ xs: [...] })`
+now stores a bare `Array`, and `mergeDeep` is no different. Anything arriving from outside —
+server JSON, the localStorage restore, `Constants/defaultState` — must be wrapped in
+`Immutable.fromJS` at the merge, or the first `.toJS()` or `.findIndex` downstream throws.
+
 **Reducer modules** (`redux/reducers/*.js`) follow one shape: `const X = 'slice/X'` action-type
 consts at the top, `initialState` from `Constants/defaultState`, default-export reducer with a
 `switch`, then named action creators, then thunks. Every slice exports `setState` and

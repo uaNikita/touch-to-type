@@ -13,11 +13,17 @@ const SET_HIDDEN_CHARS = 'user/SET_HIDDEN_CHARS';
 
 export default (state = Immutable.fromJS(defaults.user), action = {}) => {
   switch (action.type) {
+    // immutable 4 no longer converts nested plain arrays and objects on merge the way
+    // 3 did, so `statistic` would land as a bare Array and break every .toJS() and
+    // .findIndex on it downstream. everything merged in from outside goes through fromJS
     case CLEAR_STATE:
-      return state.merge(defaults.user, defaultsWhichCanBeOverwrittenByLS.user);
+      return state.merge(
+        Immutable.fromJS(defaults.user),
+        Immutable.fromJS(defaultsWhichCanBeOverwrittenByLS.user),
+      );
 
     case SET_STATE:
-      return state.mergeDeep(action.data);
+      return state.mergeDeep(Immutable.fromJS(action.data));
 
     case ADD_STATISTIC:
       return state.updateIn(['statistic'], statistic => {

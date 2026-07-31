@@ -32,11 +32,15 @@ const TYPE_ENTITIE = 'text/TYPE_ENTITIE';
 
 export default (state = Immutable.fromJS(defaults.text), action = {}) => {
   switch (action.type) {
+    // fromJS, not a bare merge — see the note in redux/reducers/user.js
     case SET_STATE:
-      return state.merge(action.data);
+      return state.merge(Immutable.fromJS(action.data));
 
     case CLEAR_STATE:
-      return state.merge(defaults.text, defaultsWhichCanBeOverwrittenByLS.text);
+      return state.merge(
+        Immutable.fromJS(defaults.text),
+        Immutable.fromJS(defaultsWhichCanBeOverwrittenByLS.text),
+      );
 
     case ADD_TEXT:
       return state.update('entities', ents => ents.push(Immutable.Map({
