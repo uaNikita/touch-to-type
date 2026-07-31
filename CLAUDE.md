@@ -91,6 +91,12 @@ the browser and Vite does not, so without it `chartist` — whose UMD wrapper en
 whole page down with it. The ssr environment must keep Node's real `global`. Vite passes the
 define through to dependency pre-bundling on its own; no `optimizeDeps` entry is needed.
 
+`react-day-picker` is the one entry in the ssr environment's `resolve.noExternal`. It ships
+ESM and CommonJS side by side, and an externalized dep is reached through the CommonJS half,
+whose named exports Vite cannot see — `import { DayPicker }` then fails at request time with
+a 500. Bundling it into the SSR graph picks the ESM half. That pulls `date-fns` in with it,
+which is why `dist/compiledServer.js` is ~135 kB larger than the dependency count suggests.
+
 ### Path aliases
 
 Defined only in `vite.config.mjs` — there is no jsconfig/tsconfig, so editors and other

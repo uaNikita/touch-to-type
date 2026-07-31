@@ -70,9 +70,17 @@ export default defineConfig(({ isSsrBuild }) => ({
     // undefined at the top level — webpack used to shim `global` for the browser and
     // vite does not. the ssr environment must keep node's real one
     client: { define: { BROWSER: 'true', global: 'globalThis' } },
-    ssr: { define: { BROWSER: 'false' } },
-  },
+    ssr: {
+      define: { BROWSER: 'false' },
 
+      resolve: {
+        // react-day-picker ships esm and cjs side by side. left external it is reached
+        // through the cjs half, whose named exports vite cannot see, so `{ DayPicker }`
+        // fails at import. bundling it picks the esm half and the named export resolves
+        noExternal: ['react-day-picker'],
+      },
+    },
+  },
 
   css: {
     modules: {

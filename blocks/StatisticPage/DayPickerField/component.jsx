@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
 import { Field } from 'redux-form/immutable';
-import DayPicker from 'react-day-picker';
+import { DayPicker } from 'react-day-picker';
 import dayjs from 'dayjs';
 import classNames from 'classnames';
 
@@ -45,6 +45,9 @@ class Block extends Component {
     })
   );
 
+  // day-picker hands back undefined when the already-selected day is clicked again.
+  // everything downstream wants a real Date: StatisticPage filters on `.getTime`
+  // and day-picker's own `selected` compares Dates, so a dayjs object suits neither
   handleDayClick = selectedDay => {
     const {
       props: {
@@ -54,9 +57,9 @@ class Block extends Component {
       },
     } = this;
 
-    const day = dayjs(selectedDay).startOf('day');
+    const day = selectedDay ? dayjs(selectedDay).startOf('day').toDate() : undefined;
 
-    change(name, dayjs(day).format('YYYY-MM-DD'));
+    change(name, day ? dayjs(day).format('YYYY-MM-DD') : '');
 
     onChange(day);
 
@@ -73,7 +76,10 @@ class Block extends Component {
       },
     } = this;
 
-    const day = new Date(value);
+    // the field is normalized as it is typed, so it spends most of its life as a
+    // partial date that Date() cannot parse — pass undefined rather than NaN time
+    const parsed = new Date(value);
+    const day = Number.isNaN(parsed.getTime()) ? undefined : parsed;
 
     onChange(day);
 
@@ -127,10 +133,14 @@ class Block extends Component {
 
         {show && (
           <div className={overlayClassName}>
-            <div className="DayPickerInput-Overlay">
+            {/* the popup chrome used to come from DayPickerInput's stylesheet, which
+                v10 dropped along with the component */}
+            <div className={styles.popup}>
               <DayPicker
-                selectedDays={day}
-                onDayClick={this.handleDayClick}
+                mode="single"
+                selected={day}
+                defaultMonth={day}
+                onSelect={this.handleDayClick}
               />
             </div>
           </div>
