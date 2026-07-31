@@ -20,7 +20,7 @@ finished.
 ```bash
 npm run dev          # webpack --mode=development (watch); writes dist/
 npm run build        # webpack --mode=production
-npm start            # nodemon server/index.js
+npm start            # node --watch server/index.js
 npm run start-prod   # node server/index.js
 npm run all          # concurrently: start + dev
 npm run eslint-fix   # eslint --fix over utils redux blocks client server
@@ -37,8 +37,11 @@ npm run dev          # wait for the first emit, leave it watching
 npm start            # in a second terminal
 ```
 
-`npm run all` starts both at once, so nodemon crash-loops until the first webpack emit lands,
-then recovers. That's expected, not a bug.
+`npm run all` starts both at once, so the server throws until the first webpack emit lands,
+then `node --watch` picks the bundle up. That's expected, not a bug.
+
+`node --watch` follows the required module graph, so it restarts on `server/**` and on
+`dist/compiledServer.js` (which `require` caches) but ignores the rest of `dist/`.
 
 MongoDB must be running on `localhost:27017` (db `ttt`) — see `server/config/default.js`.
 The app serves on **port 5550**.
