@@ -1,6 +1,6 @@
 import React from 'react';
 import _ from 'lodash';
-import dayjs from 'dayjs';
+import { differenceInSeconds } from 'date-fns';
 
 import { keyboards, languages } from 'Constants/languages';
 
@@ -292,7 +292,7 @@ class Block extends ContentArea {
         addTouch(false, last[0]);
       }
 
-      if (dayjs(Date.now()).diff(sessionStart, 'second') > 10) {
+      if (differenceInSeconds(Date.now(), sessionStart) > 10) {
         processAddStatistic();
       }
     }

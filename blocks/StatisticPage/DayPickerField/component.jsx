@@ -1,7 +1,7 @@
 import React, { Component } from 'react';
 import { Field } from 'redux-form/immutable';
 import { DayPicker } from 'react-day-picker';
-import dayjs from 'dayjs';
+import { format, startOfDay } from 'date-fns';
 import classNames from 'classnames';
 
 import { closestEl } from 'Utils';
@@ -47,7 +47,7 @@ class Block extends Component {
 
   // day-picker hands back undefined when the already-selected day is clicked again.
   // everything downstream wants a real Date: StatisticPage filters on `.getTime`
-  // and day-picker's own `selected` compares Dates, so a dayjs object suits neither
+  // and day-picker's own `selected` compares Dates
   handleDayClick = selectedDay => {
     const {
       props: {
@@ -57,9 +57,9 @@ class Block extends Component {
       },
     } = this;
 
-    const day = selectedDay ? dayjs(selectedDay).startOf('day').toDate() : undefined;
+    const day = selectedDay ? startOfDay(selectedDay) : undefined;
 
-    change(name, day ? dayjs(day).format('YYYY-MM-DD') : '');
+    change(name, day ? format(day, 'yyyy-MM-dd') : '');
 
     onChange(day);
 

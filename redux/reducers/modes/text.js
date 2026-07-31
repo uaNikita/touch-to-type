@@ -1,6 +1,6 @@
 import Immutable from 'immutable';
 import _ from 'lodash';
-import dayjs from 'dayjs';
+import { differenceInSeconds } from 'date-fns';
 
 import {
   tempCookie,
@@ -323,7 +323,7 @@ export const typeTextMode = char => (dispatch, getState) => {
 
     const sessionStart = state.getIn(['main', 'sessionStatistic', 'start']);
 
-    if (dayjs(Date.now()).diff(sessionStart, 'second') > 10) {
+    if (differenceInSeconds(Date.now(), sessionStart) > 10) {
       dispatch(processAddStatistic());
     }
   }

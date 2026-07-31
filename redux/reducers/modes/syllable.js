@@ -1,6 +1,6 @@
 import Immutable from 'immutable';
 import _ from 'lodash';
-import dayjs from 'dayjs';
+import { differenceInSeconds } from 'date-fns';
 
 import {
   tempCookie,
@@ -333,7 +333,7 @@ export const typeSyllableMode = char => (
 
     const sessionStrat = state.getIn(['main', 'sessionStatistic', 'start']);
 
-    if (dayjs(Date.now()).diff(sessionStrat, 'second') > 10) {
+    if (differenceInSeconds(Date.now(), sessionStrat) > 10) {
       dispatch(processAddStatistic());
     }
   }

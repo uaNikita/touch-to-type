@@ -2,7 +2,7 @@ import React, { Component } from 'react';
 import classNames from 'classnames';
 import _ from 'lodash';
 import { Field, reduxForm } from 'redux-form/immutable';
-import dayjs from 'dayjs';
+import { format } from 'date-fns';
 import Chartist from 'chartist';
 
 import { keyboards } from 'Constants/languages';
@@ -84,7 +84,8 @@ class Block extends Component {
           showGrid: false,
         },
         axisY: {
-          labelInterpolationFnc: value => dayjs(value).format('m:ss'),
+          // the value is a duration in ms, read off the epoch as minutes and seconds
+          labelInterpolationFnc: value => format(value, 'm:ss'),
         },
       },
     );
@@ -168,25 +169,26 @@ class Block extends Component {
       },
     };
 
-    let dateFormat = 'YYYY MMM DD, HH:mm';
+    // date-fns tokens, not the dayjs ones this used to carry: lowercase yyyy and dd
+    let dateFormat = 'yyyy MMM dd, HH:mm';
 
     if (from && to) {
       dateFormat = 'HH:mm';
 
       if (to.getYear() - from.getYear() > 0) {
-        dateFormat = 'YYYY MMM DD, HH:mm';
+        dateFormat = 'yyyy MMM dd, HH:mm';
       }
       else if (to.getMonth() - from.getMonth() > 0) {
-        dateFormat = 'MMM DD, HH:mm';
+        dateFormat = 'MMM dd, HH:mm';
       }
       else if (to.getDate() - from.getDate() > 0) {
-        dateFormat = 'DD, HH:mm';
+        dateFormat = 'dd, HH:mm';
       }
     }
 
     statistic
       .map(({ start, end, presses }) => {
-        const date = dayjs(start).format(dateFormat);
+        const date = format(start, dateFormat);
         const totalMinutes = (end - start) / (1000 * 60);
         const totalHits = _.sumBy(presses, 'hits');
 

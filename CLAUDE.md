@@ -94,8 +94,8 @@ define through to dependency pre-bundling on its own; no `optimizeDeps` entry is
 `react-day-picker` is the one entry in the ssr environment's `resolve.noExternal`. It ships
 ESM and CommonJS side by side, and an externalized dep is reached through the CommonJS half,
 whose named exports Vite cannot see — `import { DayPicker }` then fails at request time with
-a 500. Bundling it into the SSR graph picks the ESM half. That pulls `date-fns` in with it,
-which is why `dist/compiledServer.js` is ~135 kB larger than the dependency count suggests.
+a 500. Bundling it into the SSR graph picks the ESM half instead, at the cost of ~135 kB in
+`dist/compiledServer.js`. Its own dependencies (`date-fns`, `@date-fns/tz`) stay external.
 
 ### Path aliases
 
@@ -170,6 +170,9 @@ e.g. `Blocks/Race/container` vs `Blocks/Home/component`. Both `mapStateToProps` 
   exist in `Race` and `Game`; grep before renaming anything in those stylesheets.
 - plain `*.styl` (and `static/stylus/**`) → global. Use `className` for these, `classnames`
   when conditional. Both appear on one element in places (see `Modes/Syllable/Index`).
+
+**Dates.** `date-fns` only — `moment` and `dayjs` were both removed. Note its format tokens
+differ from the dayjs ones the code used to carry: `yyyy` and `dd`, not `YYYY` and `DD`.
 
 **Immutable state.** The whole store is Immutable (`redux-immutable`'s `combineReducers`,
 `redux-form/immutable`). Always `state.getIn(['user', 'keyboard'])`, never `state.user.keyboard`.

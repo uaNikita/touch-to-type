@@ -1634,17 +1634,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"date-fns@npm:^4.1.0":
+"date-fns@npm:^4.1.0, date-fns@npm:^4.4.0":
   version: 4.4.0
   resolution: "date-fns@npm:4.4.0"
   checksum: 10/ae702acea42fb8452abe74f6d133c2360de9a14f00985645684b0df9c12280276649e95b52298a4fd7dabcc3b38799eb111107da99320d1cd94ba1d8a3d1c174
-  languageName: node
-  linkType: hard
-
-"dayjs@npm:^1.10.4":
-  version: 1.11.21
-  resolution: "dayjs@npm:1.11.21"
-  checksum: 10/dd16f9f2706b61b90e3c346a3211ac3afd9e26193136ce0e87f70bf74d1c17a447bceb230a88b175467fc9f5e3243d8c1544b9897092a12d9c80ee44d338dcb6
   languageName: node
   linkType: hard
 
@@ -3891,13 +3884,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"moment@npm:^2.29.1":
-  version: 2.30.1
-  resolution: "moment@npm:2.30.1"
-  checksum: 10/ae42d876d4ec831ef66110bdc302c0657c664991e45cf2afffc4b0f6cd6d251dde11375c982a5c0564ccc0fa593fc564576ddceb8c8845e87c15f58aa6baca69
-  languageName: node
-  linkType: hard
-
 "mongodb@npm:3.7.4, mongodb@npm:^3.6.4":
   version: 3.7.4
   resolution: "mongodb@npm:3.7.4"
@@ -5617,7 +5603,7 @@ __metadata:
     cookie: "npm:^0.4.1"
     cookie-parser: "npm:^1.4.5"
     cross-env: "npm:^7.0.3"
-    dayjs: "npm:^1.10.4"
+    date-fns: "npm:^4.4.0"
     eslint: "npm:^7.20.0"
     eslint-config-airbnb: "npm:^18.2.1"
     eslint-plugin-import: "npm:^2.22.1"
@@ -5631,7 +5617,6 @@ __metadata:
     jsonwebtoken: "npm:^8.5.1"
     lodash: "npm:^4.17.21"
     lz-string: "npm:^1.4.4"
-    moment: "npm:^2.29.1"
     mongodb: "npm:^3.6.4"
     mongoose: "npm:^5.11.18"
     nodemailer: "npm:^6.4.18"
