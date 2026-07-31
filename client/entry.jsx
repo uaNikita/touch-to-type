@@ -1,5 +1,5 @@
 import React from 'react';
-import { hydrate } from 'react-dom';
+import { hydrateRoot } from 'react-dom/client';
 import { BrowserRouter, Route } from 'react-router-dom';
 import { Provider } from 'react-redux';
 
@@ -22,11 +22,11 @@ if (!Element.prototype.matches) {
   Element.prototype.matches = Element.prototype.msMatchesSelector;
 }
 
-hydrate(
+hydrateRoot(
+  document.getElementById('root'),
   <Provider store={store}>
     <BrowserRouter>
       <Route path="/" component={App} />
     </BrowserRouter>
   </Provider>,
-  document.getElementById('root'),
 );
