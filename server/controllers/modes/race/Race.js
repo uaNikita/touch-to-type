@@ -64,10 +64,8 @@ class Race {
   }
 
   waitMinimumRacers() {
-    if (this.status !== 'created') {
-
-    }
-    else {
+    // a race past 'created' has already begun counting down, so joining it changes nothing
+    if (this.status === 'created') {
       this.status = 'waiting at least one more racer';
 
       if (this.racers.length < 2) {

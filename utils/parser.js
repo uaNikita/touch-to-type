@@ -128,7 +128,9 @@ const get = () => (
           );
 
           // pick only if sylables is met more then 2 times
-          _.each(o.syllables, (obj, l) => o.syllables[l] = _.pickBy(obj, s => s > 2));
+          _.each(o.syllables, (obj, l) => {
+            o.syllables[l] = _.pickBy(obj, s => s > 2);
+          });
           fs.writeFileSync(
             path.join(`${pathToLanguage}/syllables.json`),
             JSON.stringify(o.syllables), 'utf8',

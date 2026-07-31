@@ -66,13 +66,14 @@ const update = (req, res, next) => {
       }
       break;
 
-    case 'type':
+    case 'type': {
       const text = entity.typed + entity.last;
       const slicePoint = body.typed;
 
       user.set(`${entityPath}.typed`, text.slice(0, slicePoint));
       user.set(`${entityPath}.last`, text.slice(slicePoint));
       break;
+    }
 
     default:
   }
