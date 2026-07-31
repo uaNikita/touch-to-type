@@ -5671,7 +5671,6 @@ __metadata:
     socket.io-client: "npm:^2.4.0"
     stylus: "npm:^0.54.8"
     svgo: "npm:^4.0.2"
-    url-search-params: "npm:^1.1.0"
     vite: "npm:^8.2.0"
   languageName: unknown
   linkType: soft
@@ -5841,13 +5840,6 @@ __metadata:
   version: 0.1.0
   resolution: "urix@npm:0.1.0"
   checksum: 10/ebf5df5491c1d40ea88f7529ee9d8fd6501f44c47b8017d168fd1558d40f7d613c6f39869643344e58b71ba2da357a7c26f353a2a54d416492fcdca81f05b338
-  languageName: node
-  linkType: hard
-
-"url-search-params@npm:^1.1.0":
-  version: 1.1.0
-  resolution: "url-search-params@npm:1.1.0"
-  checksum: 10/78bcea85c56a4b2b29ff1f6d3ddc221e1472682a3959c46fc9ab0138a837b1e5c5d7c41defe66301610c2bd6aa3be848dc7230fd2c4092e68a40efeb10c2e348
   languageName: node
   linkType: hard
 

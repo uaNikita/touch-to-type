@@ -3,6 +3,7 @@ import classNames from 'classnames';
 import _ from 'lodash';
 import { Field, reduxForm } from 'redux-form/immutable';
 import dayjs from 'dayjs';
+import Chartist from 'chartist';
 
 import { keyboards } from 'Constants/languages';
 
@@ -35,9 +36,6 @@ class Block extends Component {
 
   componentDidMount() {
     const data = this.getChartsData();
-
-    // eslint-disable-next-line global-require
-    const Chartist = require('chartist');
 
     this.chartCharacters = new Chartist.Bar(
       this.chartCharactersEl.current,

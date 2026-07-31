@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import { Link } from 'react-router-dom';
-import URLSearchParams from 'url-search-params';
 
 import Logo from 'Blocks/Logo/component';
 import Loader from 'Blocks/Loader/component';

@@ -85,6 +85,12 @@ checking those callers.
 the dev client instead receives it as a global from `/@vite/env`, so it is never a literal in
 dev source. Its only use is the SSR URL rewrite in `redux/reducers/fetch.js`.
 
+The client environment also defines `global` as `globalThis`. Webpack used to shim that for
+the browser and Vite does not, so without it `chartist` — whose UMD wrapper ends in
+`this || global`, and `this` is `undefined` in an ES module — throws on load and takes the
+whole page down with it. The ssr environment must keep Node's real `global`. Vite passes the
+define through to dependency pre-bundling on its own; no `optimizeDeps` entry is needed.
+
 ### Path aliases
 
 Defined only in `vite.config.mjs` — there is no jsconfig/tsconfig, so editors and other
