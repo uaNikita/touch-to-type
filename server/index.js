@@ -20,15 +20,14 @@ const thunk = require('redux-thunk').default;
 process.env.NODE_CONFIG_DIR = path.join(__dirname, 'config');
 const config = require('config');
 
-const {
-  app: compiledApp,
-  reducer,
-  setFetchState,
-  init,
-  getData,
-  defaults,
-  defaultsWhichCanBeOverwrittenByLS,
-} = require('../dist/compiledServer');
+// serving the built bundle and picking a config file are separate concerns:
+// NODE_ENV drives the config package, which on production.js expects heroku's env
+// vars, so SERVE_BUILD exists to run the real bundle locally against the dev config
+const serveBuild = process.env.SERVE_BUILD === '1' || process.env.NODE_ENV === 'production';
+
+// without a build, server/entry.jsx is loaded through vite instead, which means no
+// build step in development and edits showing up on the next request
+const bundle = serveBuild ? require('../dist/compiledServer') : null;
 
 mongoose.Promise = global.Promise;
 
@@ -63,16 +62,9 @@ mongoose.connection.on('error', () => {
 
 const { app, server } = require('./server');
 
-app.use(bodyParser.json());
-app.use(bodyParser.urlencoded({ extended: false }));
-app.use(cookieParser());
-app.use(favicon(path.join(__dirname, '../dist/favicon.png')));
-app.use(express.static(path.join(__dirname, '../dist')));
-
-// Passport
-require('./passport')(app);
-
-app.use('/', require('./controllers'));
+const setupPassport = require('./passport');
+const controllers = require('./controllers');
+const setupErrors = require('./errors');
 
 const ENTRY = 'client/entry.jsx';
 const manifestPath = path.join(__dirname, '../dist/.vite/manifest.json');
@@ -84,7 +76,7 @@ const readAssetTags = () => {
     manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   }
   catch (error) {
-    throw new Error(`unable to read ${manifestPath} — run "npm run dev" or "npm run build" first`);
+    throw new Error(`unable to read ${manifestPath} — run "npm run build" first`);
   }
 
   const visited = new Set();
@@ -128,7 +120,24 @@ const readAssetTags = () => {
 // filenames only change on rebuild, and a rebuild restarts node --watch
 const getAssetTags = _.memoize(() => readAssetTags());
 
-app.get('*', async (req, res) => {
+// in development vite serves the entry from source and transformIndexHtml adds its
+// own client and the react-refresh preamble; stylesheets arrive over hmr, not as links
+const devAssetTags = {
+  styles: '',
+  scripts: `<script type="module" src="/${ENTRY}"></script>`,
+};
+
+const render = async (req, res, loadEntry) => {
+  const {
+    app: renderApp,
+    reducer,
+    setFetchState,
+    init,
+    getData,
+    defaults,
+    defaultsWhichCanBeOverwrittenByLS,
+  } = await loadEntry();
+
   const {
     tt_access: accessCookie,
     tt_refresh: refreshCookie,
@@ -213,7 +222,7 @@ app.get('*', async (req, res) => {
 
   const context = {};
 
-  const html = renderToString(compiledApp(req.url, context, store));
+  const html = renderToString(renderApp(req.url, context, store));
 
   const { url } = context;
 
@@ -221,38 +230,103 @@ app.get('*', async (req, res) => {
     res.status(301).set('Location', url);
 
     res.end();
+
+    return null;
+  }
+
+  const {
+    title,
+    meta,
+    link,
+    script,
+  } = Helmet.renderStatic();
+
+  const { styles, scripts } = serveBuild ? getAssetTags() : devAssetTags;
+
+  // head and body are spelled out because vite's transformIndexHtml injects into
+  // them, and in development that is how the hmr client gets onto the page
+  return `<!doctype html>
+<html>
+  <head>
+    ${title.toString()}
+    ${meta.toString()}
+    ${link.toString()}
+    ${styles}
+  </head>
+  <body>
+    <script>
+      // WARNING: See the following for security issues around embedding JSON in HTML:
+      // http://redux.js.org/docs/recipes/ServerRendering.html#security-considerations
+      window.PRELOADED_STATE = ${JSON.stringify(store.getState()).replace(/</g, '\\u003c')}
+    </script>
+    ${script.toString()}
+    ${scripts}
+    <div id="root" class="layout">${html}</div>
+  </body>
+</html>`;
+};
+
+const start = async () => {
+  let vite = null;
+  let loadEntry;
+
+  app.use(bodyParser.json());
+  app.use(bodyParser.urlencoded({ extended: false }));
+  app.use(cookieParser());
+  app.use(favicon(path.join(__dirname, '../public/favicon.png')));
+
+  if (serveBuild) {
+    app.use(express.static(path.join(__dirname, '../dist')));
+
+    loadEntry = () => bundle;
   }
   else {
-    const {
-      title,
-      meta,
-      link,
-      script,
-    } = Helmet.renderStatic();
+    const { createServer } = await import('vite');
 
-    const { styles, scripts } = getAssetTags();
+    vite = await createServer({
+      appType: 'custom',
+      server: {
+        middlewareMode: true,
+        // without this vite opens its own websocket on port 24678
+        ws: { server },
+      },
+    });
 
-    res.send(
-      `<!doctype html>
-           <html>
-             ${title.toString()}
-             ${meta.toString()}
-             ${link.toString()}
-             ${styles}
-             <script>
-               // WARNING: See the following for security issues around embedding JSON in HTML:
-               // http://redux.js.org/docs/recipes/ServerRendering.html#security-considerations
-               window.PRELOADED_STATE = ${JSON.stringify(store.getState()).replace(/</g, '\\u003c')}
-             </script>
-             ${script.toString()}
-             ${scripts}
-             <div id="root" class="layout">${html}</div>
-          </html>`,
-    );
+    // serves source modules and everything under public/, and passes the rest on
+    app.use(vite.middlewares);
+
+    // vite caches this and invalidates it when a file changes, so every request
+    // after an edit picks the new module graph up without a restart
+    loadEntry = () => vite.ssrLoadModule('/server/entry.jsx');
   }
-});
 
-// errors
-require('./errors')(app);
+  setupPassport(app);
 
-server.listen(config.get('port'));
+  app.use('/', controllers);
+
+  app.get('*', async (req, res, next) => {
+    try {
+      const page = await render(req, res, loadEntry);
+
+      if (page === null) {
+        return;
+      }
+
+      res.send(vite ? await vite.transformIndexHtml(req.originalUrl, page) : page);
+    }
+    catch (error) {
+      if (vite) {
+        // rewrites the bundled line numbers back onto the source files
+        vite.ssrFixStacktrace(error);
+      }
+
+      next(error);
+    }
+  });
+
+  setupErrors(app);
+
+  server.listen(config.get('port'));
+};
+
+start();

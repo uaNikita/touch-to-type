@@ -60,8 +60,14 @@ export default defineConfig(({ isSsrBuild }) => ({
     },
   },
 
-  define: {
-    BROWSER: String(!isSsrBuild),
+  // the top-level value is the client's — an environments.client.define is not
+  // applied by the dev server, which would leave BROWSER undefined in the browser
+  // split per environment rather than keyed off isSsrBuild, because middleware mode
+  // has no ssr *build* and ssrLoadModule still has to see BROWSER as false. builds
+  // inline the value; the dev client instead gets it as a global from /@vite/env
+  environments: {
+    client: { define: { BROWSER: 'true' } },
+    ssr: { define: { BROWSER: 'false' } },
   },
 
   css: {

@@ -18,34 +18,30 @@ from the original era. See [Known issues](#known-issues) before assuming anythin
 ## Commands
 
 ```bash
-npm run dev          # both vite builds in watch mode; writes dist/
+npm start            # development: node --watch, vite runs as express middleware
 npm run build        # lint, clean, then both production builds
-npm start            # node --watch server/index.js
-npm run start-prod   # node server/index.js
-npm run all          # concurrently: start + dev
+npm run start-prod   # serve the built bundle locally (SERVE_BUILD=1)
 npm run lint         # eslint over utils redux blocks client server
 npm run eslint-fix   # the same, with --fix
 npm run parser       # regenerate syllable/noun corpora from Wikipedia (~10 min)
 ```
 
-**Build before you start the server.** `server/index.js` requires `../dist/compiledServer`
-and reads `dist/.vite/manifest.json`. On a fresh clone `dist/` does not exist and `npm start`
-throws immediately. Correct first run:
+**No build step in development.** A fresh clone runs on `yarn install` then `npm start` —
+`dist/` is not involved. Vite is created in middleware mode inside `server/index.js`, serves
+the client modules, and loads `server/entry.jsx` through `ssrLoadModule` on every request, so
+an edit to any component shows up on the next reload with no restart and no rebuild.
 
-```bash
-yarn install
-npm run dev          # wait for both builds to emit, leave them watching
-npm start            # in a second terminal
-```
+`node --watch` still restarts on `server/**`, since those files are plain CommonJS that Node
+loads itself and Vite never sees.
 
-`npm run all` starts both at once, so the server throws until the first emit lands, then
-`node --watch` picks the bundle up. That's expected, not a bug.
-
-`node --watch` follows the required module graph, so it restarts on `server/**` and on
-`dist/compiledServer.js` (which `require` caches) but ignores the rest of `dist/`.
+**Two switches that look like one.** `SERVE_BUILD=1` makes the server use `dist/` — the built
+`compiledServer.js` plus `express.static` plus the manifest — instead of Vite. `NODE_ENV`
+separately drives which file the `config` package reads. Heroku sets `NODE_ENV=production`,
+which implies `SERVE_BUILD`; locally you want `SERVE_BUILD` alone, because `production.js`
+expects Heroku's env vars and dies without them. That is what `start-prod` does.
 
 MongoDB must be running on `localhost:27017` (db `ttt`) — see `server/config/default.js`.
-The app serves on **port 5550**.
+The app serves on **port 5550**, and in development the HMR websocket shares it.
 
 Package manager: **Yarn 4.18** (`.yarnrc.yml`, `nodeLinker: node-modules`), with `yarn.lock`
 committed and no zero-installs.
@@ -68,12 +64,19 @@ There is no `index.html`. The client build emits `dist/.vite/manifest.json`, and
 `readAssetTags` in `server/index.js` walks it from the `client/entry.jsx` key to build the
 `<link rel="stylesheet">`, `<link rel="modulepreload">` and `<script type="module">` tags for
 the SSR shell. Imports are walked before a chunk's own CSS so vendor stylesheets stay ahead
-of app ones in the cascade.
+of app ones in the cascade. In development none of that runs: the shell points straight at
+`/client/entry.jsx` and `vite.transformIndexHtml` adds the HMR client and the react-refresh
+preamble, which is why the shell spells out `<head>` and `<body>` — that is where they land.
 
-`dist/compiledServer.js` is the bridge between the two halves: plain-CommonJS server code
-imports the aliased/JSX-compiled app through it. `server/index.js`, `server/models/user.js`
-and `server/controllers/modes/race/socket.js` all require it. **Editing shared code under
-`constants/` or `redux/` therefore requires a rebuild before the server sees the change.**
+`dist/compiledServer.js` is only loaded when `SERVE_BUILD` is set. `server/index.js` is the
+one file that needs it; `server/models/user.js` and `server/controllers/modes/race/socket.js`
+read `constants/` from source instead. `constants/defaultState.js` is plain ESM with no
+imports, so Node's `require()` of it works directly — don't add imports to that file without
+checking those callers.
+
+`BROWSER` is defined per Vite environment (`client` true, `ssr` false). Builds inline it;
+the dev client instead receives it as a global from `/@vite/env`, so it is never a literal in
+dev source. Its only use is the SSR URL rewrite in `redux/reducers/fetch.js`.
 
 ### Path aliases
 
@@ -88,8 +91,11 @@ files (`server/**`) can't use aliases — they run un-bundled.
 
 ## SSR + state hydration flow
 
-This is the least obvious part of the codebase. `server/index.js` `app.get('*')` does, in order:
+This is the least obvious part of the codebase. `render` in `server/index.js`, called from the
+`app.get('*')` catch-all, does the following in order:
 
+0. `loadEntry()` — the built bundle under `SERVE_BUILD`, otherwise `vite.ssrLoadModule`. This
+   is awaited *per request* in development, which is what makes edits appear without a restart.
 1. Reads cookies: `tt_access`, `tt_refresh`, `tt_anonymous`, `tt_temp`, `tt_ls`.
 2. Builds initial state by merging `defaults` ← `tt_temp` (LZString-compressed JSON of
    anonymous user state) ← `defaultsWhichCanBeOverwrittenByLS` (only when `tt_ls` is absent).
@@ -165,7 +171,7 @@ consts at the top, `initialState` from `Constants/defaultState`, default-export 
 - `BROWSER` is a declared global (vite `define`).
 
 `npm run build` runs `npm run lint` first and stops on any error, so a broken build never
-reaches Heroku. `npm run dev` does **not** lint — run it yourself while working.
+reaches Heroku. `npm start` does **not** lint — run it yourself while working.
 
 ESLint 7's CLI loads `v8-compile-cache`, which cannot `require()` the ESM-only
 `async-function` package on current Node, so every lint script is prefixed with
