@@ -4,7 +4,7 @@ Guidance for working in this repository.
 
 ## What this is
 
-`touch-to-type` — a touch-typing tutor. Isomorphic (server-rendered + hydrated) React 18 +
+`touch-to-type` — a touch-typing tutor. Isomorphic (server-rendered + hydrated) React 19 +
 Redux app with an Express/MongoDB backend and a Socket.IO multiplayer "Race" mode.
 Supports English and Russian keyboard layouts (incl. a Russian typewriter layout).
 
@@ -12,7 +12,7 @@ Supports English and Russian keyboard layouts (incl. a Russian typewriter layout
 manual: run the app, or at minimum `npm run lint`.
 
 Written in early 2021 and being modernized incrementally: the build moved from webpack to
-Vite and React went 17 → 18, but `redux-form`, `react-router` v5 and Immutable.js are still
+Vite and React went 17 → 19, but `redux-form`, `react-router` v5 and Immutable.js are still
 from the original era. See [Known issues](#known-issues) before assuming anything is finished.
 
 ## Commands
@@ -219,8 +219,16 @@ Both ignore events originating inside `.drop-down`, and both call a `_.once`-wra
 in `componentWillUnmount`, which also zeroes the session statistic.
 
 `typeChar` (in `redux/reducers/main.js`) resolves the character to key ids, dispatches
-`pressKeys` (plus `pressWrongKeys` on a miss), and unpresses after 100 ms. Per-character
-hit/typo tallies accumulate in `main.sessionStatistic.presses` via `ADD_TOUCH`.
+`pressKeys`, and unpresses after 100 ms. Its second `wrong` argument is never passed by
+anything, so the `pressWrongKeys` branch is dead.
+
+**The loop stops there — typing does not advance a lesson.** `typeSyllableMode` and
+`typeTextMode` are the thunks that would compare the character, dispatch `TYPE_ON_LESSON`
+and tally hits/typos through `ADD_TOUCH`, and nothing calls them: the `switch` that used to
+is commented out inside `typeChar`, since 2019-12-27 (`bb3a16b`). All four modes map
+`typeChar` to the `main` one, and no reducer listens for a `main/*` action to advance on its
+own. Pressing keys highlights the on-screen keypad and nothing else. See
+[Known issues](#known-issues).
 
 ## Modes
 
@@ -319,5 +327,7 @@ copy of the same script that writes to a stale path (`constants/syllables.json`)
   queries). Not part of the app; safe to ignore.
 - `blocks/PureString.jsx`, `blocks/NavLink.jsx`, `blocks/Key/component.jsx` are bare
   `component.jsx`-less files — the pair convention isn't universal for leaf helpers.
-- A commented-out mode dispatch sits in `typeChar` (`redux/reducers/main.js`); mode-specific
-  typing is handled in each mode's own reducer instead.
+- **Typing does not work in any mode.** The dispatch that advances a lesson is commented out
+  in `typeChar` (`redux/reducers/main.js`) and has been since 2019-12-27; `typeSyllableMode`
+  and `typeTextMode` have no callers. Keypresses only light up the on-screen keypad. See
+  [Typing loop](#typing-loop) for the trace.

@@ -19,7 +19,6 @@ const modesNavigation = [
 const Block = ({ location: { pathname }, mode }) => {
   const modes = modesNavigation.map(item => {
     const props = {
-      key: item,
       className: styles.item,
       activeClassName: styles.item_selected,
       to: `/${_.kebabCase(item)}`,
@@ -31,7 +30,7 @@ const Block = ({ location: { pathname }, mode }) => {
     }
 
     return (
-      <NavLink {...props}>
+      <NavLink key={item} {...props}>
         {item}
       </NavLink>
     );

@@ -24,18 +24,14 @@ const Block = ({ location, match: { url } }) => {
   const links = menuLinks.map(({ pathname, text }) => {
     const re = new RegExp(`^${url}${pathname}$`);
 
-    const linkProps = {
-      key: pathname,
-    };
-
     return re.test(location.pathname)
       ? (
-        <span {...linkProps} className="submenu-link submenu-link_selected">
+        <span key={pathname} className="submenu-link submenu-link_selected">
           {text}
         </span>
       )
       : (
-        <Link {...linkProps} className="submenu-link" to={`${url}${pathname}`}>
+        <Link key={pathname} className="submenu-link" to={`${url}${pathname}`}>
           {text}
         </Link>
       );

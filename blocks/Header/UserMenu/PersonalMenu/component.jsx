@@ -76,18 +76,17 @@ class Block extends Component {
       const re = new RegExp(`^${pathname}`);
 
       const linkProps = {
-        key: pathname,
         className: styles.item,
       };
 
       return re.test(location.pathname)
         ? (
-          <span {...linkProps}>
+          <span key={pathname} {...linkProps}>
             {text}
           </span>
         )
         : (
-          <Link {...linkProps} to={pathname}>
+          <Link key={pathname} {...linkProps} to={pathname}>
             {text}
           </Link>
         );
