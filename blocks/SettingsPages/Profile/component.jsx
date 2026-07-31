@@ -1,5 +1,4 @@
 import React from 'react';
-import CSSModules from 'react-css-modules';
 
 import createAsyncField from './createAsyncField';
 
@@ -17,9 +16,9 @@ const fields = [
 ];
 
 const Block = () => (
-  <div styleName="profile">
+  <div className={styles.profile}>
     {fields.map(o => createAsyncField(o))}
   </div>
 );
 
-export default CSSModules(Block, styles);
+export default Block;

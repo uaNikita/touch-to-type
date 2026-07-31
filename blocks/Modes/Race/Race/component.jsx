@@ -1,7 +1,6 @@
 import React, { Component } from 'react';
 import { Link } from 'react-router-dom';
 import { TransitionGroup, CSSTransition } from 'react-transition-group';
-import CSSModules from 'react-css-modules';
 import _ from 'lodash';
 
 import { closestEl } from 'Utils';
@@ -221,11 +220,11 @@ class Block extends Component {
       },
     } = this;
 
-    let content = <Loader styleName="loader" size="30" />;
+    let content = <Loader className={styles.loader} size="30" />;
 
     if (error) {
       content = (
-        <div styleName="message">
+        <div className={styles.message}>
           <p>{error}.</p>
           <p>Go back to <Link to={parentUrl}>races</Link>.</p>
         </div>
@@ -237,7 +236,7 @@ class Block extends Component {
       switch (status) {
         case 'created':
           statusContent = (
-            <p styleName="details">
+            <p className={styles.details}>
               Waiting for other players…
               {' '}
               <button
@@ -250,13 +249,13 @@ class Block extends Component {
           );
           break;
         case 'waiting at least one more racer':
-          statusContent = <p styleName="details">Waiting at least one more player...</p>;
+          statusContent = <p className={styles.details}>Waiting at least one more player...</p>;
           break;
         case 'waiting for racers':
-          statusContent = <p styleName="details">Time to start: {counter}</p>;
+          statusContent = <p className={styles.details}>Time to start: {counter}</p>;
           break;
         case 'final countdown':
-          statusContent = <p styleName="countdown">{counter === 0 ? 'Start' : counter}</p>;
+          statusContent = <p className={styles.countdown}>{counter === 0 ? 'Start' : counter}</p>;
           break;
         default:
       }
@@ -282,24 +281,24 @@ class Block extends Component {
               : null}
           </TransitionGroup>
 
-          <p styleName="text">
-            <span styleName="typed">{typed}</span>
+          <p className={styles.text}>
+            <span className={styles.typed}>{typed}</span>
             {status === 'ongoing' && <span className="cursor" />}
             <span>{rest}</span>
           </p>
 
-          <Keypad styleName="keypad" />
+          <Keypad className={styles.keypad} />
 
           {users.map(({ id, progress, transport }) => (
-            <p key={id} styleName="user">
-              <span styleName="name">{id}</span>
-              <span styleName="road">
-                <span styleName="track">
+            <p key={id} className={styles.user}>
+              <span className={styles.name}>{id}</span>
+              <span className={styles.road}>
+                <span className={styles.track}>
                   <span className="place">1</span>
                   <span className="time">00:18:12</span>
                   <span className="speed">158 chars/min</span>
                   <span
-                    styleName={`transport transport_${transport}`}
+                    className={`${styles.transport} ${styles[`transport_${transport}`]}`}
                     style={{ left: `${progress * 100}%` }}
                   />
                 </span>
@@ -314,6 +313,4 @@ class Block extends Component {
   }
 }
 
-export default CSSModules(Block, styles, {
-  allowMultiple: true,
-});
+export default Block;

@@ -1,5 +1,4 @@
 import React, { Component } from 'react';
-import CSSModules from 'react-css-modules';
 import { TransitionGroup, CSSTransition } from 'react-transition-group';
 
 import Modal from 'Blocks/Modal/component';
@@ -33,7 +32,7 @@ class DeleteAccount extends Component {
 
     return (
       <div>
-        <h3 styleName="title">
+        <h3 className={styles.title}>
           Delete Account
         </h3>
 
@@ -64,4 +63,4 @@ class DeleteAccount extends Component {
   }
 }
 
-export default CSSModules(DeleteAccount, styles);
+export default DeleteAccount;

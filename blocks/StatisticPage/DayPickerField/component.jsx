@@ -1,5 +1,4 @@
 import React, { Component } from 'react';
-import CSSModules from 'react-css-modules';
 import { Field } from 'redux-form/immutable';
 import { CSSTransition } from 'react-transition-group';
 import DayPicker from 'react-day-picker';
@@ -100,12 +99,12 @@ class Block extends Component {
       },
     } = this;
 
-    const overlayStyleName = classNames('overlay', {
-      'overlay_input-error': error,
+    const overlayClassName = classNames(styles.overlay, {
+      [styles['overlay_input-error']]: error,
     });
 
     return (
-      <div className={`daypicker_${props.name}`} styleName="daypicker">
+      <div className={classNames(`daypicker_${props.name}`, styles.daypicker)}>
         <Field
           {...props}
           component={RenderField}
@@ -138,7 +137,7 @@ class Block extends Component {
           }}
           unmountOnExit
         >
-          <div styleName={overlayStyleName}>
+          <div className={overlayClassName}>
             <div className="DayPickerInput-Overlay">
               <DayPicker
                 selectedDays={day}
@@ -152,6 +151,4 @@ class Block extends Component {
   }
 }
 
-export default CSSModules(Block, styles, {
-  allowMultiple: true,
-});
+export default Block;

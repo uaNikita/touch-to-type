@@ -1,5 +1,4 @@
 import React from 'react';
-import CSSModules from 'react-css-modules';
 
 import styles from './statistic.module.styl';
 
@@ -15,25 +14,25 @@ const Statistic = ({ hits, typos, startTypingTime }) => {
   }
 
   return (
-    <div styleName="typing-info">
+    <div className={styles['typing-info']}>
       <p title="Hits">
-        <i className="fas fa-thumbs-up" styleName="hits" />
+        <i className={`fas fa-thumbs-up ${styles.hits}`} />
         {hits}
       </p>
 
       <p title="Characters per minute">
-        <i className="fas fa-tachometer-alt" styleName="speed" />
+        <i className={`fas fa-tachometer-alt ${styles.speed}`} />
         {speed}
         {' '}
         cpm
       </p>
 
       <p title="Typos">
-        <i className="fas fa-thumbs-down" styleName="errors" />
+        <i className={`fas fa-thumbs-down ${styles.errors}`} />
         {typos}
       </p>
     </div>
   );
 };
 
-export default CSSModules(Statistic, styles);
+export default Statistic;

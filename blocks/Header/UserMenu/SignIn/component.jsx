@@ -1,5 +1,4 @@
 import React, { Component } from 'react';
-import CSSModules from 'react-css-modules';
 
 import SignIn from 'Blocks/Authorization/SignIn/container';
 
@@ -55,18 +54,17 @@ class Block extends Component {
     } = this;
 
     return (
-      <div className="drop-down" styleName="root">
+      <div className={`drop-down ${styles.root}`}>
         <button
           type="button"
-          className="far fa-user-circle drop-down__button"
-          styleName="button"
+          className={`far fa-user-circle drop-down__button ${styles.button}`}
           onClick={this.hanldeClickMenu}
           aria-label="Drop down"
         />
-        {menuOpened && <SignIn className="drop-down__dd" styleName="drop-down" />}
+        {menuOpened && <SignIn className={`drop-down__dd ${styles['drop-down']}`} />}
       </div>
     );
   }
 }
 
-export default CSSModules(Block, styles);
+export default Block;

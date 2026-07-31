@@ -1,6 +1,5 @@
 import React from 'react';
 import { Switch, Redirect, Route } from 'react-router-dom';
-import CSSModules from 'react-css-modules';
 
 import Logo from 'Blocks/Logo/component';
 import SignOut from './SignOut/container';
@@ -13,7 +12,7 @@ import './auth.styl';
 
 const Block = ({ match: { url } }) => (
   <>
-    <div styleName="header">
+    <div className={styles.header}>
       <Logo />
     </div>
 
@@ -28,4 +27,4 @@ const Block = ({ match: { url } }) => (
   </>
 );
 
-export default CSSModules(Block, styles);
+export default Block;

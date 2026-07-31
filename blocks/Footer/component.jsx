@@ -1,6 +1,5 @@
 import React, { PureComponent } from 'react';
 import { Link } from 'react-router-dom';
-import CSSModules from 'react-css-modules';
 
 import Email from '../Email/component';
 
@@ -11,7 +10,7 @@ class Block extends PureComponent {
 
   render() {
     return (
-      <footer styleName="footer">
+      <footer className={styles.footer}>
         © 2016–{this.year} Touch to type
         <br />
         <Email />
@@ -22,4 +21,4 @@ class Block extends PureComponent {
   }
 }
 
-export default CSSModules(Block, styles);
+export default Block;

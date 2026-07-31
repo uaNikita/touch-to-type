@@ -1,5 +1,4 @@
 import React, { Component } from 'react';
-import CSSModules from 'react-css-modules';
 import { CSSTransition } from 'react-transition-group';
 import Slider from 'rc-slider';
 import _ from 'lodash';
@@ -154,15 +153,13 @@ class Block extends Component {
 
     return (
       <div
-        className="drop-down"
-        styleName="metronome"
+        className={`drop-down ${styles.metronome}`}
         onMouseEnter={this.onMouseEnterHandler}
         onMouseLeave={this.onMouseLeaveHandler}
       >
         <button
           type="button"
-          className={btnClass}
-          styleName="btn"
+          className={classNames(btnClass, styles.btn)}
           onClick={this.onClickHandler}
           title="Metronome"
           aria-label="Metronome"
@@ -179,9 +176,9 @@ class Block extends Component {
           }}
           unmountOnExit
         >
-          <div className="drop-down__dd" styleName="range-wrap">
+          <div className={`drop-down__dd ${styles['range-wrap']}`}>
             <Slider
-              styleName="slider"
+              className={styles.slider}
               vertical
               min={0}
               max={1700}
@@ -196,6 +193,4 @@ class Block extends Component {
   }
 }
 
-export default CSSModules(Block, styles, {
-  allowMultiple: true,
-});
+export default Block;

@@ -1,8 +1,6 @@
 import React, { Component } from 'react';
 import { Link } from 'react-router-dom';
 
-import CSSModules from 'react-css-modules';
-
 import styles from './personal-menu.module.styl';
 
 const personal = [
@@ -79,7 +77,7 @@ class Block extends Component {
 
       const linkProps = {
         key: pathname,
-        styleName: 'item',
+        className: styles.item,
       };
 
       return re.test(location.pathname)
@@ -96,14 +94,13 @@ class Block extends Component {
     });
 
     return (
-      <div className="drop-down" styleName="menu">
+      <div className={`drop-down ${styles.menu}`}>
         <button
           type="button"
-          className="drop-down__button"
-          styleName="button"
+          className={`drop-down__button ${styles.button}`}
           onClick={this.handleUserMenu}
         >
-          <span styleName="avatar">
+          <span className={styles.avatar}>
             {nickname[0]}
           </span>
         </button>
@@ -118,4 +115,4 @@ class Block extends Component {
   }
 }
 
-export default CSSModules(Block, styles);
+export default Block;

@@ -1,7 +1,6 @@
 import React, { Component } from 'react';
 import { Switch, Redirect, Route } from 'react-router-dom';
 import io from 'socket.io-client';
-import CSSModules from 'react-css-modules';
 import _ from 'lodash';
 
 import Loader from 'Blocks/Loader/component';
@@ -61,7 +60,7 @@ class Block extends Component {
     } = this;
 
     if (_.isUndefined(activeRace)) {
-      return <Loader styleName="loader" size="30" />;
+      return <Loader className={styles.loader} size="30" />;
     }
 
     let routes;
@@ -99,4 +98,4 @@ class Block extends Component {
   }
 }
 
-export default CSSModules(Block, styles);
+export default Block;

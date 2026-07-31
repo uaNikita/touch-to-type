@@ -1,5 +1,4 @@
 import React, { Component } from 'react';
-import CSSModules from 'react-css-modules';
 import _ from 'lodash';
 
 import { Field, reduxForm } from 'redux-form/immutable';
@@ -50,7 +49,7 @@ class Block extends Component {
     return (
       <>
         <Field
-          styleName="field"
+          className={styles.field}
           onChange={this.handleOnChange}
           name="keyboard"
           component={RenderField}
@@ -74,4 +73,4 @@ class Block extends Component {
 
 export default reduxForm({
   form: 'keyboard-layout',
-})(CSSModules(Block, styles));
+})(Block);

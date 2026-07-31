@@ -1,13 +1,11 @@
 import React from 'react';
 import { withRouter, Link } from 'react-router-dom';
-import CSSModules from 'react-css-modules';
 
 import styles from './logo.module.styl';
 
 const Block = ({ location: { pathname } }) => {
   const props = {
-    styleName: 'logo',
-    className: 'far fa-keyboard',
+    className: `far fa-keyboard ${styles.logo}`,
   };
 
   return pathname === '/'
@@ -15,4 +13,4 @@ const Block = ({ location: { pathname } }) => {
     : <Link {...props} to="/" />;
 };
 
-export default withRouter(CSSModules(Block, styles));
+export default withRouter(Block);

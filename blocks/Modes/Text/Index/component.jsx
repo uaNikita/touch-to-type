@@ -1,6 +1,5 @@
 import React from 'react';
 import _ from 'lodash';
-import CSSModules from 'react-css-modules';
 import classNames from 'classnames';
 import PerfectScrollbar from 'perfect-scrollbar';
 
@@ -120,13 +119,13 @@ class Block extends ContentArea {
     return (
       <>
         <Actions />
-        <div className={className} styleName="textarea">
-          <p styleName="content" ref={this.content}>
+        <div className={classNames(className, styles.textarea)}>
+          <p className={styles.content} ref={this.content}>
             {text
               ? (
                 <>
                   <PureString
-                    styleName="typed"
+                    className={styles.typed}
                     string={text.typed}
                     hiddenChars
                   />
@@ -148,4 +147,4 @@ class Block extends ContentArea {
   }
 }
 
-export default CSSModules(Block, styles);
+export default Block;

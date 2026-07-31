@@ -1,17 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import CSSModules from 'react-css-modules';
 
 import styles from './not-found.module.styl';
 
 const Block = () => (
-  <section styleName="root">
-    <h2 styleName="status">
+  <section className={styles.root}>
+    <h2 className={styles.status}>
       404
     </h2>
 
-    <div styleName="text">
-      <h1 styleName="title">
+    <div className={styles.text}>
+      <h1 className={styles.title}>
         Oops! Page not found
       </h1>
       <p>
@@ -29,4 +28,4 @@ const Block = () => (
   </section>
 );
 
-export default CSSModules(Block, styles);
+export default Block;

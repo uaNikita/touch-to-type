@@ -1,5 +1,4 @@
 import React, { PureComponent } from 'react';
-import CSSModules from 'react-css-modules';
 
 import styles from './email.module.styl';
 
@@ -16,8 +15,7 @@ class Block extends PureComponent {
     return (
       <button
         type="button"
-        className="link"
-        styleName="email"
+        className={`link ${styles.email}`}
         data-name="info"
         data-domain="touchtotype"
         data-tld="com"
@@ -28,4 +26,4 @@ class Block extends PureComponent {
   }
 }
 
-export default CSSModules(Block, styles);
+export default Block;

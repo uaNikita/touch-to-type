@@ -1,5 +1,4 @@
 import React from 'react';
-import CSSModules from 'react-css-modules';
 import classNames from 'classnames';
 
 import Loader from '../Loader/component';
@@ -14,19 +13,16 @@ const Button = ({
 }) => (
   <button
     type="button"
-    className={classNames('button', className)}
-    styleName={classNames('button', {
-      button_loader: isLoader,
+    className={classNames('button', className, styles.button, {
+      [styles.button_loader]: isLoader,
     })}
     {...rest}
   >
-    <span styleName="content">
+    <span className={styles.content}>
       {children}
     </span>
-    <Loader styleName="loader" size={20} />
+    <Loader className={styles.loader} size={20} />
   </button>
 );
 
-export default CSSModules(Button, styles, {
-  allowMultiple: true,
-});
+export default Button;

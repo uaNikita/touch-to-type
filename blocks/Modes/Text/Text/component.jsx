@@ -1,6 +1,5 @@
 import React from 'react';
 import { Switch, Route, Redirect } from 'react-router-dom';
-import CSSModules from 'react-css-modules';
 
 import Loader from 'Blocks/Loader/component';
 import View from './View/container';
@@ -17,7 +16,7 @@ const Block = props => {
     text,
   } = props;
 
-  let content = <Loader styleName="loader" size="30" />;
+  let content = <Loader className={styles.loader} size="30" />;
 
   if (entities) {
     if (text) {
@@ -45,4 +44,4 @@ const Block = props => {
   return content;
 };
 
-export default CSSModules(Block, styles);
+export default Block;

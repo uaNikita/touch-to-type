@@ -4309,13 +4309,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"hoist-non-react-statics@npm:^2.5.5":
-  version: 2.5.5
-  resolution: "hoist-non-react-statics@npm:2.5.5"
-  checksum: 10/5cd8f04dc3adec5e19fa4dd05a03216b0237e98d870064f4232e6339e9bbe1bd07b41cca2bb6e999c328b409271c1eefde299a69ca75aff510acdd4e7b3d340e
-  languageName: node
-  linkType: hard
-
 "hoist-non-react-statics@npm:^3.1.0, hoist-non-react-statics@npm:^3.3.0, hoist-non-react-statics@npm:^3.3.2":
   version: 3.3.2
   resolution: "hoist-non-react-statics@npm:3.3.2"
@@ -5237,7 +5230,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lodash@npm:^4.16.6, lodash@npm:^4.17.15, lodash@npm:^4.17.21":
+"lodash@npm:^4.17.15, lodash@npm:^4.17.21":
   version: 4.18.1
   resolution: "lodash@npm:4.18.1"
   checksum: 10/306fea53dfd39dad1f03d45ba654a2405aebd35797b673077f401edb7df2543623dc44b9effbb98f69b32152295fff725a4cec99c684098947430600c6af0c3f
@@ -5759,13 +5752,6 @@ __metadata:
   version: 1.1.1
   resolution: "object-keys@npm:1.1.1"
   checksum: 10/3d81d02674115973df0b7117628ea4110d56042e5326413e4b4313f0bcdf7dd78d4a3acef2c831463fa3796a66762c49daef306f4a0ea1af44877d7086d73bde
-  languageName: node
-  linkType: hard
-
-"object-unfreeze@npm:^1.1.0":
-  version: 1.1.0
-  resolution: "object-unfreeze@npm:1.1.0"
-  checksum: 10/a2d974176091f9679d800e4c1561a35786854b8e9e719b30ead4365743d45c31d08401671aa2362c1f813a838f7b87823dda2fe4954c7457f80bac76821c6db9
   languageName: node
   linkType: hard
 
@@ -6412,17 +6398,6 @@ __metadata:
     react: ">=16.9.0"
     react-dom: ">=16.9.0"
   checksum: 10/c456b9899545625b6d856bef1218ce0ed87af13e2c9c328e302fd255b912ee2e4a0fd81603221736ed9b176ed79507abc2275dc1df488ea465d26b4807f4e99a
-  languageName: node
-  linkType: hard
-
-"react-css-modules@npm:^4.7.11":
-  version: 4.7.11
-  resolution: "react-css-modules@npm:4.7.11"
-  dependencies:
-    hoist-non-react-statics: "npm:^2.5.5"
-    lodash: "npm:^4.16.6"
-    object-unfreeze: "npm:^1.1.0"
-  checksum: 10/55b3c66b4b994185e14c7a7c81a942785b005ad191ab8058a84ea12f7eaca2788c8f662ab48c98543ebaa3b43526b3ecd89d651b0a121e006658278e9046a815
   languageName: node
   linkType: hard
 
@@ -7842,7 +7817,6 @@ __metadata:
     postcss-loader: "npm:^5.0.0"
     rc-slider: "npm:^9.7.1"
     react: "npm:^17.0.1"
-    react-css-modules: "npm:^4.7.11"
     react-day-picker: "npm:^7.4.8"
     react-dom: "npm:^17.0.1"
     react-helmet: "npm:^6.1.0"

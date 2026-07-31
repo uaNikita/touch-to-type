@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import CSSModules from 'react-css-modules';
 
 import Email from '../Email/component';
 
@@ -8,7 +7,7 @@ import styles from './help.module.styl';
 
 const Block = () => (
   /* eslint-disable max-len */
-  <section styleName="help">
+  <section className={styles.help}>
     <h1>Help</h1>
     <em>Touch to type</em> is app which help you to typing text faster with smaller amount of typos. You can use it without registration, but in this case your progress will be kept in your browser. So if for example you
     move to another browser or clear your browser data you lose all your statistic and choosed options. If you want to prevent this, please create your account with
@@ -54,4 +53,4 @@ const Block = () => (
   /* eslint-enable max-len */
 );
 
-export default CSSModules(Block, styles);
+export default Block;

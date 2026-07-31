@@ -1,5 +1,4 @@
 import React, { Component } from 'react';
-import CSSModules from 'react-css-modules';
 import classNames from 'classnames';
 
 import styles from './global-message.module.styl';
@@ -37,24 +36,21 @@ class GlobalMessage extends Component {
     } = this;
 
     return (
-      <div styleName="root">
-        <div styleName={classNames('content', { entered })}>
-          <i styleName="icon" className="fas fa-bullhorn" />
+      <div className={styles.root}>
+        <div className={classNames(styles.content, { [styles.entered]: entered })}>
+          <i className={`fas fa-bullhorn ${styles.icon}`} />
           {message}
           <button
             type="button"
             onClick={close}
-            className="fas fa-times"
-            styleName="close"
+            className={`fas fa-times ${styles.close}`}
             aria-label="Close"
           />
         </div>
-        <div styleName={classNames('progress', { entered })} />
+        <div className={classNames(styles.progress, { [styles.entered]: entered })} />
       </div>
     );
   }
 }
 
-export default CSSModules(GlobalMessage, styles, {
-  allowMultiple: true,
-});
+export default GlobalMessage;

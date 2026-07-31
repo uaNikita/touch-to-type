@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import CSSModules from 'react-css-modules';
 
 import PureString from 'Blocks/PureString';
 
@@ -20,7 +19,7 @@ const Block = props => {
 
   return (
     <>
-      <div styleName="actions">
+      <div className={styles.actions}>
         <button type="button" className="button" onClick={start}>Start</button>
         <Link to={`${url}/edit`} className="button">Edit</Link>
         <button type="button" className="button" onClick={refresh}>Refresh</button>
@@ -29,7 +28,7 @@ const Block = props => {
 
       <p>
         <PureString
-          styleName="typed"
+          className={styles.typed}
           tag="span"
           string={typed}
           html
@@ -45,4 +44,4 @@ const Block = props => {
   );
 };
 
-export default CSSModules(Block, styles);
+export default Block;

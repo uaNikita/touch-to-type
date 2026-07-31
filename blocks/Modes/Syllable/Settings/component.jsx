@@ -5,7 +5,6 @@ import {
   Redirect,
   NavLink,
 } from 'react-router-dom';
-import CSSModules from 'react-css-modules';
 
 import Fingers from './Fingers/container';
 import Free from './Free/container';
@@ -43,15 +42,15 @@ const Block = props => {
   ));
 
   return (
-    <div styleName="modes">
-      <div styleName="menu">
-        <h4 styleName="title">
+    <div className={styles.modes}>
+      <div className={styles.menu}>
+        <h4 className={styles.title}>
           Sets
         </h4>
         {links}
       </div>
 
-      <div styleName="content">
+      <div className={styles.content}>
         <Switch>
           <Route path={`${url}/fingers`} component={Fingers} />
           <Route path={`${url}/free`} component={Free} />
@@ -62,4 +61,4 @@ const Block = props => {
   );
 };
 
-export default CSSModules(Block, styles);
+export default Block;

@@ -1,7 +1,6 @@
 import React, { Component } from 'react';
 import { withRouter } from 'react-router-dom';
 import { Field, reduxForm, SubmissionError } from 'redux-form/immutable';
-import CSSModules from 'react-css-modules';
 
 import RenderField from 'Blocks/RenderField/component';
 import Button from 'Blocks/Button/component';
@@ -52,8 +51,8 @@ class DeleteAccountModal extends Component {
     } = this;
 
     return (
-      <form styleName="root" onSubmit={handleSubmit(this.handleSubmit)}>
-        <p styleName="title">Are you sure you want to do this?</p>
+      <form className={styles.root} onSubmit={handleSubmit(this.handleSubmit)}>
+        <p className={styles.title}>Are you sure you want to do this?</p>
 
         <Field
           name="deleteMyAccount"
@@ -97,4 +96,4 @@ const validate = values => {
 export default reduxForm({
   form: 'delete-account',
   validate,
-})(withRouter(CSSModules(DeleteAccountModal, styles)));
+})(withRouter(DeleteAccountModal));

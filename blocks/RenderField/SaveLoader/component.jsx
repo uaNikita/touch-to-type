@@ -1,6 +1,5 @@
 import React from 'react';
 import { TransitionGroup, CSSTransition } from 'react-transition-group';
-import CSSModules from 'react-css-modules';
 
 import styles from './save-loader.module.styl';
 
@@ -21,10 +20,10 @@ const Block = ({ show }) => (
         mountOnEnter
         unmountOnExit
       >
-        <span className="field__wrapper_async" styleName="root" />
+        <span className={`field__wrapper_async ${styles.root}`} />
       </CSSTransition>
     )}
   </TransitionGroup>
 );
 
-export default CSSModules(Block, styles);
+export default Block;

@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import { Field, reduxForm, SubmissionError } from 'redux-form/immutable';
-import CSSModules from 'react-css-modules';
 
 import Button from 'Blocks/Button/component';
 import RenderField from 'Blocks/RenderField/component';
@@ -49,8 +48,8 @@ class Block extends Component {
     } = this;
 
     return (
-      <form styleName="root" onSubmit={handleSubmit(this.handleSubmit)}>
-        <h3 styleName="title">
+      <form className={styles.root} onSubmit={handleSubmit(this.handleSubmit)}>
+        <h3 className={styles.title}>
           Change password
         </h3>
 
@@ -76,7 +75,7 @@ class Block extends Component {
         />
 
         <Button
-          styleName="button"
+          className={styles.button}
           type="submit"
           disabled={invalid}
           isLoader={submitting}
@@ -109,4 +108,4 @@ const validate = values => {
 export default reduxForm({
   form: 'change-password',
   validate,
-})(CSSModules(Block, styles));
+})(Block);

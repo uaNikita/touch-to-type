@@ -1,5 +1,4 @@
 import React, { Component } from 'react';
-import CSSModules from 'react-css-modules';
 
 class Block extends Component {
   speedUp = () => {
@@ -25,4 +24,4 @@ class Block extends Component {
   }
 }
 
-export default CSSModules(Block);
+export default Block;

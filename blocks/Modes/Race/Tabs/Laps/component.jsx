@@ -1,5 +1,4 @@
 import React, { Component } from 'react';
-import CSSModules from 'react-css-modules';
 
 import styles from './laps.module.styl';
 
@@ -19,8 +18,8 @@ class Block extends Component {
       <>
         <p><strong>Available races</strong></p>
         <ul>
-          <li styleName="item">First race</li>
-          <li styleName="item">
+          <li className={styles.item}>First race</li>
+          <li className={styles.item}>
             test test test test test
 
             <button type="button" className="fas fa-flag-checkered" aria-label="Some text" />
@@ -29,8 +28,7 @@ class Block extends Component {
 
         <button
           type="button"
-          className="button"
-          styleName="button"
+          className={`button ${styles.button}`}
           onClick={start}
         >
           Add new race
@@ -40,4 +38,4 @@ class Block extends Component {
   }
 }
 
-export default CSSModules(Block, styles);
+export default Block;

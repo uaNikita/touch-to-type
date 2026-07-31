@@ -1,5 +1,4 @@
 import React, { Component } from 'react';
-import CSSModules from 'react-css-modules';
 import _ from 'lodash';
 
 import { keyboards } from 'Constants/languages';
@@ -44,7 +43,7 @@ class Block extends Component {
 
     return (
       <>
-        <p styleName="info">Here you can start fast races with random partners or bots</p>
+        <p className={styles.info}>Here you can start fast races with random partners or bots</p>
 
         <button
           type="button"
@@ -58,4 +57,4 @@ class Block extends Component {
   }
 }
 
-export default CSSModules(Block, styles);
+export default Block;

@@ -1,5 +1,4 @@
 import React, { Component } from 'react';
-import CSSModules from 'react-css-modules';
 import classNames from 'classnames';
 import _ from 'lodash';
 import { Field, reduxForm } from 'redux-form/immutable';
@@ -313,12 +312,12 @@ class Block extends Component {
     keyboardsOptions.unshift(<option key="all" value="">All</option>);
 
     const chartsClassName = classNames({
-      hide: !statistic || emptyCharts,
+      [styles.hide]: !statistic || emptyCharts,
     });
 
     return (
       <>
-        <div styleName="filters">
+        <div className={styles.filters}>
           <Field
             onChange={this.handleChangeMode}
             name="mode"
@@ -354,23 +353,23 @@ class Block extends Component {
           />
         </div>
 
-        {emptyCharts && <p styleName="no-data">No data</p>}
+        {emptyCharts && <p className={styles['no-data']}>No data</p>}
 
-        <div styleName={chartsClassName}>
-          <h3 styleName="title">Hits and typos depend on characters</h3>
-          <div styleName="chart chart_characters" ref={this.chartCharactersEl} />
+        <div className={chartsClassName}>
+          <h3 className={styles.title}>Hits and typos depend on characters</h3>
+          <div className={`${styles.chart} ${styles.chart_characters}`} ref={this.chartCharactersEl} />
 
-          <h3 styleName="title">Hits and typos depend on sessions</h3>
-          <div styleName="chart chart_hits-typos" ref={this.chartHitsTyposEl} />
+          <h3 className={styles.title}>Hits and typos depend on sessions</h3>
+          <div className={`${styles.chart} ${styles['chart_hits-typos']}`} ref={this.chartHitsTyposEl} />
 
-          <h3 styleName="title">Speed depends on sessions</h3>
-          <div styleName="chart chart_speed" ref={this.chartSpeedEl} />
+          <h3 className={styles.title}>Speed depends on sessions</h3>
+          <div className={`${styles.chart} ${styles.chart_speed}`} ref={this.chartSpeedEl} />
 
-          <h3 styleName="title">Durability of sessions</h3>
-          <div styleName="chart chart_durability" ref={this.chartDurabilityEl} />
+          <h3 className={styles.title}>Durability of sessions</h3>
+          <div className={`${styles.chart} ${styles.chart_durability}`} ref={this.chartDurabilityEl} />
         </div>
 
-        {!statistic && <Loader styleName="loader" size="30" />}
+        {!statistic && <Loader className={styles.loader} size="30" />}
       </>
     );
   }
@@ -384,6 +383,4 @@ const validate = values => ({
 export default reduxForm({
   form: 'statistic',
   validate,
-})(CSSModules(Block, styles, {
-  allowMultiple: true,
-}));
+})(Block);

@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import { Link } from 'react-router-dom';
-import CSSModules from 'react-css-modules';
 import URLSearchParams from 'url-search-params';
 
 import Logo from 'Blocks/Logo/component';
@@ -97,7 +96,7 @@ class VerifyPage extends Component {
       }
 
       content = (
-        <p key="text" styleName="text">
+        <p key="text" className={styles.text}>
           Thank you,
           <br />
           {text}
@@ -112,7 +111,7 @@ class VerifyPage extends Component {
 
     return (
       <>
-        <div styleName="header">
+        <div className={styles.header}>
           <Logo />
         </div>
 
@@ -122,4 +121,4 @@ class VerifyPage extends Component {
   }
 }
 
-export default CSSModules(VerifyPage, styles);
+export default VerifyPage;

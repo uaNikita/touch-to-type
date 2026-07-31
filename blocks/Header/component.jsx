@@ -1,6 +1,5 @@
 import React from 'react';
 import { withRouter, Route } from 'react-router-dom';
-import CSSModules from 'react-css-modules';
 import classNames from 'classnames';
 import _ from 'lodash';
 
@@ -21,14 +20,14 @@ const Block = ({ location: { pathname }, mode }) => {
   const modes = modesNavigation.map(item => {
     const props = {
       key: item,
-      styleName: 'item',
+      className: styles.item,
       activeClassName: styles.item_selected,
       to: `/${_.kebabCase(item)}`,
     };
 
     // only for home page
     if (pathname === '/' && mode === item) {
-      props.styleName = classNames(props.styleName, 'item_active');
+      props.className = classNames(props.className, styles.item_active);
     }
 
     return (
@@ -39,18 +38,18 @@ const Block = ({ location: { pathname }, mode }) => {
   });
 
   return (
-    <div styleName="root">
-      <nav styleName="child">
+    <div className={styles.root}>
+      <nav className={styles.child}>
         <Logo />
 
-        <span styleName="modes-title">Modes</span>
+        <span className={styles['modes-title']}>Modes</span>
 
         {modes}
       </nav>
 
-      <div styleName="child">
-        <NavLink styleName="item" activeClassName={styles.item_selected} to="/options">Options</NavLink>
-        <NavLink styleName="item" activeClassName={styles.item_selected} to="/statistic">Statistic</NavLink>
+      <div className={styles.child}>
+        <NavLink className={styles.item} activeClassName={styles.item_selected} to="/options">Options</NavLink>
+        <NavLink className={styles.item} activeClassName={styles.item_selected} to="/statistic">Statistic</NavLink>
 
         <Route path="/" component={UserMenu} />
       </div>
@@ -58,6 +57,4 @@ const Block = ({ location: { pathname }, mode }) => {
   );
 };
 
-export default withRouter(CSSModules(Block, styles, {
-  allowMultiple: true,
-}));
+export default withRouter(Block);

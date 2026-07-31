@@ -1,6 +1,6 @@
 import React, { Component } from 'react';
+import classNames from 'classnames';
 import { withRouter } from 'react-router-dom';
-import CSSModules from 'react-css-modules';
 
 import Statistic from './Statistic/container';
 import Metronome from './Metronome/container';
@@ -33,14 +33,13 @@ class Block extends Component {
     }
 
     return (
-      <div styleName="root">
+      <div className={styles.root}>
         <Statistic />
 
-        <div styleName="actions">
+        <div className={styles.actions}>
           <button
             type="button"
-            className={eyeClassName}
-            styleName="eye"
+            className={classNames(eyeClassName, styles.eye)}
             onClick={this.handleHiddenChars}
             title="Hidden characters"
             aria-label="Hidden characters"
@@ -53,6 +52,4 @@ class Block extends Component {
   }
 }
 
-export default withRouter(CSSModules(Block, styles, {
-  allowMultiple: true,
-}));
+export default withRouter(Block);

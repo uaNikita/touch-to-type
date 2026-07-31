@@ -1,5 +1,5 @@
 import React from 'react';
-import CSSModules from 'react-css-modules';
+import classNames from 'classnames';
 
 import styles from './loader.module.styl';
 
@@ -17,10 +17,10 @@ const Loader = ({ className, size }) => {
   }
 
   return (
-    <span className={className} styleName="root">
-      <span styleName="loader" style={style} />
+    <span className={classNames(className, styles.root)}>
+      <span className={styles.loader} style={style} />
     </span>
   );
 };
 
-export default CSSModules(Loader, styles);
+export default Loader;

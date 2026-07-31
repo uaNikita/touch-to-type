@@ -1,6 +1,5 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import CSSModules from 'react-css-modules';
 import classNames from 'classnames';
 import _ from 'lodash';
 
@@ -20,20 +19,20 @@ const Block = props => {
   } = props;
 
   let addTextLink;
-  let textEls = <Loader styleName="loader" size="30" />;
+  let textEls = <Loader className={styles.loader} size="30" />;
 
   if (texts) {
     textEls = texts.map(({ id, content }) => {
-      let className = 'text';
+      let className = styles.text;
 
       if (_.isNumber(selectedId)) {
         className = classNames(className, {
-          text_selected: id === selectedId,
+          [styles.text_selected]: id === selectedId,
         });
       }
 
       return (
-        <Link key={id} to={`${url}/${id}`} styleName={className}>
+        <Link key={id} to={`${url}/${id}`} className={className}>
           <PureString
             string={content}
             tag="p"
@@ -55,14 +54,13 @@ const Block = props => {
 
   return (
     <>
-      <div styleName="actions">
+      <div className={styles.actions}>
         <p>
           {_.isNumber(selectedId) && (
             <>
               <button
                 type="button"
-                className="button"
-                styleName="button"
+                className={`button ${styles.button}`}
                 onClick={start}
               >
                 Start
@@ -81,6 +79,4 @@ const Block = props => {
   );
 };
 
-export default CSSModules(Block, styles, {
-  allowMultiple: true,
-});
+export default Block;

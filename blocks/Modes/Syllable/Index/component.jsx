@@ -1,5 +1,4 @@
 import React from 'react';
-import CSSModules from 'react-css-modules';
 import classNames from 'classnames';
 
 import PureString from 'Blocks/PureString';
@@ -56,9 +55,9 @@ class Block extends ContentArea {
     return (
       <>
         <Actions />
-        <div className={className} styleName="area">
+        <div className={classNames(className, styles.area)}>
           <PureString
-            styleName="typed"
+            className={styles.typed}
             string={typed}
             hiddenChars
           />
@@ -74,4 +73,4 @@ class Block extends ContentArea {
   }
 }
 
-export default CSSModules(Block, styles);
+export default Block;

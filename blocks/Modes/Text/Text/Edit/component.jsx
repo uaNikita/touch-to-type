@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import { Field, reduxForm } from 'redux-form/immutable';
-import CSSModules from 'react-css-modules';
 
 import RenderField from 'Blocks/RenderField/component';
 import Button from 'Blocks/Button/component';
@@ -42,20 +41,20 @@ class Block extends Component {
           name="text"
           type="textarea"
           placeholder="Text"
-          styleName="text"
+          className={styles.text}
           component={RenderField}
         />
 
-        <div styleName="actions">
+        <div className={styles.actions}>
           <Button type="submit" className="button" disabled={invalid} isLoader={submitting}>Save</Button>
 
           {id !== selectedId && (
             <>
               {/* eslint-disable-next-line */}
-              <label styleName="select" htmlFor="select">
+              <label className={styles.select} htmlFor="select">
                 <Field
                   id="select"
-                  styleName="select-input"
+                  className={styles['select-input']}
                   name="select"
                   component="input"
                   type="checkbox"
@@ -77,4 +76,4 @@ const validate = values => ({
 export default reduxForm({
   form: 'edit-text',
   validate,
-})(CSSModules(Block, styles, { allowMultiple: true }));
+})(Block);

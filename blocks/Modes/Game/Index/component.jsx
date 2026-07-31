@@ -1,6 +1,5 @@
 import React from 'react';
 import _ from 'lodash';
-import CSSModules from 'react-css-modules';
 import dayjs from 'dayjs';
 
 import { keyboards, languages } from 'Constants/languages';
@@ -339,12 +338,11 @@ class Block extends ContentArea {
       }
 
       message = (
-        <p styleName={`message message_${dataMessage.ending}`}>
+        <p className={`${styles.message} ${styles[`message_${dataMessage.ending}`]}`}>
           {dataMessage.text}
           <button
             type="button"
-            className="fas fa-redo-alt"
-            styleName="refresh"
+            className={`fas fa-redo-alt ${styles.refresh}`}
             onClick={this.restart}
             aria-label="Restart"
           />
@@ -354,24 +352,24 @@ class Block extends ContentArea {
 
     return (
       <>
-        <div styleName="level">
+        <div className={styles.level}>
           Level: {level}/{this.maxLevel}
-          <div styleName="level-line">
-            <div styleName="level-pointer" style={{ width: '0%' }} />
+          <div className={styles['level-line']}>
+            <div className={styles['level-pointer']} style={{ width: '0%' }} />
           </div>
           {score}/{levelLimit}
         </div>
 
         {message}
 
-        <p styleName="area" ref={this.area}>
+        <p className={styles.area} ref={this.area}>
           {
             this.timeouts
               ? words.map(({ top, left, word }) => (
                 <span
                   key={word}
                   style={{ top, left }}
-                  styleName="word"
+                  className={styles.word}
                 >
                   {word}
                 </span>
@@ -379,8 +377,7 @@ class Block extends ContentArea {
               : (
                 <button
                   type="button"
-                  className="button"
-                  styleName="start"
+                  className={`button ${styles.start}`}
                   onClick={this.start}
                 >
                   Start
@@ -389,9 +386,9 @@ class Block extends ContentArea {
           }
         </p>
 
-        <p styleName="type-word">
+        <p className={styles['type-word']}>
           <PureString
-            styleName="typed"
+            className={styles.typed}
             string={wordToType.typed}
             hiddenChars
           />
@@ -407,6 +404,4 @@ class Block extends ContentArea {
   }
 }
 
-export default CSSModules(Block, styles, {
-  allowMultiple: true,
-});
+export default Block;
