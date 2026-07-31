@@ -2,7 +2,9 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const config = require('config');
 
-const { defaults, defaultsWhichCanBeOverwrittenByLS } = require('../../dist/compiledServer');
+// constants/ is plain esm with no imports, so node loads it straight from source —
+// no need to reach through the bundle for two objects
+const { defaults, defaultsWhichCanBeOverwrittenByLS } = require('../../constants/defaultState.js');
 
 const UserSchema = new mongoose.Schema({
   name: String,

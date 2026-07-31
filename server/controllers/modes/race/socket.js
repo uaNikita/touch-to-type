@@ -6,8 +6,14 @@ const _ = require('lodash');
 const config = require('config');
 
 const Race = require('./Race');
-const { languages } = require('../../../../dist/compiledServer');
 const { server } = require('../../../server');
+const englishRacesTexts = require('../../../../constants/languages/english/racesTexts.json');
+
+// only english has race texts so far, and a language without them yields undefined
+// here exactly as it did when this came through the bundled Constants/languages
+const racesTexts = {
+  english: englishRacesTexts,
+};
 
 const races = [];
 
@@ -117,7 +123,7 @@ racesNamespace
           });
 
           if (!race) {
-            const texts = _.find(languages.languages, { name: language }).racesTexts;
+            const texts = racesTexts[language];
 
             const id = crypto.randomBytes(8)
               .toString('hex');
