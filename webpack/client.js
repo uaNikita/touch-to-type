@@ -2,8 +2,9 @@ const path = require('path');
 const webpack = require('webpack');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
+const ImageMinimizerPlugin = require('image-minimizer-webpack-plugin');
 
-const { root, restCssLoaders } = require('./utils');
+const { root, restCssLoaders, cssUrlOptions } = require('./utils');
 const AssetManifestPlugin = require('./assetManifestPlugin');
 
 module.exports = {
@@ -20,17 +21,10 @@ module.exports = {
   plugins: [
     new CopyWebpackPlugin({
       patterns: [
+        // served verbatim from the output root — never goes through the bundler
         {
-          from: path.resolve(root, 'static/favicon.png'),
-          to: path.resolve(root, 'dist/favicon.png'),
-        },
-        {
-          from: path.resolve(root, 'static/robots.txt'),
-          to: path.resolve(root, 'dist/robots.txt'),
-        },
-        {
-          from: path.resolve(root, 'static/media'),
-          to: path.resolve(root, 'dist/media'),
+          from: path.resolve(root, 'public'),
+          to: path.resolve(root, 'dist'),
         },
         {
           from: path.resolve(root, 'static/plugins'),
@@ -46,6 +40,26 @@ module.exports = {
   ],
 
   optimization: {
+    minimizer: [
+      // keep webpack's default js/css minimizers
+      '...',
+      new ImageMinimizerPlugin({
+        // project images only — fontawesome's sprites and svg webfonts must stay untouched
+        test: /^images[\\/].*\.svg$/i,
+        minimizer: {
+          implementation: ImageMinimizerPlugin.svgoMinify,
+          options: {
+            encodeOptions: {
+              multipass: true,
+              plugins: ['preset-default'],
+            },
+          },
+        },
+        // assets reach the compilation through CopyWebpackPlugin, not an import
+        loader: false,
+      }),
+    ],
+
     splitChunks: {
       cacheGroups: {
         vendors: {
@@ -81,7 +95,10 @@ module.exports = {
         test: /^((?!module).)+styl/,
         use: [
           MiniCssExtractPlugin.loader,
-          'css-loader',
+          {
+            loader: 'css-loader',
+            options: cssUrlOptions,
+          },
           ...restCssLoaders,
         ],
       },
@@ -92,6 +109,7 @@ module.exports = {
           {
             loader: 'css-loader',
             options: {
+              ...cssUrlOptions,
               importLoaders: 1,
               modules: {
                 localIdentName: '[name]__[local]___[hash:base64:5]',
@@ -105,11 +123,15 @@ module.exports = {
         test: /\.css$/,
         use: [
           MiniCssExtractPlugin.loader,
-          'css-loader',
+          {
+            loader: 'css-loader',
+            options: cssUrlOptions,
+          },
         ],
       },
       {
-        test: /\.(woff|woff2|ttf|eot)$/,
+        // fontawesome ships .svg webfonts next to the real ones, so match by folder too
+        test: /\.(woff|woff2|ttf|eot)$|webfonts[\\/].+\.svg$/,
         loader: 'file-loader',
         options: {
           outputPath: './fonts/',
@@ -118,25 +140,12 @@ module.exports = {
       },
       {
         test: /\.(jpg|png|svg)$/,
-        use: [
-          {
-            loader: 'file-loader',
-            options: {
-              outputPath: './images/',
-              name: '[name].[ext]',
-            },
-          },
-          {
-            loader: 'image-webpack-loader',
-            options: {
-              query: {
-                mozjpeg: {
-                  progressive: true,
-                },
-              },
-            },
-          },
-        ],
+        exclude: /webfonts[\\/]/,
+        loader: 'file-loader',
+        options: {
+          outputPath: './images/',
+          name: '[name].[ext]',
+        },
       },
     ],
   },
