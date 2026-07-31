@@ -218,6 +218,9 @@ export const setCharToType = char => (
   }
 );
 
+// lights the on-screen keypad and nothing else. advancing a lesson belongs to the mode,
+// so `typeSyllableMode` and `typeTextMode` call this one, and their containers map it
+// onto the `typeChar` prop that ContentArea reaches for
 export const typeChar = (char, wrong) => (
   (dispatch, getState) => {
     const characterIds = getIdsFromCharacter(getState()
@@ -238,20 +241,6 @@ export const typeChar = (char, wrong) => (
         dispatch(unPressWrongKeys(characterIds));
       }
     }, 100);
-
-    // switch (state.getIn(['user', 'mode'])) {
-    //   case 'text':
-    //     dispatch(typeTextMode(normalizedChar));
-    //     break;
-    //
-    //   case 'syllable':
-    //     dispatch(typeSyllableMode(normalizedChar));
-    //     break;
-    //
-    //   default:
-    // }
-
-    return characterIds;
   }
 );
 

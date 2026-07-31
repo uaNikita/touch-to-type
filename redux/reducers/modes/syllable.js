@@ -4,7 +4,6 @@ import { differenceInSeconds } from 'date-fns';
 
 import {
   tempCookie,
-  getIdsFromCharacter,
   generateLesson,
   getFingersSet,
   getDefaultFingersSetSize,
@@ -16,7 +15,7 @@ import { defaults } from 'Constants/defaultState';
 import { fetchJSON } from '../fetch';
 
 import {
-  pressWrongKeys,
+  typeChar,
   addTouch,
   processAction, setCharToType,
 } from '../main';
@@ -296,12 +295,14 @@ export const typeSyllableMode = char => (
 
     const lessonRest = syllableState.getIn(['lesson', 'rest']);
 
-    const idsChar = getIdsFromCharacter(state.getIn(['main', 'keys']).toJS(), char);
+    const hit = lessonRest[0] === char;
 
-    if (lessonRest[0] === char) {
+    dispatch(typeChar(char, !hit));
+
+    dispatch(addTouch(hit, char));
+
+    if (hit) {
       dispatch(typeOnLesson());
-
-      dispatch(addTouch(true, char));
 
       // if this is last character of line need to refresh it
       if (lessonRest.length === 1) {
@@ -325,11 +326,6 @@ export const typeSyllableMode = char => (
       }
 
       dispatch(updateCharToType());
-    }
-    else {
-      dispatch(pressWrongKeys(idsChar));
-
-      dispatch(addTouch(false, char));
     }
 
     const sessionStrat = state.getIn(['main', 'sessionStatistic', 'start']);

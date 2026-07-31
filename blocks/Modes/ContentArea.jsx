@@ -1,7 +1,7 @@
 import { Component } from 'react';
 import _ from 'lodash';
 
-import { closestEl } from 'Utils';
+import { closestEl, normalizeString } from 'Utils';
 
 class Block extends Component {
   setStartTypingTime = (() => {
@@ -41,15 +41,19 @@ class Block extends Component {
       },
     } = this;
 
-    let result = false;
+    let char = false;
 
     if (!closestEl(e.target, '.drop-down') && e.which !== 32) {
       this.setStartTypingTime();
 
-      result = typeChar(String.fromCharCode(e.which));
+      // Enter arrives as \r, while a line break inside a text is stored as \n
+      char = normalizeString(String.fromCharCode(e.which));
+
+      typeChar(char);
     }
 
-    return result;
+    // Game compares the character against the word it is showing
+    return char;
   };
 }
 

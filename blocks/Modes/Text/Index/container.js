@@ -3,9 +3,8 @@ import _ from 'lodash';
 import {
   setStartTypingTime,
   zeroingStatic,
-  typeChar,
 } from 'ReduxUtils/reducers/main';
-import { updateCharToType } from 'ReduxUtils/reducers/modes/text';
+import { updateCharToType, typeTextMode } from 'ReduxUtils/reducers/modes/text';
 
 import Component from './component';
 
@@ -32,7 +31,7 @@ const mapStateToProps = state => {
 const mapDispatchToProps = dispatch => ({
   setStartTypingTime: (...args) => dispatch(setStartTypingTime(...args)),
   zeroingStatic: (...args) => dispatch(zeroingStatic(...args)),
-  typeChar: (...args) => dispatch(typeChar(...args)),
+  typeChar: (...args) => dispatch(typeTextMode(...args)),
   updateCharToType: (...args) => dispatch(updateCharToType(...args)),
 });
 

@@ -5,7 +5,6 @@ import { differenceInSeconds } from 'date-fns';
 import {
   tempCookie,
   tempLocalStorage,
-  getIdsFromCharacter,
   normalizeString,
 } from 'Utils';
 
@@ -14,7 +13,7 @@ import { fetchJSON } from '../fetch';
 import {
   processAction,
   setCharToType,
-  pressWrongKeys,
+  typeChar,
   addTouch,
 } from '../main';
 
@@ -304,7 +303,6 @@ export const processTypeEntitiy = (() => {
 export const typeTextMode = char => (dispatch, getState) => {
   const state = getState();
   const textId = state.getIn(['text', 'selectedId']);
-  const idsChar = getIdsFromCharacter(state.getIn(['main', 'keys']).toJS(), char);
 
   const text = state
     .getIn(['text', 'entities'])
@@ -313,22 +311,24 @@ export const typeTextMode = char => (dispatch, getState) => {
 
   const charToType = text.get('last')[0];
 
-  if (charToType) {
-    if (charToType === char) {
-      dispatch(processTypeEntitiy(textId));
+  // the text is finished: the keypad still reacts, but there is nothing left to score
+  if (!charToType) {
+    return dispatch(typeChar(char));
+  }
 
-      dispatch(addTouch(true, char));
-    }
-    else {
-      dispatch(pressWrongKeys(idsChar));
+  const hit = charToType === char;
 
-      dispatch(addTouch(false, char));
-    }
+  dispatch(typeChar(char, !hit));
 
-    const sessionStart = state.getIn(['main', 'sessionStatistic', 'start']);
+  dispatch(addTouch(hit, char));
 
-    if (differenceInSeconds(Date.now(), sessionStart) > 10) {
-      dispatch(processAddStatistic());
-    }
+  if (hit) {
+    dispatch(processTypeEntitiy(textId));
+  }
+
+  const sessionStart = state.getIn(['main', 'sessionStatistic', 'start']);
+
+  if (differenceInSeconds(Date.now(), sessionStart) > 10) {
+    dispatch(processAddStatistic());
   }
 };

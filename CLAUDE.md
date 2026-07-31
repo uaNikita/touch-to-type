@@ -232,17 +232,25 @@ Both ignore events originating inside `.drop-down`, and both call a `_.once`-wra
 `setStartTypingTime`. Handlers are attached to `document` in `componentDidMount` and removed
 in `componentWillUnmount`, which also zeroes the session statistic.
 
-`typeChar` (in `redux/reducers/main.js`) resolves the character to key ids, dispatches
-`pressKeys`, and unpresses after 100 ms. Its second `wrong` argument is never passed by
-anything, so the `pressWrongKeys` branch is dead.
+`keyPressHandler` returns the character, which is what `Game` compares against the word it
+is showing. The character is passed through `normalizeString` first, because Enter arrives
+from `String.fromCharCode(e.which)` as `\r` while a line break inside a text is stored as
+`\n`.
 
-**The loop stops there — typing does not advance a lesson.** `typeSyllableMode` and
-`typeTextMode` are the thunks that would compare the character, dispatch `TYPE_ON_LESSON`
-and tally hits/typos through `ADD_TOUCH`, and nothing calls them: the `switch` that used to
-is commented out inside `typeChar`, since 2019-12-27 (`bb3a16b`). All four modes map
-`typeChar` to the `main` one, and no reducer listens for a `main/*` action to advance on its
-own. Pressing keys highlights the on-screen keypad and nothing else. See
-[Known issues](#known-issues).
+`typeChar` (in `redux/reducers/main.js`) is the keypad primitive and nothing more: it
+resolves the character to key ids, dispatches `pressKeys` (plus `pressWrongKeys` when its
+second `wrong` argument is true) and unpresses both after 100 ms.
+
+**Which thunk owns the loop is decided by the container, not by `user.mode`.** Each mode maps
+its own thunk onto the `typeChar` prop that `ContentArea` reaches for — `typeSyllableMode`,
+`typeTextMode`, or the plain `typeChar` for Game and Race, which compare the character
+themselves. The thunk decides hit or miss, dispatches `TYPE_ON_LESSON` / `TYPE_ENTITIE`,
+tallies through `ADD_TOUCH`, calls `typeChar(char, !hit)` for the keypad, and after ten
+seconds of a session pushes `processAddStatistic`.
+
+`user.mode` looks like it should drive this and does not: it is written only by the Start
+buttons and never updated on navigation, and a `switch` on it sat commented out inside
+`typeChar` from 2019-12-27 (`bb3a16b`) until the loop was rewired. Don't reach for it here.
 
 ## Modes
 
@@ -341,7 +349,9 @@ copy of the same script that writes to a stale path (`constants/syllables.json`)
   queries). Not part of the app; safe to ignore.
 - `blocks/PureString.jsx`, `blocks/NavLink.jsx`, `blocks/Key/component.jsx` are bare
   `component.jsx`-less files — the pair convention isn't universal for leaf helpers.
-- **Typing does not work in any mode.** The dispatch that advances a lesson is commented out
-  in `typeChar` (`redux/reducers/main.js`) and has been since 2019-12-27; `typeSyllableMode`
-  and `typeTextMode` have no callers. Keypresses only light up the on-screen keypad. See
-  [Typing loop](#typing-loop) for the trace.
+- **Text mode is unreachable through the UI.** Its navigation still points at the route
+  layout the app had before the modes moved out from under `/mode/`: `Texts` links to
+  `/text/list/<id>` and `/text/list/add`, which both fall back to the list itself, `Add` and
+  `Edit` push `/mode/text`, which does not exist, and every Start button pushes `/`, which is
+  now a menu rather than the active mode. `/text/<id>` typed by hand works. The same stale
+  `push('/')` is in the Syllable, Game and Race settings.
