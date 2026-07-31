@@ -222,7 +222,10 @@ Routed by `blocks/Modes/component.jsx`; the active mode also lives in `user.mode
 - **`/race`** — multiplayer, Socket.IO. Incomplete; see below.
 
 Shared UI: `Modes/Keypad` (on-screen keyboard highlighting pressed/wrong/next keys),
-`Modes/Actions` (metronome + live statistic).
+`Modes/Actions` (metronome + live statistic), `Blocks/Slider` (a Radix Slider behind an
+rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`, plus a
+boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
+slider gets no height from `static/stylus/blocks/slider.styl`; the consumer must set one.
 
 Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`, `/help`,
 `/settings` (behind `PrivateRoute`), `/404`.

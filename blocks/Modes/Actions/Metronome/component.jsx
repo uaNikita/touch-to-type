@@ -1,7 +1,8 @@
 import React, { Component } from 'react';
-import Slider from 'rc-slider';
 import _ from 'lodash';
 import classNames from 'classnames';
+
+import Slider from 'Blocks/Slider/component';
 
 import styles from './metronome.module.styl';
 

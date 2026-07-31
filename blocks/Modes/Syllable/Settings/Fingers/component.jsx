@@ -1,9 +1,9 @@
 import React, { Component } from 'react';
 import _ from 'lodash';
 import classNames from 'classnames';
-import Slider from 'rc-slider';
 
 import Key from 'Blocks/Key/component';
+import Slider from 'Blocks/Slider/component';
 
 class Block extends Component {
   constructor(props) {
@@ -22,17 +22,11 @@ class Block extends Component {
     this.maxLettersInWordSliderProps = {
       min: maxLettersInWordMin,
       max: maxLettersInWordMax,
-      marks: this.getMarks(maxLettersInWordMin, maxLettersInWordMax),
-      step: null,
+      marks: true,
       defaultValue: maxLettersInWord,
       onChange: v => updateOptions({ maxLettersInWord: v }),
     };
   }
-
-  getMarks = (min, max) => _(_.range(min, max + 1))
-    .map(i => [i, i])
-    .fromPairs()
-    .value();
 
   handleChangeSetSize = setSize => {
     const {
@@ -105,8 +99,7 @@ class Block extends Component {
     const setSizeSliderProps = {
       min: setSizeMin,
       max: setSizeMax,
-      marks: this.getMarks(setSizeMin, setSizeMax),
-      step: null,
+      marks: true,
       defaultValue: setSize,
       onChange: this.handleChangeSetSize,
     };
