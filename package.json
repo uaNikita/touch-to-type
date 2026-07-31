@@ -4,7 +4,7 @@
   "description": "Typing tutor",
   "main": "",
   "scripts": {
-    "start": "node --watch server/index.js",
+    "start": "node --watch-path=./server server/index.js",
     "start-prod": "cross-env SERVE_BUILD=1 node server/index.js",
     "clean": "node --eval \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build-client": "vite build",

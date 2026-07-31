@@ -32,7 +32,9 @@ database and generates lessons.
 
 There is no build step in development. Vite runs inside Express in middleware mode, so edits
 under `blocks/`, `redux/`, `client/`, `constants/` and `utils/` appear on the next page load
-with no restart and no rebuild. `server/**` is plain CommonJS that `node --watch` restarts.
+with no restart and no rebuild. `server/**` is plain CommonJS that `node --watch` restarts —
+scoped to that directory on purpose, since watching everything the process loads picks up
+Vite's own cache writes and turns into an endless restart loop.
 
 ## Commands
 

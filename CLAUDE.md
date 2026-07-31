@@ -18,7 +18,7 @@ from the original era. See [Known issues](#known-issues) before assuming anythin
 ## Commands
 
 ```bash
-npm start            # development: node --watch, vite runs as express middleware
+npm start            # development: node --watch-path=./server, vite as express middleware
 npm run build        # lint, clean, then both production builds
 npm run start-prod   # serve the built bundle locally (SERVE_BUILD=1)
 npm run lint         # eslint over utils redux blocks client server
@@ -33,6 +33,13 @@ an edit to any component shows up on the next reload with no restart and no rebu
 
 `node --watch` still restarts on `server/**`, since those files are plain CommonJS that Node
 loads itself and Vite never sees.
+
+**The `--watch-path=./server` in `npm start` is load-bearing.** Bare `--watch` follows every
+file the process loads, which once Vite is in the graph means most of `node_modules` — and
+Vite's dep optimizer writes into `node_modules/.vite/`. Each write restarts the server, each
+restart makes the optimizer write again, and it never serves a request: measured 69 restarts
+and zero responses. `SERVE_BUILD=1`, which never constructs Vite, restarts zero times under
+the same bare `--watch`.
 
 **Two switches that look like one.** `SERVE_BUILD=1` makes the server use `dist/` — the built
 `compiledServer.js` plus `express.static` plus the manifest — instead of Vite. `NODE_ENV`
