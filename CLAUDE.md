@@ -4,41 +4,42 @@ Guidance for working in this repository.
 
 ## What this is
 
-`touch-to-type` — a touch-typing tutor. Isomorphic (server-rendered + hydrated) React 17 +
+`touch-to-type` — a touch-typing tutor. Isomorphic (server-rendered + hydrated) React 18 +
 Redux app with an Express/MongoDB backend and a Socket.IO multiplayer "Race" mode.
 Supports English and Russian keyboard layouts (incl. a Russian typewriter layout).
 
 ~12k lines of JS/JSX. **No tests exist** — no test runner, no spec files. Verification is
-manual: run the app, or at minimum `npm run eslint-fix`.
+manual: run the app, or at minimum `npm run lint`.
 
-Last active February 2021. Dependencies are from that era (webpack 5.24, mongoose 5.11,
-socket.io 2.4, React 17). See [Known issues](#known-issues) before assuming anything is
-finished.
+Written in early 2021 and being modernized incrementally: the build moved from webpack to
+Vite and React went 17 → 18, but `redux-form`, `react-router` v5 and Immutable.js are still
+from the original era. See [Known issues](#known-issues) before assuming anything is finished.
 
 ## Commands
 
 ```bash
-npm run dev          # webpack --mode=development (watch); writes dist/
-npm run build        # webpack --mode=production
+npm run dev          # both vite builds in watch mode; writes dist/
+npm run build        # lint, clean, then both production builds
 npm start            # node --watch server/index.js
 npm run start-prod   # node server/index.js
 npm run all          # concurrently: start + dev
-npm run eslint-fix   # eslint --fix over utils redux blocks client server
+npm run lint         # eslint over utils redux blocks client server
+npm run eslint-fix   # the same, with --fix
 npm run parser       # regenerate syllable/noun corpora from Wikipedia (~10 min)
 ```
 
-**Build before you start the server.** `server/index.js` requires `../dist/compiledServer`,
-which webpack emits. On a fresh clone `dist/` does not exist and `npm start` throws
-immediately. Correct first run:
+**Build before you start the server.** `server/index.js` requires `../dist/compiledServer`
+and reads `dist/.vite/manifest.json`. On a fresh clone `dist/` does not exist and `npm start`
+throws immediately. Correct first run:
 
 ```bash
-yarn install         # or npm install
-npm run dev          # wait for the first emit, leave it watching
+yarn install
+npm run dev          # wait for both builds to emit, leave them watching
 npm start            # in a second terminal
 ```
 
-`npm run all` starts both at once, so the server throws until the first webpack emit lands,
-then `node --watch` picks the bundle up. That's expected, not a bug.
+`npm run all` starts both at once, so the server throws until the first emit lands, then
+`node --watch` picks the bundle up. That's expected, not a bug.
 
 `node --watch` follows the required module graph, so it restarts on `server/**` and on
 `dist/compiledServer.js` (which `require` caches) but ignores the rest of `dist/`.
@@ -46,37 +47,44 @@ then `node --watch` picks the bundle up. That's expected, not a bug.
 MongoDB must be running on `localhost:27017` (db `ttt`) — see `server/config/default.js`.
 The app serves on **port 5550**.
 
-Package manager: **Yarn**, but the config is contradictory — `.yarnrc` pins yarn 1.22.10 while
-`.yarnrc.yml` pins yarn 2.4.0 (`nodeLinker: node-modules`). `.yarn/cache` is committed but
-`yarn.lock` is gitignored, so installs are not reproducible. Don't "fix" this without asking.
+Package manager: **Yarn 4.18** (`.yarnrc.yml`, `nodeLinker: node-modules`), with `yarn.lock`
+committed and no zero-installs.
 
 ## Build pipeline
 
-`webpack.config.js` → `webpack/index.js` merges shared config with two targets and returns an
-array, so **one webpack run produces both bundles**:
+`vite.config.mjs` describes both bundles; which one you get depends on the `--ssr` flag, so
+**a full build is two vite runs** (`build-client` then `build-server`):
 
-| Config | Entry | Output | Notes |
+| Run | Entry | Output | Notes |
 |---|---|---|---|
-| `webpack/client.js` | `client/entry.jsx` | `dist/main.js`, `vendors.js`, CSS | `DefinePlugin BROWSER: true`, eslint-loader pre-pass, copies `static/` assets |
-| `webpack/server.js` | `server/entry.jsx` | `dist/compiledServer.js` (UMD) | `BROWSER: false`, `target: node`, `nodeExternals()`, styles → `null-loader` |
+| `vite build` | `client/entry.jsx` | `dist/assets/{entry,vendor,rolldown-runtime}-<hash>.{js,css}` + manifest | `BROWSER: true`, copies `public/`, svgo pass over the copied images |
+| `vite build --ssr server/entry.jsx` | `server/entry.jsx` | `dist/compiledServer.js` (CommonJS) | `BROWSER: false`, deps stay external, CSS modules export class names but emit no file |
 
-`webpack/watch.js` is merged in only for `--mode=development`.
+Both write into the same `dist/`, so neither may empty it — `npm run build` cleans up front
+instead, and stale hashed files in a dev `dist/` are harmless because the manifest names the
+current ones.
+
+There is no `index.html`. The client build emits `dist/.vite/manifest.json`, and
+`readAssetTags` in `server/index.js` walks it from the `client/entry.jsx` key to build the
+`<link rel="stylesheet">`, `<link rel="modulepreload">` and `<script type="module">` tags for
+the SSR shell. Imports are walked before a chunk's own CSS so vendor stylesheets stay ahead
+of app ones in the cascade.
 
 `dist/compiledServer.js` is the bridge between the two halves: plain-CommonJS server code
-imports the aliased/JSX-compiled app through it. Both `server/index.js`, `server/models/user.js`
-and `server/controllers/modes/race/socket.js` require it. **Editing shared code under
+imports the aliased/JSX-compiled app through it. `server/index.js`, `server/models/user.js`
+and `server/controllers/modes/race/socket.js` all require it. **Editing shared code under
 `constants/` or `redux/` therefore requires a rebuild before the server sees the change.**
 
 ### Path aliases
 
-Defined only in `webpack/common.js` — there is no jsconfig/tsconfig, so editors and other
+Defined only in `vite.config.mjs` — there is no jsconfig/tsconfig, so editors and other
 tooling will not resolve them:
 
 `ReduxUtils` → `redux/` · `Blocks` → `blocks/` · `Static` → `static/` ·
 `Constants` → `constants/` · `Utils` → `utils/` · `Client` → `client/` · `Server` → `server/`
 
 Use aliases for cross-directory imports; relative paths for siblings. Server-side CommonJS
-files (`server/**`, `webpack/**`) can't use aliases — they run un-bundled.
+files (`server/**`) can't use aliases — they run un-bundled.
 
 ## SSR + state hydration flow
 
@@ -111,9 +119,14 @@ server/         Express app, controllers, mongoose models, passport, SSR entry.
 redux/          Reducers (ducks-style: reducer + actions + thunks per file).
 constants/      defaultState.js and per-language keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
-static/         Stylus, images, fonts, vendored fontawesome, robots.txt, favicon.
-webpack/        Split webpack config.
+static/         Stylus sources and the vendored fontawesome package — all bundled.
+public/         Copied to dist/ verbatim: images, media, favicon, robots.txt.
 ```
+
+The `static/` ↔ `public/` split is the rule for every asset: if something is reached through
+an `import` or a relative `url()` it belongs in `static/`; if it is fetched by a fixed
+root-relative path (`/images/…`, `/media/…`) it belongs in `public/` and must never be
+imported, because the bundler does not rewrite those paths.
 
 ## Conventions
 
@@ -124,10 +137,12 @@ e.g. `Blocks/Race/container` vs `Blocks/Home/component`. Both `mapStateToProps` 
 `mapDispatchToProps` are always written as explicit objects; dispatch props use the
 `fn: (...args) => dispatch(fn(...args))` form.
 
-**Styling.** Stylus. Two flavors, distinguished by filename and handled by separate webpack rules:
-- `*.module.styl` → CSS modules, used through the `react-css-modules` HOC:
-  `export default CSSModules(Block, styles)` and `styleName="foo"` in JSX. Note `styleName`,
-  not `className` — the HOC resolves it. Pass `{ allowMultiple: true }` for multi-class.
+**Styling.** Stylus, in two flavors distinguished by filename:
+- `*.module.styl` → CSS modules. `import styles from './x.module.styl'`, then
+  `className={styles.foo}`. Class names are `[name]__[local]___[hash:base64:5]`; the client
+  and SSR builds hash identically, which is what makes hydration match — don't change
+  `css.modules.generateScopedName` for one build only. Dynamic keys (`styles[\`t_${x}\`]`)
+  exist in `Race` and `Game`; grep before renaming anything in those stylesheets.
 - plain `*.styl` (and `static/stylus/**`) → global. Use `className` for these, `classnames`
   when conditional. Both appear on one element in places (see `Modes/Syllable/Index`).
 
@@ -147,10 +162,14 @@ consts at the top, `initialState` from `Constants/defaultState`, default-export 
 - off: `react/prop-types`, `consistent-return`, `no-param-reassign`, `import/no-cycle`,
   `react/jsx-props-no-spreading`, `linebreak-style`.
 - `_id` / `__v` are the only allowed dangling underscores.
-- `BROWSER` is a declared global (webpack `DefinePlugin`).
+- `BROWSER` is a declared global (vite `define`).
 
-eslint-loader runs as a webpack pre-pass on the client build, so lint errors surface during
-`npm run dev`.
+`npm run build` runs `npm run lint` first and stops on any error, so a broken build never
+reaches Heroku. `npm run dev` does **not** lint — run it yourself while working.
+
+ESLint 7's CLI loads `v8-compile-cache`, which cannot `require()` the ESM-only
+`async-function` package on current Node, so every lint script is prefixed with
+`cross-env DISABLE_V8_COMPILE_CACHE=1`. Keep that prefix on any new one.
 
 **Destructuring style.** Components pull from nested props in one statement:
 ```js
@@ -248,9 +267,9 @@ Server→client: `registered`, `move` (status + optional counter/users), `error`
 `server/utils/transports.js`. Idle races self-destruct after 1 hour.
 
 Unfinished here: `'endend'` is the literal status string used throughout (a typo, but load-bearing
-— don't rename it in isolation); `Race.end()` has `// todo: save race to database`;
-`waitMinimumRacers()` has an empty `if` branch; several debug `console.log`s remain, including
-`console.log(11)` in the token-expiry path; the Laps tab is placeholder markup.
+— don't rename it in isolation); `Race.end()` has `// todo: save race to database`; several
+debug `console.log`s remain, including `console.log(11)` in the token-expiry path; the Laps tab
+is placeholder markup.
 
 ## Language corpora
 
@@ -270,7 +289,10 @@ copy of the same script that writes to a stale path (`constants/syllables.json`)
   OAuth client id/secret and refresh token in plain text, plus `secretKey: 'white cat'`.
   They're in git history. Rotate them; don't copy the pattern.
 - `.env` exists but is empty and nothing reads it (`dotenv` isn't a dependency).
-- `yarn.lock` is gitignored while `.yarn/cache` is committed — installs aren't reproducible.
+- **`public/robots.txt` is `Disallow: /`** — the whole site is closed to crawlers, so the SSR
+  buys no SEO at all today. There is also exactly one `<Helmet>` (`blocks/App/component.jsx`)
+  with a hardcoded title and no description or OG tags, so lifting the ban alone wouldn't be
+  enough. Ask before changing either — the block may well be deliberate.
 - `task.js` at the repo root is an unrelated algorithm scratch file (XOR-indexed sequence
   queries). Not part of the app; safe to ignore.
 - `blocks/PureString.jsx`, `blocks/NavLink.jsx`, `blocks/Key/component.jsx` are bare

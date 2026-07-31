@@ -74,35 +74,58 @@ require('./passport')(app);
 
 app.use('/', require('./controllers'));
 
-const assetManifestPath = path.join(__dirname, '../dist/asset-manifest.json');
+const ENTRY = 'client/entry.jsx';
+const manifestPath = path.join(__dirname, '../dist/.vite/manifest.json');
 
 const readAssetTags = () => {
   let manifest;
 
   try {
-    manifest = JSON.parse(fs.readFileSync(assetManifestPath, 'utf8'));
+    manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   }
   catch (error) {
-    throw new Error(`unable to read ${assetManifestPath} — run "npm run dev" or "npm run build" first`);
+    throw new Error(`unable to read ${manifestPath} — run "npm run dev" or "npm run build" first`);
   }
 
-  const files = _.get(manifest, ['entrypoints', 'main'], []);
+  const visited = new Set();
+  const stylesheets = [];
+
+  // the entry chunk pulls in vendor and runtime chunks; walking imports before
+  // collecting a chunk's own css keeps dependency stylesheets ahead of app ones
+  const walk = key => {
+    if (visited.has(key)) {
+      return;
+    }
+
+    visited.add(key);
+
+    const chunk = _.get(manifest, [key], {});
+
+    _.forEach(chunk.imports, walk);
+
+    stylesheets.push(...(chunk.css || []));
+  };
+
+  walk(ENTRY);
+
+  const preloaded = [...visited]
+    .filter(key => key !== ENTRY)
+    .map(key => manifest[key].file);
 
   return {
-    // entrypoint order is webpack's load order: vendor css before app css
-    styles: files
-      .filter(file => file.endsWith('.css'))
+    styles: stylesheets
       .map(file => `<link href="/${file}" rel="stylesheet" />`)
       .join('\n'),
 
-    scripts: files
-      .filter(file => file.endsWith('.js'))
-      .map(file => `<script type="text/javascript" defer src="/${file}"></script>`)
-      .join('\n'),
+    // vite emits esm, so the entry needs a module tag and its imports a preload
+    scripts: [
+      ...preloaded.map(file => `<link rel="modulepreload" href="/${file}" />`),
+      `<script type="module" src="/${manifest[ENTRY].file}"></script>`,
+    ].join('\n'),
   };
 };
 
-// filenames only change on rebuild, and a rebuild restarts nodemon in development
+// filenames only change on rebuild, and a rebuild restarts node --watch
 const getAssetTags = _.memoize(() => readAssetTags());
 
 app.get('*', async (req, res) => {

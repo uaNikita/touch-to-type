@@ -8,11 +8,10 @@ import { optimize } from 'svgo';
 
 const root = import.meta.dirname;
 
-// side-by-side with webpack's dist/ so both outputs can be compared
-const outDir = path.join(root, 'dist-vite');
+const outDir = path.join(root, 'dist');
 
-// webpack ran ImageMinimizerPlugin over the images CopyWebpackPlugin pulled in;
-// vite copies publicDir verbatim, so run the same svgo pass over the result
+// publicDir is copied verbatim and never goes through the bundler, so the images
+// in it get their only minification pass here, in place, after the copy
 const minifyPublicSvg = () => ({
   name: 'minify-public-svg',
   apply: 'build',
@@ -84,18 +83,21 @@ export default defineConfig(({ isSsrBuild }) => ({
   build: {
     outDir,
 
-    // the client build runs first and lays down the assets; the ssr bundle shares
-    // the same outDir and must not wipe or re-copy them
-    emptyOutDir: !isSsrBuild,
+    // both builds write here and `npm run dev` reruns them independently, so
+    // neither may wipe the other's output — `npm run build` cleans up front
+    emptyOutDir: false,
+
+    // the ssr bundle shares outDir with the client one and must not re-copy assets
     copyPublicDir: !isSsrBuild,
 
     // no index.html here — the express shell reads this to emit its own tags
     manifest: !isSsrBuild,
 
-    // webpack's file-loader never inlined anything
+    // every asset stays a real file: fonts are too big to inline anyway and the
+    // transport svgs are referenced by root-relative url, so base64 buys nothing
     assetsInlineLimit: 0,
 
-    rollupOptions: isSsrBuild
+    rolldownOptions: isSsrBuild
       ? {
         output: {
           format: 'cjs',
@@ -104,6 +106,18 @@ export default defineConfig(({ isSsrBuild }) => ({
       }
       : {
         input: path.join(root, 'client', 'entry.jsx'),
+
+        output: {
+          // keep dependencies in their own chunk so app edits don't invalidate them
+          advancedChunks: {
+            groups: [
+              {
+                name: 'vendor',
+                test: /[\\/]node_modules[\\/]/,
+              },
+            ],
+          },
+        },
       },
   },
 }));
