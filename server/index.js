@@ -1,5 +1,6 @@
 const _ = require('lodash');
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const bodyParser = require('body-parser');
@@ -72,6 +73,37 @@ app.use(express.static(path.join(__dirname, '../dist')));
 require('./passport')(app);
 
 app.use('/', require('./controllers'));
+
+const assetManifestPath = path.join(__dirname, '../dist/asset-manifest.json');
+
+const readAssetTags = () => {
+  let manifest;
+
+  try {
+    manifest = JSON.parse(fs.readFileSync(assetManifestPath, 'utf8'));
+  }
+  catch (error) {
+    throw new Error(`unable to read ${assetManifestPath} — run "npm run dev" or "npm run build" first`);
+  }
+
+  const files = _.get(manifest, ['entrypoints', 'main'], []);
+
+  return {
+    // entrypoint order is webpack's load order: vendor css before app css
+    styles: files
+      .filter(file => file.endsWith('.css'))
+      .map(file => `<link href="/${file}" rel="stylesheet" />`)
+      .join('\n'),
+
+    scripts: files
+      .filter(file => file.endsWith('.js'))
+      .map(file => `<script type="text/javascript" defer src="/${file}"></script>`)
+      .join('\n'),
+  };
+};
+
+// filenames only change on rebuild, and a rebuild restarts nodemon in development
+const getAssetTags = _.memoize(() => readAssetTags());
 
 app.get('*', async (req, res) => {
   const {
@@ -175,18 +207,22 @@ app.get('*', async (req, res) => {
       script,
     } = Helmet.renderStatic();
 
+    const { styles, scripts } = getAssetTags();
+
     res.send(
       `<!doctype html>
            <html>
              ${title.toString()}
              ${meta.toString()}
              ${link.toString()}
+             ${styles}
              <script>
                // WARNING: See the following for security issues around embedding JSON in HTML:
                // http://redux.js.org/docs/recipes/ServerRendering.html#security-considerations
                window.PRELOADED_STATE = ${JSON.stringify(store.getState()).replace(/</g, '\\u003c')}
              </script>
              ${script.toString()}
+             ${scripts}
              <div id="root" class="layout">${html}</div>
           </html>`,
     );

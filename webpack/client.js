@@ -4,6 +4,7 @@ const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 
 const { root, restCssLoaders } = require('./utils');
+const AssetManifestPlugin = require('./assetManifestPlugin');
 
 module.exports = {
   context: path.join(root),
@@ -41,6 +42,7 @@ module.exports = {
     new webpack.DefinePlugin({
       BROWSER: true,
     }),
+    new AssetManifestPlugin(),
   ],
 
   optimization: {
