@@ -1,24 +1,111 @@
-character - символ, например 'Q', 'f', ''
+# touch-to-type
 
-key - клавиша на клавиатуре, например 'Shift', 'Space', 'a', 't'
-id - уникальный key id, например 'Right Shift' or 'Left Shift' оба имеют key 'Shift'
+A touch-typing tutor with English and Russian layouts (including the Russian typewriter
+layout). Four modes: generated syllable lessons, your own texts, a "flying words" game, and
+a Socket.IO multiplayer race (work in progress).
 
-Поэтому везде в constants/keyboards поля обозначены через key и shiftKey, это логично. 
-'Shift' например это не character.
+Isomorphic React 18 + Redux (Immutable.js) on Express + MongoDB, built with Vite 8, styled
+with Stylus. The server renders the page and serializes the store into it; the browser
+hydrates and takes over.
 
-### Statuses
+There are **no tests** — verification is manual. At minimum, run `npm run lint`.
 
-Status | First Header | Second Header
----: | :--- | :---
-200 | OK | Eyerything is working
-201 | OK | New resource has been created
-204 | OK | The resource was successfully deleted
-304 | Not Modified | The client can use cached data
-400 | Bad Request | The request was invalid or cannot be served. The exact error should be explained in the error payload. E.g. „The JSON is not valid“
-401 | Unauthorized | The request requires an user authentication
-403 | Forbidden | The server understood the request, but is refusing it or the access is not allowed.
-404 | Not found | There is no resource behind the URI.
-409 | Conflict | Whenever a resource conflict would be caused by fulfilling the request. Duplicate entries and deleting root objects when cascade-delete is not supported are a couple of examples.
-422 | Unprocessable Entity | Should be used if the server cannot process the enitity, e.g. if an image cannot be formatted or mandatory fields are missing in the payload.
-500 | Internal Server Error | API developers should avoid this error. If an error occurs in the global catch blog, the stracktrace should be logged and not returned as response.
-503 | Service Unavailable | The server is currently unavailable (because it is overloaded or down for maintenance). Generally, this is a temporary state.
+## Getting started
+
+You need **Node 20.19+ or 22.12+** and **MongoDB on `localhost:27017`** (database `ttt`,
+created on first write — verified against MongoDB 8.3):
+
+```bash
+docker run -d --name ttt-mongo -p 27017:27017 mongo:8   # if you don't have one
+```
+
+Yarn 4.18 ships with the repo, so enable corepack once instead of installing it:
+
+```bash
+corepack enable
+yarn install
+npm start
+```
+
+Open **http://localhost:5550**. The first request is slow — the server connects to the
+database and generates lessons.
+
+There is no build step in development. Vite runs inside Express in middleware mode, so edits
+under `blocks/`, `redux/`, `client/`, `constants/` and `utils/` appear on the next page load
+with no restart and no rebuild. `server/**` is plain CommonJS that `node --watch` restarts.
+
+## Commands
+
+| | |
+|---|---|
+| `npm start` | development |
+| `npm run lint` | eslint; `npm start` does **not** run it, but `npm run build` stops on its errors |
+| `npm run eslint-fix` | the same, with `--fix` |
+| `npm run build` | lint → clean `dist/` → client and server bundles |
+| `npm run start-prod` | serve the built bundle on the same port |
+| `npm run parser` | rescrape the syllable and noun corpora — takes 10 minutes and **overwrites** them |
+
+## Layout
+
+```
+blocks/      React components — component.jsx renders, container.js wires it to Redux
+client/      browser entry point and store hydration
+server/      Express, controllers, mongoose models, passport, the SSR entry point
+redux/       one file per slice: reducer + actions + thunks
+constants/   initial state, keyboard layouts, language corpora
+utils/       isomorphic helpers + the Wikipedia parser
+static/      Stylus sources and vendored fontawesome — bundled
+public/      copied to dist/ verbatim — images, media, favicon, robots.txt
+```
+
+Architecture and code conventions: [CLAUDE.md](CLAUDE.md).
+
+## Configuration
+
+`server/config/` is read by the `config` package: `default.js` for development,
+`production.js` for Heroku environment variables.
+
+> ⚠️ **`default.js` has real credentials committed** — a mail account, Google OAuth
+> id/secret and refresh token, and the JWT secret. They are in the git history, so treat
+> them as compromised and reissue them.
+
+Two switches that look alike: `SERVE_BUILD=1` serves assets from `dist/` (that's
+`start-prod`), while `NODE_ENV=production` switches the config file. Locally you only want
+the first — `production.js` expects Heroku variables and crashes without them.
+
+## Gotchas
+
+| Symptom | Cause |
+|---|---|
+| `EADDRINUSE :::5550` | an old process is still listening |
+| database connection error | MongoDB isn't running |
+| `npm run build` fails on working code | it starts with the linter — look further up the log |
+| `Configuration property "secretKey" is not defined` | `NODE_ENV=production` is set locally |
+| page renders but typing does nothing | likely a hydration mismatch — check the browser console |
+
+## Vocabulary
+
+Baked into field and function names throughout:
+
+- **character** — a printable symbol: `'Q'`, `'f'`
+- **key** — a physical key: `'Shift'`, `'Space'`, `'a'`. Not every key is a character
+- **id** — a unique key identifier: `'Left Shift'` and `'Right Shift'` share the key `'Shift'`
+
+That is why keyboard definitions use `key` and `shiftKey` rather than character.
+
+## API status codes
+
+| Status | Name | When |
+|---:|---|---|
+| 200 | OK | Everything is working |
+| 201 | OK | New resource has been created |
+| 204 | OK | The resource was successfully deleted |
+| 304 | Not Modified | The client can use cached data |
+| 400 | Bad Request | The request was invalid or cannot be served; the payload explains why |
+| 401 | Unauthorized | The request requires user authentication |
+| 403 | Forbidden | Understood, but refused or not allowed |
+| 404 | Not Found | There is no resource behind the URI |
+| 409 | Conflict | Fulfilling the request would cause a resource conflict — duplicate entries, deleting a root object without cascade |
+| 422 | Unprocessable Entity | The entity cannot be processed — bad image format, missing mandatory fields |
+| 500 | Internal Server Error | Avoid this one. Log the stacktrace, don't return it |
+| 503 | Service Unavailable | Temporarily overloaded or down for maintenance |
