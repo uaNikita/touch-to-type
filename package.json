@@ -9,8 +9,8 @@
     "start-prod": "node server/index.js",
     "build": "webpack --mode=production",
     "dev": "webpack --mode=development",
-    "eslint-fix": "eslint --ext .jsx --ext .js --fix utils redux blocks client server",
-    "server-eslint": "eslint server",
+    "eslint-fix": "cross-env DISABLE_V8_COMPILE_CACHE=1 eslint --ext .jsx --ext .js --fix utils redux blocks client server",
+    "server-eslint": "cross-env DISABLE_V8_COMPILE_CACHE=1 eslint server",
     "heroku-postbuild": "npm run build",
     "parser": "node utils/parser.js"
   },
