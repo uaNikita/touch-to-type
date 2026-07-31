@@ -9,6 +9,7 @@
     "start-prod": "node server/index.js",
     "build": "webpack --mode=production",
     "dev": "webpack --mode=development",
+    "vite-build": "vite build && vite build --ssr server/entry.jsx",
     "eslint-fix": "cross-env DISABLE_V8_COMPILE_CACHE=1 eslint --ext .jsx --ext .js --fix utils redux blocks client server",
     "server-eslint": "cross-env DISABLE_V8_COMPILE_CACHE=1 eslint server",
     "heroku-postbuild": "npm run build",
@@ -26,6 +27,7 @@
     "@babel/plugin-proposal-class-properties": "^7.13.0",
     "@babel/preset-env": "^7.13.5",
     "@babel/preset-react": "^7.12.13",
+    "@vitejs/plugin-react": "^6.0.5",
     "autoprefixer": "^10.2.4",
     "babel-eslint": "^10.1.0",
     "babel-loader": "^8.2.2",
@@ -45,6 +47,7 @@
     "stylus-loader": "^5.0.0",
     "svgo": "^4.0.2",
     "url-loader": "^4.1.1",
+    "vite": "^8.2.0",
     "webpack-cli": "^4.5.0"
   },
   "dependencies": {

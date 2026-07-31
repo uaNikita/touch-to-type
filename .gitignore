@@ -5,6 +5,7 @@ __pycache__
 package-lock.json
 npm-debug.log
 dist
+dist-vite
 yarn-error.log
 .yarn/*
 !.yarn/patches
