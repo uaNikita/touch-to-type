@@ -14,11 +14,7 @@ class Racer {
     this.rest = this.text;
     this.start = Date.now();
 
-    const { race } = this;
-
-    this.socket
-      .on('start', race.waitMinimumRacers.bind(race))
-      .on('type', this.type.bind(this));
+    this.setSocket(this.socket);
   }
 
   setSocket(socket) {
@@ -26,7 +22,11 @@ class Racer {
 
     const { race } = this;
 
-    this.socket
+    // the room is what Race.move broadcasts to, so a racer coming back on a new
+    // socket has to be put in it again
+    socket.join(race.id);
+
+    socket
       .on('start', race.waitMinimumRacers.bind(race))
       .on('type', this.type.bind(this));
   }

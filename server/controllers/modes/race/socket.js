@@ -1,4 +1,3 @@
-const { Server } = require('socket.io');
 // cookie v2 renamed parse/serialize and ships esm only, so this require needs the
 // require(esm) support node has had since 22.12 — see the engines field
 const { parseCookie } = require('cookie');
@@ -8,7 +7,7 @@ const _ = require('lodash');
 const config = require('config');
 
 const Race = require('./Race');
-const { server } = require('../../../server');
+const racesNamespace = require('./namespace');
 const englishRacesTexts = require('../../../../constants/languages/english/racesTexts.json');
 
 // only english has race texts so far, and a language without them yields undefined
@@ -18,9 +17,6 @@ const racesTexts = {
 };
 
 const races = [];
-
-const io = new Server(server);
-const racesNamespace = io.of('/races');
 
 const findActiveRace = participant => (
   _.find(races, race => (

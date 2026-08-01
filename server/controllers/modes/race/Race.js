@@ -1,5 +1,6 @@
 const _ = require('lodash');
 const Racer = require('./Racer');
+const racesNamespace = require('./namespace');
 const transports = require('../../../utils/transports');
 
 /**
@@ -55,11 +56,12 @@ class Race {
   move(opt) {
     this.updateLastActionDate();
 
-    this.racers.forEach(racer => {
-      racer.socket.emit('move', {
-        status: this.status,
-        ...opt,
-      });
+    // every racer's socket is in a room named after the race, so a socket that goes
+    // away drops out of the broadcast on its own — and the same room is what a redis
+    // adapter would need to carry a race across processes
+    racesNamespace.to(this.id).emit('move', {
+      status: this.status,
+      ...opt,
     });
   }
 
