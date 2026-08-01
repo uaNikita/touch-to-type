@@ -66,6 +66,24 @@ const controllers = require('./controllers');
 const setupErrors = require('./errors');
 
 const allowIndexing = config.get('allowIndexing');
+const publicUrl = config.get('publicUrl');
+
+const escapeAttribute = value => value.replace(/[<>"&]/g, char => `&#${char.charCodeAt(0)};`);
+
+// canonical and og:url are absolute, so they are built here rather than in the tree:
+// the public origin is a deployment fact the client bundle never needs, and keeping
+// it out means hydration has nothing to disagree about. per-route title, description
+// and the og content tags come from Blocks/Meta instead
+const absoluteTags = path => {
+  if (!publicUrl) {
+    return '';
+  }
+
+  const href = escapeAttribute(publicUrl + path);
+
+  return `<link rel="canonical" href="${href}">
+    <meta property="og:url" content="${href}">`;
+};
 
 // closed for good regardless of the switch: personal pages, a url that carries a
 // verification token, and the error page itself
@@ -270,12 +288,16 @@ const render = async (req, res, loadEntry) => {
   // head and body are spelled out because vite's transformIndexHtml injects into
   // them, and in development that is how the hmr client gets onto the page
   return `<!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <link href="//fonts.googleapis.com/css?family=Open+Sans:400,400i,700,700i&amp;subset=latin-ext" rel="stylesheet">
     ${head}
+    <meta property="og:site_name" content="Touch to type">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary">
+    ${absoluteTags(req.path)}
     ${styles}
   </head>
   <body>

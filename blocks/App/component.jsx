@@ -2,6 +2,7 @@ import { Component } from 'react';
 import _ from 'lodash';
 import { Switch, Route } from 'react-router-dom';
 
+import Meta from 'Blocks/Meta/component';
 import GlobalMessageTransitionGroup from 'Blocks/GlobalMessageTransitionGroup/container';
 import VerifyPage from 'Blocks/VerifyPage/container';
 import PrivateRoute from 'Blocks/PrivateRoute/container';
@@ -52,10 +53,7 @@ class Block extends Component {
   render() {
     return (
       <>
-        {/* react 19 hoists this into <head> on its own. charset, viewport and the font
-            link never vary by route, so they stay in the server shell rather than
-            travelling through the tree */}
-        <title>Typing tutor</title>
+        <Meta />
 
         <GlobalMessageTransitionGroup />
 

@@ -10,6 +10,9 @@ module.exports = {
   // the site is closed to crawlers until it is finished. false everywhere by
   // default on purpose: a forgotten environment variable must not open it
   allowIndexing: false,
+  // the origin canonical and og:url are built from. empty means both are omitted
+  // rather than emitted wrong, which is what an unset PUBLIC_URL gives on heroku
+  publicUrl: 'http://localhost:5550',
   mail: {
     user: 'touchtotype@gmail.com',
     clientId: '***REMOVED***',

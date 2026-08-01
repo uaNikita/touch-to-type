@@ -146,7 +146,8 @@ blocks/         React components. One directory per component; blocks/Form/ is t
 client/         Browser entry + store creation (hydrate).
 server/         Express app, controllers, mongoose models, passport, SSR entry.
 redux/          Reducers (ducks-style: reducer + actions + thunks per file).
-constants/      defaultState.js and per-language keyboard/corpus data.
+constants/      defaultState.js, meta.js (per-route head metadata), per-language
+                keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
 static/         Stylus sources and the vendored fontawesome package — all bundled.
 public/         Copied to dist/ verbatim: images, media, favicon.
@@ -344,12 +345,30 @@ and drops it into `<head>`, and the rest goes into `#root`. That is the whole of
 `react-helmet` used to do here, so the dependency is gone; it had also stopped declaring
 React 19 support.
 
-Render metadata as plain JSX, no wrapper: `<title>…</title>` inside a component is enough.
-What never varies by route — `charset`, `viewport`, the Google Fonts link — stays hardcoded
-in the shell instead, since routing it through React buys nothing. The prefix ordering is not
-a documented React contract, so `scratchpad` keeps a `meta.js` harness that asserts one
-`<title>` in `<head>`, nothing hoistable left in `#root`, and no duplication after hydration
-or client-side navigation.
+Metadata is plain JSX, no wrapper — `<title>…</title>` inside a component is enough — but
+**exactly one component may render a `<title>`**, because React hoists every one it finds and
+does not deduplicate them. That component is `blocks/Meta/component.jsx`, rendered once from
+`App`. It looks the current pathname up in `constants/meta.js`, whose table holds a title and
+a description per route, longest matching prefix wins, and no match means the 404 page — which
+is correct by construction, since `Modes` renders `NotFound` for every path the table omits.
+Adding a route means adding a row there.
+
+Three kinds of head content, three places, and the split is deliberate:
+
+| what | where | why |
+|---|---|---|
+| `charset`, `viewport`, the Google Fonts link | shell | never varies by route |
+| `canonical`, `og:url`, `og:site_name`, `og:type`, `twitter:card` | shell | absolute or invariant; the public origin (`publicUrl` in config) is a deployment fact the client bundle never needs, so hydration has nothing to disagree about |
+| `title`, `description`, `og:title`, `og:description` | `Blocks/Meta` | per route, and must follow client-side navigation |
+
+`publicUrl` is empty when `PUBLIC_URL` is unset in production, and then `canonical` and
+`og:url` are omitted rather than emitted with an `undefined` origin. There is no `og:image`
+yet — nothing in `public/images` is a suitable 1200×630 card.
+
+The prefix ordering React emits hoisted tags in is not a documented contract, so `scratchpad`
+keeps a `meta.js` harness: one `<title>` per route and in `<head>`, nothing hoistable left in
+`#root`, titles unique across routes, canonical matching the url, no duplication after
+hydration, and the title changing on client-side navigation.
 
 An unknown url renders `NotFound` in place with a real **404**. `NotFound` reports the status
 by writing `staticContext.statusCode` from a `Route` render prop, which is the only channel
@@ -421,9 +440,9 @@ copy of the same script that writes to a stale path (`constants/syllables.json`)
   They're in git history. Rotate them; don't copy the pattern.
 - `.env` exists but is empty and nothing reads it (`dotenv` isn't a dependency).
 - **The site is closed to crawlers, deliberately** — it isn't finished, and `allowIndexing`
-  is `false` everywhere. Don't flip it without asking. Lifting it also wouldn't be enough on
-  its own yet: there is exactly one `<title>` (`blocks/App/component.jsx`), hardcoded, and no
-  description, canonical or OG tags anywhere.
+  is `false` everywhere. Don't flip it without asking. The metadata behind it is ready:
+  per-route titles, descriptions, canonical and OG tags all exist. What is still missing
+  before opening is a `sitemap.xml` and an `og:image`.
 - `task.js` at the repo root is an unrelated algorithm scratch file (XOR-indexed sequence
   queries). Not part of the app; safe to ignore.
 - `blocks/PureString.jsx`, `blocks/NavLink.jsx`, `blocks/Key/component.jsx` are bare

@@ -10,4 +10,5 @@ module.exports = {
   secretKey: env.secretkey,
   port: env.PORT,
   allowIndexing: env.ALLOW_INDEXING === '1',
+  publicUrl: env.PUBLIC_URL || '',
 };
