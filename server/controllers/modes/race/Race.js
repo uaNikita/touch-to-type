@@ -153,7 +153,9 @@ class Race {
           users: this.users,
         });
       }
-      const allDone = newProgress.every(({ progress }) => progress === 1);
+      // usersProgress is an array of numbers; destructuring a progress field off one
+      // yielded undefined, so the race never finished on its own
+      const allDone = newProgress.every(progress => progress === 1);
 
       if (allDone) {
         this.end();
