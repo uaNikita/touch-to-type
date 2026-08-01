@@ -30,6 +30,21 @@ const createClient = userId => {
   return client.save();
 };
 
+// the callback form runs on nodemailer's own stack, so an APIError thrown from inside
+// it escapes the promise chain and reaches process as an uncaught exception — a dead
+// smtp login took the whole server down instead of answering 503. awaiting the promise
+// puts the error back where the shared .catch(next) already waits for it
+const sendMail = mailOptions => (
+  transporter
+    .sendMail(mailOptions)
+    .catch(() => {
+      throw new APIError({
+        message: 'We can not verify your email now. Please try again later.',
+        status: httpStatus.SERVICE_UNAVAILABLE,
+      });
+    })
+);
+
 const login = (req, res) => {
   const {
     user,
@@ -115,18 +130,7 @@ const signUp = (req, res, next) => {
             }),
           };
 
-          transporter.sendMail(mailOptions, error => {
-            console.log(error);
-
-            if (error) {
-              throw new APIError({
-                message: 'We can not verify your email now. Please try again later.',
-                status: httpStatus.SERVICE_UNAVAILABLE,
-              });
-            }
-
-            res.json(httpStatus[200]);
-          });
+          return sendMail(mailOptions).then(() => res.json(httpStatus[200]));
         });
     })
     .catch(e => next(e));
@@ -157,16 +161,7 @@ const verifyEmail = (req, res, next) => {
               }),
             };
 
-            transporter.sendMail(mailOptions, error => {
-              if (error) {
-                throw new APIError({
-                  message: 'We can not verify your email now. Please try again later.',
-                  status: httpStatus.SERVICE_UNAVAILABLE,
-                });
-              }
-
-              res.json(httpStatus[200]);
-            });
+            return sendMail(mailOptions).then(() => res.json(httpStatus[200]));
           });
       }
 
@@ -208,16 +203,7 @@ const restoreAccess = (req, res, next) => {
               }),
             };
 
-            transporter.sendMail(mailOptions, error => {
-              if (error) {
-                throw new APIError({
-                  message: 'We can not verify your email now. Please try again later.',
-                  status: httpStatus.SERVICE_UNAVAILABLE,
-                });
-              }
-
-              res.json(httpStatus[200]);
-            });
+            return sendMail(mailOptions).then(() => res.json(httpStatus[200]));
           });
       }
 
