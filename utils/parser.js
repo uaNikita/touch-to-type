@@ -2,7 +2,6 @@ const _ = require('lodash');
 const fs = require('fs');
 const path = require('path');
 const cheerio = require('cheerio');
-const fetch = require('isomorphic-fetch');
 
 const requestFinishDate = 10 * 60 * 1000 + Date.now(); // 10 min from now
 const requestDelay = 1 * 500; // 5 sec

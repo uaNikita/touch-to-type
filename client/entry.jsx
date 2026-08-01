@@ -2,8 +2,6 @@ import { hydrateRoot } from 'react-dom/client';
 import { BrowserRouter, Route } from 'react-router-dom';
 import { Provider } from 'react-redux';
 
-import 'isomorphic-fetch';
-
 import 'Static/plugins/fontawesome-free-5.4.1-web/css/all.min.css';
 import 'perfect-scrollbar/css/perfect-scrollbar.css';
 import 'chartist/dist/chartist.css';

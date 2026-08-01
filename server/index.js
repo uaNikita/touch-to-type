@@ -11,8 +11,6 @@ const LZString = require('lz-string');
 const Immutable = require('immutable');
 const { renderToString } = require('react-dom/server');
 
-require('isomorphic-fetch');
-
 const { createStore, applyMiddleware } = require('redux');
 const thunk = require('redux-thunk').default;
 
