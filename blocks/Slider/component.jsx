@@ -1,4 +1,4 @@
-import React, { Component } from 'react';
+import { Component } from 'react';
 import _ from 'lodash';
 import classNames from 'classnames';
 import * as RadixSlider from '@radix-ui/react-slider';

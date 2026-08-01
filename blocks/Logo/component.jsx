@@ -1,4 +1,3 @@
-import React from 'react';
 import { withRouter, Link } from 'react-router-dom';
 
 import styles from './logo.module.styl';

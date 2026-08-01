@@ -18,13 +18,13 @@ class Block extends Component {
     to: undefined,
   };
 
-  chartCharactersEl = React.createRef()
+  chartCharactersEl = React.createRef();
 
-  chartHitsTyposEl = React.createRef()
+  chartHitsTyposEl = React.createRef();
 
-  chartSpeedEl = React.createRef()
+  chartSpeedEl = React.createRef();
 
-  chartDurabilityEl = React.createRef()
+  chartDurabilityEl = React.createRef();
 
   componentDidMount() {
     const data = this.getChartsData();

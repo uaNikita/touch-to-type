@@ -1,4 +1,4 @@
-import React, { PureComponent } from 'react';
+import { PureComponent } from 'react';
 
 import { getHiddenCharacters, convertTextToHtml } from 'Utils';
 

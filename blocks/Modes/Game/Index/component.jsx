@@ -185,7 +185,7 @@ class Block extends ContentArea {
     });
 
     this.start();
-  }
+  };
 
   finish = result => {
     this.removeListeners();

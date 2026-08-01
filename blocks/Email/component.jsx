@@ -1,13 +1,13 @@
-import React, { PureComponent } from 'react';
+import { PureComponent } from 'react';
 
 import styles from './email.module.styl';
 
 class Block extends PureComponent {
-  name = 'info'
+  name = 'info';
 
-  domain = 'touchtotype'
+  domain = 'touchtotype';
 
-  tld = 'com'
+  tld = 'com';
 
   handleClick = () => window.location.assign(`mailto:${this.name}@${this.domain}.${this.tld}`);
 

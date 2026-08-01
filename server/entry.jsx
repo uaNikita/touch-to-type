@@ -1,4 +1,3 @@
-import React from 'react';
 import reducer from 'ReduxUtils/reducer';
 import { Provider } from 'react-redux';
 import { StaticRouter, Route } from 'react-router-dom';

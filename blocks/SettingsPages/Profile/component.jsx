@@ -1,5 +1,3 @@
-import React from 'react';
-
 import createAsyncField from './createAsyncField';
 
 import styles from './profile.module.styl';

@@ -1,11 +1,12 @@
-import React from 'react';
-
 import styles from './statistic.module.styl';
 
 const Statistic = ({ hits, typos, startTypingTime }) => {
   let speed = '-';
 
   if (startTypingTime) {
+    // a live reading: the component re-renders on every keystroke and the speed is
+    // meant to follow the clock, so reading it during render is the point
+    // eslint-disable-next-line react-hooks/purity
     const time = (Date.now() - startTypingTime) / (1000 * 60);
 
     speed = Math.round((hits + typos) / time);

@@ -1,4 +1,4 @@
-import React, { Component } from 'react';
+import { Component } from 'react';
 import _ from 'lodash';
 import classNames from 'classnames';
 
@@ -31,7 +31,7 @@ class Block extends Component {
     window.removeEventListener('blur', this.windowBlurHandler);
 
     window.removeEventListener('focus', this.windowFocusHandler);
-  }
+  };
 
   onClickHandler = () => {
     const {

@@ -1,0 +1,98 @@
+import js from '@eslint/js';
+import stylistic from '@stylistic/eslint-plugin';
+import importPlugin from 'eslint-plugin-import-x';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import react from 'eslint-plugin-react';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
+
+export default [
+  {
+    ignores: [
+      '.yarn/**',
+      'dist/**',
+      // vendored fontawesome
+      'static/plugins/**',
+      // an unrelated algorithm scratch file, see CLAUDE.md
+      'task.js',
+    ],
+  },
+
+  {
+    files: ['**/*.js', '**/*.jsx', '**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      // server/** is CommonJS, but nothing in it uses `import`, so one source type
+      // covers the whole tree as long as the node globals are available everywhere
+      sourceType: 'module',
+      parserOptions: {
+        ecmaFeatures: { jsx: true },
+      },
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+        // vite define, see the note about redux/reducers/fetch.js in CLAUDE.md
+        BROWSER: 'readonly',
+      },
+    },
+    settings: {
+      react: { version: 'detect' },
+    },
+  },
+
+  js.configs.recommended,
+  importPlugin.flatConfigs.recommended,
+  react.configs.flat.recommended,
+  react.configs.flat['jsx-runtime'],
+  reactHooks.configs.flat.recommended,
+  jsxA11y.flatConfigs.recommended,
+
+  // eslint dropped every layout rule from core, so formatting lives here now.
+  // braceStyle stroustrup and arrowParens as-needed are the house style — prettier
+  // and biome can express neither, which is why formatting stays inside eslint
+  stylistic.configs.customize({
+    indent: 2,
+    quotes: 'single',
+    semi: true,
+    jsx: true,
+    arrowParens: false,
+    braceStyle: 'stroustrup',
+    commaDangle: 'always-multiline',
+    quoteProps: 'as-needed',
+  }),
+
+  {
+    rules: {
+      '@stylistic/arrow-parens': ['error', 'as-needed', { requireForBlockBody: false }],
+      '@stylistic/indent': ['error', 2, {
+        SwitchCase: 1,
+        flatTernaryExpressions: false,
+        offsetTernaryExpressions: false,
+      }],
+      '@stylistic/jsx-one-expression-per-line': 'off',
+      '@stylistic/max-len': ['error', 100, 2, {
+        ignoreUrls: true,
+        ignoreStrings: true,
+        ignoreTemplateLiterals: true,
+        ignoreRegExpLiterals: true,
+      }],
+      '@stylistic/multiline-ternary': 'off',
+      '@stylistic/no-extra-parens': 'off',
+
+      // these three are not defaults anywhere, but the code already carries
+      // eslint-disable comments for them — dropping the rules would silently
+      // turn those comments into litter
+      'no-console': 'warn',
+      'no-underscore-dangle': ['error', { allow: ['_id', '__v'] }],
+
+      // the path aliases are declared in vite.config.mjs and nowhere else,
+      // so no resolver can see them
+      'import-x/no-unresolved': 'off',
+      // immutable's default export legitimately carries fromJS, Map and Set
+      'import-x/no-named-as-default-member': 'off',
+
+      // the project has no propTypes
+      'react/prop-types': 'off',
+    },
+  },
+];

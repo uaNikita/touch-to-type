@@ -1,4 +1,4 @@
-import React, { Component } from 'react';
+import { Component } from 'react';
 import classNames from 'classnames';
 
 import SaveLoader from './SaveLoader/component';
@@ -149,9 +149,7 @@ class RenderField extends Component {
     }
 
     return (
-      <>
-        {/* eslint-disable-next-line jsx-a11y/label-has-for */}
-        <label className={classNames('field', className)} htmlFor={id}>
+      <>        <label className={classNames('field', className)} htmlFor={id}>
           {label && (
             <span className="field__label">
               {label}

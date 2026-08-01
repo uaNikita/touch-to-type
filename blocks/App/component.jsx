@@ -1,4 +1,4 @@
-import React, { Component } from 'react';
+import { Component } from 'react';
 import _ from 'lodash';
 import { Switch, Route } from 'react-router-dom';
 import { Helmet } from 'react-helmet';

@@ -1,4 +1,3 @@
-import React from 'react';
 import { FormProvider } from 'react-hook-form';
 
 import { validateField } from 'Utils/validation';
@@ -56,8 +55,6 @@ const Block = props => {
           >
             Add text
           </Button>
-
-          {/* eslint-disable-next-line */}
           <label className={styles.select} htmlFor="select">
             <Field
               id="select"

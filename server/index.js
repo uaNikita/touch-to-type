@@ -75,7 +75,7 @@ const readAssetTags = () => {
   try {
     manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   }
-  catch (error) {
+  catch {
     throw new Error(`unable to read ${manifestPath} — run "npm run build" first`);
   }
 

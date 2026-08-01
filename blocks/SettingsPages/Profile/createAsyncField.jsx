@@ -1,4 +1,3 @@
-import React from 'react';
 import { connect } from 'react-redux';
 import { FormProvider } from 'react-hook-form';
 import _ from 'lodash';
@@ -14,7 +13,7 @@ import { validateField } from 'Utils/validation';
 
 // a profile field is a one-input form of its own: it saves on blur rather than through a
 // submit button, which is why each one gets its own store connection and its own form
-export default ({ name, ...rest }) => {
+const createAsyncField = ({ name, ...rest }) => {
   const validate = values => ({
     ...validateField(name, values[name]),
   });
@@ -85,3 +84,5 @@ export default ({ name, ...rest }) => {
 
   return <ConnectedBlock key={name} />;
 };
+
+export default createAsyncField;

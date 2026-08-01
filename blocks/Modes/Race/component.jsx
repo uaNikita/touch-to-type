@@ -1,4 +1,4 @@
-import React, { Component } from 'react';
+import { Component } from 'react';
 import { Switch, Redirect, Route } from 'react-router-dom';
 import io from 'socket.io-client';
 import _ from 'lodash';

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { withRouter, Link } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 import classNames from 'classnames';
@@ -95,9 +95,14 @@ const Block = props => {
       .then(() => setSubmittedVerifyLink(true))
   );
 
+  // submit only writes the ref, and handleSubmit just wraps it into an event handler.
+  // the compiler rule cannot see that, and assumes the ref is read while rendering
+  // eslint-disable-next-line react-hooks/refs
+  const onSubmit = handleSubmit(submit);
+
   let content = (
     <FormProvider {...methods}>
-      <form className="auth__form" onSubmit={handleSubmit(submit)}>
+      <form className="auth__form" onSubmit={onSubmit}>
         <Field className="auth__row" name="email" component={RenderField} type="email" label="Email" />
 
         <Field className="auth__row" name="password" component={RenderField} type="password" label="Password" />

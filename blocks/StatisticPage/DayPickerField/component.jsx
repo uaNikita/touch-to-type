@@ -1,4 +1,4 @@
-import React, { Component } from 'react';
+import { Component } from 'react';
 import Field from 'Blocks/Form/Field';
 import { DayPicker } from 'react-day-picker';
 import { format, startOfDay } from 'date-fns';
@@ -93,7 +93,7 @@ class Block extends Component {
     const error = Boolean(meta.submitFailed || (meta.error && input.value && meta.touched));
 
     this.setState(prevState => (prevState.error === error ? null : { error }));
-  }
+  };
 
   render() {
     const {

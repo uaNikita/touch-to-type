@@ -1,4 +1,4 @@
-import React, { Component } from 'react';
+import { Component } from 'react';
 
 import SignIn from 'Blocks/Authorization/SignIn/container';
 
@@ -44,7 +44,7 @@ class Block extends Component {
     this.setState({
       menuOpened: !menuOpened,
     });
-  }
+  };
 
   render() {
     const {

@@ -1,5 +1,3 @@
-import React from 'react';
-
 import styles from './save-loader.module.styl';
 
 const Block = ({ show }) => (

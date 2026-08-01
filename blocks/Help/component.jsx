@@ -1,4 +1,3 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 
 import Email from '../Email/component';
@@ -6,7 +5,7 @@ import Email from '../Email/component';
 import styles from './help.module.styl';
 
 const Block = () => (
-  /* eslint-disable max-len */
+  /* eslint-disable @stylistic/max-len */
   <section className={styles.help}>
     <h1>Help</h1>
     <em>Touch to type</em> is app which help you to typing text faster with smaller amount of typos. You can use it without registration, but in this case your progress will be kept in your browser. So if for example you
@@ -50,7 +49,7 @@ const Block = () => (
       <em>Found bug? Have a question? Whan to help? Write to <Email /></em>.
     </p>
   </section>
-  /* eslint-enable max-len */
+  /* eslint-enable @stylistic/max-len */
 );
 
 export default Block;

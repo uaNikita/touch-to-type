@@ -1,4 +1,3 @@
-import React from 'react';
 import { withRouter, Route } from 'react-router-dom';
 import classNames from 'classnames';
 import _ from 'lodash';

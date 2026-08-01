@@ -12,9 +12,9 @@ Supports English and Russian keyboard layouts (incl. a Russian typewriter layout
 manual: run the app, or at minimum `npm run lint`.
 
 Written in early 2021 and being modernized incrementally: the build moved from webpack to
-Vite, React went 17 → 19 and `redux-form` gave way to `react-hook-form`, but `react-router` v5
-and Immutable.js are still from the original era. See [Known issues](#known-issues) before
-assuming anything is finished.
+Vite, React went 17 → 19, `redux-form` gave way to `react-hook-form` and the airbnb/eslintrc
+lint setup to an ESLint 9 flat config, but `react-router` v5 and Immutable.js are still from
+the original era. See [Known issues](#known-issues) before assuming anything is finished.
 
 ## Commands
 
@@ -22,7 +22,7 @@ assuming anything is finished.
 npm start            # development: node --watch-path=./server, vite as express middleware
 npm run build        # lint, clean, then both production builds
 npm run start-prod   # serve the built bundle locally (SERVE_BUILD=1)
-npm run lint         # eslint over utils redux blocks client server
+npm run lint         # eslint over the whole repo
 npm run eslint-fix   # the same, with --fix
 npm run parser       # regenerate syllable/noun corpora from Wikipedia (~10 min)
 ```
@@ -211,20 +211,43 @@ consts at the top, `initialState` from `Constants/defaultState`, default-export 
 `clearState`. Store shape: `main`, `user`, `fetch`, `text`, `syllable`, `race` — form state is
 not in the store at all since `redux-form` went.
 
-**ESLint** — airbnb, `babel-eslint`, with notable overrides in `.eslintrc`:
-- `brace-style: stroustrup` — `}` and `else` on separate lines. This is pervasive; match it.
-- `arrow-parens: as-needed` — `x => x`, not `(x) => x`.
-- off: `react/prop-types`, `consistent-return`, `no-param-reassign`, `import/no-cycle`,
-  `react/jsx-props-no-spreading`, `linebreak-style`.
-- `_id` / `__v` are the only allowed dangling underscores.
-- `BROWSER` is a declared global (vite `define`).
+**ESLint** — flat config in `eslint.config.mjs`, ESLint 9. There is no preset: airbnb never
+made it past `.eslintrc` and ESLint 8, so the config is assembled from the plugins' own
+`recommended` sets — `@eslint/js`, `eslint-plugin-import-x`, `eslint-plugin-react` (plus its
+`jsx-runtime` config), `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y` — and nothing
+else is switched on unless something in the tree needs it. Keep it that way: add a rule when
+the code asks for one, not preemptively.
+
+Formatting is `@stylistic/eslint-plugin` through `configs.customize`, because ESLint removed
+every layout rule from core. Two settings are load-bearing:
+- `braceStyle: 'stroustrup'` — `}` and `else` on separate lines. Pervasive; match it.
+- `arrowParens: false` → `as-needed` — `x => x`, not `(x) => x`.
+
+Neither can be expressed by Prettier or Biome, which is the reason formatting stays inside
+ESLint rather than moving to a formatter.
+
+The short override list is all justified by the tree, not by taste — `react/prop-types` off
+(no propTypes anywhere), `import-x/no-unresolved` off (the aliases live in `vite.config.mjs`,
+no resolver can see them), `import-x/no-named-as-default-member` off (`Immutable.fromJS` is a
+real API), and `no-console` / `no-underscore-dangle` / `@stylistic/max-len` kept on because
+the code already carries `eslint-disable` comments for them.
+
+`jsx-runtime` means **no `import React` for JSX** — React 19 with Vite's automatic runtime
+needs it only when the file actually references `React.something`. Importing it unused is now
+a `no-unused-vars` error.
+
+`eslint-plugin-react-hooks` is on at v7, whose `recommended` is the whole React Compiler rule
+set (`purity`, `refs`, `immutability`, …). Two places disable a rule from it with a comment
+explaining why: the live speed readout in `Modes/Actions/Statistic` and the ref-backed email
+in `Authorization/SignIn`.
+
+`npm run lint` is `eslint .` and covers the whole repo — `constants/`, `vite.config.mjs` and
+`server/config/` included, which the old `--ext .jsx --ext .js utils redux blocks client
+server` invocation missed. Ignores (vendored fontawesome, `dist/`, `task.js`) are in the
+config; `.eslintignore` is not read by flat config and is gone.
 
 `npm run build` runs `npm run lint` first and stops on any error, so a broken build never
 reaches Heroku. `npm start` does **not** lint — run it yourself while working.
-
-ESLint 7's CLI loads `v8-compile-cache`, which cannot `require()` the ESM-only
-`async-function` package on current Node, so every lint script is prefixed with
-`cross-env DISABLE_V8_COMPILE_CACHE=1`. Keep that prefix on any new one.
 
 **Destructuring style.** Components pull from nested props in one statement:
 ```js
