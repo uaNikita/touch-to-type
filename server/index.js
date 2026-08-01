@@ -3,7 +3,6 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const bodyParser = require('body-parser');
 const cookieParser = require('cookie-parser');
 const favicon = require('serve-favicon');
 const mongoose = require('mongoose');
@@ -314,8 +313,10 @@ const start = async () => {
   let vite = null;
   let loadEntry;
 
-  app.use(bodyParser.json());
-  app.use(bodyParser.urlencoded({ extended: false }));
+  // express 5 ships body-parser as express.json/express.urlencoded, so the separate
+  // dependency was one more version to keep in step for no gain
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: false }));
   app.use(cookieParser());
   app.use(favicon(path.join(__dirname, '../public/favicon.png')));
 
@@ -356,7 +357,10 @@ const start = async () => {
 
   app.use('/', controllers);
 
-  app.get('*', async (req, res, next) => {
+  // express 5 parses routes with path-to-regexp 8, where a bare '*' is a syntax error
+  // and a named wildcard is required. the braces make it optional, without which the
+  // pattern matches every path except '/'
+  app.get('/{*splat}', async (req, res, next) => {
     try {
       const page = await render(req, res, loadEntry);
 

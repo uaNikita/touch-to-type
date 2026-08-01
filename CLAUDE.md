@@ -117,7 +117,7 @@ files (`server/**`) can't use aliases — they run un-bundled.
 ## SSR + state hydration flow
 
 This is the least obvious part of the codebase. `render` in `server/index.js`, called from the
-`app.get('*')` catch-all, does the following in order:
+`app.get('/{*splat}')` catch-all, does the following in order:
 
 0. `loadEntry()` — the built bundle under `SERVE_BUILD`, otherwise `vite.ssrLoadModule`. This
    is awaited *per request* in development, which is what makes edits appear without a restart.
@@ -328,8 +328,14 @@ Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`,
 
 ## Server
 
-`server/index.js` wires body-parser → cookie-parser → favicon → `/robots.txt` → static
-`dist/` → passport → `server/controllers` → SSR catch-all → `server/errors.js`.
+`server/index.js` wires `express.json` → `express.urlencoded` → cookie-parser → favicon →
+`/robots.txt` → static `dist/` → passport → `server/controllers` → SSR catch-all →
+`server/errors.js`. Express 5 ships body-parser as `express.json`/`express.urlencoded`, so the
+standalone dependency is gone.
+
+The catch-all is `app.get('/{*splat}')`, not `app.get('*')`: express 5 parses routes with
+path-to-regexp 8, where a bare `*` is a syntax error and a wildcard must be named. The braces
+make the segment optional — `'/*splat'` alone matches every path **except** `/`.
 
 `/robots.txt` is generated, not a file, and it sits **before** the static and vite middleware
 on purpose — either of them would otherwise answer from `public/` and win. It follows the
