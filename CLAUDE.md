@@ -147,7 +147,7 @@ redux/          Reducers (ducks-style: reducer + actions + thunks per file).
 constants/      defaultState.js and per-language keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
 static/         Stylus sources and the vendored fontawesome package — all bundled.
-public/         Copied to dist/ verbatim: images, media, favicon, robots.txt.
+public/         Copied to dist/ verbatim: images, media, favicon.
 ```
 
 The `static/` ↔ `public/` split is the rule for every asset: if something is reached through
@@ -320,8 +320,26 @@ Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`,
 
 ## Server
 
-`server/index.js` wires body-parser → cookie-parser → favicon → static `dist/` → passport →
-`server/controllers` → SSR catch-all → `server/errors.js`.
+`server/index.js` wires body-parser → cookie-parser → favicon → `/robots.txt` → static
+`dist/` → passport → `server/controllers` → SSR catch-all → `server/errors.js`.
+
+`/robots.txt` is generated, not a file, and it sits **before** the static and vite middleware
+on purpose — either of them would otherwise answer from `public/` and win. It follows the
+`allowIndexing` config key, which is `false` in `default.js` and reads `ALLOW_INDEXING` in
+`production.js`. Closed is the default in both, so a forgotten environment variable cannot
+open the site by accident.
+
+The SSR catch-all sets `X-Robots-Tag: noindex, nofollow` whenever `allowIndexing` is off, the
+response is a 404, or the path is in the `neverIndexed` list (`/settings`, `/statistic`,
+`/options`, `/verify`, `/404`) — those stay closed even once the site opens, since they are
+personal pages or carry a token. `robots.txt` only asks a crawler not to fetch; the header is
+what keeps a page out of the index when someone links to it from outside.
+
+An unknown url renders `NotFound` in place with a real **404**. `NotFound` reports the status
+by writing `staticContext.statusCode` from a `Route` render prop, which is the only channel
+out of the tree back to the server; `render` reads it off the router context. It used to
+`<Redirect to="/404">` instead, which answered 301 — telling a crawler the url had
+permanently moved to an error page, and hiding the mistyped address from the user.
 
 REST routers (`server/controllers/index.js`):
 
@@ -386,10 +404,10 @@ copy of the same script that writes to a stale path (`constants/syllables.json`)
   OAuth client id/secret and refresh token in plain text, plus `secretKey: 'white cat'`.
   They're in git history. Rotate them; don't copy the pattern.
 - `.env` exists but is empty and nothing reads it (`dotenv` isn't a dependency).
-- **`public/robots.txt` is `Disallow: /`** — the whole site is closed to crawlers, so the SSR
-  buys no SEO at all today. There is also exactly one `<Helmet>` (`blocks/App/component.jsx`)
-  with a hardcoded title and no description or OG tags, so lifting the ban alone wouldn't be
-  enough. Ask before changing either — the block may well be deliberate.
+- **The site is closed to crawlers, deliberately** — it isn't finished, and `allowIndexing`
+  is `false` everywhere. Don't flip it without asking. Lifting it also wouldn't be enough on
+  its own yet: there is exactly one `<Helmet>` (`blocks/App/component.jsx`) with a hardcoded
+  title and no description, canonical or OG tags.
 - `task.js` at the repo root is an unrelated algorithm scratch file (XOR-indexed sequence
   queries). Not part of the app; safe to ignore.
 - `blocks/PureString.jsx`, `blocks/NavLink.jsx`, `blocks/Key/component.jsx` are bare

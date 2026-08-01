@@ -7,6 +7,9 @@ module.exports = {
   saltRounds: 5,
   secretKey: 'white cat',
   port: 5550,
+  // the site is closed to crawlers until it is finished. false everywhere by
+  // default on purpose: a forgotten environment variable must not open it
+  allowIndexing: false,
   mail: {
     user: 'touchtotype@gmail.com',
     clientId: '***REMOVED***',

@@ -9,4 +9,5 @@ module.exports = {
   },
   secretKey: env.secretkey,
   port: env.PORT,
+  allowIndexing: env.ALLOW_INDEXING === '1',
 };

@@ -66,6 +66,12 @@ const setupPassport = require('./passport');
 const controllers = require('./controllers');
 const setupErrors = require('./errors');
 
+const allowIndexing = config.get('allowIndexing');
+
+// closed for good regardless of the switch: personal pages, a url that carries a
+// verification token, and the error page itself
+const neverIndexed = /^\/(settings|statistic|options|verify|404)(\/|$)/;
+
 const ENTRY = 'client/entry.jsx';
 const manifestPath = path.join(__dirname, '../dist/.vite/manifest.json');
 
@@ -224,7 +230,13 @@ const render = async (req, res, loadEntry) => {
 
   const html = renderToString(renderApp(req.url, context, store));
 
-  const { url } = context;
+  const { url, statusCode } = context;
+
+  // robots.txt only asks crawlers not to fetch the page. this asks them not to
+  // index it, which is the part that matters when someone else links to it
+  if (!allowIndexing || statusCode === 404 || neverIndexed.test(req.path)) {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+  }
 
   if (url) {
     res.status(301).set('Location', url);
@@ -232,6 +244,12 @@ const render = async (req, res, loadEntry) => {
     res.end();
 
     return null;
+  }
+
+  // NotFound reports itself through the router context, which is the only channel
+  // back out of the tree; without it every unknown url would answer 200
+  if (statusCode) {
+    res.status(statusCode);
   }
 
   const {
@@ -274,6 +292,14 @@ const start = async () => {
   app.use(bodyParser.urlencoded({ extended: false }));
   app.use(cookieParser());
   app.use(favicon(path.join(__dirname, '../public/favicon.png')));
+
+  // ahead of express.static and of vite, either of which would otherwise answer
+  // with a file out of public/ and win. one source of truth, driven by the config
+  app.get('/robots.txt', (req, res) => {
+    res.type('text/plain').send(allowIndexing
+      ? 'User-agent: *\nAllow: /\n'
+      : 'User-agent: *\nDisallow: /\n');
+  });
 
   if (serveBuild) {
     app.use(express.static(path.join(__dirname, '../dist')));
