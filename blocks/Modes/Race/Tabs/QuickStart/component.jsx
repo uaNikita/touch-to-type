@@ -3,7 +3,7 @@ import _ from 'lodash';
 
 import { keyboards } from 'Constants/languages';
 
-import styles from './quick-start.module.styl';
+import styles from './quick-start.module.scss';
 
 class Block extends Component {
   start = () => {

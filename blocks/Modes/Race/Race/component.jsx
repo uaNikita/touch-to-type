@@ -8,7 +8,7 @@ import Loader from 'Blocks/Loader/component';
 
 import Keypad from '../../Keypad/container';
 
-import styles from './race.module.styl';
+import styles from './race.module.scss';
 
 class Block extends Component {
   sentText = '';

@@ -1,6 +1,6 @@
 import { withRouter, Link } from 'react-router-dom';
 
-import styles from './logo.module.styl';
+import styles from './logo.module.scss';
 
 const Block = ({ location: { pathname } }) => {
   const props = {

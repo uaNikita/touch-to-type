@@ -1,6 +1,6 @@
 import classNames from 'classnames';
 
-import styles from './loader.module.styl';
+import styles from './loader.module.scss';
 
 const Loader = ({ className, size }) => {
   let style;

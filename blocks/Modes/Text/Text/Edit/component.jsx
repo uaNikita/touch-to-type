@@ -6,7 +6,7 @@ import useAppForm from 'Blocks/Form/useAppForm';
 import RenderField from 'Blocks/RenderField/component';
 import Button from 'Blocks/Button/component';
 
-import styles from './edit-text.module.styl';
+import styles from './edit-text.module.scss';
 
 const validate = values => ({
   ...validateField('text', values.text),

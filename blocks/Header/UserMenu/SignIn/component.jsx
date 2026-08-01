@@ -2,7 +2,7 @@ import { Component } from 'react';
 
 import SignIn from 'Blocks/Authorization/SignIn/container';
 
-import styles from './sign-in.module.styl';
+import styles from './sign-in.module.scss';
 
 class Block extends Component {
   state = {

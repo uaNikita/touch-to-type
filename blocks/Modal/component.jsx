@@ -1,7 +1,7 @@
 import classNames from 'classnames';
 import { withRouter } from 'react-router-dom';
 
-import './modal.styl';
+import './modal.scss';
 
 const Modal = ({
   children,

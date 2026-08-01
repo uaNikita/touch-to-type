@@ -6,8 +6,8 @@ import RestoreAccess from './RestoreAccess/container';
 import SignIn from './SignIn/container';
 import SignUp from './SignUp/container';
 
-import styles from './authorization.module.styl';
-import './auth.styl';
+import styles from './authorization.module.scss';
+import './auth.scss';
 
 const Block = ({ match: { url } }) => (
   <>

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 import Header from 'Blocks/Header/container';
 
-import styles from './home.module.styl';
+import styles from './home.module.scss';
 
 const Block = () => (
   <>

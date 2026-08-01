@@ -7,7 +7,7 @@ import setServerErrors from 'Blocks/Form/setServerErrors';
 import Button from 'Blocks/Button/component';
 import RenderField from 'Blocks/RenderField/component';
 
-import styles from './change-password.module.styl';
+import styles from './change-password.module.scss';
 
 const validate = values => {
   const errors = {};

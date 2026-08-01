@@ -1,4 +1,4 @@
-import styles from './save-loader.module.styl';
+import styles from './save-loader.module.scss';
 
 const Block = ({ show }) => (
   show ? <span className={`field__wrapper_async ${styles.root}`} /> : null

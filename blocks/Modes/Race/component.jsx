@@ -7,7 +7,7 @@ import Loader from 'Blocks/Loader/component';
 import Tabs from './Tabs/component';
 import Race from './Race/container';
 
-import styles from './races.module.styl';
+import styles from './races.module.scss';
 
 class Block extends Component {
   componentDidMount() {

@@ -4,7 +4,7 @@ import classNames from 'classnames';
 
 import Slider from 'Blocks/Slider/component';
 
-import styles from './metronome.module.styl';
+import styles from './metronome.module.scss';
 
 class Block extends Component {
   debouncedEnterHandler = _.debounce(() => {

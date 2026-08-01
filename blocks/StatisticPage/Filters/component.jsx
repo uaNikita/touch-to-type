@@ -9,7 +9,7 @@ import useAppForm from 'Blocks/Form/useAppForm';
 import RenderField from 'Blocks/RenderField/component';
 import DayPickerField from '../DayPickerField/component';
 
-import styles from './filters.module.styl';
+import styles from './filters.module.scss';
 
 const validate = values => ({
   ...validateDate('from', values.from),

@@ -7,7 +7,7 @@ import Chartist from 'chartist';
 import Loader from 'Blocks/Loader/component';
 import Filters from './Filters/component';
 
-import styles from './statistic.module.styl';
+import styles from './statistic.module.scss';
 
 class Block extends Component {
   state = {

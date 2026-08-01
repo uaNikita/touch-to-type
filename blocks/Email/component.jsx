@@ -1,6 +1,6 @@
 import { PureComponent } from 'react';
 
-import styles from './email.module.styl';
+import styles from './email.module.scss';
 
 class Block extends PureComponent {
   name = 'info';

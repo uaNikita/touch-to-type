@@ -1,4 +1,4 @@
-import styles from './statistic.module.styl';
+import styles from './statistic.module.scss';
 
 const Statistic = ({ hits, typos, startTypingTime }) => {
   let speed = '-';

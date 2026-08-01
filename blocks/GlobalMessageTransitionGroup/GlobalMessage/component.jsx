@@ -1,7 +1,7 @@
 import { Component } from 'react';
 import classNames from 'classnames';
 
-import styles from './global-message.module.styl';
+import styles from './global-message.module.scss';
 
 class GlobalMessage extends Component {
   closeTimeout = undefined;

@@ -1,0 +1,24 @@
+// the one entry point here — every other file is a partial. sass requires @use to
+// come before any rule, so the element styles that used to sit in the middle of this
+// list live in _base.scss now and the file stays a plain manifest. the order below is
+// the cascade order: reset, elements, then blocks
+@use 'reset';
+@use 'base';
+
+// Custom plugins styles
+@use 'plugins/perfect-scrollbar';
+
+// Blocks
+@use 'blocks/button';
+@use 'blocks/error';
+@use 'blocks/keyboard';
+@use 'blocks/keypad';
+@use 'blocks/menu';
+@use 'blocks/layout';
+@use 'blocks/sub-layout';
+@use 'blocks/submenu-link';
+@use 'blocks/pseudo';
+@use 'blocks/cursor';
+@use 'blocks/drop-down';
+@use 'blocks/hidden-characters';
+@use 'blocks/slider';

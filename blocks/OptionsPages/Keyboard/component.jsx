@@ -8,7 +8,7 @@ import Key from 'Blocks/Key/component';
 
 import { keyboards } from 'Constants/languages';
 
-import styles from './keyboard.module.styl';
+import styles from './keyboard.module.scss';
 
 const keyboardsNames = _.map(keyboards, ({ name }) => name);
 

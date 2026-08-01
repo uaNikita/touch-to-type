@@ -1,7 +1,7 @@
 import { Component } from 'react';
 import { Link } from 'react-router-dom';
 
-import styles from './personal-menu.module.styl';
+import styles from './personal-menu.module.scss';
 
 const personal = [
   {

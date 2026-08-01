@@ -5,7 +5,7 @@ import { withRouter } from 'react-router-dom';
 import Statistic from './Statistic/container';
 import Metronome from './Metronome/container';
 
-import styles from './actions.module.styl';
+import styles from './actions.module.scss';
 
 class Block extends Component {
   handleHiddenChars = () => {

@@ -2,7 +2,7 @@ import classNames from 'classnames';
 
 import Loader from '../Loader/component';
 
-import styles from './button.module.styl';
+import styles from './button.module.scss';
 
 const Button = ({
   className,

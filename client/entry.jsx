@@ -7,7 +7,7 @@ import 'perfect-scrollbar/css/perfect-scrollbar.css';
 import 'chartist/dist/chartist.css';
 import 'react-day-picker/style.css';
 
-import 'Static/stylus/main.styl';
+import 'Static/styles/main.scss';
 
 import App from 'Blocks/App/container';
 

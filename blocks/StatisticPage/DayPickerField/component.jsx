@@ -8,7 +8,7 @@ import { closestEl } from 'Utils';
 
 import RenderField from 'Blocks/RenderField/component';
 
-import styles from './day-picker-field.module.styl';
+import styles from './day-picker-field.module.scss';
 
 class Block extends Component {
   state = {

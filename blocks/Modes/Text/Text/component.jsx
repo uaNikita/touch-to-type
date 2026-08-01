@@ -4,7 +4,7 @@ import Loader from 'Blocks/Loader/component';
 import View from './View/container';
 import Edit from './Edit/container';
 
-import styles from './text.module.styl';
+import styles from './text.module.scss';
 
 const Block = props => {
   const {

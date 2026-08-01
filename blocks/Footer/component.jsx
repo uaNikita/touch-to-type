@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 import Email from '../Email/component';
 
-import styles from './footer.module.styl';
+import styles from './footer.module.scss';
 
 class Block extends PureComponent {
   year = new Date().getFullYear();

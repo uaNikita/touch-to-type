@@ -56,7 +56,7 @@ server/      Express, controllers, mongoose models, passport, the SSR entry poin
 redux/       one file per slice: reducer + actions + thunks
 constants/   initial state, keyboard layouts, language corpora
 utils/       isomorphic helpers + the Wikipedia parser
-static/      Stylus sources and vendored fontawesome — bundled
+static/      SCSS sources and vendored fontawesome — bundled
 public/      copied to dist/ verbatim — images, media, favicon, robots.txt
 ```
 

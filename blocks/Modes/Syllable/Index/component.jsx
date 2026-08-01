@@ -5,7 +5,7 @@ import ContentArea from '../../ContentArea';
 import Actions from '../../Actions/container';
 import Keypad from '../../Keypad/container';
 
-import styles from './syllable-area.module.styl';
+import styles from './syllable-area.module.scss';
 
 class Block extends ContentArea {
   componentDidMount = () => {

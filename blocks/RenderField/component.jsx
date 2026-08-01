@@ -3,7 +3,7 @@ import classNames from 'classnames';
 
 import SaveLoader from './SaveLoader/component';
 
-import './field.styl';
+import './field.scss';
 
 class RenderField extends Component {
   state = {

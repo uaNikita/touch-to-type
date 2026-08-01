@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 import Email from '../Email/component';
 
-import styles from './help.module.styl';
+import styles from './help.module.scss';
 
 const Block = () => (
   /* eslint-disable @stylistic/max-len */

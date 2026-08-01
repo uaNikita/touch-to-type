@@ -8,7 +8,7 @@ import setServerErrors from 'Blocks/Form/setServerErrors';
 import RenderField from 'Blocks/RenderField/component';
 import Button from 'Blocks/Button/component';
 
-import styles from './delete-account.module.styl';
+import styles from './delete-account.module.scss';
 
 const validate = values => {
   const deleteMyAccountValue = values.deleteMyAccount;

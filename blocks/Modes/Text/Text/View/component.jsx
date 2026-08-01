@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 import PureString from 'Blocks/PureString';
 
-import styles from './text-view.module.styl';
+import styles from './text-view.module.scss';
 
 const Block = props => {
   const {

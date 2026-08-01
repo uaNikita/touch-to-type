@@ -6,7 +6,7 @@ import Logo from 'Blocks/Logo/component';
 import NavLink from 'Blocks/NavLink';
 import UserMenu from './UserMenu/container';
 
-import styles from './header.module.styl';
+import styles from './header.module.scss';
 
 const modesNavigation = [
   'Syllable',

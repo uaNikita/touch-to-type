@@ -8,8 +8,8 @@ import {
 import Fingers from './Fingers/container';
 import Free from './Free/container';
 
-import './syllable.styl';
-import styles from './syllable-mode.module.styl';
+import './syllable.scss';
+import styles from './syllable-mode.module.scss';
 
 const menuLinks = [
   {

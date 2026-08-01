@@ -9,7 +9,7 @@ import ContentArea from '../../ContentArea';
 import Actions from '../../Actions/container';
 import Keypad from '../../Keypad/container';
 
-import styles from './text-area.module.styl';
+import styles from './text-area.module.scss';
 
 class Block extends ContentArea {
   cursor = React.createRef();

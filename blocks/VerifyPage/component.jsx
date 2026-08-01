@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import Logo from 'Blocks/Logo/component';
 import Loader from 'Blocks/Loader/component';
 
-import styles from './verify-page.module.styl';
+import styles from './verify-page.module.scss';
 
 class VerifyPage extends Component {
   state = {

@@ -7,7 +7,7 @@ import { keyboards, languages } from 'Constants/languages';
 import PureString from 'Blocks/PureString';
 import ContentArea from '../../ContentArea';
 
-import styles from './game-area.module.styl';
+import styles from './game-area.module.scss';
 
 const maxLevel = 20;
 

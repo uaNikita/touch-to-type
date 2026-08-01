@@ -1,6 +1,6 @@
 import createAsyncField from './createAsyncField';
 
-import styles from './profile.module.styl';
+import styles from './profile.module.scss';
 
 const fields = [
   {

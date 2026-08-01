@@ -154,7 +154,7 @@ redux/          Reducers (ducks-style: reducer + actions + thunks per file).
 constants/      defaultState.js, meta.js (per-route head metadata), per-language
                 keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
-static/         Stylus sources and the vendored fontawesome package — all bundled.
+static/         SCSS sources and the vendored fontawesome package — all bundled.
 public/         Copied to dist/ verbatim: images, media, favicon.
 ```
 
@@ -173,14 +173,28 @@ e.g. `Blocks/Race/container` vs `Blocks/Home/component`. Both `mapStateToProps` 
 `mapDispatchToProps` are always written as explicit objects; dispatch props use the
 `fn: (...args) => dispatch(fn(...args))` form.
 
-**Styling.** Stylus, in two flavors distinguished by filename:
-- `*.module.styl` → CSS modules. `import styles from './x.module.styl'`, then
+**Styling.** SCSS (`sass-embedded`), in two flavors distinguished by filename:
+- `*.module.scss` → CSS modules. `import styles from './x.module.scss'`, then
   `className={styles.foo}`. Class names are `[name]__[local]___[hash:base64:5]`; the client
   and SSR builds hash identically, which is what makes hydration match — don't change
   `css.modules.generateScopedName` for one build only. Dynamic keys (`styles[\`t_${x}\`]`)
   exist in `Race` and `Game`; grep before renaming anything in those stylesheets.
-- plain `*.styl` (and `static/stylus/**`) → global. Use `className` for these, `classnames`
+- plain `*.scss` (and `static/styles/**`) → global. Use `className` for these, `classnames`
   when conditional. Both appear on one element in places (see `Modes/Syllable/Index`).
+
+Stylus was the original preprocessor and none of what it offers over sass was ever used —
+no variables, mixins, loops or colour functions, only nesting and `&`-concatenation. The
+conversion was therefore mechanical, and the emitted CSS is byte-identical to what stylus
+produced once the module hashes (which are content-derived, so they all moved) are
+normalized away. Two stylus-only things had to go: **property lookup** (`height: @width`,
+which walks up the nesting chain for the value) is inlined as a literal in 19 places, and
+`syllable.styl` called an `mb` mixin that was never defined anywhere — stylus dropped that
+rule silently, so the class had never reached the stylesheet and it is gone now.
+
+`static/styles/` holds the global sheet. `main.scss` is the only entry point there and is a
+plain `@use` manifest; every other file is a `_`-prefixed partial, and the `@use` order *is*
+the cascade order. Sass requires `@use` before any rule, which is why the element styles that
+used to sit in the middle of that list live in `_base.scss`.
 
 **Dates.** `date-fns` only — `moment` and `dayjs` were both removed. Note its format tokens
 differ from the dayjs ones the code used to carry: `yyyy` and `dd`, not `YYYY` and `DD`.
@@ -321,7 +335,7 @@ Shared UI: `Modes/Keypad` (on-screen keyboard highlighting pressed/wrong/next ke
 `Modes/Actions` (metronome + live statistic), `Blocks/Slider` (a Radix Slider behind an
 rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`, plus a
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
-slider gets no height from `static/stylus/blocks/slider.styl`; the consumer must set one.
+slider gets no height from `static/styles/blocks/_slider.scss`; the consumer must set one.
 
 Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`, `/help`,
 `/settings` (behind `PrivateRoute`), `/404`.

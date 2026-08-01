@@ -1,6 +1,6 @@
 import { Component } from 'react';
 
-import styles from './laps.module.styl';
+import styles from './laps.module.scss';
 
 class Block extends Component {
   speedUp = () => {

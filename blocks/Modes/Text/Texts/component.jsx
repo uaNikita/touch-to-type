@@ -5,7 +5,7 @@ import _ from 'lodash';
 import Loader from 'Blocks/Loader/component';
 import PureString from 'Blocks/PureString';
 
-import styles from './texts.module.styl';
+import styles from './texts.module.scss';
 
 const Block = props => {
   const {

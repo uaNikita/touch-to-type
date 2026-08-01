@@ -3,7 +3,7 @@ import { Component } from 'react';
 import Modal from 'Blocks/Modal/component';
 import DeleteAccountModal from './DeleteAccountModal/container';
 
-import styles from './delete-account.module.styl';
+import styles from './delete-account.module.scss';
 
 class DeleteAccount extends Component {
   state = {

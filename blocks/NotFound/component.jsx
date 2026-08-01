@@ -1,6 +1,6 @@
 import { Link, Route } from 'react-router-dom';
 
-import styles from './not-found.module.styl';
+import styles from './not-found.module.scss';
 
 // StaticRouter passes its context to the render prop, and that is the only way for
 // something this deep in the tree to tell the server the response is a 404. in the
