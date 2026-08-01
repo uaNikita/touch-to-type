@@ -44,7 +44,6 @@ racesNamespace
         let error = 'Forbidden';
 
         if (e.name === 'TokenExpiredError') {
-          console.log(11);
           error = 'Token expired';
         }
 
@@ -77,8 +76,6 @@ racesNamespace
             raceId = r.id;
 
             if (p.socket !== socket) {
-              console.log('setSocket');
-
               p.setSocket(socket);
             }
 
@@ -86,15 +83,12 @@ racesNamespace
           }
         });
 
-        console.log('raceId', raceId);
-
         fn(raceId);
       })
       .on('get race', (id, fn) => {
         const race = _.find(races, { id });
 
         if (race) {
-          console.log('get race', race.id);
           let racer = race.getRacer(socket);
 
           if (!racer) {
@@ -140,8 +134,5 @@ racesNamespace
 
           fn(race.id);
         }
-      })
-      .on('error', e => {
-        console.error(e);
       });
   });
