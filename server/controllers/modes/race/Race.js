@@ -213,6 +213,12 @@ class Race {
     return _.find(this.racers, { id });
   }
 
+  // the two lobby statuses: nobody is counting down yet, so a newcomer can still be
+  // added without joining a race that has already begun
+  get isOpen() {
+    return ['created', 'waiting at least one more racer'].includes(this.status);
+  }
+
   get users() {
     return this.racers.map(
       racer => {

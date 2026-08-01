@@ -108,11 +108,12 @@ racesNamespace
           fn('Already have active race');
         }
         else {
-          let race = _.find(races, {
-            language,
-            type: 'quick',
-            status: 'waiting for participants',
-          });
+          // this used to match on status: 'waiting for participants', which the race
+          // status machine never produces — so every quick start built its own race
+          // and two players could not meet in one
+          let race = _.find(races, r => (
+            r.type === 'quick' && r.language === language && r.isOpen
+          ));
 
           if (!race) {
             const texts = racesTexts[language];
