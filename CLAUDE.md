@@ -177,8 +177,10 @@ e.g. `Blocks/Race/container` vs `Blocks/Home/component`. Both `mapStateToProps` 
 - `*.module.scss` → CSS modules. `import styles from './x.module.scss'`, then
   `className={styles.foo}`. Class names are `[name]__[local]___[hash:base64:5]`; the client
   and SSR builds hash identically, which is what makes hydration match — don't change
-  `css.modules.generateScopedName` for one build only. Dynamic keys (`styles[\`t_${x}\`]`)
-  exist in `Race` and `Game`; grep before renaming anything in those stylesheets.
+  `css.modules.generateScopedName` for one build only. One dynamic key is left —
+  `styles[\`message_${x}\`]` in `Game` — so grep before renaming in that stylesheet.
+  `Race` had one too, for the 30 transport icons; it now sets `backgroundImage`
+  inline instead, since the url is fixed and served from `public/`.
 - plain `*.scss` (and `static/styles/**`) → global. Use `className` for these, `classnames`
   when conditional. Both appear on one element in places (see `Modes/Syllable/Index`).
 

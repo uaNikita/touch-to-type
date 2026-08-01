@@ -279,9 +279,16 @@ class Block extends Component {
                   <span className="place">1</span>
                   <span className="time">00:18:12</span>
                   <span className="speed">158 chars/min</span>
+                  {/* the icon is one of the 30 names in server/utils/transports.js
+                      and the file is served from public/, so the url is fixed and the
+                      bundler never sees it — there is nothing a stylesheet rule per
+                      transport would add over setting it here */}
                   <span
-                    className={`${styles.transport} ${styles[`transport_${transport}`]}`}
-                    style={{ left: `${progress * 100}%` }}
+                    className={styles.transport}
+                    style={{
+                      left: `${progress * 100}%`,
+                      backgroundImage: `url(/images/transport/${transport}.svg)`,
+                    }}
                   />
                 </span>
               </span>
