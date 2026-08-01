@@ -9,7 +9,6 @@ const favicon = require('serve-favicon');
 const mongoose = require('mongoose');
 const LZString = require('lz-string');
 const Immutable = require('immutable');
-const { Helmet } = require('react-helmet');
 const { renderToString } = require('react-dom/server');
 
 require('isomorphic-fetch');
@@ -71,6 +70,18 @@ const allowIndexing = config.get('allowIndexing');
 // closed for good regardless of the switch: personal pages, a url that carries a
 // verification token, and the error page itself
 const neverIndexed = /^\/(settings|statistic|options|verify|404)(\/|$)/;
+
+// react 19 hoists <title>, <meta> and <link> to the very front of what renderToString
+// returns, ahead of the app's own markup. the shell drops that string into #root, so
+// they are lifted back out into <head> here — which is what a helmet library would
+// otherwise be carried for
+const hoistable = /^(?:<title\b[^>]*>[\s\S]*?<\/title>|<meta\b[^>]*>|<link\b[^>]*>)+/;
+
+const splitHead = markup => {
+  const [head = ''] = markup.match(hoistable) || [];
+
+  return { head, body: markup.slice(head.length) };
+};
 
 const ENTRY = 'client/entry.jsx';
 const manifestPath = path.join(__dirname, '../dist/.vite/manifest.json');
@@ -252,12 +263,7 @@ const render = async (req, res, loadEntry) => {
     res.status(statusCode);
   }
 
-  const {
-    title,
-    meta,
-    link,
-    script,
-  } = Helmet.renderStatic();
+  const { head, body } = splitHead(html);
 
   const { styles, scripts } = serveBuild ? getAssetTags() : devAssetTags;
 
@@ -266,9 +272,10 @@ const render = async (req, res, loadEntry) => {
   return `<!doctype html>
 <html>
   <head>
-    ${title.toString()}
-    ${meta.toString()}
-    ${link.toString()}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link href="//fonts.googleapis.com/css?family=Open+Sans:400,400i,700,700i&amp;subset=latin-ext" rel="stylesheet">
+    ${head}
     ${styles}
   </head>
   <body>
@@ -277,9 +284,8 @@ const render = async (req, res, loadEntry) => {
       // http://redux.js.org/docs/recipes/ServerRendering.html#security-considerations
       window.PRELOADED_STATE = ${JSON.stringify(store.getState()).replace(/</g, '\\u003c')}
     </script>
-    ${script.toString()}
     ${scripts}
-    <div id="root" class="layout">${html}</div>
+    <div id="root" class="layout">${body}</div>
   </body>
 </html>`;
 };

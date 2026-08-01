@@ -1,7 +1,6 @@
 import { Component } from 'react';
 import _ from 'lodash';
 import { Switch, Route } from 'react-router-dom';
-import { Helmet } from 'react-helmet';
 
 import GlobalMessageTransitionGroup from 'Blocks/GlobalMessageTransitionGroup/container';
 import VerifyPage from 'Blocks/VerifyPage/container';
@@ -53,12 +52,10 @@ class Block extends Component {
   render() {
     return (
       <>
-        <Helmet>
-          <meta charSet="utf-8" />
-          <title>Typing tutor</title>
-          <meta name="viewport" content="width=device-width,initial-scale=1" />
-          <link href="//fonts.googleapis.com/css?family=Open+Sans:400,400i,700,700i&amp;subset=latin-ext" rel="stylesheet" />
-        </Helmet>
+        {/* react 19 hoists this into <head> on its own. charset, viewport and the font
+            link never vary by route, so they stay in the server shell rather than
+            travelling through the tree */}
+        <title>Typing tutor</title>
 
         <GlobalMessageTransitionGroup />
 

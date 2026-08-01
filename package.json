@@ -69,7 +69,6 @@
     "react": "^19",
     "react-day-picker": "^10",
     "react-dom": "^19",
-    "react-helmet": "^6.1.0",
     "react-hook-form": "^7.83.0",
     "react-redux": "^9",
     "react-router-dom": "^5.2.0",

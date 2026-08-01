@@ -124,7 +124,9 @@ This is the least obvious part of the codebase. `render` in `server/index.js`, c
 4. If `tt_refresh` exists → `dispatch(getData())` fetches `/user` server-side and hydrates;
    on failure clears the auth cookies. Otherwise mints an anonymous token.
 5. `dispatch(init())` — loads keys for the active keyboard and generates syllable lessons.
-6. `renderToString`, then serializes state into `window.PRELOADED_STATE`.
+6. `renderToString`, then `splitHead` peels the hoisted `<title>`/`<meta>`/`<link>` off the
+   front of the result into `<head>` (see below), and state is serialized into
+   `window.PRELOADED_STATE`.
 7. `client/store.js` reads `PRELOADED_STATE`, deletes it, and runs `convertListsToSets` —
    **required**, because `Immutable.Set` fields don't survive JSON round-tripping. The set
    paths are hardcoded in `utils/index.js`; add to that list when introducing a new Set in state.
@@ -335,6 +337,20 @@ response is a 404, or the path is in the `neverIndexed` list (`/settings`, `/sta
 personal pages or carry a token. `robots.txt` only asks a crawler not to fetch; the header is
 what keeps a page out of the index when someone links to it from outside.
 
+**Head metadata has no library.** React 19 hoists `<title>`, `<meta>` and `<link>` rendered
+anywhere in the tree — with `renderToString` they come back as a prefix of the returned
+string, ahead of the app's own markup. `splitHead` in `server/index.js` cuts that prefix off
+and drops it into `<head>`, and the rest goes into `#root`. That is the whole of what
+`react-helmet` used to do here, so the dependency is gone; it had also stopped declaring
+React 19 support.
+
+Render metadata as plain JSX, no wrapper: `<title>…</title>` inside a component is enough.
+What never varies by route — `charset`, `viewport`, the Google Fonts link — stays hardcoded
+in the shell instead, since routing it through React buys nothing. The prefix ordering is not
+a documented React contract, so `scratchpad` keeps a `meta.js` harness that asserts one
+`<title>` in `<head>`, nothing hoistable left in `#root`, and no duplication after hydration
+or client-side navigation.
+
 An unknown url renders `NotFound` in place with a real **404**. `NotFound` reports the status
 by writing `staticContext.statusCode` from a `Route` render prop, which is the only channel
 out of the tree back to the server; `render` reads it off the router context. It used to
@@ -406,8 +422,8 @@ copy of the same script that writes to a stale path (`constants/syllables.json`)
 - `.env` exists but is empty and nothing reads it (`dotenv` isn't a dependency).
 - **The site is closed to crawlers, deliberately** — it isn't finished, and `allowIndexing`
   is `false` everywhere. Don't flip it without asking. Lifting it also wouldn't be enough on
-  its own yet: there is exactly one `<Helmet>` (`blocks/App/component.jsx`) with a hardcoded
-  title and no description, canonical or OG tags.
+  its own yet: there is exactly one `<title>` (`blocks/App/component.jsx`), hardcoded, and no
+  description, canonical or OG tags anywhere.
 - `task.js` at the repo root is an unrelated algorithm scratch file (XOR-indexed sequence
   queries). Not part of the app; safe to ignore.
 - `blocks/PureString.jsx`, `blocks/NavLink.jsx`, `blocks/Key/component.jsx` are bare
