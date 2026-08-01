@@ -1,28 +1,56 @@
-import React, { Component } from 'react';
+import React from 'react';
 import { withRouter } from 'react-router-dom';
-import { Field, reduxForm, SubmissionError } from 'redux-form/immutable';
+import { FormProvider } from 'react-hook-form';
 
+import { validateField, validatePassword } from 'Utils/validation';
+import Field from 'Blocks/Form/Field';
+import useAppForm from 'Blocks/Form/useAppForm';
+import setServerErrors from 'Blocks/Form/setServerErrors';
 import RenderField from 'Blocks/RenderField/component';
 import Button from 'Blocks/Button/component';
 
-import { validateField, validatePassword } from 'Utils/validation';
-
 import styles from './delete-account.module.styl';
 
-class DeleteAccountModal extends Component {
-  handleSubmit = values => {
-    const {
-      props: {
-        history: {
-          push,
-        },
-        logOut,
-        fetchJSON,
-        setGlobalMessage,
-      },
-    } = this;
+const validate = values => {
+  const deleteMyAccountValue = values.deleteMyAccount;
 
-    const body = values.toJS();
+  const errors = {
+    ...validateField('deleteMyAccount', deleteMyAccountValue),
+  };
+
+  if (!errors.deleteMyAccount && deleteMyAccountValue !== 'delete my account') {
+    errors.deleteMyAccount = 'Message is wrong';
+  }
+
+  return {
+    ...errors,
+    ...validatePassword('confirmNewPassword', values.confirmNewPassword),
+  };
+};
+
+const DeleteAccountModal = props => {
+  const {
+    history: {
+      push,
+    },
+    logOut,
+    fetchJSON,
+    setGlobalMessage,
+  } = props;
+
+  const methods = useAppForm(validate);
+
+  const {
+    handleSubmit,
+    setError,
+    formState: {
+      isSubmitting,
+      isValid,
+    },
+  } = methods;
+
+  const submit = values => {
+    const body = { ...values };
 
     delete body.deleteMyAccount;
 
@@ -36,22 +64,14 @@ class DeleteAccountModal extends Component {
           setGlobalMessage('Accound was deleted');
         }
         else if (res.data.errors) {
-          throw new SubmissionError(res.data.errors);
+          setServerErrors(setError, res.data.errors);
         }
       });
   };
 
-  render() {
-    const {
-      props: {
-        handleSubmit,
-        submitting,
-        invalid,
-      },
-    } = this;
-
-    return (
-      <form className={styles.root} onSubmit={handleSubmit(this.handleSubmit)}>
+  return (
+    <FormProvider {...methods}>
+      <form className={styles.root} onSubmit={handleSubmit(submit)}>
         <p className={styles.title}>Are you sure you want to do this?</p>
 
         <Field
@@ -68,32 +88,12 @@ class DeleteAccountModal extends Component {
           label="Confirm your password"
         />
 
-        <Button type="submit" disabled={invalid} isLoader={submitting}>
+        <Button type="submit" disabled={!isValid} isLoader={isSubmitting}>
           Delete my account
         </Button>
       </form>
-    );
-  }
-}
-
-const validate = values => {
-  const deleteMyAccountValue = values.get('deleteMyAccount');
-
-  const errors = {
-    ...validateField('deleteMyAccount', deleteMyAccountValue),
-  };
-
-  if (!errors.deleteMyAccount && deleteMyAccountValue !== 'delete my account') {
-    errors.deleteMyAccount = 'Message is wrong';
-  }
-
-  return {
-    ...errors,
-    ...validatePassword('confirmNewPassword', values.get('confirmNewPassword')),
-  };
+    </FormProvider>
+  );
 };
 
-export default reduxForm({
-  form: 'delete-account',
-  validate,
-})(withRouter(DeleteAccountModal));
+export default withRouter(DeleteAccountModal);

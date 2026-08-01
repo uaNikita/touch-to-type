@@ -1,7 +1,9 @@
-import React, { Component } from 'react';
+import React from 'react';
 import _ from 'lodash';
+import { FormProvider } from 'react-hook-form';
 
-import { Field, reduxForm } from 'redux-form/immutable';
+import Field from 'Blocks/Form/Field';
+import useAppForm from 'Blocks/Form/useAppForm';
 import RenderField from 'Blocks/RenderField/component';
 import Key from 'Blocks/Key/component';
 
@@ -9,68 +11,52 @@ import { keyboards } from 'Constants/languages';
 
 import styles from './keyboard.module.styl';
 
-class Block extends Component {
-  keyboardsNames = _.map(keyboards, ({ name }) => name)
+const keyboardsNames = _.map(keyboards, ({ name }) => name);
 
-  handleOnChange = e => {
-    const {
-      props: {
-        setKeyboard,
-      },
-    } = this;
+const Block = ({ keys, setKeyboard, initialValues }) => {
+  // nothing to validate and nothing to submit — the form is here only so the select
+  // holds the layout the user picked while the keypad below redraws
+  const methods = useAppForm(null, { defaultValues: initialValues });
 
-    setKeyboard(e.target.value);
-  };
-
-  render() {
-    const {
-      props: {
-        keys,
-      },
-    } = this;
-
-    const keyNodes = keys.map(obj => {
-      const keyProps = {
-        className: 'keyboard__key',
-        'data-key': obj.id,
-      };
-
-      return (
-        <Key
-          key={obj.id}
-          type={obj.type}
-          char={obj.key}
-          shiftChar={obj.shiftKey}
-          {...keyProps}
-        />
-      );
-    });
+  const keyNodes = keys.map(obj => {
+    const keyProps = {
+      className: 'keyboard__key',
+      'data-key': obj.id,
+    };
 
     return (
-      <>
-        <Field
-          className={styles.field}
-          onChange={this.handleOnChange}
-          name="keyboard"
-          component={RenderField}
-          type="select"
-          label="Layout"
-        >
-          {this.keyboardsNames.map(name => (
-            <option key={name} value={name}>
-              {_.lowerCase(name)}
-            </option>
-          ))}
-        </Field>
-
-        <div className="keyboard">
-          {keyNodes}
-        </div>
-      </>
+      <Key
+        key={obj.id}
+        type={obj.type}
+        char={obj.key}
+        shiftChar={obj.shiftKey}
+        {...keyProps}
+      />
     );
-  }
-}
+  });
 
-export default reduxForm({
-  form: 'keyboard-layout',
-})(Block);
+  return (
+    <FormProvider {...methods}>
+      <Field
+        className={styles.field}
+        onChange={e => setKeyboard(e.target.value)}
+        name="keyboard"
+        component={RenderField}
+        type="select"
+        label="Layout"
+      >
+        {keyboardsNames.map(name => (
+          <option key={name} value={name}>
+            {_.lowerCase(name)}
+          </option>
+        ))}
+      </Field>
+
+      <div className="keyboard">
+        {keyNodes}
+      </div>
+    </FormProvider>
+  );
+};
+
+export default Block;

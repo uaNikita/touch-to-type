@@ -12,8 +12,9 @@ Supports English and Russian keyboard layouts (incl. a Russian typewriter layout
 manual: run the app, or at minimum `npm run lint`.
 
 Written in early 2021 and being modernized incrementally: the build moved from webpack to
-Vite and React went 17 → 19, but `redux-form`, `react-router` v5 and Immutable.js are still
-from the original era. See [Known issues](#known-issues) before assuming anything is finished.
+Vite, React went 17 → 19 and `redux-form` gave way to `react-hook-form`, but `react-router` v5
+and Immutable.js are still from the original era. See [Known issues](#known-issues) before
+assuming anything is finished.
 
 ## Commands
 
@@ -138,7 +139,8 @@ During SSR, `redux/reducers/fetch.js` rewrites relative URLs to `http://localhos
 ## Directory map
 
 ```
-blocks/         React components. One directory per component.
+blocks/         React components. One directory per component; blocks/Form/ is the
+                react-hook-form plumbing shared by all of them.
 client/         Browser entry + store creation (hydrate).
 server/         Express app, controllers, mongoose models, passport, SSR entry.
 redux/          Reducers (ducks-style: reducer + actions + thunks per file).
@@ -157,6 +159,7 @@ imported, because the bundler does not rewrite those paths.
 
 **Component/container pairs.** Each `blocks/X/` holds `component.jsx` (presentational) and,
 when connected, `container.js` (only `connect(mapStateToProps, mapDispatchToProps)`).
+Components are classes except for the forms — see **Forms** below.
 Import the container where the component is connected, the component where it isn't —
 e.g. `Blocks/Race/container` vs `Blocks/Home/component`. Both `mapStateToProps` and
 `mapDispatchToProps` are always written as explicit objects; dispatch props use the
@@ -174,8 +177,26 @@ e.g. `Blocks/Race/container` vs `Blocks/Home/component`. Both `mapStateToProps` 
 **Dates.** `date-fns` only — `moment` and `dayjs` were both removed. Note its format tokens
 differ from the dayjs ones the code used to carry: `yyyy` and `dd`, not `YYYY` and `DD`.
 
-**Immutable state.** The whole store is Immutable (`redux-immutable`'s `combineReducers`,
-`redux-form/immutable`). Always `state.getIn(['user', 'keyboard'])`, never `state.user.keyboard`.
+**Forms.** `react-hook-form`, and the forms are the only function components with hooks in a
+codebase that is otherwise classes — that split is deliberate, not drift. A form calls
+`useAppForm(validate)` (`blocks/Form/useAppForm.js`), wraps its markup in `FormProvider`, and
+uses `Blocks/Form/Field` for each input:
+
+- `useAppForm` runs in `mode: 'onChange'`, because every submit button is disabled through
+  `!formState.isValid` and that would otherwise stay stale until the first submit attempt.
+- Validators in `utils/validation.js` return a flat `{ field: message }` map and the forms
+  compose them with object spread. `useAppForm` adapts that to a resolver; keep the shape.
+- `Blocks/Form/Field` translates react-hook-form's `field`/`fieldState`/`formState` into the
+  `input`/`meta` pair `Blocks/RenderField` still expects, so `RenderField` is untouched by the
+  migration. It also carries `normalize`, the `(event, newValue)` `onChange` signature, and a
+  local `active` flag, none of which react-hook-form has.
+- Field errors from the API arrive as `{ field: message }` too; push them in with
+  `Blocks/Form/setServerErrors` (this replaced `SubmissionError`).
+- `RenderField` builds its `id` as `field-${name}`, and two forms on `/settings/account` both
+  have a `confirmNewPassword` field — the ids collide there.
+
+**Immutable state.** The whole store is Immutable (`redux-immutable`'s `combineReducers`).
+Always `state.getIn(['user', 'keyboard'])`, never `state.user.keyboard`.
 Call `.toJS()` at the container boundary when a component needs plain data. Reducers use
 `set`/`merge`/`update`/`setIn`/`updateIn`.
 
@@ -187,7 +208,8 @@ server JSON, the localStorage restore, `Constants/defaultState` — must be wrap
 **Reducer modules** (`redux/reducers/*.js`) follow one shape: `const X = 'slice/X'` action-type
 consts at the top, `initialState` from `Constants/defaultState`, default-export reducer with a
 `switch`, then named action creators, then thunks. Every slice exports `setState` and
-`clearState`. Store shape: `form`, `main`, `user`, `fetch`, `text`, `syllable`, `race`.
+`clearState`. Store shape: `main`, `user`, `fetch`, `text`, `syllable`, `race` — form state is
+not in the store at all since `redux-form` went.
 
 **ESLint** — airbnb, `babel-eslint`, with notable overrides in `.eslintrc`:
 - `brace-style: stroustrup` — `}` and `else` on separate lines. This is pervasive; match it.

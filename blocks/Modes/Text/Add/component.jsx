@@ -1,38 +1,44 @@
-import React, { Component } from 'react';
-import { Field, reduxForm } from 'redux-form/immutable';
+import React from 'react';
+import { FormProvider } from 'react-hook-form';
 
+import { validateField } from 'Utils/validation';
+import Field from 'Blocks/Form/Field';
+import useAppForm from 'Blocks/Form/useAppForm';
 import RenderField from 'Blocks/RenderField/component';
 import Button from 'Blocks/Button/component';
-import { validateField } from 'Utils/validation';
 
 import styles from './add-text.module.styl';
 
-class Block extends Component {
-  handleSubmit = values => {
-    const {
-      processAddText,
-      history: {
-        push,
-      },
-    } = this.props;
+const validate = values => ({
+  ...validateField('text', values.text),
+});
 
-    const body = values.toJS();
+const Block = props => {
+  const {
+    processAddText,
+    history: {
+      push,
+    },
+  } = props;
 
-    return processAddText(body)
-      .then(() => push('/mode/text'));
-  };
+  const methods = useAppForm(validate);
 
-  render() {
-    const {
-      props: {
-        handleSubmit,
-        invalid,
-        submitting,
-      },
-    } = this;
+  const {
+    handleSubmit,
+    formState: {
+      isSubmitting,
+      isValid,
+    },
+  } = methods;
 
-    return (
-      <form onSubmit={handleSubmit(this.handleSubmit)}>
+  const submit = values => (
+    processAddText(values)
+      .then(() => push('/mode/text'))
+  );
+
+  return (
+    <FormProvider {...methods}>
+      <form onSubmit={handleSubmit(submit)}>
         <Field
           name="text"
           type="textarea"
@@ -45,8 +51,8 @@ class Block extends Component {
           <Button
             type="submit"
             className="button"
-            disabled={invalid}
-            isLoader={submitting}
+            disabled={!isValid}
+            isLoader={isSubmitting}
           >
             Add text
           </Button>
@@ -64,15 +70,8 @@ class Block extends Component {
           </label>
         </div>
       </form>
-    );
-  }
-}
+    </FormProvider>
+  );
+};
 
-const validate = values => ({
-  ...validateField('text', values.get('text')),
-});
-
-export default reduxForm({
-  form: 'add-text',
-  validate,
-})(Block);
+export default Block;

@@ -1,23 +1,15 @@
 import React, { Component } from 'react';
 import classNames from 'classnames';
 import _ from 'lodash';
-import { Field, reduxForm } from 'redux-form/immutable';
 import { format } from 'date-fns';
 import Chartist from 'chartist';
 
-import { keyboards } from 'Constants/languages';
-
-import { validateDate } from 'Utils/validation';
-
 import Loader from 'Blocks/Loader/component';
-import RenderField from 'Blocks/RenderField/component';
-import DayPickerField from './DayPickerField/component';
+import Filters from './Filters/component';
 
 import styles from './statistic.module.styl';
 
 class Block extends Component {
-  keyboardsNames = _.map(keyboards, ({ name }) => name)
-
   state = {
     emptyCharts: false,
     mode: undefined,
@@ -288,28 +280,11 @@ class Block extends Component {
     const {
       props: {
         statistic,
-        change,
       },
       state: {
         emptyCharts,
       },
     } = this;
-
-    const modesOptions = ['syllable', 'text', 'game'].map(name => (
-      <option key={name} value={name}>
-        {name}
-      </option>
-    ));
-
-    modesOptions.unshift(<option key="all" value="">All</option>);
-
-    const keyboardsOptions = this.keyboardsNames.map(name => (
-      <option key={name} value={name}>
-        {_.lowerCase(name)}
-      </option>
-    ));
-
-    keyboardsOptions.unshift(<option key="all" value="">All</option>);
 
     const chartsClassName = classNames({
       [styles.hide]: !statistic || emptyCharts,
@@ -317,41 +292,12 @@ class Block extends Component {
 
     return (
       <>
-        <div className={styles.filters}>
-          <Field
-            onChange={this.handleChangeMode}
-            name="mode"
-            component={RenderField}
-            type="select"
-            label="Mode"
-          >
-            {modesOptions}
-          </Field>
-
-          <Field
-            onChange={this.handleChangeKeyboard}
-            name="keyboard"
-            component={RenderField}
-            type="select"
-            label="Keyboard"
-          >
-            {keyboardsOptions}
-          </Field>
-
-          <DayPickerField
-            name="from"
-            label="From"
-            change={change}
-            onChange={this.handleChangeFrom}
-          />
-
-          <DayPickerField
-            name="to"
-            label="To"
-            change={change}
-            onChange={this.handleChangeTo}
-          />
-        </div>
+        <Filters
+          onChangeMode={this.handleChangeMode}
+          onChangeKeyboard={this.handleChangeKeyboard}
+          onChangeFrom={this.handleChangeFrom}
+          onChangeTo={this.handleChangeTo}
+        />
 
         {emptyCharts && <p className={styles['no-data']}>No data</p>}
 
@@ -375,12 +321,4 @@ class Block extends Component {
   }
 }
 
-const validate = values => ({
-  ...validateDate('from', values.get('from')),
-  ...validateDate('to', values.get('to')),
-});
-
-export default reduxForm({
-  form: 'statistic',
-  validate,
-})(Block);
+export default Block;

@@ -1,5 +1,5 @@
 import React, { Component } from 'react';
-import { Field } from 'redux-form/immutable';
+import Field from 'Blocks/Form/Field';
 import { DayPicker } from 'react-day-picker';
 import { format, startOfDay } from 'date-fns';
 import classNames from 'classnames';
@@ -52,14 +52,14 @@ class Block extends Component {
     const {
       props: {
         name,
-        change,
+        setValue,
         onChange,
       },
     } = this;
 
     const day = selectedDay ? startOfDay(selectedDay) : undefined;
 
-    change(name, day ? format(day, 'yyyy-MM-dd') : '');
+    setValue(name, day ? format(day, 'yyyy-MM-dd') : '');
 
     onChange(day);
 
@@ -86,12 +86,13 @@ class Block extends Component {
     this.setState({ day });
   };
 
+  // RenderField calls this from componentDidUpdate, so setting state unconditionally
+  // would re-render it and be called straight back. redux-form's connected field used to
+  // absorb that; nothing does now, so the write has to be guarded
   handleUpdate = (input, meta) => {
-    const error = meta.submitFailed || (meta.error && input.value && meta.touched);
+    const error = Boolean(meta.submitFailed || (meta.error && input.value && meta.touched));
 
-    this.setState({
-      error,
-    });
+    this.setState(prevState => (prevState.error === error ? null : { error }));
   }
 
   render() {

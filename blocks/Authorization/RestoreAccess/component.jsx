@@ -1,49 +1,44 @@
-import React, { Component } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Field, reduxForm } from 'redux-form/immutable';
+import { FormProvider } from 'react-hook-form';
 
 import { validateEmail } from 'Utils/validation';
+import Field from 'Blocks/Form/Field';
+import useAppForm from 'Blocks/Form/useAppForm';
 import RenderField from 'Blocks/RenderField/component';
 import Button from 'Blocks/Button/component';
 
-class RestoreAccess extends Component {
-  state = {
-    submitted: false,
-  };
+const validate = values => ({
+  ...validateEmail('email', values.email),
+});
 
-  handleSubmit = values => {
-    const {
-      props: {
-        fetchJSON,
-      },
-    } = this;
+const RestoreAccess = ({ fetchJSON }) => {
+  const [submitted, setSubmitted] = useState(false);
 
-    return fetchJSON('/auth/restore-access', {
-      body: values.toJS(),
+  const methods = useAppForm(validate);
+
+  const {
+    handleSubmit,
+    formState: {
+      isSubmitting,
+      isValid,
+    },
+  } = methods;
+
+  const submit = values => (
+    fetchJSON('/auth/restore-access', {
+      body: values,
     })
       .then(res => {
         if (res.ok) {
-          this.setState({
-            submitted: true,
-          });
+          setSubmitted(true);
         }
-      });
-  };
+      })
+  );
 
-  render() {
-    const {
-      props: {
-        handleSubmit,
-        submitting,
-        invalid,
-      },
-      state: {
-        submitted,
-      },
-    } = this;
-
-    return (
-      <form className="auth auth__form" onSubmit={handleSubmit(this.handleSubmit)}>
+  return (
+    <FormProvider {...methods}>
+      <form className="auth auth__form" onSubmit={handleSubmit(submit)}>
         <h3 className="auth__title">
           Password reset
         </h3>
@@ -66,7 +61,7 @@ class RestoreAccess extends Component {
                 label="Email"
               />
 
-              <Button type="submit" disabled={invalid} isLoader={submitting}>
+              <Button type="submit" disabled={!isValid} isLoader={isSubmitting}>
                 Restore access
               </Button>
 
@@ -78,15 +73,8 @@ class RestoreAccess extends Component {
             </>
           )}
       </form>
-    );
-  }
-}
+    </FormProvider>
+  );
+};
 
-const validate = values => ({
-  ...validateEmail('email', values.get('email')),
-});
-
-export default reduxForm({
-  form: 'restore-access',
-  validate,
-})(RestoreAccess);
+export default RestoreAccess;

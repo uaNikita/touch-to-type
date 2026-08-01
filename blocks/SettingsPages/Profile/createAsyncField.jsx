@@ -1,35 +1,41 @@
-import React, { Component } from 'react';
+import React from 'react';
 import { connect } from 'react-redux';
-import { Field, reduxForm, SubmissionError } from 'redux-form/immutable';
+import { FormProvider } from 'react-hook-form';
 import _ from 'lodash';
 
 import { processSetSettings } from 'ReduxUtils/reducers/user';
 
+import Field from 'Blocks/Form/Field';
+import useAppForm from 'Blocks/Form/useAppForm';
+import setServerErrors from 'Blocks/Form/setServerErrors';
 import RenderField from 'Blocks/RenderField/component';
 
 import { validateField } from 'Utils/validation';
 
+// a profile field is a one-input form of its own: it saves on blur rather than through a
+// submit button, which is why each one gets its own store connection and its own form
 export default ({ name, ...rest }) => {
-  class Block extends Component {
-    submit = values => {
-      const {
-        props: {
-          setSettings,
-          initialValues,
-        },
-      } = this;
+  const validate = values => ({
+    ...validateField(name, values[name]),
+  });
 
-      const settings = values.toJS();
+  const Block = ({ setSettings, initialValues }) => {
+    const methods = useAppForm(validate, { defaultValues: initialValues });
+
+    const { handleSubmit, setError } = methods;
+
+    const submit = values => {
+      const settings = { ...values };
 
       settings[name] = _.trim(settings[name]);
 
       let result = false;
 
-      if (initialValues.get(name) !== settings[name]) {
+      if (initialValues[name] !== settings[name]) {
         result = setSettings(settings)
           .then(res => {
             if (res.data && res.data.errors) {
-              throw new SubmissionError(res.data.errors);
+              setServerErrors(setError, res.data.errors);
             }
           });
       }
@@ -37,37 +43,26 @@ export default ({ name, ...rest }) => {
       return result;
     };
 
-    render() {
-      const {
-        props: {
-          handleSubmit,
-        },
-        submit,
-      } = this;
+    const fieldProps = {
+      name,
+      onBlur: handleSubmit(submit),
+      component: RenderField,
+      loader: true,
+      ...rest,
+    };
 
-      const fieldProps = {
-        name,
-        onBlur: handleSubmit(submit),
-        component: RenderField,
-        loader: true,
-        ...rest,
-      };
+    if (!fieldProps.label) {
+      fieldProps.label = _.upperFirst(name);
+    }
 
-      if (!fieldProps.label) {
-        fieldProps.label = _.upperFirst(name);
-      }
-
-      return (
+    return (
+      <FormProvider {...methods}>
         <form onSubmit={handleSubmit(submit)}>
           <Field {...fieldProps} />
         </form>
-      );
-    }
-  }
-
-  const validate = values => ({
-    ...validateField(name, values.get(name)),
-  });
+      </FormProvider>
+    );
+  };
 
   const mapStateToProps = state => {
     const result = {
@@ -86,10 +81,7 @@ export default ({ name, ...rest }) => {
   const ConnectedBlock = connect(
     mapStateToProps,
     mapDispatchToProps,
-  )(reduxForm({
-    form: `field-${name}`,
-    validate,
-  })(Block));
+  )(Block);
 
   return <ConnectedBlock key={name} />;
 };

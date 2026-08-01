@@ -1,24 +1,47 @@
-import React, { Component } from 'react';
-import { Field, reduxForm, SubmissionError } from 'redux-form/immutable';
+import React from 'react';
+import { FormProvider } from 'react-hook-form';
 
+import { validatePassword } from 'Utils/validation';
+import Field from 'Blocks/Form/Field';
+import useAppForm from 'Blocks/Form/useAppForm';
+import setServerErrors from 'Blocks/Form/setServerErrors';
 import Button from 'Blocks/Button/component';
 import RenderField from 'Blocks/RenderField/component';
 
-import { validatePassword } from 'Utils/validation';
-
 import styles from './change-password.module.styl';
 
-class Block extends Component {
-  handleSubmit = values => {
-    const {
-      props: {
-        fetchJSON,
-        setGlobalMessage,
-        reset,
-      },
-    } = this;
+const validate = values => {
+  const errors = {};
 
-    const body = values.toJS();
+  const { new_password: newPassword, confirmNewPassword } = values;
+
+  if (newPassword !== confirmNewPassword) {
+    errors.confirmNewPassword = 'Password does not match';
+  }
+
+  return {
+    ...errors,
+    ...validatePassword('old_password', values.old_password),
+    ...validatePassword('new_password', values.new_password),
+    ...validatePassword('confirmNewPassword', values.confirmNewPassword),
+  };
+};
+
+const Block = ({ fetchJSON, setGlobalMessage }) => {
+  const methods = useAppForm(validate);
+
+  const {
+    handleSubmit,
+    setError,
+    reset,
+    formState: {
+      isSubmitting,
+      isValid,
+    },
+  } = methods;
+
+  const submit = values => {
+    const body = { ...values };
 
     delete body.confirmNewPassword;
 
@@ -33,22 +56,14 @@ class Block extends Component {
           window.focus();
         }
         else if (res.data.errors) {
-          throw new SubmissionError(res.data.errors);
+          setServerErrors(setError, res.data.errors);
         }
       });
   };
 
-  render() {
-    const {
-      props: {
-        handleSubmit,
-        submitting,
-        invalid,
-      },
-    } = this;
-
-    return (
-      <form className={styles.root} onSubmit={handleSubmit(this.handleSubmit)}>
+  return (
+    <FormProvider {...methods}>
+      <form className={styles.root} onSubmit={handleSubmit(submit)}>
         <h3 className={styles.title}>
           Change password
         </h3>
@@ -77,35 +92,14 @@ class Block extends Component {
         <Button
           className={styles.button}
           type="submit"
-          disabled={invalid}
-          isLoader={submitting}
+          disabled={!isValid}
+          isLoader={isSubmitting}
         >
           Update password
         </Button>
       </form>
-    );
-  }
-}
-
-const validate = values => {
-  const errors = {};
-
-  const newPassword = values.get('new_password');
-  const confirmNewPassword = values.get('confirmNewPassword');
-
-  if (newPassword !== confirmNewPassword) {
-    errors.confirmNewPassword = 'Password does not match';
-  }
-
-  return {
-    ...errors,
-    ...validatePassword('old_password', values.get('old_password')),
-    ...validatePassword('new_password', values.get('new_password')),
-    ...validatePassword('confirmNewPassword', values.get('confirmNewPassword')),
-  };
+    </FormProvider>
+  );
 };
 
-export default reduxForm({
-  form: 'change-password',
-  validate,
-})(Block);
+export default Block;
