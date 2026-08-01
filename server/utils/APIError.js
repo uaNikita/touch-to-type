@@ -1,4 +1,6 @@
-const httpStatus = require('http-status');
+// v2 moved the code table off the module export onto a named `status`; the object
+// itself is unchanged — both status.NOT_FOUND and status[404] still work
+const { status: httpStatus } = require('http-status');
 
 /**
  * Class representing an API error.

@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const config = require('config');
-const httpStatus = require('http-status');
+const { status: httpStatus } = require('http-status');
 
 const emailTemplates = require('../../email-templates');
 const transporter = require('../../utils/transporter');

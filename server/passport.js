@@ -2,7 +2,7 @@ const passport = require('passport');
 const { Strategy: LocalStrategy } = require('passport-local');
 const { Strategy: JWTStrategy, ExtractJwt } = require('passport-jwt');
 const config = require('config');
-const httpStatus = require('http-status');
+const { status: httpStatus } = require('http-status');
 
 const User = require('./models/user');
 const APIError = require('./utils/APIError');
@@ -10,15 +10,8 @@ const APIError = require('./utils/APIError');
 module.exports = app => {
   app.use(passport.initialize());
 
-  passport.serializeUser((user, done) => {
-    done(null, user.id);
-  });
-
-  passport.deserializeUser((id, done) => {
-    User.findById(id, (err, user) => {
-      done(err, user);
-    });
-  });
+  // no serializeUser/deserializeUser: both are only ever called through a session,
+  // and every route authenticates with session: false
 
   passport.use(new LocalStrategy({
     usernameField: 'email',

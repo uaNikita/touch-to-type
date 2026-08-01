@@ -1,4 +1,4 @@
-const httpStatus = require('http-status');
+const { status: httpStatus } = require('http-status');
 
 const APIError = require('../../utils/APIError');
 const Client = require('../../models/client');

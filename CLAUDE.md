@@ -54,6 +54,11 @@ The app serves on **port 5550**, and in development the HMR websocket shares it.
 Package manager: **Yarn 4.18** (`.yarnrc.yml`, `nodeLinker: node-modules`), with `yarn.lock`
 committed and no zero-installs.
 
+`engines` asks for **Node ≥ 22.12**, and both halves of that are load-bearing: nothing polyfills
+`fetch` any more, and `cookie` is now ESM-only while `server/**` is CommonJS, so the handshake
+parser in `race/socket.js` depends on `require()` of an ES module — unflagged since 22.12.
+Heroku has no version pinned anywhere else, so this field is what keeps the dyno off an older one.
+
 ## Build pipeline
 
 `vite.config.mjs` describes both bundles; which one you get depends on the `--ssr` flag, so
@@ -389,6 +394,12 @@ Auth is JWT via passport-jwt: 15-minute access token, 30-day refresh token, both
 cookies (`tt_access` / `tt_refresh`). `fetchJSON` in `redux/reducers/fetch.js` transparently
 retries once through `/auth/tokens` on a 401, and clears all app data if the refresh also 401s —
 prefer it over raw `fetch`.
+
+**`session: false` belongs on `passport.authenticate`, not on the strategy.** Passing it in the
+`LocalStrategy` constructor does nothing, and passport 0.6 stopped silently no-oping `req.logIn`
+without a session store — it throws instead, so every login answered *"Login sessions require
+session support"*. There is no `serializeUser`/`deserializeUser`: both are session-only, and
+every route here is stateless.
 
 Errors: throw `APIError` (`server/utils/APIError.js`); `server/errors.js` normalizes those and
 mongoose `ValidationError` into JSON. `readme.md` documents the intended status-code semantics.

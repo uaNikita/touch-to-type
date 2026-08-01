@@ -1,5 +1,7 @@
 const socketIo = require('socket.io');
-const cookie = require('cookie');
+// cookie v2 renamed parse/serialize and ships esm only, so this require needs the
+// require(esm) support node has had since 22.12 — see the engines field
+const { parseCookie } = require('cookie');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const _ = require('lodash');
@@ -31,7 +33,7 @@ racesNamespace
     const {
       tt_access: accessToken,
       tt_anonymous: anonymousToken,
-    } = cookie.parse(socket.request.headers.cookie || '');
+    } = parseCookie(socket.request.headers.cookie || '');
 
     if (accessToken) {
       try {

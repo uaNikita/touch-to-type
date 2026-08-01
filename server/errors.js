@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const _ = require('lodash');
-const httpStatus = require('http-status');
+const { status: httpStatus } = require('http-status');
 const APIError = require('./utils/APIError');
 
 module.exports = app => {
