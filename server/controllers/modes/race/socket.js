@@ -1,4 +1,4 @@
-const socketIo = require('socket.io');
+const { Server } = require('socket.io');
 // cookie v2 renamed parse/serialize and ships esm only, so this require needs the
 // require(esm) support node has had since 22.12 — see the engines field
 const { parseCookie } = require('cookie');
@@ -19,7 +19,7 @@ const racesTexts = {
 
 const races = [];
 
-const io = socketIo(server);
+const io = new Server(server);
 const racesNamespace = io.of('/races');
 
 const findActiveRace = participant => (
