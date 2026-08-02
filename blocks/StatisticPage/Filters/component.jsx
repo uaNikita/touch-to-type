@@ -33,9 +33,9 @@ const keyboardsOptions = withAll(_.map(keyboards, ({ name }) => (
   </option>
 )));
 
-// the charts live in a class with its own lifecycle, so the filters are their own form and
-// only report the four values upwards. nothing here is submitted — validateDate runs so a
-// half-typed date shows its format hint
+// the filters are their own form and only report the four values upwards; the page holds
+// them in state and the charts re-derive from it. nothing here is submitted — validateDate
+// runs so a half-typed date shows its format hint
 const Block = props => {
   const {
     onChangeMode,

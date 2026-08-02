@@ -66,10 +66,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   // has no ssr *build* and ssrLoadModule still has to see BROWSER as false. builds
   // inline the value; the dev client instead gets it as a global from /@vite/env
   environments: {
-    // chartist's umd wrapper ends in `this || global`, and in an es module `this` is
-    // undefined at the top level — webpack used to shim `global` for the browser and
-    // vite does not. the ssr environment must keep node's real one
-    client: { define: { BROWSER: 'true', global: 'globalThis' } },
+    client: { define: { BROWSER: 'true' } },
     ssr: {
       define: { BROWSER: 'false' },
 

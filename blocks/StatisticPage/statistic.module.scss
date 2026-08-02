@@ -15,23 +15,10 @@
   text-align: center;
 }
 
+// ResponsiveContainer measures its parent, so the height has to come from here.
+// the series colours moved into the component — recharts takes them as props
 .chart {
   height: 500px;
-  &_ {
-    &characters, &hits-typos {
-      :global(.ct-series-a .ct-bar) {
-        stroke: #59922b;
-      }
-      :global(.ct-series-b .ct-bar) {
-        stroke: #f05b4f;
-      }
-    }
-    &speed, &durability {
-      :global(.ct-bar) {
-        stroke: #0544d3;
-      }
-    }
-  }
 }
 
 .no-data {

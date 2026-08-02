@@ -95,11 +95,13 @@ checking those callers.
 the dev client instead receives it as a global from `/@vite/env`, so it is never a literal in
 dev source. Its only use is the SSR URL rewrite in `redux/reducers/fetch.js`.
 
-The client environment also defines `global` as `globalThis`. Webpack used to shim that for
-the browser and Vite does not, so without it `chartist` — whose UMD wrapper ends in
-`this || global`, and `this` is `undefined` in an ES module — throws on load and takes the
-whole page down with it. The ssr environment must keep Node's real `global`. Vite passes the
-define through to dependency pre-bundling on its own; no `optimizeDeps` entry is needed.
+The client environment used to define `global` as `globalThis` as well, and that went out
+with `chartist`: its UMD wrapper ended in `this || global`, an unguarded read, and `this` is
+`undefined` at the top level of an ES module, so the whole page died on load without the
+shim. Nothing left in the bundle reads `global` that way — every remaining occurrence is a
+`typeof global === 'object' && global` guard in lodash and friends, and `typeof` on an
+undeclared name yields `"undefined"` instead of throwing, which is the entire point of the
+pattern. Don't put the define back without checking the bundle for an unguarded read first.
 
 `react-day-picker` is the one entry in the ssr environment's `resolve.noExternal`. It ships
 ESM and CommonJS side by side, and an externalized dep is reached through the CommonJS half,
@@ -197,6 +199,25 @@ e.g. `Blocks/Race/container` vs `Blocks/Home/component`. Both `mapStateToProps` 
   than source order, `element={<X />}` replaces both `component` and `render`, and a nested
   `Routes` matches relative to what the parent splat left over — so child paths are written
   without a leading slash.
+
+**Charts** are Recharts, in `blocks/StatisticPage/component.tsx` and nowhere else. Four bar
+charts; three of them share one session row each, since they all plot the same x axis. It
+replaced chartist, which was last released in 2019 and was driven imperatively — four refs,
+`new Chartist.Bar(...)` in `componentDidMount`, `.update()` on every filter change, and no
+`componentWillUnmount`, so the instances leaked. Recharts takes the data as a prop, which is
+why all of that is gone rather than ported.
+
+- **Colours live in the component**, not the stylesheet, because Recharts takes them as
+  props. The stylesheet keeps only the height, which `ResponsiveContainer` needs from its
+  parent or it measures zero and draws nothing.
+- The hits/typos green and red are the pair chartist used, and they separate by **ΔE 7.3
+  under protanopia** — allowed only when something besides colour also distinguishes them.
+  The legend is that something; chartist rendered none. Don't drop it, and don't add a
+  third series to those two charts without re-checking the separation.
+- Charts with one series deliberately have **no** legend: the heading names the series.
+- SSR renders the container and no marks, since there is nothing to measure server-side.
+  That is fine here — the page shows a loader until `statistic` arrives anyway — but it does
+  mean a chart is never part of the server markup, so don't rely on one being there.
 
 **Styling.** SCSS (`sass-embedded`), in two flavors distinguished by filename:
 - `*.module.scss` → CSS modules. `import styles from './x.module.scss'`, then
