@@ -7,11 +7,11 @@ import {
 import Component from './component';
 
 const mapStateToProps = state => ({
-  id: state.getIn(['user', 'id']),
-  anonymousToken: state.getIn(['fetch', 'anonymousToken']),
-  keyboard: state.getIn(['user', 'keyboard']),
-  socket: state.getIn(['race', 'socket']),
-  idCharsToType: state.get('main').get('idCharsToType'),
+  id: state.user.id,
+  anonymousToken: state.fetch.anonymousToken,
+  keyboard: state.user.keyboard,
+  socket: state.race.socket,
+  idCharsToType: state.main.idCharsToType,
 });
 
 const mapDispatchToProps = dispatch => ({

@@ -8,25 +8,13 @@ import { updateCharToType, typeTextMode } from 'ReduxUtils/reducers/modes/text';
 
 import Component from './component';
 
-const mapStateToProps = state => {
-  const stateText = state.get('text');
-  const entities = stateText.get('entities');
-  const selectedId = stateText.get('selectedId');
+const mapStateToProps = ({ text: { entities, selectedId }, user }) => ({
+  text: entities && _.isNumber(selectedId)
+    ? _.find(entities, { id: selectedId })
+    : undefined,
 
-  let text;
-
-  if (entities && _.isNumber(selectedId)) {
-    text = entities
-      .filter(obj => obj.get('id') === selectedId)
-      .get(0)
-      .toJS();
-  }
-
-  return {
-    text,
-    hiddenChars: state.getIn(['user', 'hiddenChars']),
-  };
-};
+  hiddenChars: user.hiddenChars,
+});
 
 const mapDispatchToProps = dispatch => ({
   setStartTypingTime: (...args) => dispatch(setStartTypingTime(...args)),

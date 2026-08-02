@@ -8,15 +8,11 @@ import {
 
 import Component from './component';
 
-const mapStateToProps = state => {
-  const stateFree = state.getIn(['syllable', 'free']);
-
-  return {
-    example: stateFree.get('example'),
-    options: stateFree.get('options').toJS(),
-    keys: state.getIn(['main', 'keys']).toJS(),
-  };
-};
+const mapStateToProps = ({ main, syllable: { free } }) => ({
+  example: free.example,
+  options: free.options,
+  keys: main.keys,
+});
 
 const mapDispatchToProps = dispatch => ({
   updateOptions: options => {

@@ -12,8 +12,8 @@ import { processAddStatistic } from 'ReduxUtils/reducers/user';
 import Component from './component';
 
 const mapStateToProps = state => ({
-  keyboard: state.getIn(['user', 'keyboard']),
-  sessionStart: state.getIn(['main', 'sessionStatistic', 'start']),
+  keyboard: state.user.keyboard,
+  sessionStart: state.main.sessionStatistic.start,
 });
 
 const mapDispatchToProps = dispatch => ({

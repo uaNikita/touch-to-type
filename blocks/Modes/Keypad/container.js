@@ -2,16 +2,12 @@ import { connect } from 'react-redux';
 
 import KeyPad from './component';
 
-const mapStateToProps = state => {
-  const stateMain = state.get('main');
-
-  return {
-    keys: stateMain.get('keys').toJS(),
-    pressedKeys: stateMain.get('pressedKeys').toJS(),
-    pressedWrongKeys: stateMain.get('pressedWrongKeys').toJS(),
-    idCharsToType: stateMain.get('idCharsToType'),
-  };
-};
+const mapStateToProps = ({ main }) => ({
+  keys: main.keys,
+  pressedKeys: main.pressedKeys,
+  pressedWrongKeys: main.pressedWrongKeys,
+  idCharsToType: main.idCharsToType,
+});
 
 export default connect(
   mapStateToProps,

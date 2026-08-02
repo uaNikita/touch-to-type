@@ -1,4 +1,3 @@
-import Immutable from 'immutable';
 import _ from 'lodash';
 import Cookies from 'js-cookie';
 
@@ -13,15 +12,15 @@ import { clearState as clearMainState, setGlobalMessage, init } from './main';
 const SET_STATE = 'fetch/SET_STATE';
 const CLEAR_STATE = 'fetch/CLEAR_STATE';
 
-const initialState = Immutable.Map(defaults.fetch);
+const initialState = { ...defaults.fetch };
 
 export default (state = initialState, action = {}) => {
   switch (action.type) {
     case SET_STATE:
-      return state.merge(action.state);
+      return { ...state, ...action.state };
 
     case CLEAR_STATE:
-      return state.merge(initialState);
+      return { ...state, ...initialState };
 
     default:
       return state;
@@ -78,7 +77,7 @@ const requestJSON = (url, params, opts) => (
     const options = opts || {};
 
     if (!options.withoutAuthorization) {
-      headers.Authorization = `Bearer ${getState().getIn(['fetch', 'accessToken'])}`;
+      headers.Authorization = `Bearer ${getState().fetch.accessToken}`;
     }
 
     const newParams = _.merge({
@@ -126,7 +125,7 @@ export const fetchJSON = (...args) => (
         if (response.status === 401) {
           return dispatch(requestJSON('/auth/tokens', {
             body: {
-              token: getState().getIn(['fetch', 'refreshToken']),
+              token: getState().fetch.refreshToken,
             },
           }))
             .then(refreshTokenResponse => {
@@ -149,8 +148,8 @@ export const fetchJSON = (...args) => (
                   const { responseFromServer } = args[2];
 
                   if (responseFromServer) {
-                    responseFromServer.cookie('tt_refresh', getState().getIn(['fetch', 'refreshToken']));
-                    responseFromServer.cookie('tt_access', getState().getIn(['fetch', 'accessToken']));
+                    responseFromServer.cookie('tt_refresh', getState().fetch.refreshToken);
+                    responseFromServer.cookie('tt_access', getState().fetch.accessToken);
                   }
                 }
 
@@ -175,7 +174,7 @@ export const getNewTokens = () => (
   (dispatch, getState) => (
     dispatch(requestJSON('/auth/tokens', {
       body: {
-        token: getState().getIn(['fetch', 'refreshToken']),
+        token: getState().fetch.refreshToken,
       },
     }))
       .then(refreshTokenResponse => {
@@ -206,7 +205,7 @@ export const logOut = () => (
   (dispatch, getState) => (
     dispatch(fetchJSON('/auth/logout', {
       body: {
-        token: getState().getIn(['fetch', 'refreshToken']),
+        token: getState().fetch.refreshToken,
       },
     }))
       .then(res => {

@@ -1,8 +1,7 @@
-import Immutable from 'immutable';
 import _ from 'lodash';
 
 import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'Constants/defaultState';
-import { tempCookie, tempLocalStorage } from 'Utils';
+import { tempCookie, tempLocalStorage, mergeState } from 'Utils';
 import { processAction } from './main';
 import { fetchJSON } from './fetch';
 
@@ -11,40 +10,36 @@ const SET_STATE = 'user/SET_STATE';
 const ADD_STATISTIC = 'user/ADD_STATISTIC';
 const SET_HIDDEN_CHARS = 'user/SET_HIDDEN_CHARS';
 
-export default (state = Immutable.fromJS(defaults.user), action = {}) => {
+// cloned so that live state and Constants/defaultState never share a nested object
+const initialState = _.cloneDeep(defaults.user);
+
+export default (state = initialState, action = {}) => {
   switch (action.type) {
-    // immutable 4 no longer converts nested plain arrays and objects on merge the way
-    // 3 did, so `statistic` would land as a bare Array and break every .toJS() and
-    // .findIndex on it downstream. everything merged in from outside goes through fromJS
     case CLEAR_STATE:
-      return state.merge(
-        Immutable.fromJS(defaults.user),
-        Immutable.fromJS(defaultsWhichCanBeOverwrittenByLS.user),
-      );
+      return {
+        ...state,
+        ..._.cloneDeep(defaults.user),
+        ..._.cloneDeep(defaultsWhichCanBeOverwrittenByLS.user),
+      };
 
     case SET_STATE:
-      return state.mergeDeep(Immutable.fromJS(action.data));
+      return mergeState(state, action.data);
 
-    case ADD_STATISTIC:
-      return state.updateIn(['statistic'], statistic => {
-        const index = statistic.findIndex(c => c.get('start') === action.statistic.start);
+    case ADD_STATISTIC: {
+      const { statistic } = state;
+      const index = statistic.findIndex(({ start }) => start === action.statistic.start);
 
-        let updatedstatistic;
+      return {
+        ...state,
 
-        const immutableStatistic = Immutable.fromJS(action.statistic);
-
-        if (index === -1) {
-          updatedstatistic = statistic.push(immutableStatistic);
-        }
-        else {
-          updatedstatistic = statistic.set(index, immutableStatistic);
-        }
-
-        return updatedstatistic;
-      });
+        statistic: index === -1
+          ? [...statistic, action.statistic]
+          : statistic.map((session, i) => (i === index ? action.statistic : session)),
+      };
+    }
 
     case SET_HIDDEN_CHARS:
-      return state.set('hiddenChars', action.value);
+      return { ...state, hiddenChars: action.value };
 
     default:
       return state;
@@ -98,22 +93,19 @@ export const processAddStatistic = (() => {
   );
 
   return () => (dispatch, getState) => {
-    const state = getState();
-    const stateUser = state.get('user');
+    const { user, main } = getState();
 
     const body = {
-      keyboard: stateUser.get('keyboard'),
-      mode: stateUser.get('mode'),
+      keyboard: user.keyboard,
+      mode: user.mode,
       end: Date.now(),
-      ...state.getIn(['main', 'sessionStatistic']).toJS(),
+      ...main.sessionStatistic,
     };
 
     dispatch(addStatistic(body));
 
-    const statistic = getState().getIn(['user', 'statistic']).toJS();
-
     return dispatch(processAction(
-      () => tempLocalStorage.path('user.statistic', statistic),
+      () => tempLocalStorage.path('user.statistic', getState().user.statistic),
       () => deferredFetch(dispatch, body),
     ));
   };

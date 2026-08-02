@@ -1,4 +1,3 @@
-import Immutable from 'immutable';
 import _ from 'lodash';
 import { differenceInSeconds } from 'date-fns';
 
@@ -8,6 +7,7 @@ import {
   getFingersSet,
   getDefaultFingersSetSize,
   getDefaultFreeLetters,
+  mergeState,
 } from 'Utils';
 
 import { defaults } from 'Constants/defaultState';
@@ -35,68 +35,80 @@ const SET_FINGERS_EXAMPLE = 'syllable/SET_FINGERS_EXAMPLE';
 const UPDATE_FREE_OPTIONS = 'syllable/UPDATE_FREE_OPTIONS';
 const SET_FREE_EXAMPLE = 'syllable/SET_FREE_EXAMPLE';
 
-const SET_STATISTIC = 'syllable/SET_STATISTIC';
+// cloned so that live state and Constants/defaultState never share a nested object
+const initialState = _.cloneDeep(defaults.syllable);
 
-const initialState = Immutable.fromJS(defaults.syllable);
+// the free keyboard reports one key at a time, so `letters` arrives as an instruction
+// rather than a value — the whole set only on `set`
+const applyLetters = (letters, [type, value]) => {
+  switch (type) {
+    case 'set':
+      return value;
+
+    case 'add':
+      return _.union(letters, [value]);
+
+    case 'remove':
+      return _.without(letters, value);
+
+    default:
+      return letters;
+  }
+};
+
+const updateOptions = (state, mode, options) => ({
+  ...state,
+
+  [mode]: {
+    ...state[mode],
+    options: { ...state[mode].options, ...options },
+  },
+});
+
+const setExample = (state, mode, example) => ({
+  ...state,
+  [mode]: { ...state[mode], example },
+});
 
 export default (state = initialState, action = {}) => {
   switch (action.type) {
-    // fromJS, not a bare mergeDeep — see the note in redux/reducers/user.js
     case SET_STATE:
-      return state.mergeDeep(Immutable.fromJS(action.data));
+      return mergeState(state, action.data);
 
     case CLEAR_STATE:
-      return state.merge(initialState);
+      return { ...state, ..._.cloneDeep(defaults.syllable) };
 
-    case TYPE_ON_LESSON:
-      return state.update('lesson', lesson => {
-        const typed = lesson.get('typed');
-        const rest = lesson.get('rest');
+    case TYPE_ON_LESSON: {
+      const { typed, rest } = state.lesson;
 
-        return lesson.merge({
-          typed: typed + rest[0],
-          rest: rest.substring(1),
-        });
-      });
+      return {
+        ...state,
+        lesson: { typed: typed + rest[0], rest: rest.substring(1) },
+      };
+    }
 
     case SET_SYLLABLE_MODE:
-      return state.set('mode', action.mode);
+      return { ...state, mode: action.mode };
 
     case SET_CURRENT_LESSON:
-      return state.set('lesson', Immutable.Map({
-        typed: '',
-        rest: action.lesson,
-      }));
+      return { ...state, lesson: { typed: '', rest: action.lesson } };
 
     case UPDATE_FINGERS_OPTIONS:
-      return state.updateIn(['fingers', 'options'], opts => opts.merge(action.options));
+      return updateOptions(state, 'fingers', action.options);
 
     case SET_FINGERS_EXAMPLE:
-      return state.setIn(['fingers', 'example'], action.example);
+      return setExample(state, 'fingers', action.example);
 
-    case UPDATE_FREE_OPTIONS:
-      return state.updateIn(['free', 'options'], opts => {
-        const { options } = action;
+    case UPDATE_FREE_OPTIONS: {
+      const { options } = action;
 
-        // type can be add, delete, set
-        if (options.letters) {
-          const [type, value] = options.letters;
-
-          const letters = opts.get('letters');
-
-          options.letters = type === 'set'
-            ? Immutable.Set(value)
-            : letters[type](value);
-        }
-
-        return opts.merge(options);
-      });
+      return updateOptions(state, 'free', options.letters
+        ? { ...options, letters: applyLetters(state.free.options.letters, options.letters) }
+        : options);
+    }
 
     case SET_FREE_EXAMPLE:
-      return state.setIn(['free', 'example'], action.example);
-
-    case SET_STATISTIC:
-      return state.set('selectedId', state.get('entities').last().get('id'));
+      return setExample(state, 'free', action.example);
 
     default:
       return state;
@@ -161,19 +173,19 @@ export const processSetSettings = (() => {
     if (settingsToSave.free && settingsToSave.free.options) {
       dispatch(updateFreeOptions(settingsToSave.free.options));
 
-      settingsToSave.free = getState().getIn(['syllable', 'free', 'options']).toJS();
+      settingsToSave.free = getState().syllable.free.options;
     }
 
     if (settings.fingers && settings.fingers.options) {
       dispatch(updateFingersOptions(settings.fingers.options));
 
-      settingsToSave.fingers = getState().getIn(['syllable', 'fingers', 'options']).toJS();
+      settingsToSave.fingers = getState().syllable.fingers.options;
     }
 
     dispatch(setState(settingsToSave));
 
     return dispatch(processAction(
-      () => tempCookie.path('syllable', getState().get('syllable')),
+      () => tempCookie.path('syllable', getState().syllable),
       () => deferredFetch(dispatch, settingsToSave),
     ));
   };
@@ -203,7 +215,7 @@ export const processSetOptions = (() => {
     return dispatch(processAction(
       () => tempCookie.path(
         `syllable.${mode}.options`,
-        getState().getIn(['syllable', mode, 'options']).toJS(),
+        getState().syllable[mode].options,
       ),
       () => deferredFetch(dispatch, mode, options),
     ));
@@ -212,45 +224,38 @@ export const processSetOptions = (() => {
 
 const generateFingersLesson = () => (
   (dispatch, getState) => {
-    const state = getState();
+    const { main, user, syllable } = getState();
 
-    const keys = state.getIn(['main', 'keys']).toJS();
+    const fingersSet = getFingersSet(main.keys);
 
-    let fingersSet = getFingersSet(keys);
-
-    fingersSet.splice(state.getIn(['syllable', 'fingers', 'options', 'setSize']));
-
-    fingersSet = _.concat.apply(null, fingersSet);
+    fingersSet.splice(syllable.fingers.options.setSize);
 
     return generateLesson({
-      keyboard: state.getIn(['user', 'keyboard']),
-      maxLettersInWord: state.getIn(['syllable', 'fingers', 'options', 'maxLettersInWord']),
-      letters: fingersSet,
+      keyboard: user.keyboard,
+      maxLettersInWord: syllable.fingers.options.maxLettersInWord,
+      letters: _.flatten(fingersSet),
     });
   }
 );
 
 const generateFreeLesson = () => (
   (dispatch, getState) => {
-    const state = getState();
-    const syllableState = state.getIn(['syllable', 'free', 'options']);
+    const { user, syllable } = getState();
+    const { maxLettersInWord, letters } = syllable.free.options;
 
     return generateLesson({
-      keyboard: state.getIn(['user', 'keyboard']),
-      maxLettersInWord: syllableState.get('maxLettersInWord'),
-      letters: syllableState.get('letters').toJS(),
+      keyboard: user.keyboard,
+      maxLettersInWord,
+      letters,
     });
   }
 );
 
 export const setCurrentLessonFromCurrentMode = () => (
   (dispatch, getState) => {
-    const syllableState = getState().get('syllable');
+    const { syllable } = getState();
 
-    const mode = syllableState.get('mode');
-    const example = syllableState.getIn([mode, 'example']);
-
-    dispatch(setCurrentLesson(example));
+    dispatch(setCurrentLesson(syllable[syllable.mode].example));
   }
 );
 
@@ -272,8 +277,7 @@ export const generateAndSetLessonForMode = mode => (
     }
 
     // if current mode is active then we change lesson for typing also
-    const currentMode = getState().getIn(['syllable', 'mode']);
-    if (mode === currentMode) {
+    if (mode === getState().syllable.mode) {
       dispatch(setCurrentLesson(lesson));
     }
   }
@@ -281,19 +285,18 @@ export const generateAndSetLessonForMode = mode => (
 
 export const updateCharToType = () => (
   (dispatch, getState) => {
-    const lessonRest = getState().getIn(['syllable', 'lesson', 'rest']);
-    const char = lessonRest ? lessonRest[0] : null;
+    const { rest } = getState().syllable.lesson;
 
-    dispatch(setCharToType(char));
+    dispatch(setCharToType(rest ? rest[0] : null));
   }
 );
 
 export const typeSyllableMode = char => (
   (dispatch, getState) => {
     const state = getState();
-    const syllableState = state.get('syllable');
+    const syllableState = state.syllable;
 
-    const lessonRest = syllableState.getIn(['lesson', 'rest']);
+    const lessonRest = syllableState.lesson.rest;
 
     const hit = lessonRest[0] === char;
 
@@ -308,7 +311,7 @@ export const typeSyllableMode = char => (
       if (lessonRest.length === 1) {
         let lesson = '';
 
-        switch (syllableState.get('mode')) {
+        switch (syllableState.mode) {
           case 'fingers':
             lesson = dispatch(generateFingersLesson());
             dispatch(setFingersExample(lesson));
@@ -328,9 +331,9 @@ export const typeSyllableMode = char => (
       dispatch(updateCharToType());
     }
 
-    const sessionStrat = state.getIn(['main', 'sessionStatistic', 'start']);
+    const sessionStart = state.main.sessionStatistic.start;
 
-    if (differenceInSeconds(Date.now(), sessionStrat) > 10) {
+    if (differenceInSeconds(Date.now(), sessionStart) > 10) {
       dispatch(processAddStatistic());
     }
   }
@@ -338,25 +341,22 @@ export const typeSyllableMode = char => (
 
 export const initLessons = () => (
   (dispatch, getState) => {
-    const state = getState();
+    const { main, syllable } = getState();
 
-    const keys = state.getIn(['main', 'keys']).toJS();
-    const syllableState = state.get('syllable');
-
-    if (!syllableState.getIn(['fingers', 'options', 'setSize'])) {
+    if (!syllable.fingers.options.setSize) {
       dispatch(processSetOptions({
         mode: 'fingers',
         options: {
-          setSize: getDefaultFingersSetSize(keys),
+          setSize: getDefaultFingersSetSize(main.keys),
         },
       }));
     }
 
-    if (!syllableState.getIn(['free', 'options', 'letters'])) {
+    if (!syllable.free.options.letters) {
       dispatch(processSetOptions({
         mode: 'free',
         options: {
-          letters: ['set', getDefaultFreeLetters(keys)],
+          letters: ['set', getDefaultFreeLetters(main.keys)],
         },
       }));
     }
@@ -367,20 +367,11 @@ export const initLessons = () => (
     const freeExample = dispatch(generateFreeLesson());
     dispatch(setFreeExample(freeExample));
 
-    let lesson;
+    const examples = {
+      fingers: fingersExample,
+      free: freeExample,
+    };
 
-    switch (syllableState.get('mode')) {
-      case 'fingers':
-        lesson = fingersExample;
-        break;
-
-      case 'free':
-        lesson = freeExample;
-        break;
-
-      default:
-    }
-
-    dispatch(setCurrentLesson(lesson));
+    dispatch(setCurrentLesson(examples[getState().syllable.mode]));
   }
 );

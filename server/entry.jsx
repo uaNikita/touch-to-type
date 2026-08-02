@@ -2,6 +2,7 @@ import reducer from 'ReduxUtils/reducer';
 import { Provider } from 'react-redux';
 import { StaticRouter } from 'react-router-dom';
 import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'Constants/defaultState';
+import { mergeState } from 'Utils';
 import { setState as setFetchState } from 'ReduxUtils/reducers/fetch';
 import { init, getData } from 'ReduxUtils/reducers/main';
 
@@ -25,6 +26,7 @@ export {
   reducer,
   defaults,
   defaultsWhichCanBeOverwrittenByLS,
+  mergeState,
   setFetchState,
   init,
   getData,

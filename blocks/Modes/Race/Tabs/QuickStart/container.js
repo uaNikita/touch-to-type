@@ -5,8 +5,8 @@ import { setRace } from 'ReduxUtils/reducers/modes/race';
 import Component from './component';
 
 const mapStateToProps = state => ({
-  keyboard: state.getIn(['user', 'keyboard']),
-  socket: state.getIn(['race', 'socket']),
+  keyboard: state.user.keyboard,
+  socket: state.race.socket,
 });
 
 const mapDispatchToProps = dispatch => ({

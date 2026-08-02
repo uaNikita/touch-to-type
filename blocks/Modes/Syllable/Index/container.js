@@ -11,8 +11,8 @@ import {
 import Textarea from './component';
 
 const mapStateToProps = state => ({
-  hiddenChars: state.getIn(['user', 'hiddenChars']),
-  lesson: state.getIn(['syllable', 'lesson']).toJS(),
+  hiddenChars: state.user.hiddenChars,
+  lesson: state.syllable.lesson,
 });
 
 const mapDispatchToProps = dispatch => ({

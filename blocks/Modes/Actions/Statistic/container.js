@@ -3,16 +3,14 @@ import { connect } from 'react-redux';
 
 import Component from './component';
 
-const mapStateToProps = state => {
-  const sessionStatistic = state.getIn(['main', 'sessionStatistic']);
-  const presses = sessionStatistic.get('presses').toJS();
+const mapStateToProps = ({ main: { sessionStatistic } }) => ({
+  startTypingTime: sessionStatistic.start,
 
-  return {
-    startTypingTime: sessionStatistic.get('start'),
-    hits: _.sumBy(presses, o => o.hits) || 0,
-    typos: _.sumBy(presses, o => o.typos) || 0,
-  };
-};
+  // a press records only the side it landed on, so the other key is missing and
+  // sumBy comes back NaN rather than zero
+  hits: _.sumBy(sessionStatistic.presses, 'hits') || 0,
+  typos: _.sumBy(sessionStatistic.presses, 'typos') || 0,
+});
 
 export default connect(
   mapStateToProps,

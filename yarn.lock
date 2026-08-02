@@ -3449,13 +3449,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"immutable@npm:^4.0.0-rc.12":
-  version: 4.3.9
-  resolution: "immutable@npm:4.3.9"
-  checksum: 10/bb951f0b69528e820f18a7968a49147c66962e71ba5abbad87ffa780c1cc0b7da7f471903770bbe7697701cc8d94b20541ac5c7ab2b4d89c5735f5798eff6310
-  languageName: node
-  linkType: hard
-
 "immutable@npm:^5.1.5":
   version: 5.1.9
   resolution: "immutable@npm:5.1.9"
@@ -4999,15 +4992,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"redux-immutable@npm:^4.0.0":
-  version: 4.0.0
-  resolution: "redux-immutable@npm:4.0.0"
-  peerDependencies:
-    immutable: ^3.8.1 || ^4.0.0-rc.1
-  checksum: 10/771d35c58a62768104344eabc56c801799f31cfc5a5713145d41b89230eef40235fc6617c9ea8a5a4e64bca3657535b73434782492aeaf7472204b09b224ad55
-  languageName: node
-  linkType: hard
-
 "redux-thunk@npm:^2.3.0":
   version: 2.4.2
   resolution: "redux-thunk@npm:2.4.2"
@@ -6000,7 +5984,6 @@ __metadata:
     express: "npm:^5"
     globals: "npm:^17.6.0"
     http-status: "npm:^2"
-    immutable: "npm:^4.0.0-rc.12"
     js-cookie: "npm:^3"
     jsonwebtoken: "npm:^9"
     lodash: "npm:^4.17.21"
@@ -6022,7 +6005,6 @@ __metadata:
     react-router-dom: "npm:^7"
     recharts: "npm:^3.10.1"
     redux: "npm:^4.0.5"
-    redux-immutable: "npm:^4.0.0"
     redux-thunk: "npm:^2.3.0"
     sass-embedded: "npm:^1.100.0"
     serve-favicon: "npm:^2.5.0"

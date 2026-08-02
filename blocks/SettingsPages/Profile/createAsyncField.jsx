@@ -63,15 +63,9 @@ const createAsyncField = ({ name, ...rest }) => {
     );
   };
 
-  const mapStateToProps = state => {
-    const result = {
-      initialValues: {},
-    };
-
-    result.initialValues[name] = state.getIn(['user', name]);
-
-    return result;
-  };
+  const mapStateToProps = ({ user }) => ({
+    initialValues: { [name]: user[name] },
+  });
 
   const mapDispatchToProps = dispatch => ({
     setSettings: (...args) => dispatch(processSetSettings(...args)),

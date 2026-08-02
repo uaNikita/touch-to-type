@@ -4,9 +4,9 @@ A touch-typing tutor with English and Russian layouts (including the Russian typ
 layout). Four modes: generated syllable lessons, your own texts, a "flying words" game, and
 a Socket.IO multiplayer race (work in progress).
 
-Isomorphic React 19 + Redux (Immutable.js) on Express + MongoDB, built with Vite 8, styled
-with SCSS. The server renders the page and serializes the store into it; the browser
-hydrates and takes over.
+Isomorphic React 19 + Redux on Express + MongoDB, built with Vite 8, styled with SCSS. The
+server renders the page and serializes the store into it; the browser hydrates and takes
+over.
 
 There are **no tests** — verification is manual. At minimum, run `npm run lint`.
 

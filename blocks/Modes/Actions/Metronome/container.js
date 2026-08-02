@@ -3,7 +3,7 @@ import { processSetSettings } from 'ReduxUtils/reducers/user';
 import Component from './component';
 
 const mapStateToProps = state => ({
-  metronome: state.getIn(['user', 'metronome']).toJS(),
+  metronome: state.user.metronome,
 });
 
 const mapDispatchToProps = dispatch => ({

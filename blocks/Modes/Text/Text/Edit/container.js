@@ -7,7 +7,7 @@ const mapStateToProps = (state, { last, typed }) => ({
   initialValues: {
     text: typed + last,
   },
-  selectedId: state.getIn(['text', 'selectedId']),
+  selectedId: state.text.selectedId,
 });
 
 const mapDispatchToProps = dispatch => ({

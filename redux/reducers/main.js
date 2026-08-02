@@ -1,4 +1,3 @@
-import Immutable from 'immutable';
 import _ from 'lodash';
 
 import { getIdsFromCharacter } from 'Utils';
@@ -14,7 +13,6 @@ import {
   initLessons,
 } from './modes/syllable';
 
-const SET_STATE = 'main/SET_STATE';
 const CLEAR_STATE = 'main/CLEAR_STATE';
 const PRESS_KEYS = 'main/PRESS_KEYS';
 const UNPRESS_KEYS = 'main/UNPRESS_KEYS';
@@ -27,109 +25,87 @@ const SET_IDS_CHAR_TO_TYPE = 'main/SET_IDS_CHAR_TO_TYPE';
 const ADD_TOUCH = 'main/ADD_TOUCH';
 const SET_GLOBAL_MESSAGE = 'main/SET_GLOBAL_MESSAGE';
 
-const initialState = Immutable.fromJS({
+const emptySessionStatistic = () => ({
+  presses: [],
+  start: undefined,
+});
+
+// this slice is not in Constants/defaultState and never arrives from outside — the
+// server renders from these values and the client picks them up out of PRELOADED_STATE
+const initialState = {
   keys: _.find(keyboards, { name: 'english' }).keys,
 
-  pressedKeys: Immutable.Set([]),
+  pressedKeys: [],
 
-  pressedWrongKeys: Immutable.Set([]),
+  pressedWrongKeys: [],
 
-  sessionStatistic: {
-    presses: [],
-    start: undefined,
-  },
-
-  hits: 0,
-
-  typos: 0,
+  sessionStatistic: emptySessionStatistic(),
 
   idCharsToType: '',
 
   globalMessage: false,
-});
+};
 
 export default (state = initialState, action = {}) => {
   switch (action.type) {
-    case SET_STATE:
-      return state.merge(action.state);
-
     case CLEAR_STATE:
-      return state.merge(initialState);
+      return initialState;
 
     case SET_KEYS:
-      return state.set('keys', action.keys);
+      return { ...state, keys: action.keys };
 
     case PRESS_KEYS:
-      return state.update('pressedKeys', keys => keys.union(action.ids));
+      return { ...state, pressedKeys: _.union(state.pressedKeys, action.ids) };
 
     case UNPRESS_KEYS:
-      return state.update('pressedKeys', keys => keys.subtract(action.ids));
+      return { ...state, pressedKeys: _.difference(state.pressedKeys, action.ids) };
 
     case PRESS_WRONG_KEYS:
-      return state.update('pressedWrongKeys', keys => keys.union(action.ids));
+      return { ...state, pressedWrongKeys: _.union(state.pressedWrongKeys, action.ids) };
 
     case UNPRESS_WRONG_KEYS:
-      return state.update('pressedWrongKeys', keys => keys.subtract(action.ids));
+      return { ...state, pressedWrongKeys: _.difference(state.pressedWrongKeys, action.ids) };
 
     case SET_START_TYPING_TIME:
-      return state.setIn(['sessionStatistic', 'start'], action.time);
+      return {
+        ...state,
+        sessionStatistic: { ...state.sessionStatistic, start: action.time },
+      };
 
     case SET_IDS_CHAR_TO_TYPE:
-      return state.set('idCharsToType', action.id);
+      return { ...state, idCharsToType: action.id };
 
-    case ADD_TOUCH:
-      return state.updateIn(['sessionStatistic', 'presses'], presses => {
-        let type = 'typos';
+    case ADD_TOUCH: {
+      const type = action.hit ? 'hits' : 'typos';
+      const { presses } = state.sessionStatistic;
+      const index = presses.findIndex(press => press.character === action.character);
 
-        if (action.hit) {
-          type = 'hits';
-        }
+      return {
+        ...state,
+        sessionStatistic: {
+          ...state.sessionStatistic,
 
-        const index = presses.findIndex(c => c.get('character') === action.character);
-
-        let updatedPresses;
-
-        if (index === -1) {
-          updatedPresses = presses.push(Immutable.Map({
-            character: action.character,
-            [type]: 1,
-          }));
-        }
-        else {
-          updatedPresses = presses.updateIn([index], character => {
-            let updatedCharacter;
-
-            if (character.get(type)) {
-              updatedCharacter = character.updateIn([type], i => i + 1);
-            }
-            else {
-              updatedCharacter = character.set(type, 1);
-            }
-
-            return updatedCharacter;
-          });
-        }
-
-        return updatedPresses;
-      });
+          presses: index === -1
+            ? [...presses, { character: action.character, [type]: 1 }]
+            : presses.map((press, i) => (
+              i === index
+                ? { ...press, [type]: (press[type] || 0) + 1 }
+                : press
+            )),
+        },
+      };
+    }
 
     case ZEROING_STATISTIC:
-      return state.set('sessionStatistic', Immutable.fromJS({
-        presses: [],
-        start: undefined,
-      }));
+      return { ...state, sessionStatistic: emptySessionStatistic() };
 
     case SET_GLOBAL_MESSAGE:
-      return state.set('globalMessage', action.message);
+      return { ...state, globalMessage: action.message };
 
     default:
       return state;
   }
 };
-
-export const setState = () => ({
-  type: SET_STATE,
-});
 
 export const clearState = () => ({
   type: CLEAR_STATE,
@@ -187,8 +163,7 @@ export const setGlobalMessage = message => ({
 
 export const getKeysFromKeyboard = () => (
   (dispatch, getState) => {
-    const name = getState().getIn(['user', 'keyboard']);
-    const keys = Immutable.List(_.find(keyboards, { name }).keys);
+    const { keys } = _.find(keyboards, { name: getState().user.keyboard });
 
     dispatch(setKeys(keys));
   }
@@ -198,7 +173,7 @@ export const processAction = (saveToClient, saveToServer) => (
   (dispatch, getState) => {
     let promise = Promise.resolve();
 
-    if (getState().getIn(['user', 'email'])) {
+    if (getState().user.email) {
       promise = saveToServer();
     }
     else {
@@ -211,10 +186,7 @@ export const processAction = (saveToClient, saveToServer) => (
 
 export const setCharToType = char => (
   (dispatch, getState) => {
-    const keys = getState().getIn(['main', 'keys']).toJS();
-    const idsChar = getIdsFromCharacter(keys, char);
-
-    dispatch(setIdsCharToType(idsChar));
+    dispatch(setIdsCharToType(getIdsFromCharacter(getState().main.keys, char)));
   }
 );
 
@@ -223,9 +195,7 @@ export const setCharToType = char => (
 // onto the `typeChar` prop that ContentArea reaches for
 export const typeChar = (char, wrong) => (
   (dispatch, getState) => {
-    const characterIds = getIdsFromCharacter(getState()
-      .getIn(['main', 'keys'])
-      .toJS(), char);
+    const characterIds = getIdsFromCharacter(getState().main.keys, char);
 
     dispatch(pressKeys(characterIds));
 

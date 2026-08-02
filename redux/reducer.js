@@ -1,4 +1,4 @@
-import { combineReducers } from 'redux-immutable';
+import { combineReducers } from 'redux';
 
 import text from './reducers/modes/text';
 import syllable from './reducers/modes/syllable';

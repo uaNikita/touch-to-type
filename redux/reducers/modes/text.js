@@ -1,4 +1,3 @@
-import Immutable from 'immutable';
 import _ from 'lodash';
 import { differenceInSeconds } from 'date-fns';
 
@@ -6,6 +5,7 @@ import {
   tempCookie,
   tempLocalStorage,
   normalizeString,
+  mergeState,
 } from 'Utils';
 
 import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'Constants/defaultState';
@@ -22,83 +22,69 @@ import { processAddStatistic } from '../user';
 const SET_STATE = 'text/SET_STATE';
 const CLEAR_STATE = 'text/CLEAR_STATE';
 const SELECT_TEXT = 'text/SELECT_TEXT';
-const SELECT_LAST_TEXT = 'text/SELECT_LAST_TEXT';
 const REFRESH_TEXT = 'text/REFRESH_TEXT';
 const ADD_TEXT = 'text/ADD_TEXT';
 const REMOVE_TEXT = 'text/REMOVE_TEXT';
 const UPDATE_TEXT = 'text/UPDATE_TEXT';
 const TYPE_ENTITIE = 'text/TYPE_ENTITIE';
 
-export default (state = Immutable.fromJS(defaults.text), action = {}) => {
+// cloned so that live state and Constants/defaultState never share a nested object
+const initialState = _.cloneDeep(defaults.text);
+
+// every entity update rewrites one element and leaves the rest alone
+const patchEntity = (state, id, patch) => ({
+  ...state,
+
+  entities: state.entities.map(text => (
+    text.id === id ? { ...text, ...patch(text) } : text
+  )),
+});
+
+export default (state = initialState, action = {}) => {
   switch (action.type) {
-    // fromJS, not a bare merge — see the note in redux/reducers/user.js
     case SET_STATE:
-      return state.merge(Immutable.fromJS(action.data));
+      return mergeState(state, action.data);
 
     case CLEAR_STATE:
-      return state.merge(
-        Immutable.fromJS(defaults.text),
-        Immutable.fromJS(defaultsWhichCanBeOverwrittenByLS.text),
-      );
+      return {
+        ...state,
+        ..._.cloneDeep(defaults.text),
+        ..._.cloneDeep(defaultsWhichCanBeOverwrittenByLS.text),
+      };
 
     case ADD_TEXT:
-      return state.update('entities', ents => ents.push(Immutable.Map({
-        id: ents.last().get('id') + 1,
-        typed: '',
-        last: action.text,
-      })));
+      return {
+        ...state,
+
+        entities: [...state.entities, {
+          id: _.last(state.entities).id + 1,
+          typed: '',
+          last: action.text,
+        }],
+      };
 
     case UPDATE_TEXT:
-      return state.update('entities', ents => ents.map(text => {
-        let t = text;
-
-        if (text.get('id') === action.id) {
-          t = text.merge({
-            typed: '',
-            last: action.text,
-          });
-        }
-
-        return t;
+      return patchEntity(state, action.id, () => ({
+        typed: '',
+        last: action.text,
       }));
 
     case REMOVE_TEXT:
-      return state.update('entities', ents => ents.filter(text => text.get('id') !== action.id));
+      return { ...state, entities: state.entities.filter(({ id }) => id !== action.id) };
 
     case SELECT_TEXT:
-      return state.set('selectedId', action.id);
-
-    case SELECT_LAST_TEXT:
-      return state.set('selectedId', state.get('entities').last().get('id'));
+      return { ...state, selectedId: action.id };
 
     case REFRESH_TEXT:
-      return state.update('entities', ents => ents.map(text => {
-        let t = text;
-
-        if (text.get('id') === action.id) {
-          t = text.merge({
-            typed: '',
-            last: text.get('typed') + text.get('last'),
-          });
-        }
-
-        return t;
+      return patchEntity(state, action.id, ({ typed, last }) => ({
+        typed: '',
+        last: typed + last,
       }));
 
     case TYPE_ENTITIE:
-      return state.update('entities', ents => ents.map(text => {
-        let t = text;
-
-        if (text.get('id') === action.id) {
-          const last = text.get('last');
-
-          t = text.merge({
-            last: last.substring(1),
-            typed: text.get('typed') + last[0],
-          });
-        }
-
-        return t;
+      return patchEntity(state, action.id, ({ typed, last }) => ({
+        typed: typed + last[0],
+        last: last.substring(1),
       }));
 
     default:
@@ -152,8 +138,7 @@ export const processAddText = data => (
 
     dispatch(addText(text));
 
-    const entities = getState().getIn(['text', 'entities']);
-    const id = entities.last().get('id');
+    const { id } = _.last(getState().text.entities);
 
     const body = { text, id };
 
@@ -162,7 +147,7 @@ export const processAddText = data => (
     }
 
     return dispatch(processAction(
-      () => tempLocalStorage.path('text', getState().get('text').toJS()),
+      () => tempLocalStorage.path('text', getState().text),
       () => dispatch(fetchJSON('/text', { body })),
     ));
   }
@@ -170,18 +155,16 @@ export const processAddText = data => (
 
 export const processRemoveText = id => (
   (dispatch, getState) => {
-    const textState = getState().get('text');
+    const textState = getState().text;
 
     dispatch(removeText(id));
 
-    if (textState.get('selectedId') === id) {
-      const firstId = textState.get('entities').first().get('id');
-
-      dispatch(selectText(firstId));
+    if (textState.selectedId === id) {
+      dispatch(selectText(_.first(textState.entities).id));
     }
 
     return dispatch(processAction(
-      () => tempLocalStorage.path('text', getState().get('text').toJS()),
+      () => tempLocalStorage.path('text', getState().text),
       () => dispatch(fetchJSON(`/text/${id}`, {
         method: 'DELETE',
       })),
@@ -212,8 +195,7 @@ export const processUpdateText = (id, { text, select }) => (
           tempCookie.path('text.selectedId', id);
         }
 
-        const entities = getState().getIn(['text', 'entities']);
-        tempLocalStorage.path('text.entities', entities.toJS());
+        tempLocalStorage.path('text.entities', getState().text.entities);
       },
       () => dispatch(fetchJSON(`/text/${id}`, {
         method: 'PATCH',
@@ -243,10 +225,10 @@ export const processRefreshText = id => (
   (dispatch, getState) => {
     dispatch(refreshText(id));
 
-    const entities = getState().getIn(['text', 'entities']);
+    const { entities } = getState().text;
 
     return dispatch(processAction(
-      () => tempLocalStorage.path('text.entities', entities.toJS()),
+      () => tempLocalStorage.path('text.entities', entities),
       () => dispatch(fetchJSON(`/text/${id}`, {
         method: 'PATCH',
         body: {
@@ -257,17 +239,14 @@ export const processRefreshText = id => (
   }
 );
 
+const getSelectedText = ({ text: { entities, selectedId } }) => (
+  _.find(entities, { id: selectedId })
+);
+
 export const updateCharToType = () => (dispatch, getState) => {
-  const state = getState();
-  const textId = state.getIn(['text', 'selectedId']);
-  const text = state
-    .getIn(['text', 'entities'])
-    .filter(obj => obj.get('id') === textId)
-    .get(0);
+  const { last } = getSelectedText(getState());
 
-  const char = text.get('last') ? text.get('last')[0] : null;
-
-  dispatch(setCharToType(char));
+  dispatch(setCharToType(last ? last[0] : null));
 };
 
 export const processTypeEntitiy = (() => {
@@ -286,14 +265,14 @@ export const processTypeEntitiy = (() => {
     (dispatch, getState) => {
       dispatch(typeEntitie(id));
 
-      const entities = getState().getIn(['text', 'entities']);
-      const text = entities.filter(obj => obj.get('id') === id).get(0);
+      const { entities } = getState().text;
+      const text = _.find(entities, { id });
 
       return dispatch(processAction(
-        () => tempLocalStorage.path('text.entities', entities.toJS()),
+        () => tempLocalStorage.path('text.entities', entities),
         () => deferredFetch(dispatch, {
           id,
-          typed: text.get('typed').length,
+          typed: text.typed.length,
         }),
       ));
     }
@@ -302,18 +281,15 @@ export const processTypeEntitiy = (() => {
 
 export const typeTextMode = char => (dispatch, getState) => {
   const state = getState();
-  const textId = state.getIn(['text', 'selectedId']);
+  const { id, last } = getSelectedText(state);
 
-  const text = state
-    .getIn(['text', 'entities'])
-    .filter(obj => obj.get('id') === textId)
-    .get(0);
-
-  const charToType = text.get('last')[0];
+  const charToType = last[0];
 
   // the text is finished: the keypad still reacts, but there is nothing left to score
   if (!charToType) {
-    return dispatch(typeChar(char));
+    dispatch(typeChar(char));
+
+    return;
   }
 
   const hit = charToType === char;
@@ -323,10 +299,10 @@ export const typeTextMode = char => (dispatch, getState) => {
   dispatch(addTouch(hit, char));
 
   if (hit) {
-    dispatch(processTypeEntitiy(textId));
+    dispatch(processTypeEntitiy(id));
   }
 
-  const sessionStart = state.getIn(['main', 'sessionStatistic', 'start']);
+  const sessionStart = state.main.sessionStatistic.start;
 
   if (differenceInSeconds(Date.now(), sessionStart) > 10) {
     dispatch(processAddStatistic());

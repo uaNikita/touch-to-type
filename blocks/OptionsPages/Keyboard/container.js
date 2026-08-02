@@ -7,9 +7,9 @@ import { initLessons } from 'ReduxUtils/reducers/modes/syllable';
 import Keyboard from './component';
 
 const mapStateToProps = state => ({
-  keys: state.getIn(['main', 'keys']).toJS(),
+  keys: state.main.keys,
   initialValues: {
-    keyboard: state.getIn(['user', 'keyboard']),
+    keyboard: state.user.keyboard,
   },
 });
 

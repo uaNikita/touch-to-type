@@ -13,9 +13,9 @@ manual: run the app, or at minimum `npm run lint`.
 
 Written in early 2021 and being modernized incrementally: the build moved from webpack to
 Vite, React went 17 → 19, `redux-form` gave way to `react-hook-form` and the airbnb/eslintrc
-lint setup to an ESLint 10 flat config, and `react-router` went 5 → 7, but Immutable.js is
-still from the original era. See [Known issues](#known-issues) before assuming anything is
-finished.
+lint setup to an ESLint 10 flat config, `react-router` went 5 → 7 and Immutable.js out of
+the store entirely, but mongoose is still on 5. See [Known issues](#known-issues) before
+assuming anything is finished.
 
 ## Commands
 
@@ -129,19 +129,21 @@ This is the least obvious part of the codebase. `render` in `server/index.js`, c
 0. `loadEntry()` — the built bundle under `SERVE_BUILD`, otherwise `vite.ssrLoadModule`. This
    is awaited *per request* in development, which is what makes edits appear without a restart.
 1. Reads cookies: `tt_access`, `tt_refresh`, `tt_anonymous`, `tt_temp`, `tt_ls`.
-2. Builds initial state by merging `defaults` ← `tt_temp` (LZString-compressed JSON of
-   anonymous user state) ← `defaultsWhichCanBeOverwrittenByLS` (only when `tt_ls` is absent).
-   Arrays replace rather than merge.
-3. Creates a Redux store with `Immutable.fromJS(mergedState)` + thunk.
+2. Builds initial state with `mergeState` (`utils/index.js`), merging `defaults` ← `tt_temp`
+   (LZString-compressed JSON of anonymous user state) ← `defaultsWhichCanBeOverwrittenByLS`
+   (only when `tt_ls` is absent). Arrays replace rather than merge. The leading `{}` in
+   `objectsToMerge` is what keeps the store from *being* `defaults` when nothing overrides it.
+3. Creates a Redux store from that plain object + thunk.
 4. If `tt_refresh` exists → `dispatch(getData())` fetches `/user` server-side and hydrates;
    on failure clears the auth cookies. Otherwise mints an anonymous token.
 5. `dispatch(init())` — loads keys for the active keyboard and generates syllable lessons.
 6. `renderToString`, then `splitHead` peels the hoisted `<title>`/`<meta>`/`<link>` off the
    front of the result into `<head>` (see below), and state is serialized into
    `window.PRELOADED_STATE`.
-7. `client/store.js` reads `PRELOADED_STATE`, deletes it, and runs `convertListsToSets` —
-   **required**, because `Immutable.Set` fields don't survive JSON round-tripping. The set
-   paths are hardcoded in `utils/index.js`; add to that list when introducing a new Set in state.
+7. `client/store.js` reads `PRELOADED_STATE`, deletes it, and hands it to `createStore` as
+   written. It used to have to repair it first — `convertListsToSets` rebuilt three
+   `Immutable.Set` fields that JSON had flattened to arrays. Keep state JSON-round-trippable
+   and that stays unnecessary: no Sets, Maps, dates or class instances in the store.
 
 Anonymous users persist state in a cookie (`utils/tempCookie.js`) and localStorage
 (`utils/tempLocalStorage.js`); authenticated users persist to Mongo. `processAction(saveToClient,
@@ -265,21 +267,38 @@ uses `Blocks/Form/Field` for each input:
 - `RenderField` builds its `id` as `field-${name}`, and two forms on `/settings/account` both
   have a `confirmNewPassword` field — the ids collide there.
 
-**Immutable state.** The whole store is Immutable (`redux-immutable`'s `combineReducers`).
-Always `state.getIn(['user', 'keyboard'])`, never `state.user.keyboard`.
-Call `.toJS()` at the container boundary when a component needs plain data. Reducers use
-`set`/`merge`/`update`/`setIn`/`updateIn`.
+**State is plain objects**, held immutably by convention: `state.user.keyboard`, and a
+reducer returns a new object rather than touching the one it was handed. Containers pass
+state straight through — the `.toJS()` that used to sit at every container boundary is gone,
+and with it the re-render on every action it caused, since an untouched branch now keeps its
+reference and `connect`'s shallow compare can see that.
 
-Immutable 4 dropped the deep conversion its `merge` used to do in 3: `map.merge({ xs: [...] })`
-now stores a bare `Array`, and `mergeDeep` is no different. Anything arriving from outside —
-server JSON, the localStorage restore, `Constants/defaultState` — must be wrapped in
-`Immutable.fromJS` at the merge, or the first `.toJS()` or `.findIndex` downstream throws.
+The store was Immutable.js until it wasn't, and three things it did for free now have to be
+done on purpose:
+
+- **Deep merges go through `mergeState`** (`utils/index.js`), which replaced `mergeDeep`.
+  An array in the source *replaces* the one it lands on — `statistic`, `letters` and
+  `entities` all arrive whole, and both other readings corrupt them: lodash merges arrays
+  index-wise, immutable concatenated them. A branch the source doesn't mention keeps its
+  reference, which is what makes the shallow compare above work.
+- **Nothing may mutate.** `initialState` is `_.cloneDeep(defaults.<slice>)` so live state
+  never aliases `Constants/defaultState`, and `mergeState` rebuilds every object it copies
+  from — which matters because `setData` mutates the `/user` response object in place.
+- **State must survive `JSON.stringify` → `JSON.parse`**, because that is the whole of
+  hydration now. No Sets, Maps, dates or class instances. `pressedKeys`, `pressedWrongKeys`
+  and `syllable.free.options.letters` were `Immutable.Set` and are plain arrays kept unique
+  through `_.union` / `_.difference` / `_.without`.
+
+The one thing already in the store that breaks that last rule is `race.socket`, a live
+Socket.IO client — it is only ever set in the browser, so it never reaches `renderToString`.
 
 **Reducer modules** (`redux/reducers/*.js`) follow one shape: `const X = 'slice/X'` action-type
 consts at the top, `initialState` from `Constants/defaultState`, default-export reducer with a
-`switch`, then named action creators, then thunks. Every slice exports `setState` and
-`clearState`. Store shape: `main`, `user`, `fetch`, `text`, `syllable`, `race` — form state is
-not in the store at all since `redux-form` went.
+`switch`, then named action creators, then thunks. Every slice exports `clearState`, and every
+slice but `main` a `setState` — `main` is the one slice absent from `defaultState`, nothing
+merges into it from outside, and its `SET_STATE` sat unexported reading an `action.state` no
+action creator ever set. Store shape: `main`, `user`, `fetch`, `text`, `syllable`, `race` —
+form state is not in the store at all since `redux-form` went.
 
 **ESLint** — flat config in `eslint.config.mjs`, ESLint 10. There is no preset: airbnb never
 made it past `.eslintrc` and ESLint 8, so the config is assembled from the plugins' own
@@ -310,8 +329,9 @@ ESLint rather than moving to a formatter.
 
 The short override list is all justified by the tree, not by taste — `react/prop-types` off
 (no propTypes anywhere), `import-x/no-unresolved` off (the aliases live in `vite.config.mjs`,
-no resolver can see them), `import-x/no-named-as-default-member` off (`Immutable.fromJS` is a
-real API), and `no-console` / `no-underscore-dangle` / `@stylistic/max-len` kept on because
+no resolver can see them), `import-x/no-named-as-default-member` off (it used to be
+`Immutable.fromJS`; what keeps it off now is `importPlugin.flatConfigs` in the config file
+itself), and `no-console` / `no-underscore-dangle` / `@stylistic/max-len` kept on because
 the code already carries `eslint-disable` comments for them.
 
 `jsx-runtime` means **no `import React` for JSX** — React 19 with Vite's automatic runtime

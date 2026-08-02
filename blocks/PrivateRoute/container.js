@@ -3,7 +3,7 @@ import { connect } from 'react-redux';
 import Component from './component';
 
 const mapStateToProps = state => ({
-  email: state.getIn(['user', 'email']),
+  email: state.user.email,
 });
 
 export default connect(

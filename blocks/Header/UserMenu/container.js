@@ -2,7 +2,7 @@ import { connect } from 'react-redux';
 import Component from './component';
 
 const mapStateToProps = state => ({
-  refreshToken: state.getIn(['fetch', 'refreshToken']),
+  refreshToken: state.fetch.refreshToken,
 });
 
 export default connect(

@@ -1,4 +1,3 @@
-import Immutable from 'immutable';
 import _ from 'lodash';
 
 import tempCookie from './tempCookie';
@@ -105,22 +104,25 @@ export const getDefaultFreeLetters = keys => (
     .value()
 );
 
-export const convertListsToSets = (() => {
-  const setsPath = [
-    ['main', 'pressedKeys'],
-    ['main', 'pressedWrongKeys'],
-    ['syllable', 'free', 'options', 'letters'],
-  ];
+// deep merge for the store, in place of immutable's mergeDeep. two things it does that
+// `_.merge` does not: an array in the source replaces the one it lands on rather than
+// merging into it — `statistic`, `letters` and `entities` all arrive whole, from the
+// server or the cookie, and merging them element-wise corrupts them — and a branch the
+// source does not mention keeps its reference, so nothing is copied that did not change
+const mergeTwo = (target, source) => (
+  Object.keys(source).reduce((result, key) => {
+    const value = source[key];
+    const current = result[key];
 
-  return stateToConvert => (
-    setsPath.reduce(
-      (state, path) => (
-        state.setIn(path, Immutable.Set(state.getIn(path)))
-      ),
-      stateToConvert,
-    )
-  );
-})();
+    result[key] = _.isPlainObject(value)
+      ? mergeTwo(_.isPlainObject(current) ? current : {}, value)
+      : value;
+
+    return result;
+  }, { ...target })
+);
+
+export const mergeState = (...sources) => sources.reduce(mergeTwo);
 
 export const getHiddenCharacters = string => (
   string

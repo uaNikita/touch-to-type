@@ -9,13 +9,13 @@ import styles from './text.module.scss';
 
 const Block = props => {
   const {
-    entities,
+    loaded,
     text,
   } = props;
 
   let content = <Loader className={styles.loader} size="30" />;
 
-  if (entities) {
+  if (loaded) {
     if (text) {
       content = (
         <Routes>

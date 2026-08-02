@@ -3,7 +3,7 @@ import { setHiddenChars } from 'ReduxUtils/reducers/user';
 import Component from './component';
 
 const mapStateToProps = state => ({
-  hiddenChars: state.getIn(['user', 'hiddenChars']),
+  hiddenChars: state.user.hiddenChars,
 });
 
 const mapDispatchToProps = dispatch => ({

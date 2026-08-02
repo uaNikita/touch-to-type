@@ -4,22 +4,14 @@ import { processSetSettings } from 'ReduxUtils/reducers/user';
 
 import Component from './component';
 
-const mapStateToProps = state => {
-  const entities = state.getIn(['text', 'entities']);
-  let texts;
+const mapStateToProps = ({ text: { entities, selectedId } }) => ({
+  texts: entities && entities.map(({ id, typed, last }) => ({
+    id,
+    content: typed + last,
+  })),
 
-  if (entities) {
-    texts = entities.toJS().map(obj => ({
-      id: obj.id,
-      content: obj.typed + obj.last,
-    }));
-  }
-
-  return ({
-    texts,
-    selectedId: state.getIn(['text', 'selectedId']),
-  });
-};
+  selectedId,
+});
 
 const mapDispatchToProps = dispatch => ({
   start: () => {

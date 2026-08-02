@@ -7,7 +7,6 @@ const cookieParser = require('cookie-parser');
 const favicon = require('serve-favicon');
 const mongoose = require('mongoose');
 const LZString = require('lz-string');
-const Immutable = require('immutable');
 const { renderToString } = require('react-dom/server');
 
 const { createStore, applyMiddleware } = require('redux');
@@ -163,6 +162,7 @@ const render = async (req, res, loadEntry) => {
   const {
     app: renderApp,
     reducer,
+    mergeState,
     setFetchState,
     init,
     getData,
@@ -178,6 +178,8 @@ const render = async (req, res, loadEntry) => {
     tt_ls: lsCookie,
   } = req.cookies;
 
+  // the leading {} keeps the result from being `defaults` itself when nothing else
+  // is merged over it — the store must never alias the module-level constant
   const objectsToMerge = [{}, defaults];
 
   // read info from tt_temp cookie and add it to store
@@ -191,21 +193,10 @@ const render = async (req, res, loadEntry) => {
     objectsToMerge.push(defaultsWhichCanBeOverwrittenByLS);
   }
 
-  // if value is array then replace array with new
-  const mergedState = _.mergeWith(...objectsToMerge, (objValue, srcValue) => {
-    let result;
-
-    if (_.isArray(objValue)) {
-      result = srcValue;
-    }
-
-    return result;
-  });
-
   // create store
   const store = createStore(
     reducer,
-    Immutable.fromJS(mergedState),
+    mergeState(...objectsToMerge),
     applyMiddleware(thunk),
   );
   const { dispatch } = store;

@@ -10,17 +10,12 @@ import { getFingersSet } from 'Utils';
 
 import Component from './component';
 
-const mapStateToProps = state => {
-  const keys = state.getIn(['main', 'keys']).toJS();
-  const stateFingers = state.getIn(['syllable', 'fingers']);
-
-  return {
-    example: stateFingers.get('example'),
-    options: stateFingers.get('options').toJS(),
-    fingersSet: getFingersSet(keys),
-    keys,
-  };
-};
+const mapStateToProps = ({ main: { keys }, syllable: { fingers } }) => ({
+  example: fingers.example,
+  options: fingers.options,
+  fingersSet: getFingersSet(keys),
+  keys,
+});
 
 const mapDispatchToProps = dispatch => ({
   updateOptions: options => {

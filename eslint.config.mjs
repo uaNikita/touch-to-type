@@ -105,6 +105,7 @@ export default [
       // so no resolver can see them
       'import-x/no-unresolved': 'off',
       // immutable's default export legitimately carries fromJS, Map and Set
+      // importPlugin.flatConfigs, a few lines up in this file
       'import-x/no-named-as-default-member': 'off',
 
       // the project has no propTypes

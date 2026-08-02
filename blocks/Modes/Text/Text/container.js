@@ -1,26 +1,15 @@
 import { connect } from 'react-redux';
+import _ from 'lodash';
+
 import Component from './component';
 
-const mapStateToProps = (state, { textId }) => {
-  const entities = state.getIn(['text', 'entities']);
-  const id = parseInt(textId, 10);
-  let text;
+const mapStateToProps = ({ text: { entities } }, { textId }) => ({
+  // null until the texts arrive, which the component has to tell apart from a text
+  // that is simply not there — the first shows a loader, the second a 404
+  loaded: Boolean(entities),
 
-  if (entities) {
-    text = entities
-      .filter(obj => obj.get('id') === id)
-      .get(0);
-
-    if (text) {
-      text = text.toJS();
-    }
-  }
-
-  return {
-    entities,
-    text,
-  };
-};
+  text: _.find(entities, { id: parseInt(textId, 10) }),
+});
 
 export default connect(
   mapStateToProps,

@@ -4,7 +4,7 @@ import { setGlobalMessage } from 'ReduxUtils/reducers/main';
 import Component from './component';
 
 const mapStateToProps = state => ({
-  message: state.getIn(['main', 'globalMessage']),
+  message: state.main.globalMessage,
 });
 
 const mapDispatchToProps = dispatch => ({
