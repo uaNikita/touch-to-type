@@ -4,13 +4,11 @@ import { processSetSettings } from 'ReduxUtils/reducers/user';
 
 import Component from './component';
 
-const mapDispatchToProps = (dispatch, ownProps) => ({
+const mapDispatchToProps = dispatch => ({
   start: () => {
     dispatch(processSetSettings({
       mode: 'game',
     }));
-
-    ownProps.history.push('/');
   },
 });
 

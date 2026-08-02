@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import PureString from 'Blocks/PureString';
 
@@ -14,13 +14,28 @@ const Block = props => {
     id,
   } = props;
 
+  const navigate = useNavigate();
+
+  // starting a text means typing it, which happens on the mode's own page
+  const handleStart = () => {
+    start();
+
+    navigate('/text');
+  };
+
+  const handleDelete = () => {
+    del();
+
+    navigate('/text/list');
+  };
+
   return (
     <>
       <div className={styles.actions}>
-        <button type="button" className="button" onClick={start}>Start</button>
+        <button type="button" className="button" onClick={handleStart}>Start</button>
         <Link to={`/text/${id}/edit`} className="button">Edit</Link>
         <button type="button" className="button" onClick={refresh}>Refresh</button>
-        <button type="button" className="button" onClick={del}>Delete</button>
+        <button type="button" className="button" onClick={handleDelete}>Delete</button>
       </div>
 
       <p>

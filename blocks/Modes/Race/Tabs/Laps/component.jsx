@@ -1,41 +1,38 @@
-import { Component } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import styles from './laps.module.scss';
 
-class Block extends Component {
-  speedUp = () => {
+// placeholder markup — the list below is hardcoded and the tab is unfinished
+const Block = ({ start }) => {
+  const navigate = useNavigate();
 
+  const handleStart = () => {
+    start();
+
+    navigate('/race');
   };
 
-  render() {
-    const {
-      props: {
-        start,
-      },
-    } = this;
+  return (
+    <>
+      <p><strong>Available races</strong></p>
+      <ul>
+        <li className={styles.item}>First race</li>
+        <li className={styles.item}>
+          test test test test test
 
-    return (
-      <>
-        <p><strong>Available races</strong></p>
-        <ul>
-          <li className={styles.item}>First race</li>
-          <li className={styles.item}>
-            test test test test test
+          <button type="button" className="fas fa-flag-checkered" aria-label="Some text" />
+        </li>
+      </ul>
 
-            <button type="button" className="fas fa-flag-checkered" aria-label="Some text" />
-          </li>
-        </ul>
-
-        <button
-          type="button"
-          className={`button ${styles.button}`}
-          onClick={start}
-        >
-          Add new race
-        </button>
-      </>
-    );
-  }
-}
+      <button
+        type="button"
+        className={`button ${styles.button}`}
+        onClick={handleStart}
+      >
+        Add new race
+      </button>
+    </>
+  );
+};
 
 export default Block;

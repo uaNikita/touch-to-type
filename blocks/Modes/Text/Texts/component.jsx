@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 import _ from 'lodash';
 
@@ -7,15 +7,21 @@ import PureString from 'Blocks/PureString';
 
 import styles from './texts.module.scss';
 
-// what match.url resolved to when this was reached through a v5 Route
-const url = '/text/list';
-
 const Block = props => {
   const {
     texts,
     selectedId,
     start,
   } = props;
+
+  const navigate = useNavigate();
+
+  // starting a text means typing it, which happens on the mode's own page
+  const handleStart = () => {
+    start();
+
+    navigate('/text');
+  };
 
   let addTextLink;
   let textEls = <Loader className={styles.loader} size="30" />;
@@ -31,7 +37,7 @@ const Block = props => {
       }
 
       return (
-        <Link key={id} to={`${url}/${id}`} className={className}>
+        <Link key={id} to={`/text/${id}`} className={className}>
           <PureString
             string={content}
             tag="p"
@@ -43,7 +49,7 @@ const Block = props => {
 
     if (texts.length < 10) {
       addTextLink = (
-        <Link to={`${url}/add`}>Add new text</Link>
+        <Link to="/text/add">Add new text</Link>
       );
     }
     else {
@@ -60,7 +66,7 @@ const Block = props => {
               <button
                 type="button"
                 className={`button ${styles.button}`}
-                onClick={start}
+                onClick={handleStart}
               >
                 Start
               </button>

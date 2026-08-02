@@ -21,13 +21,11 @@ const mapStateToProps = state => {
   });
 };
 
-const mapDispatchToProps = (dispatch, ownProps) => ({
+const mapDispatchToProps = dispatch => ({
   start: () => {
     dispatch(processSetSettings({
       mode: 'text',
     }));
-
-    ownProps.history.push('/');
   },
 });
 

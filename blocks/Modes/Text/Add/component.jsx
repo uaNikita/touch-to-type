@@ -32,7 +32,7 @@ const Block = props => {
 
   const submit = values => (
     processAddText(values)
-      .then(() => navigate('/mode/text'))
+      .then(() => navigate('/text/list'))
   );
 
   return (

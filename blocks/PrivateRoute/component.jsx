@@ -5,7 +5,7 @@ import { Redirect } from 'Blocks/serverResponse';
 const PrivateRoute = ({ children, email }) => (
   email
     ? children
-    : <Redirect to="/sign-in" />
+    : <Redirect to="/authorization/sign-in" />
 );
 
 export default PrivateRoute;

@@ -36,7 +36,7 @@ const Block = props => {
   const submit = values => {
     updateText(id, values);
 
-    navigate('/mode/text');
+    navigate(`/text/${id}`);
   };
 
   return (

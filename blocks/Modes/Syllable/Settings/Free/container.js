@@ -18,7 +18,7 @@ const mapStateToProps = state => {
   };
 };
 
-const mapDispatchToProps = (dispatch, ownProps) => ({
+const mapDispatchToProps = dispatch => ({
   updateOptions: options => {
     dispatch(processSetSyllableSettings({
       free: {
@@ -38,8 +38,6 @@ const mapDispatchToProps = (dispatch, ownProps) => ({
     }));
 
     dispatch(setCurrentLessonFromCurrentMode());
-
-    ownProps.history.push('/');
   },
 });
 

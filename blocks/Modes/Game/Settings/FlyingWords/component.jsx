@@ -1,27 +1,23 @@
-import { Component } from 'react';
+import { useNavigate } from 'react-router-dom';
 
-class Block extends Component {
-  speedUp = () => {
+const Block = ({ start }) => {
+  const navigate = useNavigate();
 
+  const handleStart = () => {
+    start();
+
+    navigate('/game');
   };
 
-  render() {
-    const {
-      props: {
-        start,
-      },
-    } = this;
-
-    return (
-      <button
-        type="button"
-        className="button"
-        onClick={start}
-      >
-        Start
-      </button>
-    );
-  }
-}
+  return (
+    <button
+      type="button"
+      className="button"
+      onClick={handleStart}
+    >
+      Start
+    </button>
+  );
+};
 
 export default Block;

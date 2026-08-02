@@ -1,140 +1,117 @@
-import { Component } from 'react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 
 import Key from 'Blocks/Key/component';
 import Slider from 'Blocks/Slider/component';
 
-class Block extends Component {
-  constructor(props) {
-    super(props);
+const Block = props => {
+  const {
+    updateOptions,
+    options: {
+      maxLettersInWord,
+      letters,
+    },
+    keys,
+    example,
+    start,
+  } = props;
 
-    const {
-      options: {
-        maxLettersInWord,
-      },
-    } = props;
+  const navigate = useNavigate();
 
-    const maxLettersInWordMin = 3;
-    const maxLettersInWordMax = 10;
+  // the slider is uncontrolled, so these are built once from the value it mounts
+  // with — the same thing the constructor used to do
+  const [maxLettersInWordSliderProps] = useState(() => ({
+    min: 3,
+    max: 10,
+    marks: true,
+    defaultValue: maxLettersInWord,
+    onChange: value => updateOptions({ maxLettersInWord: value }),
+  }));
 
-    this.maxLettersInWordSliderProps = {
-      min: maxLettersInWordMin,
-      max: maxLettersInWordMax,
-      marks: true,
-      defaultValue: maxLettersInWord,
-      onChange: this.handleChangeMaxLettersInWord,
+  const updateKey = (action, key) => updateOptions({
+    letters: [action, key],
+  });
+
+  const handleStart = () => {
+    start();
+
+    navigate('/syllable');
+  };
+
+  const keyNodes = keys.map(obj => {
+    let className = 'keyboard__key';
+
+    const keyProps = {
+      'data-key': obj.id,
+      'data-finger': obj.finger === 'index' ? `${obj.hand}-${obj.finger}` : obj.finger,
     };
-  }
 
-  handleChangeMaxLettersInWord = maxLettersInWord => {
-    const {
-      props: {
-        updateOptions,
-      },
-    } = this;
-
-    updateOptions({ maxLettersInWord });
-  };
-
-  updateKey = (action, key) => {
-    const {
-      props: {
-        updateOptions,
-      },
-    } = this;
-
-    updateOptions({
-      letters: [action, key],
-    });
-  };
-
-  render() {
-    const {
-      props: {
-        options: {
-          letters,
-        },
-        keys,
-        example,
-        start,
-      },
-      maxLettersInWordSliderProps,
-    } = this;
-
-    const keyNodes = keys.map(obj => {
-      let className = 'keyboard__key';
-
-      const keyProps = {
-        'data-key': obj.id,
-        'data-finger': obj.finger === 'index' ? `${obj.hand}-${obj.finger}` : obj.finger,
-      };
-
-      if (obj.type === 'letter') {
-        if (letters.indexOf(obj.key) + 1) {
-          if (letters.length > 1) {
-            keyProps.onClick = this.updateKey.bind(this, 'remove', obj.key);
-          }
-
-          className = classNames(className, 'keyboard__key_selected');
+    if (obj.type === 'letter') {
+      if (letters.indexOf(obj.key) + 1) {
+        if (letters.length > 1) {
+          keyProps.onClick = () => updateKey('remove', obj.key);
         }
-        else {
-          keyProps.onClick = this.updateKey.bind(this, 'add', obj.key);
-        }
+
+        className = classNames(className, 'keyboard__key_selected');
       }
       else {
-        className = classNames(className, 'keyboard__key_disabled');
+        keyProps.onClick = () => updateKey('add', obj.key);
       }
+    }
+    else {
+      className = classNames(className, 'keyboard__key_disabled');
+    }
 
-      keyProps.className = className;
-
-      return (
-        <Key
-          key={obj.id}
-          type={obj.type}
-          char={obj.key}
-          shiftChar={obj.shiftKey}
-          {...keyProps}
-        />
-      );
-    });
-
-    const keyboardClassName = classNames(
-      'keyboard',
-      'syllable__keyboard-free',
-      {
-        'syllable__keyboard-free_last': letters.length === 1,
-      },
-    );
+    keyProps.className = className;
 
     return (
-      <>
-        <button
-          type="button"
-          className="button"
-          onClick={start}
-        >
-          Start
-        </button>
-
-        <h4 className="syllable__title">Example</h4>
-
-        <p className="syllable__view">{example}</p>
-
-        <h4 className="syllable__title">Settings</h4>
-
-        <div className="syllable__item">
-          <p className="syllable__label">Max word length:</p>
-          <div className="syllable__item-ctrl syllable__item-ctrl-range">
-            <Slider {...maxLettersInWordSliderProps} />
-          </div>
-        </div>
-
-        <div className={keyboardClassName}>
-          {keyNodes}
-        </div>
-      </>
+      <Key
+        key={obj.id}
+        type={obj.type}
+        char={obj.key}
+        shiftChar={obj.shiftKey}
+        {...keyProps}
+      />
     );
-  }
-}
+  });
+
+  const keyboardClassName = classNames(
+    'keyboard',
+    'syllable__keyboard-free',
+    {
+      'syllable__keyboard-free_last': letters.length === 1,
+    },
+  );
+
+  return (
+    <>
+      <button
+        type="button"
+        className="button"
+        onClick={handleStart}
+      >
+        Start
+      </button>
+
+      <h4 className="syllable__title">Example</h4>
+
+      <p className="syllable__view">{example}</p>
+
+      <h4 className="syllable__title">Settings</h4>
+
+      <div className="syllable__item">
+        <p className="syllable__label">Max word length:</p>
+        <div className="syllable__item-ctrl syllable__item-ctrl-range">
+          <Slider {...maxLettersInWordSliderProps} />
+        </div>
+      </div>
+
+      <div className={keyboardClassName}>
+        {keyNodes}
+      </div>
+    </>
+  );
+};
 
 export default Block;

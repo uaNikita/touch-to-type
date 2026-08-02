@@ -11,15 +11,9 @@ const mapDispatchToProps = (dispatch, ownProps) => ({
     dispatch(processSetSettings({
       mode: 'text',
     }));
-
-    ownProps.history.push('/');
   },
   refresh: () => dispatch(processRefreshText(ownProps.id)),
-  del: () => {
-    dispatch(processRemoveText(ownProps.id));
-
-    ownProps.history.push('/mode/text');
-  },
+  del: () => dispatch(processRemoveText(ownProps.id)),
 });
 
 export default connect(

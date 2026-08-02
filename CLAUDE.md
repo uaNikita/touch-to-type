@@ -529,9 +529,9 @@ copy of the same script that writes to a stale path (`constants/syllables.json`)
   queries). Not part of the app; safe to ignore.
 - `blocks/PureString.jsx`, `blocks/NavLink.jsx`, `blocks/Key/component.jsx` are bare
   `component.jsx`-less files — the pair convention isn't universal for leaf helpers.
-- **Text mode is unreachable through the UI.** Its navigation still points at the route
-  layout the app had before the modes moved out from under `/mode/`: `Texts` links to
-  `/text/list/<id>` and `/text/list/add`, which both fall back to the list itself, `Add` and
-  `Edit` push `/mode/text`, which does not exist, and every Start button pushes `/`, which is
-  now a menu rather than the active mode. `/text/<id>` typed by hand works. The same stale
-  `push('/')` is in the Syllable, Game and Race settings.
+- **Nothing links to the settings pages.** Every stale *target* is fixed — the links that
+  still pointed at the pre-`/mode/` layout, and the Start buttons that pushed `/` — but no
+  menu entry points at `/text/list`, or at any mode's settings (`/syllable/fingers`,
+  `/game/flying-words`, …). The header offers each mode's own page and nothing below it, so
+  those pages are reachable only by typing the url. Adding that entry point is a UI decision
+  rather than a stale-link fix, which is why it was left out of the router work.
