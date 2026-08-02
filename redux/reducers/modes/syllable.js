@@ -167,26 +167,29 @@ export const processSetSettings = (() => {
     1000,
   );
 
-  return settings => (dispatch, getState) => {
-    const settingsToSave = settings;
+  // the api keeps a mode's options directly under its name while the store nests them
+  // one deeper, under `options`. the two shapes are built separately: dispatching the
+  // api one into the store put a `letters` and a `maxLettersInWord` alongside `options`
+  return ({ free, fingers, ...rest }) => (dispatch, getState) => {
+    const body = { ...rest };
 
-    if (settingsToSave.free && settingsToSave.free.options) {
-      dispatch(updateFreeOptions(settingsToSave.free.options));
+    if (free && free.options) {
+      dispatch(updateFreeOptions(free.options));
 
-      settingsToSave.free = getState().syllable.free.options;
+      body.free = getState().syllable.free.options;
     }
 
-    if (settings.fingers && settings.fingers.options) {
-      dispatch(updateFingersOptions(settings.fingers.options));
+    if (fingers && fingers.options) {
+      dispatch(updateFingersOptions(fingers.options));
 
-      settingsToSave.fingers = getState().syllable.fingers.options;
+      body.fingers = getState().syllable.fingers.options;
     }
 
-    dispatch(setState(settingsToSave));
+    dispatch(setState(rest));
 
     return dispatch(processAction(
       () => tempCookie.path('syllable', getState().syllable),
-      () => deferredFetch(dispatch, settingsToSave),
+      () => deferredFetch(dispatch, body),
     ));
   };
 })();
