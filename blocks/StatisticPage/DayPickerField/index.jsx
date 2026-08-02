@@ -4,8 +4,6 @@ import { DayPicker } from 'react-day-picker';
 import { format, startOfDay } from 'date-fns';
 import classNames from 'classnames';
 
-import { closestEl } from 'utils';
-
 import RenderField from 'blocks/RenderField';
 
 import styles from './day-picker-field.module.scss';
@@ -32,7 +30,7 @@ class Block extends Component {
       },
     } = this;
 
-    if (!closestEl(e.target, `.daypicker_${name}`)) {
+    if (!e.target.closest(`.daypicker_${name}`)) {
       this.setState({
         show: false,
       });

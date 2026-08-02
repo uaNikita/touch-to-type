@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import _ from 'lodash';
 
 import { useActions, useSelector } from 'store/react';
-import { closestEl } from 'utils';
 
 import Loader from 'blocks/Loader';
 
@@ -95,7 +94,7 @@ class Track extends Component {
   };
 
   keyPressHandler = e => {
-    if (!closestEl(e.target, '.drop-down')) {
+    if (!e.target.closest('.drop-down')) {
       this.typeChar(e.key);
 
       // stop scrolling on space
