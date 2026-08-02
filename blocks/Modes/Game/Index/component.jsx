@@ -308,9 +308,19 @@ class Block extends ContentArea {
     setCharToType(null);
   };
 
-  componentWillUnmount = () => (
-    this.removeListeners()
-  );
+  componentWillUnmount = () => {
+    const {
+      props: {
+        zeroingStatic,
+      },
+    } = this;
+
+    this.removeListeners();
+
+    // the same as the other two modes: leaving without this carries the finished
+    // session's hits and typos into whatever mode is opened next
+    zeroingStatic();
+  };
 
   render() {
     const {
