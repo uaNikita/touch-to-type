@@ -1,7 +1,7 @@
 import { Routes, Route, useParams } from 'react-router-dom';
 
 import { Redirect } from 'Blocks/serverResponse';
-import Index from './Index/container';
+import Index from './Index/component';
 import Texts from './Texts/component';
 import Text from './Text/component';
 import Add from './Add/component';

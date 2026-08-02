@@ -95,8 +95,8 @@ export default ({ patch, reset, get }) => ({
   setCharToType: char => get().setIdsCharToType(getIdsFromCharacter(get().main.keys, char)),
 
   // lights the on-screen keypad and nothing else. advancing a lesson belongs to the
-  // mode, so `typeSyllableMode` and `typeTextMode` call this one, and their containers
-  // map it onto the `typeChar` prop that ContentArea reaches for
+  // mode, so `typeSyllableMode` and `typeTextMode` call this one and are themselves what
+  // their mode hands to `useTypingLoop`
   typeChar: (char, wrong) => {
     const characterIds = getIdsFromCharacter(get().main.keys, char);
 

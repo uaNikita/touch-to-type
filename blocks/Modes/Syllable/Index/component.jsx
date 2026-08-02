@@ -1,75 +1,54 @@
+import { useEffect } from 'react';
 import classNames from 'classnames';
 
+import { useActions, useSelector } from 'ReduxUtils/react';
 import PureString from 'Blocks/PureString';
-import ContentArea from '../../ContentArea';
-import Actions from '../../Actions/container';
+import useTypingLoop from '../../useTypingLoop';
+import Actions from '../../Actions/component';
 import Keypad from '../../Keypad/component';
 
 import styles from './syllable-area.module.scss';
 
-class Block extends ContentArea {
-  componentDidMount = () => {
-    const {
-      props: {
-        updateCharToType,
-      },
-    } = this;
-    document.addEventListener('keydown', this.keyDownHandler);
-    document.addEventListener('keypress', this.keyPressHandler);
+const SyllableArea = () => {
+  const { hiddenChars, lesson: { typed, rest } } = useSelector(({ user, syllable }) => ({
+    hiddenChars: user.hiddenChars,
+    lesson: syllable.lesson,
+  }));
 
-    updateCharToType();
-  };
+  const { typeSyllableMode, updateSyllableCharToType } = useActions();
 
-  componentWillUnmount() {
-    const {
-      props: {
-        zeroingStatic,
-      },
-    } = this;
+  useTypingLoop(typeSyllableMode);
 
-    document.removeEventListener('keydown', this.keyDownHandler);
-    document.removeEventListener('keypress', this.keyPressHandler);
+  // the keypad has to light the first character before anything is typed
+  useEffect(() => {
+    updateSyllableCharToType();
+  }, [updateSyllableCharToType]);
 
-    zeroingStatic();
-  }
+  const className = classNames(
+    'hidden-characters',
+    {
+      'hidden-characters_show': hiddenChars,
+    },
+  );
 
-  render() {
-    const {
-      props: {
-        lesson: {
-          typed,
-          rest,
-        },
-        hiddenChars,
-      },
-    } = this;
+  return (
+    <>
+      <Actions />
+      <div className={classNames(className, styles.area)}>
+        <PureString
+          className={styles.typed}
+          string={typed}
+          hiddenChars
+        />
+        <span className="cursor" />
+        <PureString
+          string={rest}
+          hiddenChars
+        />
+      </div>
+      <Keypad />
+    </>
+  );
+};
 
-    const className = classNames(
-      'hidden-characters',
-      {
-        'hidden-characters_show': hiddenChars,
-      },
-    );
-
-    return (
-      <>
-        <Actions />
-        <div className={classNames(className, styles.area)}>
-          <PureString
-            className={styles.typed}
-            string={typed}
-            hiddenChars
-          />
-          <span className="cursor" />
-          <PureString
-            string={rest}
-            hiddenChars
-          />
-        </div>
-        <Keypad />
-      </>
-    );
-  }
-}
-
-export default Block;
+export default SyllableArea;

@@ -6,7 +6,7 @@ import { createAppStore, serialize } from 'ReduxUtils/store';
 import { StoreProvider } from 'ReduxUtils/react';
 
 import { ServerResponseContext } from 'Blocks/serverResponse';
-import App from 'Blocks/App/container';
+import App from 'Blocks/App/component';
 
 // context is the same plain object server/index.js reads back afterwards; v7's
 // StaticRouter has no context prop of its own, so it travels down as react context

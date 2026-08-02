@@ -146,8 +146,8 @@ This is the least obvious part of the codebase. `render` in `server/index.js`, c
    `Immutable.Set` fields that JSON had flattened to arrays. Keep state JSON-round-trippable
    and that stays unnecessary: no Sets, Maps, dates or class instances in the store.
 
-Steps 3–5 are why `connect` passes `store.getState` as the *server* snapshot rather than
-using zustand's own `useStore` or `useStoreWithEqualityFn`. Both of those hand
+Steps 3–5 are why `useSelector` passes `store.getState` as the *server* snapshot rather
+than using zustand's own `useStore` or `useStoreWithEqualityFn`. Both of those hand
 `getInitialState` to `useSyncExternalStore`, and that is frozen at the moment the store was
 built — before `getData` and `init` have run. Every selector then reads an empty store: the
 texts render a loader, and `/syllable/free` renders `null.indexOf` and answers 500. The
@@ -168,7 +168,7 @@ blocks/         React components. One directory per component; blocks/Form/ is t
 client/         Browser entry + store creation (hydrate).
 server/         Express app, controllers, mongoose models, passport, SSR entry.
 redux/          The zustand store: store.js (factory), react.jsx (the react binding —
-                useSelector, useActions, connect), slices/ (data + actions per slice).
+                StoreProvider, useSelector, useActions), slices/ (data + actions per slice).
 constants/      defaultState.js, meta.js (per-route head metadata), per-language
                 keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
@@ -183,9 +183,10 @@ imported, because the bundler does not rewrite those paths.
 
 ## Conventions
 
-**A function component reaches the store itself.** `useSelector(selector)` for data and
-`useActions()` for the actions, both from `ReduxUtils/react`. There is no `container.js` and
-nothing imports one — `import Keypad from 'Blocks/Modes/Keypad/component'`.
+**A component reaches the store itself.** `useSelector(selector)` for data and
+`useActions()` for the actions, both from `ReduxUtils/react`. There is no `container.js`
+anywhere and no `connect` to write one with — every component is imported as
+`import Keypad from 'Blocks/Modes/Keypad/component'`.
 
 ```js
 const { keys, pressedKeys } = useSelector(({ main }) => ({
@@ -201,12 +202,16 @@ comparison, so returning a fresh object each call is fine as long as its values 
 `useActions` does not subscribe at all: the bag is built once per store and never changes
 identity, which also makes an action safe in a dependency array.
 
-**Nine `container.js` files are left, and only because their component is a class** — a
-class cannot call a hook, so those still go through `connect(mapStateToProps,
-mapActionsToProps)` (`ReduxUtils/react`, default export), where `mapActionsToProps` is
-handed the actions rather than a `dispatch`. Four of the nine subclass `Modes/ContentArea`,
-so retiring them means turning that base class into a hook first. **Don't add a new
-`container.js`** — 26 were deleted, and the rest go when their component stops being a class.
+**Two class components are left, and neither has a container.** `Game/Index` and
+`Race/Race` are imperative in a way hooks would only disguise — self-scheduling timers and
+a mutable word list in one, a socket that carries the whole race state in the other, and
+handlers in both that must read that state as it stands at the keystroke. Each file
+therefore holds two components: the class, and a small function component around it that
+does the store reading and renders it. That is not `connect` under another name — it takes
+no `mapStateToProps`, it is written out in full, and it is the file's default export, so
+callers still `import … from '…/component'` like everywhere else.
+
+`connect` is gone, all 35 containers with it, and **there is no way to add one back**.
 
 **Routing** is react-router 7, and four things it dropped shape the code:
 - **No `withRouter`.** `useLocation` / `useNavigate` / `useParams` only, so a component that
@@ -293,10 +298,10 @@ uses `Blocks/Form/Field` for each input:
   have a `confirmNewPassword` field — the ids collide there.
 
 **State is plain objects**, held immutably by convention: `state.user.keyboard`, and an
-action returns a new object rather than touching the one it was handed. Containers pass
-state straight through — the `.toJS()` that used to sit at every container boundary is gone,
+action returns a new object rather than touching the one it was handed. A selector reads
+the branch straight — the `.toJS()` that used to sit at every container boundary is gone,
 and with it the re-render on every action it caused, since an untouched branch now keeps its
-reference and `connect`'s shallow compare can see that.
+reference and `useSelector`'s shallow compare can see that.
 
 The store was Immutable.js until it wasn't, and three things it did for free now have to be
 done on purpose:
@@ -436,11 +441,19 @@ must be pressed, adding the opposite-hand Shift when the character requires it.
 
 ## Typing loop
 
-`blocks/Modes/ContentArea.jsx` is a base class (extended by each mode's `Index/component.jsx`)
-holding `keyDownHandler` (Space only, `preventDefault`) and `keyPressHandler` (everything else).
-Both ignore events originating inside `.drop-down`, and both call a `_.once`-wrapped
-`setStartTypingTime`. Handlers are attached to `document` in `componentDidMount` and removed
-in `componentWillUnmount`, which also zeroes the session statistic.
+`useTypingLoop(typeChar, { attach })` (`blocks/Modes/useTypingLoop.js`) returns
+`keyDownHandler` (Space only, `preventDefault`) and `keyPressHandler` (everything else).
+Both ignore events originating inside `.drop-down`, and both start the session clock on the
+first keystroke of a mount and no later one. It zeroes the session statistic when the mode
+unmounts, so a finished session's hits and typos don't follow the visitor into the next one.
+
+`attach` defaults to true, which attaches both handlers to `document` for as long as the
+component is mounted — what Syllable and Text want. Game passes `false`: its listeners
+exist only between Start and game over, and its keypress goes through a wrapper that knows
+which word is falling.
+
+This was `Modes/ContentArea`, a base class each mode's `Index/component.jsx` extended.
+Retiring it is what let those modes become function components.
 
 `keyPressHandler` returns the character, which is what `Game` compares against the word it
 is showing. The character is passed through `normalizeString` first, because Enter arrives
@@ -451,10 +464,10 @@ from `String.fromCharCode(e.which)` as `\r` while a line break inside a text is 
 resolves the character to key ids, calls `pressKeys` (plus `pressWrongKeys` when its
 second `wrong` argument is true) and unpresses both after 100 ms.
 
-**Which action owns the loop is decided by the container, not by `user.mode`.** Each mode
-maps its own onto the `typeChar` prop that `ContentArea` reaches for — `typeSyllableMode`,
-`typeTextMode`, or the plain `typeChar` for Game and Race, which compare the character
-themselves. That action decides hit or miss, advances the lesson or the text, tallies
+**Which action owns the loop is the mode's decision, not `user.mode`'s.** Each mode hands
+its own to `useTypingLoop` — `typeSyllableMode`, `typeTextMode`, or the plain `typeChar`
+for Game and Race, which compare the character themselves. That action decides hit or
+miss, advances the lesson or the text, tallies
 through `addTouch`, calls `typeChar(char, !hit)` for the keypad, and after ten seconds of a
 session pushes `processAddStatistic`.
 

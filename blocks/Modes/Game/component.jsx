@@ -1,6 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 
-import Index from './Index/container';
+import Index from './Index/component';
 import Settings from './Settings/component';
 
 const Block = () => (

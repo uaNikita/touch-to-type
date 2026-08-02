@@ -1,150 +1,88 @@
-import React from 'react';
+import { useEffect, useRef } from 'react';
 import _ from 'lodash';
 import classNames from 'classnames';
 import PerfectScrollbar from 'perfect-scrollbar';
 
+import { useActions, useSelector } from 'ReduxUtils/react';
 import Loader from 'Blocks/Loader/component';
 import PureString from 'Blocks/PureString';
-import ContentArea from '../../ContentArea';
-import Actions from '../../Actions/container';
+import useTypingLoop from '../../useTypingLoop';
+import Actions from '../../Actions/component';
 import Keypad from '../../Keypad/component';
 
 import styles from './text-area.module.scss';
 
-class Block extends ContentArea {
-  cursor = React.createRef();
+// how far above the bottom of the view the cursor is kept
+const cursorMargin = 80;
 
-  content = React.createRef();
+const TextArea = () => {
+  const { text, hiddenChars } = useSelector(({ text: { entities, selectedId }, user }) => ({
+    text: entities && _.isNumber(selectedId)
+      ? _.find(entities, { id: selectedId })
+      : undefined,
 
-  componentDidMount = () => {
-    const {
-      props: {
-        text,
-      },
-    } = this;
+    hiddenChars: user.hiddenChars,
+  }));
 
-    document.addEventListener('keydown', this.keyDownHandler);
-    document.addEventListener('keypress', this.keyPressHandler);
+  const { typeTextMode, updateTextCharToType } = useActions();
 
-    this.ps = new PerfectScrollbar(this.content.current);
+  useTypingLoop(typeTextMode);
 
-    if (text) {
-      this.update();
+  const cursor = useRef(null);
+  const content = useRef(null);
+
+  useEffect(() => {
+    const scrollbar = new PerfectScrollbar(content.current);
+
+    return () => scrollbar.destroy();
+  }, []);
+
+  // a keystroke replaces the text entity, so this follows the cursor down the page
+  useEffect(() => {
+    if (!text) {
+      return;
     }
-  };
 
-  shouldComponentUpdate = nextProps => {
-    const propsToPick = ['text', 'hiddenChars'];
-    const pikedProps = _.pick(this.props, propsToPick);
-    const pikedNextProps = _.pick(nextProps, propsToPick);
-
-    if (_.isEqual(pikedProps, pikedNextProps)) {
-      return false;
-    }
-
-    return true;
-  };
-
-  componentDidUpdate = prevProps => {
-    const {
-      props: {
-        text,
-      },
-      update,
-    } = this;
-
-    if (
-      (!prevProps.text && text)
-      || (prevProps.text && text && prevProps.text.last !== text.last)
-    ) {
-      update();
-    }
-  };
-
-  componentWillUnmount() {
-    const {
-      props: {
-        zeroingStatic,
-      },
-    } = this;
-
-    document.removeEventListener('keydown', this.keyDownHandler);
-    document.removeEventListener('keypress', this.keyPressHandler);
-
-    zeroingStatic();
-
-    this.ps.destroy();
-
-    // to make sure garbages are collected
-    this.ps = null;
-  }
-
-  update = () => {
-    const {
-      props: {
-        updateCharToType,
-        text,
-      },
-      cursor: {
-        current: cursor,
-      },
-      content: {
-        current: content,
-      },
-      keyDownHandler,
-    } = this;
-
-    updateCharToType();
+    updateTextCharToType();
 
     if (text.last) {
-      content.scrollTop = cursor.offsetTop - content.offsetTop - 80;
+      content.current.scrollTop = cursor.current.offsetTop - content.current.offsetTop
+        - cursorMargin;
     }
-    else {
-      content.removeEventListener('keydown', keyDownHandler);
-    }
-  };
+  }, [text, updateTextCharToType]);
 
-  render() {
-    const {
-      props: {
-        text,
-        hiddenChars,
-      },
-    } = this;
+  const className = classNames('hidden-characters', {
+    'hidden-characters_show': hiddenChars,
+  });
 
-    const className = classNames('hidden-characters', {
-      'hidden-characters_show': hiddenChars,
-    });
+  return (
+    <>
+      <Actions />
+      <div className={classNames(className, styles.textarea)}>
+        <p className={styles.content} ref={content}>
+          {text
+            ? (
+              <>
+                <PureString
+                  className={styles.typed}
+                  string={text.typed}
+                  hiddenChars
+                />
 
-    return (
-      <>
-        <Actions />
-        <div className={classNames(className, styles.textarea)}>
-          <p className={styles.content} ref={this.content}>
-            {text
-              ? (
-                <>
-                  <PureString
-                    className={styles.typed}
-                    string={text.typed}
-                    hiddenChars
-                  />
+                <span className="cursor" ref={cursor} />
 
-                  <span className="cursor" ref={this.cursor} />
+                <PureString
+                  string={text.last}
+                  hiddenChars
+                />
+              </>
+            )
+            : <Loader size="30" />}
+        </p>
+      </div>
+      <Keypad />
+    </>
+  );
+};
 
-                  <PureString
-                    string={text.last}
-                    hiddenChars
-                  />
-                </>
-              )
-              : <Loader size="30" />}
-          </p>
-        </div>
-        <Keypad />
-      </>
-    );
-  }
-}
-
-export default Block;
+export default TextArea;

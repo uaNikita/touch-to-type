@@ -7,7 +7,7 @@ import { useActions, useSelector } from 'ReduxUtils/react';
 import { Redirect } from 'Blocks/serverResponse';
 import Loader from 'Blocks/Loader/component';
 import Tabs from './Tabs/component';
-import Race from './Race/container';
+import Race from './Race/component';
 
 import styles from './races.module.scss';
 

@@ -2,6 +2,7 @@ import { Component } from 'react';
 import { Link } from 'react-router-dom';
 import _ from 'lodash';
 
+import { useActions, useSelector } from 'ReduxUtils/react';
 import { closestEl } from 'Utils';
 
 import Loader from 'Blocks/Loader/component';
@@ -10,7 +11,10 @@ import Keypad from '../../Keypad/component';
 
 import styles from './race.module.scss';
 
-class Block extends Component {
+// the race below is driven by the socket rather than by the store — status, text and the
+// other racers all arrive on a `move` event, and the handlers have to read the text as it
+// stands at the keystroke — so it stays a class. `Track` renders it
+class Track extends Component {
   sentText = '';
 
   debounceSocketEmitType = _.throttle(() => {
@@ -47,12 +51,9 @@ class Block extends Component {
       props: {
         raceId,
         socket,
-        id,
-        anonymousToken,
+        userId,
       },
     } = this;
-
-    const userId = id || anonymousToken;
 
     socket
       .emit('get race', raceId, (res => {
@@ -265,7 +266,10 @@ class Block extends Component {
             <span>{rest}</span>
           </p>
 
-          <Keypad className={styles.keypad} />
+          {/* Keypad takes no props, so the spacing this page wants goes around it */}
+          <div className={styles.keypad}>
+            <Keypad />
+          </div>
 
           {users.map(({ id, progress, transport }) => (
             <p key={id} className={styles.user}>
@@ -298,4 +302,27 @@ class Block extends Component {
   }
 }
 
-export default Block;
+const Race = ({ raceId, parentUrl }) => {
+  const { id, anonymousToken, socket } = useSelector(({ user, fetch, race }) => ({
+    id: user.id,
+    anonymousToken: fetch.anonymousToken,
+    socket: race.socket,
+  }));
+
+  const { typeChar, setCharToType } = useActions();
+
+  return (
+    <Track
+      raceId={raceId}
+      parentUrl={parentUrl}
+      // a signed-in racer is known by their user id and everyone else by the token they
+      // were handed, which is what the server registers them under either way
+      userId={id || anonymousToken}
+      socket={socket}
+      typeChar={typeChar}
+      setCharToType={setCharToType}
+    />
+  );
+};
+
+export default Race;

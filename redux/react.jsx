@@ -35,27 +35,3 @@ export const useSelector = selector => {
 // the actions keep their identity for the store's whole life, so reading them needs no
 // subscription — and the bag is stable, which makes it safe in a dependency array
 export const useActions = () => useStore().actions;
-
-const nothing = Object.freeze({});
-
-// react-redux's connect, minus everything this tree never used. it is only still here
-// for the nine components that are classes, since a class cannot call a hook — a
-// function component uses useSelector and useActions and needs no container at all.
-// `mapActions` is handed the store's actions, so it is not `dispatch`
-const connect = (mapState, mapActions) => Component => {
-  const Connected = ownProps => {
-    const store = useStore();
-
-    const stateProps = useSelector(state => (mapState ? mapState(state, ownProps) : nothing));
-
-    const actionProps = mapActions ? mapActions(store.actions, ownProps) : nothing;
-
-    return <Component {...ownProps} {...stateProps} {...actionProps} />;
-  };
-
-  Connected.displayName = `connect(${Component.displayName || Component.name || 'Component'})`;
-
-  return Connected;
-};
-
-export default connect;

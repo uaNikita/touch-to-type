@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { Component } from 'react';
 import _ from 'lodash';
 import { differenceInSeconds } from 'date-fns';
 
+import { useActions, useSelector } from 'ReduxUtils/react';
 import { keyboards, languages } from 'Constants/languages';
 
 import PureString from 'Blocks/PureString';
-import ContentArea from '../../ContentArea';
+import useTypingLoop from '../../useTypingLoop';
 
 import styles from './game-area.module.scss';
 
@@ -18,7 +19,10 @@ for (let i = 1; i < maxLevel; i += 1) {
   levelsLimits.push(Math.round(levelsLimits[i - 1] * 1.2));
 }
 
-class Block extends ContentArea {
+// the round below is imperative — self-scheduling timers, a word list it mutates as the
+// words fall, and handlers that have to read the state as it stands at the keystroke —
+// so it stays a class. `Area` renders it; everything a hook can answer is answered above
+class Area extends Component {
   area = React.createRef();
 
   areaWidth = 900;
@@ -47,13 +51,39 @@ class Block extends ContentArea {
     score: 0,
   };
 
+  componentDidMount = () => {
+    const {
+      props: {
+        setCharToType,
+      },
+    } = this;
+
+    setCharToType(null);
+  };
+
+  componentWillUnmount = () => {
+    this.removeListeners();
+  };
+
   addListeners = () => {
-    document.addEventListener('keydown', this.keyDownHandler);
+    const {
+      props: {
+        keyDownHandler,
+      },
+    } = this;
+
+    document.addEventListener('keydown', keyDownHandler);
     document.addEventListener('keypress', this.keyPressHandlerModified);
   };
 
   removeListeners = () => {
-    document.removeEventListener('keydown', this.keyDownHandler);
+    const {
+      props: {
+        keyDownHandler,
+      },
+    } = this;
+
+    document.removeEventListener('keydown', keyDownHandler);
     document.removeEventListener('keypress', this.keyPressHandlerModified);
   };
 
@@ -221,6 +251,7 @@ class Block extends ContentArea {
   keyPressHandlerModified = (...args) => {
     const {
       props: {
+        keyPressHandler,
         setCharToType,
         sessionStart,
         addTouch,
@@ -238,7 +269,7 @@ class Block extends ContentArea {
     } = this;
 
     if (last) {
-      const char = this.keyPressHandler(...args);
+      const char = keyPressHandler(...args);
 
       if (char === last[0]) {
         addTouch(true, last[0]);
@@ -296,30 +327,6 @@ class Block extends ContentArea {
         processAddStatistic();
       }
     }
-  };
-
-  componentDidMount = () => {
-    const {
-      props: {
-        setCharToType,
-      },
-    } = this;
-
-    setCharToType(null);
-  };
-
-  componentWillUnmount = () => {
-    const {
-      props: {
-        zeroingStatic,
-      },
-    } = this;
-
-    this.removeListeners();
-
-    // the same as the other two modes: leaving without this carries the finished
-    // session's hits and typos into whatever mode is opened next
-    zeroingStatic();
   };
 
   render() {
@@ -414,4 +421,35 @@ class Block extends ContentArea {
   }
 }
 
-export default Block;
+const GameArea = () => {
+  const { keyboard, sessionStart } = useSelector(({ user, main }) => ({
+    keyboard: user.keyboard,
+    sessionStart: main.sessionStatistic.start,
+  }));
+
+  const {
+    typeChar,
+    setCharToType,
+    addTouch,
+    processAddStatistic,
+  } = useActions();
+
+  // the round owns the listeners — they exist between Start and game over, and the
+  // keypress goes through a wrapper that knows which word is falling — so the loop hands
+  // its handlers back instead of attaching them
+  const { keyDownHandler, keyPressHandler } = useTypingLoop(typeChar, { attach: false });
+
+  return (
+    <Area
+      keyboard={keyboard}
+      sessionStart={sessionStart}
+      setCharToType={setCharToType}
+      addTouch={addTouch}
+      processAddStatistic={processAddStatistic}
+      keyDownHandler={keyDownHandler}
+      keyPressHandler={keyPressHandler}
+    />
+  );
+};
+
+export default GameArea;

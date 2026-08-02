@@ -1,56 +1,45 @@
-import { Component } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import classNames from 'classnames';
+
+import { useActions } from 'ReduxUtils/react';
 
 import styles from './global-message.module.scss';
 
-class GlobalMessage extends Component {
-  closeTimeout = undefined;
+// the parent keys this on the message, so a new one remounts and both timers start over.
+// `entered` is what the transition animates against — it is set a frame or two after the
+// mount rather than during it, or there would be nothing to transition from
+const GlobalMessage = ({ message }) => {
+  const [entered, setEntered] = useState(false);
 
-  state = {
-    entered: false,
-  };
+  const { setGlobalMessage } = useActions();
 
-  componentDidMount() {
-    const {
-      props: {
-        close,
-      },
-    } = this;
+  const close = useCallback(() => setGlobalMessage(false), [setGlobalMessage]);
 
-    setTimeout(() => this.setState({ entered: true }), 200);
+  useEffect(() => {
+    const enter = setTimeout(() => setEntered(true), 200);
+    const dismiss = setTimeout(close, 5300);
 
-    clearTimeout(this.closeTimeout);
+    return () => {
+      clearTimeout(enter);
+      clearTimeout(dismiss);
+    };
+  }, [close]);
 
-    this.closeTimeout = setTimeout(close, 5300);
-  }
-
-  render() {
-    const {
-      props: {
-        message,
-        close,
-      },
-      state: {
-        entered,
-      },
-    } = this;
-
-    return (
-      <div className={styles.root}>
-        <div className={classNames(styles.content, { [styles.entered]: entered })}>
-          <i className={`fas fa-bullhorn ${styles.icon}`} />
-          {message}
-          <button
-            type="button"
-            onClick={close}
-            className={`fas fa-times ${styles.close}`}
-            aria-label="Close"
-          />
-        </div>
-        <div className={classNames(styles.progress, { [styles.entered]: entered })} />
+  return (
+    <div className={styles.root}>
+      <div className={classNames(styles.content, { [styles.entered]: entered })}>
+        <i className={`fas fa-bullhorn ${styles.icon}`} />
+        {message}
+        <button
+          type="button"
+          onClick={close}
+          className={`fas fa-times ${styles.close}`}
+          aria-label="Close"
+        />
       </div>
-    );
-  }
-}
+      <div className={classNames(styles.progress, { [styles.entered]: entered })} />
+    </div>
+  );
+};
 
 export default GlobalMessage;

@@ -1,186 +1,126 @@
-import { Component } from 'react';
-import _ from 'lodash';
+import { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 
+import { useActions, useSelector } from 'ReduxUtils/react';
 import Slider from 'Blocks/Slider/component';
 
 import styles from './metronome.module.scss';
 
-class Block extends Component {
-  debouncedEnterHandler = _.debounce(() => {
-    if (this.isCursorAbove) {
-      this.setState({
-        isSettingOpen: true,
-      });
+const Metronome = () => {
+  const { on, interval } = useSelector(({ user }) => user.metronome);
+
+  const { processSetUserSettings } = useActions();
+
+  const setMetronomeOptions = metronome => processSetUserSettings({ metronome });
+
+  // `on` is the setting; this is whether a beat is actually running. the two part company
+  // while the tab is in the background, and a metronome that is already on when the page
+  // loads stays quiet until the button is clicked or the tab is left and come back to —
+  // a sound cannot start before there has been an interaction anyway
+  const [beating, setBeating] = useState(false);
+
+  const [isSettingOpen, setIsSettingOpen] = useState(false);
+
+  const audio = useRef(null);
+
+  // the beat reads the gap off a ref rather than closing over it, so dragging the slider
+  // changes the next interval instead of restarting the beat under the cursor
+  const currentInterval = useRef(interval);
+
+  useEffect(() => {
+    currentInterval.current = interval;
+  }, [interval]);
+
+  useEffect(() => {
+    audio.current = new Audio('/media/metronome.mp3');
+  }, []);
+
+  useEffect(() => {
+    const stop = () => setBeating(false);
+    const resume = () => setBeating(on);
+
+    window.addEventListener('blur', stop);
+    window.addEventListener('focus', resume);
+
+    return () => {
+      window.removeEventListener('blur', stop);
+      window.removeEventListener('focus', resume);
+    };
+  }, [on]);
+
+  useEffect(() => {
+    if (!beating) {
+      return undefined;
     }
-  }, 500);
 
-  state = {
-    isSettingOpen: false,
+    let timeout;
+
+    const play = () => {
+      audio.current.currentTime = 0;
+      audio.current.play();
+
+      timeout = setTimeout(play, currentInterval.current);
+    };
+
+    play();
+
+    return () => {
+      clearTimeout(timeout);
+
+      audio.current.pause();
+    };
+  }, [beating]);
+
+  // the settings only open for a cursor that stays. this was an `_.debounce` and a flag
+  // saying whether the cursor was still there, which is the timer below written twice
+  const opening = useRef(undefined);
+
+  useEffect(() => () => clearTimeout(opening.current), []);
+
+  const handleMouseEnter = () => {
+    opening.current = setTimeout(() => setIsSettingOpen(true), 500);
   };
 
-  componentDidMount = () => {
-    window.addEventListener('blur', this.windowBlurHandler);
+  const handleMouseLeave = () => {
+    clearTimeout(opening.current);
 
-    window.addEventListener('focus', this.windowFocusHandler);
-
-    this.audio = new Audio('media/metronome.mp3');
+    setIsSettingOpen(false);
   };
 
-  componentWillUnmount = () => {
-    window.removeEventListener('blur', this.windowBlurHandler);
+  const handleClick = () => {
+    setBeating(!on);
 
-    window.removeEventListener('focus', this.windowFocusHandler);
+    setMetronomeOptions({ on: !on });
   };
 
-  onClickHandler = () => {
-    const {
-      props: {
-        metronome: {
-          on: onPrev,
-        },
-        setMetronomeOptions,
-      },
-    } = this;
+  return (
+    <div
+      className={`drop-down ${styles.metronome}`}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+    >
+      <button
+        type="button"
+        className={classNames('drop-down__button fas', on ? 'fa-pause' : 'fa-play', styles.btn)}
+        onClick={handleClick}
+        title="Metronome"
+        aria-label="Metronome"
+      />
 
-    const on = !onPrev;
+      {isSettingOpen && (
+        <div className={`drop-down__dd ${styles['range-wrap']}`}>
+          <Slider
+            className={styles.slider}
+            vertical
+            min={0}
+            max={1700}
+            defaultValue={2000 - interval}
+            onChange={value => setMetronomeOptions({ interval: 2000 - value })}
+          />
+        </div>
+      )}
+    </div>
+  );
+};
 
-    if (on) {
-      this.play();
-    }
-    else {
-      this.stop();
-    }
-
-    setMetronomeOptions({
-      on,
-    });
-  };
-
-  onMouseEnterHandler = () => {
-    this.isCursorAbove = true;
-
-    this.debouncedEnterHandler();
-  };
-
-  onMouseLeaveHandler = () => {
-    this.isCursorAbove = false;
-
-    this.setState({
-      isSettingOpen: false,
-    });
-  };
-
-  onChangeHandler = value => {
-    const {
-      props: {
-        setMetronomeOptions,
-      },
-    } = this;
-
-    const interval = 2000 - value;
-
-    setMetronomeOptions({
-      interval,
-    });
-  };
-
-  stop = () => {
-    const {
-      audio,
-      props: {
-        metronome: {
-          on,
-        },
-      },
-    } = this;
-
-    if (on) {
-      clearTimeout(this.timeout);
-
-      audio.pause();
-    }
-  };
-
-  windowFocusHandler = () => {
-    const {
-      props: {
-        metronome: {
-          on,
-        },
-      },
-    } = this;
-
-    if (on) {
-      this.play();
-    }
-  };
-
-  windowBlurHandler = () => {
-    this.stop();
-  };
-
-  play = () => {
-    const {
-      props: {
-        metronome: {
-          interval,
-        },
-      },
-      audio,
-    } = this;
-
-    audio.currentTime = 0;
-    audio.play();
-
-    this.timeout = setTimeout(() => this.play(), interval);
-  };
-
-  render() {
-    const {
-      props: {
-        metronome: {
-          interval,
-          on,
-        },
-      },
-      state: {
-        isSettingOpen,
-      },
-    } = this;
-
-    const btnClass = classNames('drop-down__button fas', on ? 'fa-pause' : 'fa-play');
-
-    return (
-      <div
-        className={`drop-down ${styles.metronome}`}
-        onMouseEnter={this.onMouseEnterHandler}
-        onMouseLeave={this.onMouseLeaveHandler}
-      >
-        <button
-          type="button"
-          className={classNames(btnClass, styles.btn)}
-          onClick={this.onClickHandler}
-          title="Metronome"
-          aria-label="Metronome"
-        />
-
-        {isSettingOpen && (
-          <div className={`drop-down__dd ${styles['range-wrap']}`}>
-            <Slider
-              className={styles.slider}
-              vertical
-              min={0}
-              max={1700}
-              defaultValue={2000 - interval}
-              onChange={this.onChangeHandler}
-            />
-          </div>
-        )}
-
-      </div>
-    );
-  }
-}
-
-export default Block;
+export default Metronome;

@@ -1,4 +1,4 @@
-import createAsyncField from './createAsyncField';
+import AsyncField from './AsyncField';
 
 import styles from './profile.module.scss';
 
@@ -13,10 +13,10 @@ const fields = [
   },
 ];
 
-const Block = () => (
+const Profile = () => (
   <div className={styles.profile}>
-    {fields.map(o => createAsyncField(o))}
+    {fields.map(field => <AsyncField key={field.name} {...field} />)}
   </div>
 );
 
-export default Block;
+export default Profile;
