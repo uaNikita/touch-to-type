@@ -1,6 +1,6 @@
 import { FormProvider } from 'react-hook-form';
 
-import { useActions } from 'ReduxUtils/react';
+import { useActions } from 'Store/react';
 import { validatePassword } from 'Utils/validation';
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';

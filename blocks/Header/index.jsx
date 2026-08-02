@@ -2,7 +2,7 @@ import { useLocation } from 'react-router-dom';
 import classNames from 'classnames';
 import _ from 'lodash';
 
-import { useSelector } from 'ReduxUtils/react';
+import { useSelector } from 'Store/react';
 import Logo from 'Blocks/Logo';
 import NavLink from 'Blocks/NavLink';
 import UserMenu from './UserMenu';

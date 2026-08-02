@@ -1,7 +1,7 @@
 import _ from 'lodash';
 import { FormProvider } from 'react-hook-form';
 
-import { useActions, useSelector } from 'ReduxUtils/react';
+import { useActions, useSelector } from 'Store/react';
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';
 import RenderField from 'Blocks/RenderField';

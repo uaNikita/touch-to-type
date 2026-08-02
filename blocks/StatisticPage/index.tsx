@@ -14,7 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 
-import { useSelector } from 'ReduxUtils/react';
+import { useSelector } from 'Store/react';
 import Loader from 'Blocks/Loader';
 import Filters from './Filters';
 

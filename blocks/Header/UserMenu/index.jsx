@@ -1,4 +1,4 @@
-import { useSelector } from 'ReduxUtils/react';
+import { useSelector } from 'Store/react';
 import SignIn from './SignIn';
 import PersonalMenu from './PersonalMenu';
 

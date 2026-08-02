@@ -1,7 +1,7 @@
 import { Routes, Route, useParams } from 'react-router-dom';
 
 import { Redirect } from 'Blocks/serverResponse';
-import Index from './Index';
+import Area from './Area';
 import Texts from './Texts';
 import Text from './Text';
 import Add from './Add';
@@ -19,7 +19,7 @@ const TextRoute = () => {
 
 const TextMode = () => (
   <Routes>
-    <Route index element={<Index />} />
+    <Route index element={<Area />} />
     <Route path="list/*" element={<Texts />} />
     <Route path="add" element={<Add />} />
     <Route path=":textId/*" element={<TextRoute />} />

@@ -33,8 +33,8 @@
     // tsc and editors cannot read that file, so the seven aliases are spelled twice.
     // both forms are needed: `from 'Utils'` and `from 'Utils/validation'` both occur
     "paths": {
-      "ReduxUtils": ["./redux"],
-      "ReduxUtils/*": ["./redux/*"],
+      "Store": ["./store"],
+      "Store/*": ["./store/*"],
       "Blocks": ["./blocks"],
       "Blocks/*": ["./blocks/*"],
       "Static": ["./static"],
@@ -54,7 +54,7 @@
     "blocks",
     "client",
     "constants",
-    "redux",
+    "store",
     "server",
     "types",
     "utils",

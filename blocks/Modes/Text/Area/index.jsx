@@ -3,7 +3,7 @@ import _ from 'lodash';
 import classNames from 'classnames';
 import PerfectScrollbar from 'perfect-scrollbar';
 
-import { useActions, useSelector } from 'ReduxUtils/react';
+import { useActions, useSelector } from 'Store/react';
 import Loader from 'Blocks/Loader';
 import PureString from 'Blocks/PureString';
 import useTypingLoop from '../../useTypingLoop';

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 import classNames from 'classnames';
 
-import { useActions } from 'ReduxUtils/react';
+import { useActions } from 'Store/react';
 import { validateEmail, validatePassword } from 'Utils/validation';
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';

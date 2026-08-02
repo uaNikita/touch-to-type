@@ -31,7 +31,7 @@ Open **http://localhost:5550**. The first request is slow — the server connect
 database and generates lessons.
 
 There is no build step in development. Vite runs inside Express in middleware mode, so edits
-under `blocks/`, `redux/`, `client/`, `constants/` and `utils/` appear on the next page load
+under `blocks/`, `store/`, `client/`, `constants/` and `utils/` appear on the next page load
 with no restart and no rebuild. `server/**` is plain CommonJS that `node --watch` restarts —
 scoped to that directory on purpose, since watching everything the process loads picks up
 Vite's own cache writes and turns into an endless restart loop.
@@ -54,7 +54,7 @@ Vite's own cache writes and turns into an endless restart loop.
 blocks/      React components — index.jsx per directory, reaching the store itself
 client/      browser entry point and store hydration
 server/      Express, controllers, mongoose models, passport, the SSR entry point
-redux/       the zustand store: the factory, the react binding, one file per slice
+store/       the zustand store: the factory, the react binding, one file per slice
 constants/   initial state, keyboard layouts, language corpora
 utils/       isomorphic helpers + the Wikipedia parser
 static/      SCSS sources and vendored fontawesome — bundled

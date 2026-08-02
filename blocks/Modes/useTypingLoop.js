@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { useActions } from 'ReduxUtils/react';
+import { useActions } from 'Store/react';
 import { closestEl, normalizeString } from 'Utils';
 
 // the typing loop every mode shares, and what `Modes/ContentArea` was until a base class

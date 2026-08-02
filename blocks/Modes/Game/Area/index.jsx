@@ -2,7 +2,7 @@ import React, { Component } from 'react';
 import _ from 'lodash';
 import { differenceInSeconds } from 'date-fns';
 
-import { useActions, useSelector } from 'ReduxUtils/react';
+import { useActions, useSelector } from 'Store/react';
 import { keyboards, languages } from 'Constants/languages';
 
 import PureString from 'Blocks/PureString';

@@ -1,11 +1,11 @@
 import { Routes, Route } from 'react-router-dom';
 
-import Index from './Index';
+import Area from './Area';
 import Settings from './Settings';
 
 const Block = () => (
   <Routes>
-    <Route index element={<Index />} />
+    <Route index element={<Area />} />
     <Route path="*" element={<Settings />} />
   </Routes>
 );

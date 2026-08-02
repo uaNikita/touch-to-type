@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 
-import { useActions, useSelector } from 'ReduxUtils/react';
+import { useActions, useSelector } from 'Store/react';
 import Key from 'Blocks/Key';
 import Slider from 'Blocks/Slider';
 

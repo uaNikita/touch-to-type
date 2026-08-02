@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
-import { useActions } from 'ReduxUtils/react';
+import { useActions } from 'Store/react';
 
 // there is nothing to confirm — reaching the route is the confirmation
 const SignOut = () => {

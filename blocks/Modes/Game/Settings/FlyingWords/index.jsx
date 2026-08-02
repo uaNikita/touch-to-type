@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 
-import { useActions } from 'ReduxUtils/react';
+import { useActions } from 'Store/react';
 
 const Block = () => {
   const { processSetUserSettings } = useActions();

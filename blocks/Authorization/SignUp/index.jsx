@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 
-import { useActions } from 'ReduxUtils/react';
+import { useActions } from 'Store/react';
 import { validateEmail } from 'Utils/validation';
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';

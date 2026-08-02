@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import _ from 'lodash';
 import classNames from 'classnames';
 
-import { useActions, useSelector } from 'ReduxUtils/react';
+import { useActions, useSelector } from 'Store/react';
 import { getFingersSet } from 'Utils';
 import Key from 'Blocks/Key';
 import Slider from 'Blocks/Slider';

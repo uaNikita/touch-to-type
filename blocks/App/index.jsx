@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import _ from 'lodash';
 import { Routes, Route } from 'react-router-dom';
 
-import { useActions } from 'ReduxUtils/react';
+import { useActions } from 'Store/react';
 import Meta from 'Blocks/Meta';
 import GlobalMessageTransitionGroup from 'Blocks/GlobalMessageTransitionGroup';
 import VerifyPage from 'Blocks/VerifyPage';

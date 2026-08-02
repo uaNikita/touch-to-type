@@ -93,7 +93,7 @@ checking those callers.
 
 `BROWSER` is defined per Vite environment (`client` true, `ssr` false). Builds inline it;
 the dev client instead receives it as a global from `/@vite/env`, so it is never a literal in
-dev source. Its only use is the SSR URL rewrite in `redux/slices/fetch.js`.
+dev source. Its only use is the SSR URL rewrite in `store/slices/fetch.js`.
 
 The client environment used to define `global` as `globalThis` as well, and that went out
 with `chartist`: its UMD wrapper ended in `this || global`, an unguarded read, and `this` is
@@ -115,7 +115,7 @@ a 500. Bundling it into the SSR graph picks the ESM half instead, at the cost of
 so that `tsc` and editors resolve them too. Both forms of each are needed — `from 'Utils'`
 and `from 'Utils/validation'` both occur — so a new alias means four lines, not one:
 
-`ReduxUtils` → `redux/` · `Blocks` → `blocks/` · `Static` → `static/` ·
+`Store` → `store/` · `Blocks` → `blocks/` · `Static` → `static/` ·
 `Constants` → `constants/` · `Utils` → `utils/` · `Client` → `client/` · `Server` → `server/`
 
 Use aliases for cross-directory imports; relative paths for siblings. Server-side CommonJS
@@ -155,9 +155,9 @@ markup was otherwise identical, so only a route-by-route SSR snapshot catches it
 
 Anonymous users persist state in a cookie (`utils/tempCookie.js`) and localStorage
 (`utils/tempLocalStorage.js`); authenticated users persist to Mongo. `processAction(saveToClient,
-saveToServer)` in `redux/slices/main.js` is the fork — use it for anything persisted.
+saveToServer)` in `store/slices/main.js` is the fork — use it for anything persisted.
 
-During SSR, `redux/slices/fetch.js` rewrites relative URLs to `http://localhost:5550` when
+During SSR, `store/slices/fetch.js` rewrites relative URLs to `http://localhost:5550` when
 `!BROWSER`. That host and port are hardcoded.
 
 ## Directory map
@@ -168,7 +168,7 @@ blocks/         React components. One directory per component, holding index.jsx
                 react-hook-form plumbing shared by all of them.
 client/         Browser entry + store creation (hydrate).
 server/         Express app, controllers, mongoose models, passport, SSR entry.
-redux/          The zustand store: store.js (factory), react.jsx (the react binding —
+store/          The zustand store: index.js (factory), react.jsx (the react binding —
                 StoreProvider, useSelector, useActions), slices/ (data + actions per slice).
 constants/      defaultState.js, meta.js (per-route head metadata), per-language
                 keyboard/corpus data.
@@ -185,7 +185,7 @@ imported, because the bundler does not rewrite those paths.
 ## Conventions
 
 **A component reaches the store itself.** `useSelector(selector)` for data and
-`useActions()` for the actions, both from `ReduxUtils/react`. There is no `container.js`
+`useActions()` for the actions, both from `Store/react`. There is no `container.js`
 anywhere and no `connect` to write one with — every component is imported as
 `import Keypad from 'Blocks/Modes/Keypad'`.
 
@@ -323,7 +323,7 @@ done on purpose:
 The one thing already in the store that breaks that last rule is `race.socket`, a live
 Socket.IO client — it is only ever set in the browser, so it never reaches `renderToString`.
 
-**Slice modules** (`redux/slices/*.js`) each default-export a factory taking
+**Slice modules** (`store/slices/*.js`) each default-export a factory taking
 `{ patch, reset, get }` and returning **its data under its own slice key plus its actions,
 flat beside it**. `patch` merges into that slice and takes either an object or a function of
 the current slice; `reset` replaces it; `get` reaches the whole store.
@@ -333,7 +333,7 @@ Actions being flat is what lets any of them call any other — `get().fetchJSON(
 means **an action name has to be unique across all six slices**, since a later slice would
 silently overwrite an earlier one's: hence `setUserState` / `setTextState`, and
 `updateTextCharToType` / `updateSyllableCharToType`. Only the data keys are serialized;
-`serialize(store)` in `redux/store.js` picks them by name.
+`serialize(store)` in `store/index.js` picks them by name.
 
 Every slice has a `clear<Slice>State`, and every slice but `main` a `set<Slice>State` —
 `main` is the one slice absent from `defaultState`, nothing merges into it from outside, and
@@ -453,15 +453,20 @@ component is mounted — what Syllable and Text want. Game passes `false`: its l
 exist only between Start and game over, and its keypress goes through a wrapper that knows
 which word is falling.
 
-This was `Modes/ContentArea`, a base class each mode's `Index/index.jsx` extended.
-Retiring it is what let those modes become function components.
+This was `Modes/ContentArea`, a base class each mode's typing area extended. Retiring it
+is what let those modes become function components.
+
+Those areas live in `Modes/<Mode>/Area/`, and the directory may not be called `Index`
+again: it sits beside its parent's own `index.jsx`, and Windows resolves `./Index` to that
+file instead — the mode then imports itself and answers 500. Nothing catches it but a
+request, since both Vite builds succeed.
 
 `keyPressHandler` returns the character, which is what `Game` compares against the word it
 is showing. The character is passed through `normalizeString` first, because Enter arrives
 from `String.fromCharCode(e.which)` as `\r` while a line break inside a text is stored as
 `\n`.
 
-`typeChar` (in `redux/slices/main.js`) is the keypad primitive and nothing more: it
+`typeChar` (in `store/slices/main.js`) is the keypad primitive and nothing more: it
 resolves the character to key ids, calls `pressKeys` (plus `pressWrongKeys` when its
 second `wrong` argument is true) and unpresses both after 100 ms.
 
@@ -578,7 +583,7 @@ REST routers (`server/controllers/index.js`):
 | `/syllable` | syllable mode settings |
 
 Auth is JWT via passport-jwt: 15-minute access token, 30-day refresh token, both mirrored into
-cookies (`tt_access` / `tt_refresh`). `fetchJSON` in `redux/slices/fetch.js` transparently
+cookies (`tt_access` / `tt_refresh`). `fetchJSON` in `store/slices/fetch.js` transparently
 retries once through `/auth/tokens` on a 401, and clears all app data if the refresh also 401s —
 prefer it over raw `fetch`.
 

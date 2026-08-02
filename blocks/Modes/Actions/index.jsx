@@ -1,6 +1,6 @@
 import classNames from 'classnames';
 
-import { useActions, useSelector } from 'ReduxUtils/react';
+import { useActions, useSelector } from 'Store/react';
 import Statistic from './Statistic';
 import Metronome from './Metronome';
 

@@ -1,4 +1,4 @@
-import { useSelector } from 'ReduxUtils/react';
+import { useSelector } from 'Store/react';
 import GlobalMessage from './GlobalMessage';
 
 // keyed on the message so a new one remounts and restarts its auto-close timer

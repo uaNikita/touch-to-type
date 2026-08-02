@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 
-import { useActions } from 'ReduxUtils/react';
+import { useActions } from 'Store/react';
 import PureString from 'Blocks/PureString';
 
 import styles from './text-view.module.scss';

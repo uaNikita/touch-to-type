@@ -39,7 +39,7 @@ export default [
       globals: {
         ...globals.browser,
         ...globals.node,
-        // vite define, see the note about redux/reducers/fetch.js in CLAUDE.md
+        // vite define, see the note about store/slices/fetch.js in CLAUDE.md
         BROWSER: 'readonly',
       },
     },

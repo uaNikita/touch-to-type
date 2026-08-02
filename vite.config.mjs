@@ -50,7 +50,7 @@ export default defineConfig(({ isSsrBuild }) => ({
 
   resolve: {
     alias: {
-      ReduxUtils: path.join(root, 'redux'),
+      Store: path.join(root, 'store'),
       Blocks: path.join(root, 'blocks'),
       Static: path.join(root, 'static'),
       Constants: path.join(root, 'constants'),

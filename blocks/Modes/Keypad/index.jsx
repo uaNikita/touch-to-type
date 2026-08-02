@@ -1,6 +1,6 @@
 import classNames from 'classnames';
 
-import { useSelector } from 'ReduxUtils/react';
+import { useSelector } from 'Store/react';
 import Key from 'Blocks/Key';
 
 const KeyPad = () => {

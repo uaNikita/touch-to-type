@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import _ from 'lodash';
 
-import { useActions, useSelector } from 'ReduxUtils/react';
+import { useActions, useSelector } from 'Store/react';
 import { Redirect } from 'Blocks/serverResponse';
 import Loader from 'Blocks/Loader';
 import Tabs from './Tabs';

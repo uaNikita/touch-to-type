@@ -1,6 +1,6 @@
 import _ from 'lodash';
 
-import { useSelector } from 'ReduxUtils/react';
+import { useSelector } from 'Store/react';
 
 import styles from './statistic.module.scss';
 
