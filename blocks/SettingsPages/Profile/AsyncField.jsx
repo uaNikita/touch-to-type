@@ -6,7 +6,7 @@ import { useActions, useSelector } from 'ReduxUtils/react';
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';
 import setServerErrors from 'Blocks/Form/setServerErrors';
-import RenderField from 'Blocks/RenderField/component';
+import RenderField from 'Blocks/RenderField';
 
 import { validateField } from 'Utils/validation';
 

@@ -10,7 +10,7 @@ import 'Static/styles/main.scss';
 import { createAppStore } from 'ReduxUtils/store';
 import { StoreProvider } from 'ReduxUtils/react';
 
-import App from 'Blocks/App/component';
+import App from 'Blocks/App';
 
 // the server serialised the whole store into the page, and now that the state is plain
 // objects it survives the round trip as written — the Sets it used to hold came back

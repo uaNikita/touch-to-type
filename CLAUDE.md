@@ -163,7 +163,8 @@ During SSR, `redux/slices/fetch.js` rewrites relative URLs to `http://localhost:
 ## Directory map
 
 ```
-blocks/         React components. One directory per component; blocks/Form/ is the
+blocks/         React components. One directory per component, holding index.jsx —
+                so a component is imported by its directory. blocks/Form/ is the
                 react-hook-form plumbing shared by all of them.
 client/         Browser entry + store creation (hydrate).
 server/         Express app, controllers, mongoose models, passport, SSR entry.
@@ -186,7 +187,7 @@ imported, because the bundler does not rewrite those paths.
 **A component reaches the store itself.** `useSelector(selector)` for data and
 `useActions()` for the actions, both from `ReduxUtils/react`. There is no `container.js`
 anywhere and no `connect` to write one with — every component is imported as
-`import Keypad from 'Blocks/Modes/Keypad/component'`.
+`import Keypad from 'Blocks/Modes/Keypad'`.
 
 ```js
 const { keys, pressedKeys } = useSelector(({ main }) => ({
@@ -209,7 +210,7 @@ handlers in both that must read that state as it stands at the keystroke. Each f
 therefore holds two components: the class, and a small function component around it that
 does the store reading and renders it. That is not `connect` under another name — it takes
 no `mapStateToProps`, it is written out in full, and it is the file's default export, so
-callers still `import … from '…/component'` like everywhere else.
+callers still import the directory like everywhere else.
 
 `connect` is gone, all 35 containers with it, and **there is no way to add one back**.
 
@@ -232,7 +233,7 @@ callers still `import … from '…/component'` like everywhere else.
   `Routes` matches relative to what the parent splat left over — so child paths are written
   without a leading slash.
 
-**Charts** are Recharts, in `blocks/StatisticPage/component.tsx` and nowhere else. Four bar
+**Charts** are Recharts, in `blocks/StatisticPage/index.tsx` and nowhere else. Four bar
 charts; three of them share one session row each, since they all plot the same x axis. It
 replaced chartist, which was last released in 2019 and was driven imperatively — four refs,
 `new Chartist.Bar(...)` in `componentDidMount`, `.update()` on every filter change, and no
@@ -399,7 +400,7 @@ working.
 **TypeScript is set up but the tree is still javascript.** `allowJs` is on and `checkJs` is
 off, so `tsc` resolves the `.js`/`.jsx` around a `.ts`/`.tsx` file without reporting anything
 in it: new files are written typed, old ones are converted when there is a reason to open
-them. `blocks/serverResponse.tsx` and `blocks/NotFound/component.tsx` are the first two, kept
+them. `blocks/serverResponse.tsx` and `blocks/NotFound/index.tsx` are the first two, kept
 deliberately small — enough to prove the aliases, the JSX transform, the stylesheet
 declarations and `strict` all work end to end.
 
@@ -452,7 +453,7 @@ component is mounted — what Syllable and Text want. Game passes `false`: its l
 exist only between Start and game over, and its keypress goes through a wrapper that knows
 which word is falling.
 
-This was `Modes/ContentArea`, a base class each mode's `Index/component.jsx` extended.
+This was `Modes/ContentArea`, a base class each mode's `Index/index.jsx` extended.
 Retiring it is what let those modes become function components.
 
 `keyPressHandler` returns the character, which is what `Game` compares against the word it
@@ -477,7 +478,7 @@ buttons and never updated on navigation, and a `switch` on it sat commented out 
 
 ## Modes
 
-Routed by `blocks/Modes/component.jsx`; the active mode also lives in `user.mode`.
+Routed by `blocks/Modes/index.jsx`; the active mode also lives in `user.mode`.
 
 - **`/syllable`** — generated lessons. Two sub-modes: *fingers* (progressive finger sets, sized
   by `setSize`) and *free* (a chosen letter set). `utils/generateLesson.js` builds ~50-char
@@ -528,7 +529,7 @@ React 19 support.
 
 Metadata is plain JSX, no wrapper — `<title>…</title>` inside a component is enough — but
 **exactly one component may render a `<title>`**, because React hoists every one it finds and
-does not deduplicate them. That component is `blocks/Meta/component.jsx`, rendered once from
+does not deduplicate them. That component is `blocks/Meta/index.jsx`, rendered once from
 `App`. It looks the current pathname up in `constants/meta.js`, whose table holds a title and
 a description per route, longest matching prefix wins, and no match means the 404 page — which
 is correct by construction, since `Modes` renders `NotFound` for every path the table omits.

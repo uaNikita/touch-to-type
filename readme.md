@@ -51,7 +51,7 @@ Vite's own cache writes and turns into an endless restart loop.
 ## Layout
 
 ```
-blocks/      React components — component.jsx, which reaches the store through useSelector
+blocks/      React components — index.jsx per directory, reaching the store itself
 client/      browser entry point and store hydration
 server/      Express, controllers, mongoose models, passport, the SSR entry point
 redux/       the zustand store: the factory, the react binding, one file per slice
