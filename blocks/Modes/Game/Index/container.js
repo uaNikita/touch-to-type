@@ -1,4 +1,4 @@
-import connect from 'ReduxUtils/connect';
+import connect from 'ReduxUtils/react';
 
 import Component from './component';
 

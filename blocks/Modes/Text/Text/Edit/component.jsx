@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 
+import { useActions, useSelector } from 'ReduxUtils/react';
 import { validateField } from 'Utils/validation';
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';
@@ -13,17 +14,14 @@ const validate = values => ({
   ...validateField('text', values.text),
 });
 
-const Block = props => {
-  const {
-    id,
-    selectedId,
-    updateText,
-    initialValues,
-  } = props;
+const Block = ({ id, last, typed }) => {
+  const selectedId = useSelector(({ text }) => text.selectedId);
+
+  const { processUpdateText: updateText } = useActions();
 
   const navigate = useNavigate();
 
-  const methods = useAppForm(validate, { defaultValues: initialValues });
+  const methods = useAppForm(validate, { defaultValues: { text: typed + last } });
 
   const {
     handleSubmit,

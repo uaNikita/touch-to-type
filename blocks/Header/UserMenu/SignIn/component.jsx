@@ -1,6 +1,6 @@
 import { Component } from 'react';
 
-import SignIn from 'Blocks/Authorization/SignIn/container';
+import SignIn from 'Blocks/Authorization/SignIn/component';
 
 import styles from './sign-in.module.scss';
 

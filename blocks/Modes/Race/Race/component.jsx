@@ -6,7 +6,7 @@ import { closestEl } from 'Utils';
 
 import Loader from 'Blocks/Loader/component';
 
-import Keypad from '../../Keypad/container';
+import Keypad from '../../Keypad/component';
 
 import styles from './race.module.scss';
 

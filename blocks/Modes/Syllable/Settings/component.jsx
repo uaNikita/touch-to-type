@@ -2,8 +2,8 @@ import { Routes, Route, NavLink } from 'react-router-dom';
 import classNames from 'classnames';
 
 import { Redirect } from 'Blocks/serverResponse';
-import Fingers from './Fingers/container';
-import Free from './Free/container';
+import Fingers from './Fingers/component';
+import Free from './Free/component';
 
 import './syllable.scss';
 import styles from './syllable-mode.module.scss';

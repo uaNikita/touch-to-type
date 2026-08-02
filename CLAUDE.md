@@ -167,8 +167,8 @@ blocks/         React components. One directory per component; blocks/Form/ is t
                 react-hook-form plumbing shared by all of them.
 client/         Browser entry + store creation (hydrate).
 server/         Express app, controllers, mongoose models, passport, SSR entry.
-redux/          The zustand store: store.js (factory), connect.jsx (the react
-                binding), slices/ (data + actions, one file per slice).
+redux/          The zustand store: store.js (factory), react.jsx (the react binding —
+                useSelector, useActions, connect), slices/ (data + actions per slice).
 constants/      defaultState.js, meta.js (per-route head metadata), per-language
                 keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
@@ -183,21 +183,30 @@ imported, because the bundler does not rewrite those paths.
 
 ## Conventions
 
-**Component/container pairs.** Each `blocks/X/` holds `component.jsx` (presentational) and,
-when connected, `container.js` (only `connect(mapStateToProps, mapActionsToProps)`).
-Import the container where the component is connected, the component where it isn't —
-e.g. `Blocks/Race/container` vs `Blocks/Home/component`. Both maps are always written as
-explicit objects. `mapActionsToProps` is handed the store's actions, not a `dispatch`, so
-it destructures what it wants: `({ setHiddenChars }) => ({ setHiddenChars })`.
+**A function component reaches the store itself.** `useSelector(selector)` for data and
+`useActions()` for the actions, both from `ReduxUtils/react`. There is no `container.js` and
+nothing imports one — `import Keypad from 'Blocks/Modes/Keypad/component'`.
 
-Most components are classes; the forms are function components (see **Forms** below), and so
-is anything that needs the router, since v7 exposes it only through hooks.
+```js
+const { keys, pressedKeys } = useSelector(({ main }) => ({
+  keys: main.keys,
+  pressedKeys: main.pressedKeys,
+}));
 
-**The split is on its way out.** It existed because `connect` is an HOC and a class cannot
-call a hook. Only 9 of the 35 containers still wrap a class — for the other 26 the container
-is pure ceremony that `useStore` in the component would replace. Four of the nine subclass
-`Modes/ContentArea`, so retiring those means turning that base class into a hook first.
-Don't add a new `container.js` for a function component.
+const { processSetUserSettings } = useActions();
+```
+
+`useSelector` subscribes and re-renders only when the selection changes by shallow
+comparison, so returning a fresh object each call is fine as long as its values are stable.
+`useActions` does not subscribe at all: the bag is built once per store and never changes
+identity, which also makes an action safe in a dependency array.
+
+**Nine `container.js` files are left, and only because their component is a class** — a
+class cannot call a hook, so those still go through `connect(mapStateToProps,
+mapActionsToProps)` (`ReduxUtils/react`, default export), where `mapActionsToProps` is
+handed the actions rather than a `dispatch`. Four of the nine subclass `Modes/ContentArea`,
+so retiring them means turning that base class into a hook first. **Don't add a new
+`container.js`** — 26 were deleted, and the rest go when their component stops being a class.
 
 **Routing** is react-router 7, and four things it dropped shape the code:
 - **No `withRouter`.** `useLocation` / `useNavigate` / `useParams` only, so a component that
@@ -624,8 +633,9 @@ copy of the same script that writes to a stale path (`constants/syllables.json`)
   before opening is a `sitemap.xml` and an `og:image`.
 - `task.js` at the repo root is an unrelated algorithm scratch file (XOR-indexed sequence
   queries). Not part of the app; safe to ignore.
-- `blocks/PureString.jsx`, `blocks/NavLink.jsx`, `blocks/Key/component.jsx` are bare
-  `component.jsx`-less files — the pair convention isn't universal for leaf helpers.
+- `blocks/PureString.jsx` and `blocks/NavLink.jsx` sit directly in `blocks/` rather than in
+  a directory of their own — the one-directory-per-component rule isn't universal for leaf
+  helpers.
 - **Nothing links to the settings pages.** Every stale *target* is fixed — the links that
   still pointed at the pre-`/mode/` layout, and the Start buttons that pushed `/` — but no
   menu entry points at `/text/list`, or at any mode's settings (`/syllable/fingers`,

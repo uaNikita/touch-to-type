@@ -1,6 +1,7 @@
 import _ from 'lodash';
 import { FormProvider } from 'react-hook-form';
 
+import { useActions, useSelector } from 'ReduxUtils/react';
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';
 import RenderField from 'Blocks/RenderField/component';
@@ -12,10 +13,25 @@ import styles from './keyboard.module.scss';
 
 const keyboardsNames = _.map(keyboards, ({ name }) => name);
 
-const Block = ({ keys, setKeyboard, initialValues }) => {
+const Block = () => {
+  const { keys, keyboard } = useSelector(({ main, user }) => ({
+    keys: main.keys,
+    keyboard: user.keyboard,
+  }));
+
+  const { processSetUserSettings, getKeysFromKeyboard, initLessons } = useActions();
+
+  const setKeyboard = newKeyboard => {
+    processSetUserSettings({ keyboard: newKeyboard });
+
+    getKeysFromKeyboard();
+
+    initLessons();
+  };
+
   // nothing to validate and nothing to submit — the form is here only so the select
   // holds the layout the user picked while the keypad below redraws
-  const methods = useAppForm(null, { defaultValues: initialValues });
+  const methods = useAppForm(null, { defaultValues: { keyboard } });
 
   const keyNodes = keys.map(obj => {
     const keyProps = {

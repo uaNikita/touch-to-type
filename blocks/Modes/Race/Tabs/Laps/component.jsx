@@ -1,13 +1,17 @@
 import { useNavigate } from 'react-router-dom';
 
+import { useActions } from 'ReduxUtils/react';
+
 import styles from './laps.module.scss';
 
 // placeholder markup — the list below is hardcoded and the tab is unfinished
-const Block = ({ start }) => {
+const Block = () => {
+  const { processSetUserSettings } = useActions();
+
   const navigate = useNavigate();
 
   const handleStart = () => {
-    start();
+    processSetUserSettings({ mode: 'game' });
 
     navigate('/race');
   };

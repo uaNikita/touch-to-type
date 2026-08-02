@@ -2,9 +2,9 @@ import { Routes, Route, useParams } from 'react-router-dom';
 
 import { Redirect } from 'Blocks/serverResponse';
 import Index from './Index/container';
-import Texts from './Texts/container';
-import Text from './Text/container';
-import Add from './Add/container';
+import Texts from './Texts/component';
+import Text from './Text/component';
+import Add from './Add/component';
 
 // v5 wrote the constraint into the path as `:textId(\\d+)` and let anything else fall
 // through to the redirect below. v6 dropped pattern params, so the digits check lives

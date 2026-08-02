@@ -3,7 +3,7 @@ import classNames from 'classnames';
 import PureString from 'Blocks/PureString';
 import ContentArea from '../../ContentArea';
 import Actions from '../../Actions/container';
-import Keypad from '../../Keypad/container';
+import Keypad from '../../Keypad/component';
 
 import styles from './syllable-area.module.scss';
 

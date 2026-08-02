@@ -1,10 +1,13 @@
+import { useSelector } from 'ReduxUtils/react';
 import SignIn from './SignIn/component';
-import PersonalMenu from './PersonalMenu/container';
+import PersonalMenu from './PersonalMenu/component';
 
-const Block = ({ refreshToken }) => (
-  refreshToken
+const Block = () => {
+  const refreshToken = useSelector(({ fetch }) => fetch.refreshToken);
+
+  return refreshToken
     ? <PersonalMenu />
-    : <SignIn />
-);
+    : <SignIn />;
+};
 
 export default Block;

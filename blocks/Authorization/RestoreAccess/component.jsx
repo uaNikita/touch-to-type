@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 
+import { useActions } from 'ReduxUtils/react';
 import { validateEmail } from 'Utils/validation';
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';
@@ -12,7 +13,9 @@ const validate = values => ({
   ...validateEmail('email', values.email),
 });
 
-const RestoreAccess = ({ fetchJSON }) => {
+const RestoreAccess = () => {
+  const { fetchJSON } = useActions();
+
   const [submitted, setSubmitted] = useState(false);
 
   const methods = useAppForm(validate);

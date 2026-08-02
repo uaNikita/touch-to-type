@@ -1,7 +1,7 @@
 import { Component } from 'react';
 import classNames from 'classnames';
 
-import Statistic from './Statistic/container';
+import Statistic from './Statistic/component';
 import Metronome from './Metronome/container';
 
 import styles from './actions.module.scss';

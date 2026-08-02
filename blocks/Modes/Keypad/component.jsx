@@ -1,14 +1,20 @@
 import classNames from 'classnames';
 
+import { useSelector } from 'ReduxUtils/react';
 import Key from 'Blocks/Key/component';
 
-const KeyPad = props => {
+const KeyPad = () => {
   const {
     keys,
     pressedKeys,
     pressedWrongKeys,
     idCharsToType,
-  } = props;
+  } = useSelector(({ main }) => ({
+    keys: main.keys,
+    pressedKeys: main.pressedKeys,
+    pressedWrongKeys: main.pressedWrongKeys,
+    idCharsToType: main.idCharsToType,
+  }));
 
   const keysNode = keys.map(obj => {
     const className = classNames('keypad__key', {

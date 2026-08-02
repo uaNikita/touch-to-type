@@ -1,7 +1,7 @@
 import { Component } from 'react';
 
 import Modal from 'Blocks/Modal/component';
-import DeleteAccountModal from './DeleteAccountModal/container';
+import DeleteAccountModal from './DeleteAccountModal/component';
 
 import styles from './delete-account.module.scss';
 

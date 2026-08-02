@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 
+import { useActions } from 'ReduxUtils/react';
 import { validateField, validatePassword } from 'Utils/validation';
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';
@@ -27,12 +28,8 @@ const validate = values => {
   };
 };
 
-const DeleteAccountModal = props => {
-  const {
-    logOut,
-    fetchJSON,
-    setGlobalMessage,
-  } = props;
+const DeleteAccountModal = () => {
+  const { logOut, fetchJSON, setGlobalMessage } = useActions();
 
   const navigate = useNavigate();
 

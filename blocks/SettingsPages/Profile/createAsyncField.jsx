@@ -1,7 +1,7 @@
 import { FormProvider } from 'react-hook-form';
 import _ from 'lodash';
 
-import connect from 'ReduxUtils/connect';
+import connect from 'ReduxUtils/react';
 
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';

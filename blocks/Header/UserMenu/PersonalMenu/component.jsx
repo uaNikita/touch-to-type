@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
+import { useSelector } from 'ReduxUtils/react';
+
 import styles from './personal-menu.module.scss';
 
 const personal = [
@@ -14,7 +16,12 @@ const personal = [
   },
 ];
 
-const Block = ({ email, name }) => {
+const Block = () => {
+  const { email, name } = useSelector(({ user }) => ({
+    email: user.email,
+    name: user.name,
+  }));
+
   const [menuOpened, setMenuOpened] = useState(false);
 
   const { pathname: currentPathname } = useLocation();

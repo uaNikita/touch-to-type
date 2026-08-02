@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
+import { useActions } from 'ReduxUtils/react';
 import Logo from 'Blocks/Logo/component';
 import Loader from 'Blocks/Loader/component';
 
 import styles from './verify-page.module.scss';
 
-const VerifyPage = props => {
+const VerifyPage = () => {
   const {
     fetchJSON,
-    setTokens,
+    setFetchState: setTokens,
     setData,
     logOut,
     init,
-  } = props;
+  } = useActions();
 
   const { search } = useLocation();
 

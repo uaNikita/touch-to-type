@@ -1,6 +1,19 @@
+import _ from 'lodash';
+
+import { useSelector } from 'ReduxUtils/react';
+
 import styles from './statistic.module.scss';
 
-const Statistic = ({ hits, typos, startTypingTime }) => {
+const Statistic = () => {
+  const { hits, typos, startTypingTime } = useSelector(({ main: { sessionStatistic } }) => ({
+    startTypingTime: sessionStatistic.start,
+
+    // a press records only the side it landed on, so the other key is missing and
+    // sumBy comes back NaN rather than zero
+    hits: _.sumBy(sessionStatistic.presses, 'hits') || 0,
+    typos: _.sumBy(sessionStatistic.presses, 'typos') || 0,
+  }));
+
   let speed = '-';
 
   if (startTypingTime) {

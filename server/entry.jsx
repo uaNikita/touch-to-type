@@ -3,7 +3,7 @@ import { StaticRouter } from 'react-router-dom';
 import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'Constants/defaultState';
 import { mergeState } from 'Utils';
 import { createAppStore, serialize } from 'ReduxUtils/store';
-import { StoreProvider } from 'ReduxUtils/connect';
+import { StoreProvider } from 'ReduxUtils/react';
 
 import { ServerResponseContext } from 'Blocks/serverResponse';
 import App from 'Blocks/App/container';

@@ -1,10 +1,14 @@
 import { useNavigate } from 'react-router-dom';
 
-const Block = ({ start }) => {
+import { useActions } from 'ReduxUtils/react';
+
+const Block = () => {
+  const { processSetUserSettings } = useActions();
+
   const navigate = useNavigate();
 
   const handleStart = () => {
-    start();
+    processSetUserSettings({ mode: 'game' });
 
     navigate('/game');
   };

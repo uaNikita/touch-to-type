@@ -2,7 +2,7 @@ import { Routes, Route, NavLink } from 'react-router-dom';
 import classNames from 'classnames';
 
 import { Redirect } from 'Blocks/serverResponse';
-import FlyingWords from './FlyingWords/container';
+import FlyingWords from './FlyingWords/component';
 
 const base = '/game';
 

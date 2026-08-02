@@ -3,21 +3,47 @@ import { useNavigate } from 'react-router-dom';
 import _ from 'lodash';
 import classNames from 'classnames';
 
+import { useActions, useSelector } from 'ReduxUtils/react';
+import { getFingersSet } from 'Utils';
 import Key from 'Blocks/Key/component';
 import Slider from 'Blocks/Slider/component';
 
-const Block = props => {
+const Block = () => {
   const {
-    updateOptions,
+    keys,
+    fingersSet,
+    example,
     options: {
       maxLettersInWord,
       setSize,
     },
-    keys,
-    fingersSet,
-    example,
-    start,
-  } = props;
+  } = useSelector(({ main, syllable: { fingers } }) => ({
+    keys: main.keys,
+    fingersSet: getFingersSet(main.keys),
+    example: fingers.example,
+    options: fingers.options,
+  }));
+
+  const {
+    processSetUserSettings,
+    processSetSyllableSettings,
+    generateAndSetLessonForMode,
+    setCurrentLessonFromCurrentMode,
+  } = useActions();
+
+  const updateOptions = options => {
+    processSetSyllableSettings({ fingers: { options } });
+
+    generateAndSetLessonForMode('fingers');
+  };
+
+  const start = () => {
+    processSetUserSettings({ mode: 'syllable' });
+
+    processSetSyllableSettings({ mode: 'fingers' });
+
+    setCurrentLessonFromCurrentMode();
+  };
 
   const navigate = useNavigate();
 

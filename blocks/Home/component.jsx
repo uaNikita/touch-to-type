@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-import Header from 'Blocks/Header/container';
+import Header from 'Blocks/Header/component';
 
 import styles from './home.module.scss';
 

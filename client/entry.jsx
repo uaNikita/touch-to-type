@@ -8,7 +8,7 @@ import 'react-day-picker/style.css';
 import 'Static/styles/main.scss';
 
 import { createAppStore } from 'ReduxUtils/store';
-import { StoreProvider } from 'ReduxUtils/connect';
+import { StoreProvider } from 'ReduxUtils/react';
 
 import App from 'Blocks/App/container';
 

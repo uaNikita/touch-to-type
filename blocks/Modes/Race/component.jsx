@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import _ from 'lodash';
 
+import { useActions, useSelector } from 'ReduxUtils/react';
 import { Redirect } from 'Blocks/serverResponse';
 import Loader from 'Blocks/Loader/component';
 import Tabs from './Tabs/component';
@@ -18,14 +19,13 @@ const base = '/race';
 // pathname keeps the old shape of the url and leaves the routing below a plain choice
 const matchRaceId = pathname => _.get(pathname.match(/^\/race\/race-(.{16})$/), 1, null);
 
-const Block = props => {
-  const {
-    socket,
-    setRace,
-    setSocket,
-    getNewTokens,
-    activeRace,
-  } = props;
+const Block = () => {
+  const { socket, activeRace } = useSelector(({ race }) => ({
+    socket: race.socket,
+    activeRace: race.active,
+  }));
+
+  const { setRace, setSocket, getNewTokens } = useActions();
 
   const { pathname } = useLocation();
   const socketRef = useRef(null);

@@ -3,8 +3,8 @@ import classNames from 'classnames';
 import _ from 'lodash';
 
 import { Redirect } from 'Blocks/serverResponse';
-import QuickStart from './QuickStart/container';
-import Laps from './Laps/container';
+import QuickStart from './QuickStart/component';
+import Laps from './Laps/component';
 
 const base = '/race';
 

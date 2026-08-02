@@ -3,9 +3,9 @@ import { Routes, Route } from 'react-router-dom';
 import { Redirect } from 'Blocks/serverResponse';
 import Logo from 'Blocks/Logo/component';
 import SignOut from './SignOut/container';
-import RestoreAccess from './RestoreAccess/container';
-import SignIn from './SignIn/container';
-import SignUp from './SignUp/container';
+import RestoreAccess from './RestoreAccess/component';
+import SignIn from './SignIn/component';
+import SignUp from './SignUp/component';
 
 import styles from './authorization.module.scss';
 import './auth.scss';

@@ -1,30 +1,33 @@
 import { Link, useNavigate } from 'react-router-dom';
 
+import { useActions } from 'ReduxUtils/react';
 import PureString from 'Blocks/PureString';
 
 import styles from './text-view.module.scss';
 
-const Block = props => {
+const Block = ({ typed, last, id }) => {
   const {
-    start,
-    refresh,
-    del,
-    typed,
-    last,
-    id,
-  } = props;
+    processSelectText,
+    processSetUserSettings,
+    processRefreshText,
+    processRemoveText,
+  } = useActions();
 
   const navigate = useNavigate();
 
   // starting a text means typing it, which happens on the mode's own page
   const handleStart = () => {
-    start();
+    processSelectText(id);
+
+    processSetUserSettings({ mode: 'text' });
 
     navigate('/text');
   };
 
+  const refresh = () => processRefreshText(id);
+
   const handleDelete = () => {
-    del();
+    processRemoveText(id);
 
     navigate('/text/list');
   };

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 import classNames from 'classnames';
 
+import { useActions } from 'ReduxUtils/react';
 import { validateEmail, validatePassword } from 'Utils/validation';
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';
@@ -15,15 +16,14 @@ const validate = values => ({
   ...validatePassword('password', values.password),
 });
 
-const Block = props => {
+const Block = ({ className }) => {
   const {
-    setTokens,
+    setFetchState: setTokens,
     setData,
     init,
     clearAppData,
     fetchJSON,
-    className,
-  } = props;
+  } = useActions();
 
   const navigate = useNavigate();
 

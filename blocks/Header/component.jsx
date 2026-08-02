@@ -2,9 +2,10 @@ import { useLocation } from 'react-router-dom';
 import classNames from 'classnames';
 import _ from 'lodash';
 
+import { useSelector } from 'ReduxUtils/react';
 import Logo from 'Blocks/Logo/component';
 import NavLink from 'Blocks/NavLink';
-import UserMenu from './UserMenu/container';
+import UserMenu from './UserMenu/component';
 
 import styles from './header.module.scss';
 
@@ -15,7 +16,9 @@ const modesNavigation = [
   'Race',
 ];
 
-const Block = ({ mode }) => {
+const Block = () => {
+  const mode = useSelector(({ user }) => user.mode);
+
   const { pathname } = useLocation();
 
   const modes = modesNavigation.map(item => {

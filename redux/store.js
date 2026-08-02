@@ -39,16 +39,24 @@ const composeSlices = (set, get) => Object.entries(slices).reduce((store, [key, 
 // one store per request on the server, one per page in the browser. the throttled
 // fetches each slice sets up are per-store for the same reason: at module level a
 // signed-in visitor's save would swallow the next visitor's
-export const createAppStore = preloadedState => createStore((set, get) => ({
-  ...composeSlices(set, get),
+export const createAppStore = preloadedState => {
+  const store = createStore((set, get) => ({
+    ...composeSlices(set, get),
 
-  // spread into the initializer rather than applied with setState afterwards, so that
-  // getInitialState() answers with the seed rather than with an empty store.
-  // cloned because the server seeds this straight out of Constants/defaultState and
-  // mergeState passes arrays through by reference: without the clone the store's
-  // `entities` *is* the constant's array, and one stray push outlives the request
-  ..._.cloneDeep(preloadedState),
-}));
+    // spread into the initializer rather than applied with setState afterwards, so that
+    // getInitialState() answers with the seed rather than with an empty store.
+    // cloned because the server seeds this straight out of Constants/defaultState and
+    // mergeState passes arrays through by reference: without the clone the store's
+    // `entities` *is* the constant's array, and one stray push outlives the request
+    ..._.cloneDeep(preloadedState),
+  }));
+
+  // no action is ever replaced, so the bag is built once. that stable identity is what
+  // lets useActions() skip subscribing and lets an action sit in a dependency array
+  store.actions = _.pickBy(store.getState(), _.isFunction);
+
+  return store;
+};
 
 // what the page carries over to the browser. JSON.stringify would drop the actions on
 // its own, but naming the data keys says so rather than leaving it to be noticed

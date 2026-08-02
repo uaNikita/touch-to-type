@@ -1,5 +1,6 @@
 import { FormProvider } from 'react-hook-form';
 
+import { useActions } from 'ReduxUtils/react';
 import { validatePassword } from 'Utils/validation';
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';
@@ -26,7 +27,9 @@ const validate = values => {
   };
 };
 
-const Block = ({ fetchJSON, setGlobalMessage }) => {
+const Block = () => {
+  const { fetchJSON, setGlobalMessage } = useActions();
+
   const methods = useAppForm(validate);
 
   const {

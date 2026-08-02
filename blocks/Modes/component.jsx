@@ -5,7 +5,7 @@ import NotFound from 'Blocks/NotFound/component';
 import Syllable from './Syllable/component';
 import Text from './Text/component';
 import Game from './Game/component';
-import Race from './Race/container';
+import Race from './Race/component';
 
 const Block = () => (
   <Routes>

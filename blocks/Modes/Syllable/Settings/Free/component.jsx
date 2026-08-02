@@ -2,20 +2,44 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 
+import { useActions, useSelector } from 'ReduxUtils/react';
 import Key from 'Blocks/Key/component';
 import Slider from 'Blocks/Slider/component';
 
-const Block = props => {
+const Block = () => {
   const {
-    updateOptions,
+    keys,
+    example,
     options: {
       maxLettersInWord,
       letters,
     },
-    keys,
-    example,
-    start,
-  } = props;
+  } = useSelector(({ main, syllable: { free } }) => ({
+    keys: main.keys,
+    example: free.example,
+    options: free.options,
+  }));
+
+  const {
+    processSetUserSettings,
+    processSetSyllableSettings,
+    generateAndSetLessonForMode,
+    setCurrentLessonFromCurrentMode,
+  } = useActions();
+
+  const updateOptions = options => {
+    processSetSyllableSettings({ free: { options } });
+
+    generateAndSetLessonForMode('free');
+  };
+
+  const start = () => {
+    processSetUserSettings({ mode: 'syllable' });
+
+    processSetSyllableSettings({ mode: 'free' });
+
+    setCurrentLessonFromCurrentMode();
+  };
 
   const navigate = useNavigate();
 

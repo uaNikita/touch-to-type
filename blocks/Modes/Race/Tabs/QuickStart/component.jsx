@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import _ from 'lodash';
 
+import { useActions, useSelector } from 'ReduxUtils/react';
 import { keyboards } from 'Constants/languages';
 
 import styles from './quick-start.module.scss';
@@ -8,12 +9,13 @@ import styles from './quick-start.module.scss';
 // v5 derived this by trimming the last segment off match.url ('/race/quick-start')
 const base = '/race';
 
-const Block = props => {
-  const {
-    keyboard,
-    socket,
-    setRace,
-  } = props;
+const Block = () => {
+  const { keyboard, socket } = useSelector(({ user, race }) => ({
+    keyboard: user.keyboard,
+    socket: race.socket,
+  }));
+
+  const { setRace } = useActions();
 
   const navigate = useNavigate();
 

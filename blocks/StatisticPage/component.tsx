@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 
+import { useSelector } from 'ReduxUtils/react';
 import Loader from 'Blocks/Loader/component';
 import Filters from './Filters/component';
 
@@ -96,7 +97,13 @@ const Chart = ({ children }: { children: ReactElement }) => (
   </div>
 );
 
-const Block = ({ statistic }: { statistic?: Session[] }) => {
+const Block = () => {
+  // the store is still javascript, so the selector says what this page needs of it
+  // rather than reaching for a store-wide type that does not exist yet
+  const statistic = useSelector(
+    ({ user }: { user: { statistic: Session[] | null } }) => user.statistic,
+  );
+
   const [filter, setFilter] = useState<Filter>({});
 
   const { characters, sessions } = useMemo(() => {

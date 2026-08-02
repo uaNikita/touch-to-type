@@ -2,23 +2,29 @@ import { Link, useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 import _ from 'lodash';
 
+import { useActions, useSelector } from 'ReduxUtils/react';
 import Loader from 'Blocks/Loader/component';
 import PureString from 'Blocks/PureString';
 
 import styles from './texts.module.scss';
 
-const Block = props => {
-  const {
-    texts,
-    selectedId,
-    start,
-  } = props;
+const Block = () => {
+  const { texts, selectedId } = useSelector(({ text: { entities, selectedId: selected } }) => ({
+    texts: entities && entities.map(({ id, typed, last }) => ({
+      id,
+      content: typed + last,
+    })),
+
+    selectedId: selected,
+  }));
+
+  const { processSetUserSettings } = useActions();
 
   const navigate = useNavigate();
 
   // starting a text means typing it, which happens on the mode's own page
   const handleStart = () => {
-    start();
+    processSetUserSettings({ mode: 'text' });
 
     navigate('/text');
   };

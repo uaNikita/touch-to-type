@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 
+import { useActions } from 'ReduxUtils/react';
 import { validateField } from 'Utils/validation';
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';
@@ -13,10 +14,8 @@ const validate = values => ({
   ...validateField('text', values.text),
 });
 
-const Block = props => {
-  const {
-    processAddText,
-  } = props;
+const Block = () => {
+  const { processAddText } = useActions();
 
   const navigate = useNavigate();
 
