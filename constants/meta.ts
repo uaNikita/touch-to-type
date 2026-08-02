@@ -1,9 +1,17 @@
+export interface RouteMeta {
+  path: string;
+  // only `/`, which would otherwise prefix-match every route there is
+  exact?: boolean;
+  title: string;
+  description: string;
+}
+
 const site = 'Touch to type';
 
 // every route the app serves is listed here, and the longest matching prefix wins —
 // /authorization/sign-up beats /authorization. a path that matches nothing is a 404
 // by construction, because Modes renders NotFound for everything it does not know
-const routes = [
+const routes: RouteMeta[] = [
   {
     path: '/',
     exact: true,
@@ -98,7 +106,7 @@ const routes = [
 
 const notFound = routes[routes.length - 1];
 
-const matches = (pathname, route) => {
+const matches = (pathname: string, route: RouteMeta): boolean => {
   if (route.exact) {
     return pathname === route.path;
   }
@@ -106,7 +114,7 @@ const matches = (pathname, route) => {
   return pathname === route.path || pathname.startsWith(`${route.path}/`);
 };
 
-export const getMeta = pathname => {
+export const getMeta = (pathname: string): RouteMeta => {
   const matched = routes.filter(route => matches(pathname, route));
 
   if (!matched.length) {

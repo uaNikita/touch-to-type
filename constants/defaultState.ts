@@ -1,5 +1,114 @@
+import type { Socket } from 'socket.io-client';
+
+// the five slices seeded from here. `main` is the sixth and is not in this file: nothing
+// merges into it from outside, so the store is where it is described
+
+// which mode the visitor was last in. written only by the Start buttons, never on
+// navigation — see the note in CLAUDE.md before reaching for it to drive anything
+export type UserMode = 'syllable' | 'text' | 'game';
+
+// one entry per distinct character of a session. a count is absent rather than zero
+// until a touch of that kind happens
+export interface Press {
+  character: string;
+  hits?: number;
+  typos?: number;
+}
+
+export interface Session {
+  mode: UserMode;
+  keyboard: string;
+  start: number;
+  end: number;
+  presses: Press[];
+}
+
+export interface Metronome {
+  on: boolean;
+  interval: number;
+}
+
+export interface UserState {
+  id: string | null;
+  email: string | null;
+  name: string | null;
+  bio: string | null;
+  keyboard: string;
+  mode: UserMode;
+  hiddenChars: boolean;
+  metronome: Metronome;
+  // null until the sessions arrive — from the server, the cookie or localStorage
+  statistic: Session[] | null;
+}
+
+export interface FetchState {
+  refreshToken: string | null;
+  accessToken: string | null;
+  anonymousToken: string | null;
+}
+
+export interface TextEntity {
+  id: number;
+  // the text is split at the caret: what has been typed, and what is left
+  typed: string;
+  last: string;
+}
+
+export interface TextState {
+  selectedId: number | null;
+  entities: TextEntity[] | null;
+}
+
+export type SyllableMode = 'fingers' | 'free';
+
+export interface FingersOptions {
+  maxLettersInWord: number;
+  // how many finger groups of getFingersSet the lesson draws on. null until init()
+  setSize: number | null;
+}
+
+export interface FreeOptions {
+  maxLettersInWord: number;
+  // null until init()
+  letters: string[] | null;
+}
+
+// `example` is the mode's own generated lesson, kept so that switching modes does not
+// have to generate a new one; `lesson` is the one actually being typed
+export interface SyllableState {
+  mode: SyllableMode;
+  lesson: {
+    typed: string;
+    rest: string;
+  };
+  fingers: {
+    options: FingersOptions;
+    example: string;
+  };
+  free: {
+    options: FreeOptions;
+    example: string;
+  };
+}
+
+export interface RaceState {
+  // the id of the race being watched, if any
+  active?: string | null;
+  // the live socket.io client, and the one thing in the store that would not survive
+  // JSON. it never has to: nothing sets it outside the browser
+  socket?: Socket;
+}
+
+export interface DefaultState {
+  fetch: FetchState;
+  user: UserState;
+  text: TextState;
+  syllable: SyllableState;
+  race: RaceState;
+}
+
 // if value null that's that data can be stored in localStorage
-export const defaults = {
+export const defaults: DefaultState = {
   fetch: {
     refreshToken: null,
 
@@ -67,7 +176,12 @@ export const defaults = {
   },
 };
 
-export const defaultsWhichCanBeOverwrittenByLS = {
+// the branches localStorage is allowed to replace wholesale, applied only when the
+// `tt_ls` cookie says the browser has none of its own
+export const defaultsWhichCanBeOverwrittenByLS: {
+  user: Pick<UserState, 'statistic'>;
+  text: Pick<TextState, 'entities'>;
+} = {
   user: {
     statistic: [],
   },

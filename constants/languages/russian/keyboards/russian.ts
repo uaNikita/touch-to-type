@@ -1,3 +1,5 @@
+import type { Key } from '../../types';
+
 export default [{
   key: ']',
   shiftKey: '[',
@@ -393,4 +395,4 @@ export default [{
   key: ' ',
   finger: 'thumb',
   id: 'Space',
-}];
+}] satisfies Key[];

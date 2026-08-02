@@ -4,7 +4,7 @@ const config = require('config');
 
 // constants/ is plain esm with no imports, so node loads it straight from source —
 // no need to reach through the bundle for two objects
-const { defaults, defaultsWhichCanBeOverwrittenByLS } = require('../../constants/defaultState.js');
+const { defaults, defaultsWhichCanBeOverwrittenByLS } = require('../../constants/defaultState.ts');
 
 const UserSchema = new mongoose.Schema({
   name: String,

@@ -24,3 +24,36 @@ export interface Key {
   type?: KeyType;
   row?: Row;
 }
+
+export interface Keyboard {
+  name: string;
+  keys: Key[];
+}
+
+// what constants/languages/index adds to each layout as it aggregates them
+export interface TaggedKeyboard extends Keyboard {
+  language: string;
+}
+
+// the scraped corpora. syllables are keyed by length — 2, 3 and 4 — then by the syllable
+// itself, and the value is how often the parser saw it. nothing reads the frequency: see
+// the note in CLAUDE.md
+export type Syllables = Record<string, Record<string, number>>;
+
+export type Nouns = Record<string, number>;
+
+export interface LanguageCorpus {
+  keyboards: Keyboard[];
+  nouns: Nouns;
+  syllables: Syllables;
+  // only english has any, and nothing reads them off here — the race socket requires
+  // the json directly
+  racesTexts?: string[];
+}
+
+export interface Language {
+  name: string;
+  nouns: Nouns;
+  syllables: Syllables;
+  racesTexts?: string[];
+}
