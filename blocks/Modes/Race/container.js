@@ -7,8 +7,8 @@ const mapStateToProps = ({ race }) => ({
   activeRace: race.active,
 });
 
-const mapActionsToProps = ({ fetchJSON, setRace, setSocket }) => ({
-  fetchJSON,
+const mapActionsToProps = ({ getNewTokens, setRace, setSocket }) => ({
+  getNewTokens,
   setRace,
   setSocket,
 });

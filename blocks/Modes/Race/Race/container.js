@@ -2,12 +2,10 @@ import connect from 'ReduxUtils/connect';
 
 import Component from './component';
 
-const mapStateToProps = ({ user, fetch, race, main }) => ({
+const mapStateToProps = ({ user, fetch, race }) => ({
   id: user.id,
   anonymousToken: fetch.anonymousToken,
-  keyboard: user.keyboard,
   socket: race.socket,
-  idCharsToType: main.idCharsToType,
 });
 
 const mapActionsToProps = ({ typeChar, setCharToType }) => ({
