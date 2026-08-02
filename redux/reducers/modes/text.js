@@ -155,12 +155,15 @@ export const processAddText = data => (
 
 export const processRemoveText = id => (
   (dispatch, getState) => {
-    const textState = getState().text;
+    const wasSelected = getState().text.selectedId === id;
 
     dispatch(removeText(id));
 
-    if (textState.selectedId === id) {
-      dispatch(selectText(_.first(textState.entities).id));
+    // the list is read back after the removal, not before: deleting the selected text
+    // used to re-select the id that had just gone, and nothing stops you deleting the
+    // last one, which leaves no id to fall back to at all
+    if (wasSelected) {
+      dispatch(selectText(_.get(getState().text.entities, [0, 'id'], null)));
     }
 
     return dispatch(processAction(
