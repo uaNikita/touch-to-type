@@ -66,7 +66,7 @@ const escapeAttribute = value => value.replace(/[<>"&]/g, char => `&#${char.char
 // canonical and og:url are absolute, so they are built here rather than in the tree:
 // the public origin is a deployment fact the client bundle never needs, and keeping
 // it out means hydration has nothing to disagree about. per-route title, description
-// and the og content tags come from Blocks/Meta instead
+// and the og content tags come from blocks/Meta instead
 const absoluteTags = path => {
   if (!publicUrl) {
     return '';

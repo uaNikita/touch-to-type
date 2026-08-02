@@ -8,7 +8,7 @@ const emptySessionStatistic = () => ({
   start: undefined,
 });
 
-// this slice is not in Constants/defaultState and never arrives from outside — the
+// this slice is not in constants/defaultState and never arrives from outside — the
 // server renders from these values and the client picks them up out of PRELOADED_STATE
 const initialState = () => ({
   keys: _.find(keyboards, { name: 'english' }).keys,

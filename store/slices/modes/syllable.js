@@ -12,7 +12,7 @@ import {
 
 import { defaults } from 'constants/defaultState';
 
-// cloned so that live state and Constants/defaultState never share a nested object
+// cloned so that live state and constants/defaultState never share a nested object
 const initialState = () => _.cloneDeep(defaults.syllable);
 
 // the free keyboard reports one key at a time, so `letters` arrives as an instruction

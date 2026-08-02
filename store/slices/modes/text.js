@@ -10,7 +10,7 @@ import {
 
 import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'constants/defaultState';
 
-// cloned so that live state and Constants/defaultState never share a nested object
+// cloned so that live state and constants/defaultState never share a nested object
 const initialState = () => _.cloneDeep(defaults.text);
 
 const clearedState = () => _.cloneDeep({

@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 
-// every validator in Utils/validation returns a flat { field: message } map, and the forms
+// every validator in utils/validation returns a flat { field: message } map, and the forms
 // compose them with object spread. that shape is worth keeping, so it is adapted here
 // rather than rewritten into per-field rules
 const toResolver = validate => values => {

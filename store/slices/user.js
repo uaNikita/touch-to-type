@@ -3,7 +3,7 @@ import _ from 'lodash';
 import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'constants/defaultState';
 import { tempCookie, tempLocalStorage, mergeState } from 'utils';
 
-// cloned so that live state and Constants/defaultState never share a nested object
+// cloned so that live state and constants/defaultState never share a nested object
 const initialState = () => _.cloneDeep(defaults.user);
 
 const clearedState = () => _.cloneDeep({

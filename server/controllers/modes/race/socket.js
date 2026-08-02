@@ -11,7 +11,7 @@ const racesNamespace = require('./namespace');
 const englishRacesTexts = require('../../../../constants/languages/english/racesTexts.json');
 
 // only english has race texts so far, and a language without them yields undefined
-// here exactly as it did when this came through the bundled Constants/languages
+// here exactly as it did when this came through the bundled constants/languages
 const racesTexts = {
   english: englishRacesTexts,
 };

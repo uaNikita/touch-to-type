@@ -45,7 +45,7 @@ export const createAppStore = preloadedState => {
 
     // spread into the initializer rather than applied with setState afterwards, so that
     // getInitialState() answers with the seed rather than with an empty store.
-    // cloned because the server seeds this straight out of Constants/defaultState and
+    // cloned because the server seeds this straight out of constants/defaultState and
     // mergeState passes arrays through by reference: without the clone the store's
     // `entities` *is* the constant's array, and one stray push outlives the request
     ..._.cloneDeep(preloadedState),
