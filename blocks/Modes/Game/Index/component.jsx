@@ -48,8 +48,8 @@ class Block extends ContentArea {
   };
 
   addListeners = () => {
-    window.addEventListener('keydown', this.keyDownHandler);
-    window.addEventListener('keypress', this.keyPressHandlerModified);
+    document.addEventListener('keydown', this.keyDownHandler);
+    document.addEventListener('keypress', this.keyPressHandlerModified);
   };
 
   removeListeners = () => {
