@@ -420,12 +420,20 @@ config; `.eslintignore` is not read by flat config and is gone.
 broken build never reaches Heroku. `npm start` does **not** run them — do it yourself while
 working.
 
-**TypeScript is set up but the tree is still javascript.** `allowJs` is on and `checkJs` is
-off, so `tsc` resolves the `.js`/`.jsx` around a `.ts`/`.tsx` file without reporting anything
-in it: new files are written typed, old ones are converted when there is a reason to open
-them. `blocks/serverResponse.tsx` and `blocks/NotFound/index.tsx` are the first two, kept
-deliberately small — enough to prove the aliases, the JSX transform, the stylesheet
-declarations and `strict` all work end to end.
+**TypeScript is arriving directory by directory.** `allowJs` is on and `checkJs` is off, so
+`tsc` resolves the `.js`/`.jsx` around a `.ts`/`.tsx` file without reporting anything in it —
+which is what lets the conversion run one directory at a time instead of all at once. Both
+flags come off when the last javascript file does.
+
+Converted so far: `utils/` (all of it), plus `blocks/serverResponse.tsx`,
+`blocks/NotFound/index.tsx` and `blocks/StatisticPage/index.tsx`. The order from here is
+`constants/defaultState` → `store/` → `client/` → `blocks/` → `server/`, deepest first, so
+that a file is typed only once its imports already are.
+
+`constants/languages/types.ts` holds the domain vocabulary below as real types — `Key`,
+`Finger`, `Hand`, `Row`, `KeyType`. The keyboard data files are still `.js`, so a `Key[]`
+handed to `utils` is currently asserted rather than checked; `satisfies Key[]` on those
+files is what closes that, and it belongs with the `constants/` conversion.
 
 - **`typescript` is pinned below 7 on purpose.** 7.0 is the native port and `typescript-eslint`
   does not accept it yet (`>=4.8.4 <6.1.0`), so taking it would mean no lint at all on the
@@ -436,9 +444,13 @@ declarations and `strict` all work end to end.
 - `erasableSyntaxOnly` bans enums, namespaces and parameter properties — anything that would
   still need a compiler after the types are stripped. `verbatimModuleSyntax` then forces
   `import type` where an import is only a type, so erasure can never drop a real one.
-- typescript-eslint is scoped to `**/*.ts`/`**/*.tsx` rather than applied globally: its
-  recommended set swaps several core rules for type-aware equivalents that have nothing to
+- typescript-eslint is scoped to `**/*.ts`/`**/*.mts`/`**/*.tsx` rather than applied globally:
+  its recommended set swaps several core rules for type-aware equivalents that have nothing to
   work with on a `.jsx` file. Formatting stays `@stylistic` everywhere.
+- `utils/parser.mts` is the one `.mts`, and the extension is doing a job: the file is run by
+  node rather than bundled, and with no `"type"` in `package.json` a `.ts` full of `import`
+  makes node reparse it as ESM and warn every run. `.mts` says so up front. Both eslint globs
+  had to learn the extension; tsconfig picks it up from `include` on its own.
 - `dist/compiledServer.js` ends up in the `tsc` program however hard `exclude` tries, because
   `server/index.js` requires it and exclusion does not apply to a file something imports. With
   `checkJs` off it is only parsed, never checked.
@@ -458,10 +470,20 @@ Precise and load-bearing — `readme.md` exists mainly to record this:
   the key `'Shift'`.
 
 Keyboard definitions in `constants/languages/*/keyboards/*.js` are arrays of
-`{ key, shiftKey, type, finger, hand, row, id }`, where `type` ∈ `letter | number |
-non-alphanumeric | …`, `finger` ∈ `index | middle | ring | pinky`, `hand` ∈ `left | right`,
-`row` ∈ `top | middle | bottom`. `getIdsFromCharacter` maps a character back to the ids that
-must be pressed, adding the opposite-hand Shift when the character requires it.
+`{ key, shiftKey, type, finger, hand, row, id }`, typed as `Key` in
+`constants/languages/types.ts`. Only `key`, `id` and `finger` are always there:
+
+| field | domain | absent on |
+|---|---|---|
+| `finger` | `index \| middle \| ring \| pinky \| thumb` | — |
+| `hand` | `left \| right` | Space, which either thumb reaches |
+| `type` | `letter \| number \| non-alphanumeric` | the seven keys that type nothing |
+| `shiftKey` | any character | the same seven |
+| `row` | `top \| middle \| bottom` | the number row and the outermost keys |
+
+`row` is the three rows a touch typist reaches from the home position, not the rows of the
+board — which is why 28 of english's 54 keys have none. `getIdsFromCharacter` maps a character
+back to the ids that must be pressed, adding the opposite-hand Shift when it requires one.
 
 ## Typing loop
 
@@ -509,9 +531,9 @@ buttons and never updated on navigation, and a `switch` on it sat commented out 
 Routed by `blocks/Modes/index.jsx`; the active mode also lives in `user.mode`.
 
 - **`/syllable`** — generated lessons. Two sub-modes: *fingers* (progressive finger sets, sized
-  by `setSize`) and *free* (a chosen letter set). `utils/generateLesson.js` builds ~50-char
-  lessons from the frequency-weighted syllable corpus, preferring unused real syllables of
-  length 2–4 and falling back to random letters.
+  by `setSize`) and *free* (a chosen letter set). `utils/generateLesson.ts` builds ~50-char
+  lessons from the syllable corpus, preferring unused real syllables of length 2–4 and
+  falling back to random letters.
 - **`/text`** — user-supplied texts, CRUD, per-text typed position.
 - **`/game`** — "flying words" game (`blocks/Modes/Game/`).
 - **`/race`** — multiplayer, Socket.IO. Incomplete; see below.
@@ -657,11 +679,17 @@ is placeholder markup.
 `nouns.json`, and `racesTexts.json`, aggregated in `constants/languages/index.js` into
 `languages` (corpora) and `keyboards` (layouts tagged with their language).
 
-`utils/parser.js` (`npm run parser`) regenerates `syllables.json` and `nouns.json` by scraping
+`utils/parser.mts` (`npm run parser`) regenerates `syllables.json` and `nouns.json` by scraping
 `Special:Random` from en/ru Wikipedia for 10 minutes, keeping syllables seen >2 times and nouns
->3 times. It **overwrites** those files. `server/getSyllables.js` is an older, syllable-only
-copy of the same script that writes to a stale path (`constants/syllables.json`) — prefer
-`utils/parser.js`.
+>3 times. It **overwrites** those files — but only on the success path, so a run that fails
+throughout writes nothing. It sends no `User-Agent` and does not back off, which is enough to
+earn a `429` with a `Retry-After` of ~17 minutes in half a minute of testing; the whole run is
+then wasted. `server/getSyllables.js` is an older, syllable-only copy of the same script that
+writes to a stale path (`constants/syllables.json`) — prefer `utils/parser.mts`.
+
+The corpus is a frequency map, but nothing reads the frequency: `generateLesson` turns each
+length into a flat list and draws from it with `_.sample`, so every syllable the chosen letters
+can spell is equally likely. The `quantity` field is carried and never used.
 
 ## Known issues
 

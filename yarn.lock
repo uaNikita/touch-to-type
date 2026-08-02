@@ -1097,6 +1097,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/js-cookie@npm:^3.0.6":
+  version: 3.0.6
+  resolution: "@types/js-cookie@npm:3.0.6"
+  checksum: 10/272d551687547445cb210213c73e72e0e5d58ad73e2e444a65d688b8ff9425529779ee0cd6492aaa1f070161916d4254ef2b1a76d64179100437f60749d094ef
+  languageName: node
+  linkType: hard
+
 "@types/json-schema@npm:^7.0.15":
   version: 7.0.15
   resolution: "@types/json-schema@npm:7.0.15"
@@ -5976,6 +5983,7 @@ __metadata:
     "@eslint/js": "npm:^10.0.1"
     "@radix-ui/react-slider": "npm:^1.4.7"
     "@stylistic/eslint-plugin": "npm:^5.10.0"
+    "@types/js-cookie": "npm:^3.0.6"
     "@types/lodash": "npm:^4.17.25"
     "@types/node": "npm:^26.1.2"
     "@types/react": "npm:^19.2.18"

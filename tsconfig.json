@@ -30,7 +30,7 @@
     "verbatimModuleSyntax": true,
 
     // the only place the aliases are written down: vite reads them through
-    // vite-tsconfig-paths and eslint through the typescript resolver. the bare form is
+    // resolve.tsconfigPaths and eslint through the typescript resolver. the bare form is
     // listed only for the two directories that have an index — `from 'utils'` and
     // `from 'utils/validation'` both occur, but there is no `blocks/index.js` to import
     "paths": {
