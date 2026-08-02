@@ -1,28 +1,25 @@
-import { connect } from 'react-redux';
-import {
-  setStartTypingTime,
-  zeroingStatic,
-} from 'ReduxUtils/reducers/main';
-import {
-  updateCharToType,
-  typeSyllableMode,
-} from 'ReduxUtils/reducers/modes/syllable';
+import connect from 'ReduxUtils/connect';
 
 import Textarea from './component';
 
-const mapStateToProps = state => ({
-  hiddenChars: state.user.hiddenChars,
-  lesson: state.syllable.lesson,
+const mapStateToProps = ({ user, syllable }) => ({
+  hiddenChars: user.hiddenChars,
+  lesson: syllable.lesson,
 });
 
-const mapDispatchToProps = dispatch => ({
-  setStartTypingTime: (...args) => dispatch(setStartTypingTime(...args)),
-  zeroingStatic: (...args) => dispatch(zeroingStatic(...args)),
-  typeChar: (...args) => dispatch(typeSyllableMode(...args)),
-  updateCharToType: (...args) => dispatch(updateCharToType(...args)),
+const mapActionsToProps = ({
+  setStartTypingTime,
+  zeroingStatic,
+  typeSyllableMode,
+  updateSyllableCharToType,
+}) => ({
+  setStartTypingTime,
+  zeroingStatic,
+  typeChar: typeSyllableMode,
+  updateCharToType: updateSyllableCharToType,
 });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Textarea);

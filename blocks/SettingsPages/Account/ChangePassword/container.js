@@ -1,15 +1,13 @@
-import { connect } from 'react-redux';
+import connect from 'ReduxUtils/connect';
 
-import { fetchJSON } from 'ReduxUtils/reducers/fetch';
-import { setGlobalMessage } from 'ReduxUtils/reducers/main';
 import Component from './component';
 
-const mapDispatchToProps = dispatch => ({
-  fetchJSON: (...args) => dispatch(fetchJSON(...args)),
-  setGlobalMessage: (...args) => dispatch(setGlobalMessage(...args)),
+const mapActionsToProps = ({ fetchJSON, setGlobalMessage }) => ({
+  fetchJSON,
+  setGlobalMessage,
 });
 
 export default connect(
   null,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

@@ -1,10 +1,6 @@
-import { connect } from 'react-redux';
 import _ from 'lodash';
-import {
-  setStartTypingTime,
-  zeroingStatic,
-} from 'ReduxUtils/reducers/main';
-import { updateCharToType, typeTextMode } from 'ReduxUtils/reducers/modes/text';
+
+import connect from 'ReduxUtils/connect';
 
 import Component from './component';
 
@@ -16,14 +12,19 @@ const mapStateToProps = ({ text: { entities, selectedId }, user }) => ({
   hiddenChars: user.hiddenChars,
 });
 
-const mapDispatchToProps = dispatch => ({
-  setStartTypingTime: (...args) => dispatch(setStartTypingTime(...args)),
-  zeroingStatic: (...args) => dispatch(zeroingStatic(...args)),
-  typeChar: (...args) => dispatch(typeTextMode(...args)),
-  updateCharToType: (...args) => dispatch(updateCharToType(...args)),
+const mapActionsToProps = ({
+  setStartTypingTime,
+  zeroingStatic,
+  typeTextMode,
+  updateTextCharToType,
+}) => ({
+  setStartTypingTime,
+  zeroingStatic,
+  typeChar: typeTextMode,
+  updateCharToType: updateTextCharToType,
 });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

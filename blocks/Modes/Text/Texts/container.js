@@ -1,6 +1,4 @@
-import { connect } from 'react-redux';
-
-import { processSetSettings } from 'ReduxUtils/reducers/user';
+import connect from 'ReduxUtils/connect';
 
 import Component from './component';
 
@@ -13,15 +11,11 @@ const mapStateToProps = ({ text: { entities, selectedId } }) => ({
   selectedId,
 });
 
-const mapDispatchToProps = dispatch => ({
-  start: () => {
-    dispatch(processSetSettings({
-      mode: 'text',
-    }));
-  },
+const mapActionsToProps = ({ processSetUserSettings }) => ({
+  start: () => processSetUserSettings({ mode: 'text' }),
 });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

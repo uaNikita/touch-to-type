@@ -1,4 +1,4 @@
-import { connect } from 'react-redux';
+import connect from 'ReduxUtils/connect';
 
 import Component from './component';
 
@@ -7,4 +7,6 @@ const mapStateToProps = ({ user }) => ({
   name: user.name,
 });
 
-export default connect(mapStateToProps)(Component);
+export default connect(
+  mapStateToProps,
+)(Component);

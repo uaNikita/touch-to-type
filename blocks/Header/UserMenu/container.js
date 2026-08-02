@@ -1,8 +1,9 @@
-import { connect } from 'react-redux';
+import connect from 'ReduxUtils/connect';
+
 import Component from './component';
 
-const mapStateToProps = state => ({
-  refreshToken: state.fetch.refreshToken,
+const mapStateToProps = ({ fetch }) => ({
+  refreshToken: fetch.refreshToken,
 });
 
 export default connect(

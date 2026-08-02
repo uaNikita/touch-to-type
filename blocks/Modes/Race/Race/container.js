@@ -1,25 +1,21 @@
-import { connect } from 'react-redux';
-import {
-  typeChar,
-  setCharToType,
-} from 'ReduxUtils/reducers/main';
+import connect from 'ReduxUtils/connect';
 
 import Component from './component';
 
-const mapStateToProps = state => ({
-  id: state.user.id,
-  anonymousToken: state.fetch.anonymousToken,
-  keyboard: state.user.keyboard,
-  socket: state.race.socket,
-  idCharsToType: state.main.idCharsToType,
+const mapStateToProps = ({ user, fetch, race, main }) => ({
+  id: user.id,
+  anonymousToken: fetch.anonymousToken,
+  keyboard: user.keyboard,
+  socket: race.socket,
+  idCharsToType: main.idCharsToType,
 });
 
-const mapDispatchToProps = dispatch => ({
-  typeChar: (...args) => dispatch(typeChar(...args)),
-  setCharToType: (...args) => dispatch(setCharToType(...args)),
+const mapActionsToProps = ({ typeChar, setCharToType }) => ({
+  typeChar,
+  setCharToType,
 });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

@@ -1,18 +1,12 @@
-import { connect } from 'react-redux';
-
-import { processSetSettings } from 'ReduxUtils/reducers/user';
+import connect from 'ReduxUtils/connect';
 
 import Component from './component';
 
-const mapDispatchToProps = dispatch => ({
-  start: () => {
-    dispatch(processSetSettings({
-      mode: 'game',
-    }));
-  },
+const mapActionsToProps = ({ processSetUserSettings }) => ({
+  start: () => processSetUserSettings({ mode: 'game' }),
 });
 
 export default connect(
   null,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

@@ -1,20 +1,19 @@
-import { connect } from 'react-redux';
+import connect from 'ReduxUtils/connect';
 
-import { processUpdateText } from 'ReduxUtils/reducers/modes/text';
 import Component from './component';
 
-const mapStateToProps = (state, { last, typed }) => ({
+const mapStateToProps = ({ text }, { last, typed }) => ({
   initialValues: {
     text: typed + last,
   },
-  selectedId: state.text.selectedId,
+  selectedId: text.selectedId,
 });
 
-const mapDispatchToProps = dispatch => ({
-  updateText: (...args) => dispatch(processUpdateText(...args)),
+const mapActionsToProps = ({ processUpdateText }) => ({
+  updateText: processUpdateText,
 });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

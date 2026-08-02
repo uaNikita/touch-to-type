@@ -1,12 +1,10 @@
-import { connect } from 'react-redux';
-import { logOut } from 'ReduxUtils/reducers/fetch';
+import connect from 'ReduxUtils/connect';
+
 import Component from './component';
 
-const mapDispatchToProps = dispatch => ({
-  logOut: () => dispatch(logOut()),
-});
+const mapActionsToProps = ({ logOut }) => ({ logOut });
 
 export default connect(
   null,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

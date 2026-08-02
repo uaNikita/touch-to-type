@@ -1,10 +1,4 @@
-import { connect } from 'react-redux';
-import { processSetSettings as processSetUserSettings } from 'ReduxUtils/reducers/user';
-import {
-  processSetSettings as processSetSyllableSettings,
-  generateAndSetLessonForMode,
-  setCurrentLessonFromCurrentMode,
-} from 'ReduxUtils/reducers/modes/syllable';
+import connect from 'ReduxUtils/connect';
 
 import Component from './component';
 
@@ -14,30 +8,28 @@ const mapStateToProps = ({ main, syllable: { free } }) => ({
   keys: main.keys,
 });
 
-const mapDispatchToProps = dispatch => ({
+const mapActionsToProps = ({
+  processSetUserSettings,
+  processSetSyllableSettings,
+  generateAndSetLessonForMode,
+  setCurrentLessonFromCurrentMode,
+}) => ({
   updateOptions: options => {
-    dispatch(processSetSyllableSettings({
-      free: {
-        options,
-      },
-    }));
+    processSetSyllableSettings({ free: { options } });
 
-    dispatch(generateAndSetLessonForMode('free'));
+    generateAndSetLessonForMode('free');
   },
+
   start: () => {
-    dispatch(processSetUserSettings({
-      mode: 'syllable',
-    }));
+    processSetUserSettings({ mode: 'syllable' });
 
-    dispatch(processSetSyllableSettings({
-      mode: 'free',
-    }));
+    processSetSyllableSettings({ mode: 'free' });
 
-    dispatch(setCurrentLessonFromCurrentMode());
+    setCurrentLessonFromCurrentMode();
   },
 });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

@@ -1,17 +1,16 @@
-import { connect } from 'react-redux';
+import connect from 'ReduxUtils/connect';
 
-import { setGlobalMessage } from 'ReduxUtils/reducers/main';
 import Component from './component';
 
-const mapStateToProps = state => ({
-  message: state.main.globalMessage,
+const mapStateToProps = ({ main }) => ({
+  message: main.globalMessage,
 });
 
-const mapDispatchToProps = dispatch => ({
-  close: () => dispatch(setGlobalMessage(false)),
+const mapActionsToProps = ({ setGlobalMessage }) => ({
+  close: () => setGlobalMessage(false),
 });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

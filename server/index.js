@@ -9,9 +9,6 @@ const mongoose = require('mongoose');
 const LZString = require('lz-string');
 const { renderToString } = require('react-dom/server');
 
-const { createStore, applyMiddleware } = require('redux');
-const thunk = require('redux-thunk').default;
-
 process.env.NODE_CONFIG_DIR = path.join(__dirname, 'config');
 const config = require('config');
 
@@ -161,11 +158,9 @@ const devAssetTags = {
 const render = async (req, res, loadEntry) => {
   const {
     app: renderApp,
-    reducer,
+    createAppStore,
+    serialize,
     mergeState,
-    setFetchState,
-    init,
-    getData,
     defaults,
     defaultsWhichCanBeOverwrittenByLS,
   } = await loadEntry();
@@ -193,24 +188,24 @@ const render = async (req, res, loadEntry) => {
     objectsToMerge.push(defaultsWhichCanBeOverwrittenByLS);
   }
 
-  // create store
-  const store = createStore(
-    reducer,
-    mergeState(...objectsToMerge),
-    applyMiddleware(thunk),
-  );
-  const { dispatch } = store;
+  // a store of its own per request, never a module-level one — two visitors rendering
+  // at the same time must not see each other's state
+  const store = createAppStore(mergeState(...objectsToMerge));
+
+  // the actions sit on the state object beside the data and keep their identity for
+  // the store's whole life, so reading them once here is safe
+  const { setFetchState, init, getData } = store.getState();
 
   // get all info for authorized users
   if (refreshCookie) {
-    dispatch(setFetchState({
+    setFetchState({
       refreshToken: refreshCookie,
       accessToken: accessCookie,
-    }));
+    });
 
-    await dispatch(getData({
+    await getData({
       responseFromServer: res,
-    }))
+    })
       .then(({ ok }) => {
         if (!ok) {
           res.clearCookie('tt_refresh');
@@ -232,13 +227,13 @@ const render = async (req, res, loadEntry) => {
       res.cookie('tt_anonymous', token);
     }
 
-    dispatch(setFetchState({
+    setFetchState({
       anonymousToken: token,
-    }));
+    });
   }
 
   // initialize some parts of store, for example syllable lessons
-  dispatch(init());
+  init();
 
   const context = {};
 
@@ -289,7 +284,7 @@ const render = async (req, res, loadEntry) => {
     <script>
       // WARNING: See the following for security issues around embedding JSON in HTML:
       // http://redux.js.org/docs/recipes/ServerRendering.html#security-considerations
-      window.PRELOADED_STATE = ${JSON.stringify(store.getState()).replace(/</g, '\\u003c')}
+      window.PRELOADED_STATE = ${JSON.stringify(serialize(store)).replace(/</g, '\\u003c')}
     </script>
     ${scripts}
     <div id="root" class="layout">${body}</div>

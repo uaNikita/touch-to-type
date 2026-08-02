@@ -1,21 +1,19 @@
-import { connect } from 'react-redux';
-import { fetchJSON } from 'ReduxUtils/reducers/fetch';
-import { setRace, setSocket } from 'ReduxUtils/reducers/modes/race';
+import connect from 'ReduxUtils/connect';
 
 import Component from './component';
 
-const mapStateToProps = state => ({
-  socket: state.race.socket,
-  activeRace: state.race.active,
+const mapStateToProps = ({ race }) => ({
+  socket: race.socket,
+  activeRace: race.active,
 });
 
-const mapDispatchToProps = dispatch => ({
-  fetchJSON: (...args) => dispatch(fetchJSON(...args)),
-  setRace: (...args) => dispatch(setRace(...args)),
-  setSocket: (...args) => dispatch(setSocket(...args)),
+const mapActionsToProps = ({ fetchJSON, setRace, setSocket }) => ({
+  fetchJSON,
+  setRace,
+  setSocket,
 });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

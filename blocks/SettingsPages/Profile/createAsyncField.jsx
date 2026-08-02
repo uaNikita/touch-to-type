@@ -1,8 +1,7 @@
-import { connect } from 'react-redux';
 import { FormProvider } from 'react-hook-form';
 import _ from 'lodash';
 
-import { processSetSettings } from 'ReduxUtils/reducers/user';
+import connect from 'ReduxUtils/connect';
 
 import Field from 'Blocks/Form/Field';
 import useAppForm from 'Blocks/Form/useAppForm';
@@ -67,13 +66,13 @@ const createAsyncField = ({ name, ...rest }) => {
     initialValues: { [name]: user[name] },
   });
 
-  const mapDispatchToProps = dispatch => ({
-    setSettings: (...args) => dispatch(processSetSettings(...args)),
+  const mapActionsToProps = ({ processSetUserSettings }) => ({
+    setSettings: processSetUserSettings,
   });
 
   const ConnectedBlock = connect(
     mapStateToProps,
-    mapDispatchToProps,
+    mapActionsToProps,
   )(Block);
 
   return <ConnectedBlock key={name} />;

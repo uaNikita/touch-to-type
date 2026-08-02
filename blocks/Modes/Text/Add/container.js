@@ -1,13 +1,10 @@
-import { connect } from 'react-redux';
+import connect from 'ReduxUtils/connect';
 
-import { processAddText } from 'ReduxUtils/reducers/modes/text';
 import Component from './component';
 
-const mapDispatchToProps = dispatch => ({
-  processAddText: (...args) => dispatch(processAddText(...args)),
-});
+const mapActionsToProps = ({ processAddText }) => ({ processAddText });
 
 export default connect(
   null,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

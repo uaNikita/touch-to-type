@@ -1,10 +1,4 @@
-import { connect } from 'react-redux';
-import { processSetSettings as processSetUserSettings } from 'ReduxUtils/reducers/user';
-import {
-  processSetSettings as processSetSyllableSettings,
-  generateAndSetLessonForMode,
-  setCurrentLessonFromCurrentMode,
-} from 'ReduxUtils/reducers/modes/syllable';
+import connect from 'ReduxUtils/connect';
 
 import { getFingersSet } from 'Utils';
 
@@ -17,30 +11,28 @@ const mapStateToProps = ({ main: { keys }, syllable: { fingers } }) => ({
   keys,
 });
 
-const mapDispatchToProps = dispatch => ({
+const mapActionsToProps = ({
+  processSetUserSettings,
+  processSetSyllableSettings,
+  generateAndSetLessonForMode,
+  setCurrentLessonFromCurrentMode,
+}) => ({
   updateOptions: options => {
-    dispatch(processSetSyllableSettings({
-      fingers: {
-        options,
-      },
-    }));
+    processSetSyllableSettings({ fingers: { options } });
 
-    dispatch(generateAndSetLessonForMode('fingers'));
+    generateAndSetLessonForMode('fingers');
   },
+
   start: () => {
-    dispatch(processSetUserSettings({
-      mode: 'syllable',
-    }));
+    processSetUserSettings({ mode: 'syllable' });
 
-    dispatch(processSetSyllableSettings({
-      mode: 'fingers',
-    }));
+    processSetSyllableSettings({ mode: 'fingers' });
 
-    dispatch(setCurrentLessonFromCurrentMode());
+    setCurrentLessonFromCurrentMode();
   },
 });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

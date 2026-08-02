@@ -5,7 +5,7 @@ Guidance for working in this repository.
 ## What this is
 
 `touch-to-type` — a touch-typing tutor. Isomorphic (server-rendered + hydrated) React 19 +
-Redux app with an Express/MongoDB backend and a Socket.IO multiplayer "Race" mode.
+zustand app with an Express/MongoDB backend and a Socket.IO multiplayer "Race" mode.
 Supports English and Russian keyboard layouts (incl. a Russian typewriter layout).
 
 ~12k lines of JS/JSX. **No tests exist** — no test runner, no spec files. Verification is
@@ -13,9 +13,9 @@ manual: run the app, or at minimum `npm run lint`.
 
 Written in early 2021 and being modernized incrementally: the build moved from webpack to
 Vite, React went 17 → 19, `redux-form` gave way to `react-hook-form` and the airbnb/eslintrc
-lint setup to an ESLint 10 flat config, `react-router` went 5 → 7 and Immutable.js out of
-the store entirely, but mongoose is still on 5. See [Known issues](#known-issues) before
-assuming anything is finished.
+lint setup to an ESLint 10 flat config, `react-router` went 5 → 7, and the store went from
+redux + Immutable.js to zustand + plain objects, but mongoose is still on 5. See
+[Known issues](#known-issues) before assuming anything is finished.
 
 ## Commands
 
@@ -93,7 +93,7 @@ checking those callers.
 
 `BROWSER` is defined per Vite environment (`client` true, `ssr` false). Builds inline it;
 the dev client instead receives it as a global from `/@vite/env`, so it is never a literal in
-dev source. Its only use is the SSR URL rewrite in `redux/reducers/fetch.js`.
+dev source. Its only use is the SSR URL rewrite in `redux/slices/fetch.js`.
 
 The client environment used to define `global` as `globalThis` as well, and that went out
 with `chartist`: its UMD wrapper ended in `this || global`, an unguarded read, and `this` is
@@ -133,23 +133,31 @@ This is the least obvious part of the codebase. `render` in `server/index.js`, c
    (LZString-compressed JSON of anonymous user state) ← `defaultsWhichCanBeOverwrittenByLS`
    (only when `tt_ls` is absent). Arrays replace rather than merge. The leading `{}` in
    `objectsToMerge` is what keeps the store from *being* `defaults` when nothing overrides it.
-3. Creates a Redux store from that plain object + thunk.
-4. If `tt_refresh` exists → `dispatch(getData())` fetches `/user` server-side and hydrates;
-   on failure clears the auth cookies. Otherwise mints an anonymous token.
-5. `dispatch(init())` — loads keys for the active keyboard and generates syllable lessons.
+3. `createAppStore(mergedState)` — a store of its own, per request. Never a module-level
+   one: two visitors rendering at the same moment must not see each other.
+4. If `tt_refresh` exists → `getData()` fetches `/user` server-side and hydrates; on failure
+   clears the auth cookies. Otherwise mints an anonymous token.
+5. `init()` — loads keys for the active keyboard and generates syllable lessons.
 6. `renderToString`, then `splitHead` peels the hoisted `<title>`/`<meta>`/`<link>` off the
-   front of the result into `<head>` (see below), and state is serialized into
-   `window.PRELOADED_STATE`.
-7. `client/store.js` reads `PRELOADED_STATE`, deletes it, and hands it to `createStore` as
-   written. It used to have to repair it first — `convertListsToSets` rebuilt three
+   front of the result into `<head>` (see below), and `serialize(store)` — the six data
+   slices, without the actions — goes into `window.PRELOADED_STATE`.
+7. `client/entry.jsx` reads `PRELOADED_STATE`, deletes it, and passes it to `createAppStore`
+   as written. It used to have to repair it first — `convertListsToSets` rebuilt three
    `Immutable.Set` fields that JSON had flattened to arrays. Keep state JSON-round-trippable
    and that stays unnecessary: no Sets, Maps, dates or class instances in the store.
 
+Steps 3–5 are why `connect` passes `store.getState` as the *server* snapshot rather than
+using zustand's own `useStore` or `useStoreWithEqualityFn`. Both of those hand
+`getInitialState` to `useSyncExternalStore`, and that is frozen at the moment the store was
+built — before `getData` and `init` have run. Every selector then reads an empty store: the
+texts render a loader, and `/syllable/free` renders `null.indexOf` and answers 500. The
+markup was otherwise identical, so only a route-by-route SSR snapshot catches it.
+
 Anonymous users persist state in a cookie (`utils/tempCookie.js`) and localStorage
 (`utils/tempLocalStorage.js`); authenticated users persist to Mongo. `processAction(saveToClient,
-saveToServer)` in `redux/reducers/main.js` is the fork — use it for anything persisted.
+saveToServer)` in `redux/slices/main.js` is the fork — use it for anything persisted.
 
-During SSR, `redux/reducers/fetch.js` rewrites relative URLs to `http://localhost:5550` when
+During SSR, `redux/slices/fetch.js` rewrites relative URLs to `http://localhost:5550` when
 `!BROWSER`. That host and port are hardcoded.
 
 ## Directory map
@@ -159,7 +167,8 @@ blocks/         React components. One directory per component; blocks/Form/ is t
                 react-hook-form plumbing shared by all of them.
 client/         Browser entry + store creation (hydrate).
 server/         Express app, controllers, mongoose models, passport, SSR entry.
-redux/          Reducers (ducks-style: reducer + actions + thunks per file).
+redux/          The zustand store: store.js (factory), connect.jsx (the react
+                binding), slices/ (data + actions, one file per slice).
 constants/      defaultState.js, meta.js (per-route head metadata), per-language
                 keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
@@ -175,13 +184,20 @@ imported, because the bundler does not rewrite those paths.
 ## Conventions
 
 **Component/container pairs.** Each `blocks/X/` holds `component.jsx` (presentational) and,
-when connected, `container.js` (only `connect(mapStateToProps, mapDispatchToProps)`).
+when connected, `container.js` (only `connect(mapStateToProps, mapActionsToProps)`).
+Import the container where the component is connected, the component where it isn't —
+e.g. `Blocks/Race/container` vs `Blocks/Home/component`. Both maps are always written as
+explicit objects. `mapActionsToProps` is handed the store's actions, not a `dispatch`, so
+it destructures what it wants: `({ setHiddenChars }) => ({ setHiddenChars })`.
+
 Most components are classes; the forms are function components (see **Forms** below), and so
 is anything that needs the router, since v7 exposes it only through hooks.
-Import the container where the component is connected, the component where it isn't —
-e.g. `Blocks/Race/container` vs `Blocks/Home/component`. Both `mapStateToProps` and
-`mapDispatchToProps` are always written as explicit objects; dispatch props use the
-`fn: (...args) => dispatch(fn(...args))` form.
+
+**The split is on its way out.** It existed because `connect` is an HOC and a class cannot
+call a hook. Only 9 of the 35 containers still wrap a class — for the other 26 the container
+is pure ceremony that `useStore` in the component would replace. Four of the nine subclass
+`Modes/ContentArea`, so retiring those means turning that base class into a hook first.
+Don't add a new `container.js` for a function component.
 
 **Routing** is react-router 7, and four things it dropped shape the code:
 - **No `withRouter`.** `useLocation` / `useNavigate` / `useParams` only, so a component that
@@ -267,8 +283,8 @@ uses `Blocks/Form/Field` for each input:
 - `RenderField` builds its `id` as `field-${name}`, and two forms on `/settings/account` both
   have a `confirmNewPassword` field — the ids collide there.
 
-**State is plain objects**, held immutably by convention: `state.user.keyboard`, and a
-reducer returns a new object rather than touching the one it was handed. Containers pass
+**State is plain objects**, held immutably by convention: `state.user.keyboard`, and an
+action returns a new object rather than touching the one it was handed. Containers pass
 state straight through — the `.toJS()` that used to sit at every container boundary is gone,
 and with it the re-render on every action it caused, since an untouched branch now keeps its
 reference and `connect`'s shallow compare can see that.
@@ -292,13 +308,27 @@ done on purpose:
 The one thing already in the store that breaks that last rule is `race.socket`, a live
 Socket.IO client — it is only ever set in the browser, so it never reaches `renderToString`.
 
-**Reducer modules** (`redux/reducers/*.js`) follow one shape: `const X = 'slice/X'` action-type
-consts at the top, `initialState` from `Constants/defaultState`, default-export reducer with a
-`switch`, then named action creators, then thunks. Every slice exports `clearState`, and every
-slice but `main` a `setState` — `main` is the one slice absent from `defaultState`, nothing
-merges into it from outside, and its `SET_STATE` sat unexported reading an `action.state` no
-action creator ever set. Store shape: `main`, `user`, `fetch`, `text`, `syllable`, `race` —
-form state is not in the store at all since `redux-form` went.
+**Slice modules** (`redux/slices/*.js`) each default-export a factory taking
+`{ patch, reset, get }` and returning **its data under its own slice key plus its actions,
+flat beside it**. `patch` merges into that slice and takes either an object or a function of
+the current slice; `reset` replaces it; `get` reaches the whole store.
+
+Actions being flat is what lets any of them call any other — `get().fetchJSON(...)`,
+`get().setUserState(...)` — with no slice importing another and no circular imports. It also
+means **an action name has to be unique across all six slices**, since a later slice would
+silently overwrite an earlier one's: hence `setUserState` / `setTextState`, and
+`updateTextCharToType` / `updateSyllableCharToType`. Only the data keys are serialized;
+`serialize(store)` in `redux/store.js` picks them by name.
+
+Every slice has a `clear<Slice>State`, and every slice but `main` a `set<Slice>State` —
+`main` is the one slice absent from `defaultState`, nothing merges into it from outside, and
+its `SET_STATE` used to sit unexported reading an `action.state` no action creator ever set.
+Anything throttled (`_.throttle` around a save) is built **inside** the factory, so it is per
+store rather than per module: at module level one signed-in visitor's save would swallow the
+next visitor's, since the server creates a store per request.
+
+Store shape: `main`, `user`, `fetch`, `text`, `syllable`, `race` — form state is not in the
+store at all since `redux-form` went.
 
 **ESLint** — flat config in `eslint.config.mjs`, ESLint 10. There is no preset: airbnb never
 made it past `.eslintrc` and ESLint 8, so the config is assembled from the plugins' own
@@ -408,16 +438,16 @@ is showing. The character is passed through `normalizeString` first, because Ent
 from `String.fromCharCode(e.which)` as `\r` while a line break inside a text is stored as
 `\n`.
 
-`typeChar` (in `redux/reducers/main.js`) is the keypad primitive and nothing more: it
-resolves the character to key ids, dispatches `pressKeys` (plus `pressWrongKeys` when its
+`typeChar` (in `redux/slices/main.js`) is the keypad primitive and nothing more: it
+resolves the character to key ids, calls `pressKeys` (plus `pressWrongKeys` when its
 second `wrong` argument is true) and unpresses both after 100 ms.
 
-**Which thunk owns the loop is decided by the container, not by `user.mode`.** Each mode maps
-its own thunk onto the `typeChar` prop that `ContentArea` reaches for — `typeSyllableMode`,
+**Which action owns the loop is decided by the container, not by `user.mode`.** Each mode
+maps its own onto the `typeChar` prop that `ContentArea` reaches for — `typeSyllableMode`,
 `typeTextMode`, or the plain `typeChar` for Game and Race, which compare the character
-themselves. The thunk decides hit or miss, dispatches `TYPE_ON_LESSON` / `TYPE_ENTITIE`,
-tallies through `ADD_TOUCH`, calls `typeChar(char, !hit)` for the keypad, and after ten
-seconds of a session pushes `processAddStatistic`.
+themselves. That action decides hit or miss, advances the lesson or the text, tallies
+through `addTouch`, calls `typeChar(char, !hit)` for the keypad, and after ten seconds of a
+session pushes `processAddStatistic`.
 
 `user.mode` looks like it should drive this and does not: it is written only by the Start
 buttons and never updated on navigation, and a `switch` on it sat commented out inside
@@ -525,7 +555,7 @@ REST routers (`server/controllers/index.js`):
 | `/syllable` | syllable mode settings |
 
 Auth is JWT via passport-jwt: 15-minute access token, 30-day refresh token, both mirrored into
-cookies (`tt_access` / `tt_refresh`). `fetchJSON` in `redux/reducers/fetch.js` transparently
+cookies (`tt_access` / `tt_refresh`). `fetchJSON` in `redux/slices/fetch.js` transparently
 retries once through `/auth/tokens` on a 401, and clears all app data if the refresh also 401s —
 prefer it over raw `fetch`.
 

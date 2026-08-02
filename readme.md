@@ -4,7 +4,7 @@ A touch-typing tutor with English and Russian layouts (including the Russian typ
 layout). Four modes: generated syllable lessons, your own texts, a "flying words" game, and
 a Socket.IO multiplayer race (work in progress).
 
-Isomorphic React 19 + Redux on Express + MongoDB, built with Vite 8, styled with SCSS. The
+Isomorphic React 19 + zustand on Express + MongoDB, built with Vite 8, styled with SCSS. The
 server renders the page and serializes the store into it; the browser hydrates and takes
 over.
 
@@ -51,10 +51,10 @@ Vite's own cache writes and turns into an endless restart loop.
 ## Layout
 
 ```
-blocks/      React components — component.jsx renders, container.js wires it to Redux
+blocks/      React components — component.jsx renders, container.js wires it to the store
 client/      browser entry point and store hydration
 server/      Express, controllers, mongoose models, passport, the SSR entry point
-redux/       one file per slice: reducer + actions + thunks
+redux/       the zustand store: the factory, the react binding, one file per slice
 constants/   initial state, keyboard layouts, language corpora
 utils/       isomorphic helpers + the Wikipedia parser
 static/      SCSS sources and vendored fontawesome — bundled

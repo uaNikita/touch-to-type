@@ -1,16 +1,16 @@
-import { connect } from 'react-redux';
-import { processSetSettings } from 'ReduxUtils/reducers/user';
+import connect from 'ReduxUtils/connect';
+
 import Component from './component';
 
-const mapStateToProps = state => ({
-  metronome: state.user.metronome,
+const mapStateToProps = ({ user }) => ({
+  metronome: user.metronome,
 });
 
-const mapDispatchToProps = dispatch => ({
-  setMetronomeOptions: obj => dispatch(processSetSettings({ metronome: obj })),
+const mapActionsToProps = ({ processSetUserSettings }) => ({
+  setMetronomeOptions: metronome => processSetUserSettings({ metronome }),
 });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

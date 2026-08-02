@@ -1,16 +1,14 @@
-import { connect } from 'react-redux';
-import { setHiddenChars } from 'ReduxUtils/reducers/user';
+import connect from 'ReduxUtils/connect';
+
 import Component from './component';
 
-const mapStateToProps = state => ({
-  hiddenChars: state.user.hiddenChars,
+const mapStateToProps = ({ user }) => ({
+  hiddenChars: user.hiddenChars,
 });
 
-const mapDispatchToProps = dispatch => ({
-  setHiddenChars: (...args) => dispatch(setHiddenChars(...args)),
-});
+const mapActionsToProps = ({ setHiddenChars }) => ({ setHiddenChars });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

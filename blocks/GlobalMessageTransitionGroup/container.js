@@ -1,9 +1,9 @@
-import { connect } from 'react-redux';
+import connect from 'ReduxUtils/connect';
 
 import Component from './component';
 
-const mapStateToProps = state => ({
-  message: state.main.globalMessage,
+const mapStateToProps = ({ main }) => ({
+  message: main.globalMessage,
 });
 
 export default connect(

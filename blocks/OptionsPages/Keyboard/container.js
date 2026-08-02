@@ -1,27 +1,29 @@
-import { connect } from 'react-redux';
-
-import { processSetSettings } from 'ReduxUtils/reducers/user';
-import { getKeysFromKeyboard } from 'ReduxUtils/reducers/main';
-import { initLessons } from 'ReduxUtils/reducers/modes/syllable';
+import connect from 'ReduxUtils/connect';
 
 import Keyboard from './component';
 
-const mapStateToProps = state => ({
-  keys: state.main.keys,
+const mapStateToProps = ({ main, user }) => ({
+  keys: main.keys,
   initialValues: {
-    keyboard: state.user.keyboard,
+    keyboard: user.keyboard,
   },
 });
 
-const mapDispatchToProps = dispatch => ({
+const mapActionsToProps = ({
+  processSetUserSettings,
+  getKeysFromKeyboard,
+  initLessons,
+}) => ({
   setKeyboard: keyboard => {
-    dispatch(processSetSettings({ keyboard }));
-    dispatch(getKeysFromKeyboard());
-    dispatch(initLessons());
+    processSetUserSettings({ keyboard });
+
+    getKeysFromKeyboard();
+
+    initLessons();
   },
 });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Keyboard);

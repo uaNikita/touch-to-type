@@ -1,12 +1,10 @@
-import { connect } from 'react-redux';
-import { fetchJSON } from 'ReduxUtils/reducers/fetch';
+import connect from 'ReduxUtils/connect';
+
 import Component from './component';
 
-const mapDispatchToProps = dispatch => ({
-  fetchJSON: (...args) => dispatch(fetchJSON(...args)),
-});
+const mapActionsToProps = ({ fetchJSON }) => ({ fetchJSON });
 
 export default connect(
   null,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

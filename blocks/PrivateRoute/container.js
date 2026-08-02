@@ -1,9 +1,9 @@
-import { connect } from 'react-redux';
+import connect from 'ReduxUtils/connect';
 
 import Component from './component';
 
-const mapStateToProps = state => ({
-  email: state.user.email,
+const mapStateToProps = ({ user }) => ({
+  email: user.email,
 });
 
 export default connect(

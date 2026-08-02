@@ -1,19 +1,15 @@
-import { connect } from 'react-redux';
-
-import { setRace } from 'ReduxUtils/reducers/modes/race';
+import connect from 'ReduxUtils/connect';
 
 import Component from './component';
 
-const mapStateToProps = state => ({
-  keyboard: state.user.keyboard,
-  socket: state.race.socket,
+const mapStateToProps = ({ user, race }) => ({
+  keyboard: user.keyboard,
+  socket: race.socket,
 });
 
-const mapDispatchToProps = dispatch => ({
-  setRace: (...args) => dispatch(setRace(...args)),
-});
+const mapActionsToProps = ({ setRace }) => ({ setRace });
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

@@ -1,22 +1,24 @@
-import { connect } from 'react-redux';
+import connect from 'ReduxUtils/connect';
 
-import { processSetSettings } from 'ReduxUtils/reducers/user';
-import { processSelectText, processRefreshText, processRemoveText } from 'ReduxUtils/reducers/modes/text';
 import Component from './component';
 
-const mapDispatchToProps = (dispatch, ownProps) => ({
+const mapActionsToProps = ({
+  processSelectText,
+  processSetUserSettings,
+  processRefreshText,
+  processRemoveText,
+}, { id }) => ({
   start: () => {
-    dispatch(processSelectText(ownProps.id));
+    processSelectText(id);
 
-    dispatch(processSetSettings({
-      mode: 'text',
-    }));
+    processSetUserSettings({ mode: 'text' });
   },
-  refresh: () => dispatch(processRefreshText(ownProps.id)),
-  del: () => dispatch(processRemoveText(ownProps.id)),
+
+  refresh: () => processRefreshText(id),
+  del: () => processRemoveText(id),
 });
 
 export default connect(
   null,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);

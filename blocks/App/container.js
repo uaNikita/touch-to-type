@@ -1,16 +1,13 @@
-import { connect } from 'react-redux';
-
-import { setState as setTextState } from 'ReduxUtils/reducers/modes/text';
-import { setState as setUserState } from 'ReduxUtils/reducers/user';
+import connect from 'ReduxUtils/connect';
 
 import Component from './component';
 
-const mapDispatchToProps = dispatch => ({
-  setUserState: (...args) => dispatch(setUserState(...args)),
-  setTextState: (...args) => dispatch(setTextState(...args)),
+const mapActionsToProps = ({ setUserState, setTextState }) => ({
+  setUserState,
+  setTextState,
 });
 
 export default connect(
   null,
-  mapDispatchToProps,
+  mapActionsToProps,
 )(Component);
