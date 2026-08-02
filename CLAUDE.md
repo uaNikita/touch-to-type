@@ -13,7 +13,7 @@ manual: run the app, or at minimum `npm run lint`.
 
 Written in early 2021 and being modernized incrementally: the build moved from webpack to
 Vite, React went 17 → 19, `redux-form` gave way to `react-hook-form` and the airbnb/eslintrc
-lint setup to an ESLint 9 flat config, but `react-router` v5 and Immutable.js are still from
+lint setup to an ESLint 10 flat config, but `react-router` v5 and Immutable.js are still from
 the original era. See [Known issues](#known-issues) before assuming anything is finished.
 
 ## Commands
@@ -54,10 +54,12 @@ The app serves on **port 5550**, and in development the HMR websocket shares it.
 Package manager: **Yarn 4.18** (`.yarnrc.yml`, `nodeLinker: node-modules`), with `yarn.lock`
 committed and no zero-installs.
 
-`engines` asks for **Node ≥ 22.12**, and both halves of that are load-bearing: nothing polyfills
-`fetch` any more, and `cookie` is now ESM-only while `server/**` is CommonJS, so the handshake
-parser in `race/socket.js` depends on `require()` of an ES module — unflagged since 22.12.
-Heroku has no version pinned anywhere else, so this field is what keeps the dyno off an older one.
+`engines` asks for **Node ≥ 22.13**, and every part of that is load-bearing: nothing polyfills
+`fetch` any more; `cookie` is now ESM-only while `server/**` is CommonJS, so the handshake
+parser in `race/socket.js` depends on `require()` of an ES module — unflagged since 22.12;
+and eslint 10 refuses to run below `^20.19 || ^22.13 || >=24`, which is what moved the floor
+off 22.12. Heroku has no version pinned anywhere else, so this field is what keeps the dyno
+off an older one.
 
 ## Build pipeline
 
@@ -235,12 +237,24 @@ consts at the top, `initialState` from `Constants/defaultState`, default-export 
 `clearState`. Store shape: `main`, `user`, `fetch`, `text`, `syllable`, `race` — form state is
 not in the store at all since `redux-form` went.
 
-**ESLint** — flat config in `eslint.config.mjs`, ESLint 9. There is no preset: airbnb never
+**ESLint** — flat config in `eslint.config.mjs`, ESLint 10. There is no preset: airbnb never
 made it past `.eslintrc` and ESLint 8, so the config is assembled from the plugins' own
 `recommended` sets — `@eslint/js`, `eslint-plugin-import-x`, `eslint-plugin-react` (plus its
 `jsx-runtime` config), `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y` — and nothing
 else is switched on unless something in the tree needs it. Keep it that way: add a rule when
 the code asks for one, not preemptively.
+
+**`settings.react.version` reads `react/package.json` instead of saying `'detect'`**, and that
+is not a style choice. `eslint-plugin-react` implements detection through
+`context.getFilename()`, which ESLint 10 removed, so `'detect'` throws
+*"contextOrFilename.getFilename is not a function"* before the first file is linted. Reading
+the version through `createRequire` gets the same answer without entering that code path, and
+without a literal to keep in sync by hand. Two more of the plugin's rules still call removed
+`context` methods — `react/jsx-filename-extension` and `react/forward-ref-uses-ref` — and
+neither is in `recommended`, so switching either on means fixing the plugin first.
+`eslint-plugin-react` and `eslint-plugin-jsx-a11y` both still cap their peer range at ESLint 9,
+which yarn reports on every install; jsx-a11y calls nothing that was removed, so for it the
+range is only stale metadata.
 
 Formatting is `@stylistic/eslint-plugin` through `configs.customize`, because ESLint removed
 every layout rule from core. Two settings are load-bearing:

@@ -1,3 +1,5 @@
+import { createRequire } from 'node:module';
+
 import js from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
 import importPlugin from 'eslint-plugin-import-x';
@@ -5,6 +7,11 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
+
+// what `version: 'detect'` would have worked out on its own, except that eslint-plugin-react
+// implements detect through context.getFilename(), which eslint 10 removed — so asking the
+// plugin to detect throws before it can lint a single file
+const reactVersion = createRequire(import.meta.url)('react/package.json').version;
 
 export default [
   {
@@ -36,7 +43,7 @@ export default [
       },
     },
     settings: {
-      react: { version: 'detect' },
+      react: { version: reactVersion },
     },
   },
 

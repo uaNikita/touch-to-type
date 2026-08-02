@@ -178,16 +178,13 @@ const render = async (req, res, loadEntry) => {
     tt_ls: lsCookie,
   } = req.cookies;
 
-  // read info from tt_temp cookie and add it to store
-  let stateFromCookie = {};
   const objectsToMerge = [{}, defaults];
 
+  // read info from tt_temp cookie and add it to store
   if (tempCookie) {
-    stateFromCookie = LZString.decompressFromEncodedURIComponent(tempCookie);
+    const stateFromCookie = LZString.decompressFromEncodedURIComponent(tempCookie);
 
-    stateFromCookie = JSON.parse(stateFromCookie);
-
-    objectsToMerge.push(stateFromCookie);
+    objectsToMerge.push(JSON.parse(stateFromCookie));
   }
 
   if (!lsCookie) {

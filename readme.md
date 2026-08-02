@@ -12,7 +12,7 @@ There are **no tests** — verification is manual. At minimum, run `npm run lint
 
 ## Getting started
 
-You need **Node 20.19+ or 22.12+** and **MongoDB on `localhost:27017`** (database `ttt`,
+You need **Node 22.13+** and **MongoDB on `localhost:27017`** (database `ttt`,
 created on first write — verified against MongoDB 8.3):
 
 ```bash
