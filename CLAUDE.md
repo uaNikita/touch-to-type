@@ -56,12 +56,18 @@ The app serves on **port 5550**, and in development the HMR websocket shares it.
 Package manager: **Yarn 4.18** (`.yarnrc.yml`, `nodeLinker: node-modules`), with `yarn.lock`
 committed and no zero-installs.
 
-`engines` asks for **Node ≥ 22.13**, and every part of that is load-bearing: nothing polyfills
+`engines` asks for **Node ≥ 24.8**, and every part of that is load-bearing: nothing polyfills
 `fetch` any more; `cookie` is now ESM-only while `server/**` is CommonJS, so the handshake
-parser in `race/socket.js` depends on `require()` of an ES module — unflagged since 22.12;
-and eslint 10 refuses to run below `^20.19 || ^22.13 || >=24`, which is what moved the floor
-off 22.12. Heroku has no version pinned anywhere else, so this field is what keeps the dyno
-off an older one.
+parser in `race/socket.js` depends on `require()` of an ES module; eslint 10 refuses to run
+below `^20.19 || ^22.13 || >=24`; and **type stripping runs `.ts` directly, unflagged and
+without a warning**, which is what lets `server/**` be typescript at all — it is the one
+part of the tree no bundler touches. Heroku has no version pinned anywhere else, so this
+field is what keeps the dyno off an older one.
+
+Type stripping does *not* extend extensionless resolution: `require('./controller')` will
+not find `controller.ts`, only `require('./controller.ts')` will. Every relative `require`
+in `server/**` will therefore grow an explicit extension as its target is converted — 35 of
+them are extensionless today — and `tsc` will need `allowImportingTsExtensions` to accept it.
 
 ## Build pipeline
 
