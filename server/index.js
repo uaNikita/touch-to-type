@@ -94,7 +94,7 @@ const splitHead = markup => {
   return { head, body: markup.slice(head.length) };
 };
 
-const ENTRY = 'client/entry.jsx';
+const ENTRY = 'client/entry.tsx';
 const manifestPath = path.join(__dirname, '../dist/.vite/manifest.json');
 
 const readAssetTags = () => {

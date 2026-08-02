@@ -20,7 +20,7 @@ const preloadedState = window.PRELOADED_STATE;
 delete window.PRELOADED_STATE;
 
 hydrateRoot(
-  document.getElementById('root'),
+  document.getElementById('root')!,
   <StoreProvider store={createAppStore(preloadedState)}>
     <BrowserRouter>
       <App />

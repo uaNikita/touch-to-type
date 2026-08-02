@@ -80,7 +80,7 @@ them are extensionless today — and `tsc` will need `allowImportingTsExtensions
 
 | Run | Entry | Output | Notes |
 |---|---|---|---|
-| `vite build` | `client/entry.jsx` | `dist/assets/{entry,vendor,rolldown-runtime}-<hash>.{js,css}` + manifest | `BROWSER: true`, copies `public/`, svgo pass over the copied images |
+| `vite build` | `client/entry.tsx` | `dist/assets/{entry,vendor,rolldown-runtime}-<hash>.{js,css}` + manifest | `BROWSER: true`, copies `public/`, svgo pass over the copied images |
 | `vite build --ssr server/entry.jsx` | `server/entry.jsx` | `dist/compiledServer.js` (CommonJS) | `BROWSER: false`, deps stay external, CSS modules export class names but emit no file |
 
 Both write into the same `dist/`, so neither may empty it — `npm run build` cleans up front
@@ -88,11 +88,11 @@ instead, and stale hashed files in a dev `dist/` are harmless because the manife
 current ones.
 
 There is no `index.html`. The client build emits `dist/.vite/manifest.json`, and
-`readAssetTags` in `server/index.js` walks it from the `client/entry.jsx` key to build the
+`readAssetTags` in `server/index.js` walks it from the `client/entry.tsx` key to build the
 `<link rel="stylesheet">`, `<link rel="modulepreload">` and `<script type="module">` tags for
 the SSR shell. Imports are walked before a chunk's own CSS so vendor stylesheets stay ahead
 of app ones in the cascade. In development none of that runs: the shell points straight at
-`/client/entry.jsx` and `vite.transformIndexHtml` adds the HMR client and the react-refresh
+`/client/entry.tsx` and `vite.transformIndexHtml` adds the HMR client and the react-refresh
 preamble, which is why the shell spells out `<head>` and `<body>` — that is where they land.
 
 `dist/compiledServer.js` is only loaded when `SERVE_BUILD` is set. `server/index.js` is the
@@ -169,7 +169,7 @@ This is the least obvious part of the codebase. `render` in `server/index.js`, c
 6. `renderToString`, then `splitHead` peels the hoisted `<title>`/`<meta>`/`<link>` off the
    front of the result into `<head>` (see below), and `serialize(store)` — the six data
    slices, without the actions — goes into `window.PRELOADED_STATE`.
-7. `client/entry.jsx` reads `PRELOADED_STATE`, deletes it, and passes it to `createAppStore`
+7. `client/entry.tsx` reads `PRELOADED_STATE`, deletes it, and passes it to `createAppStore`
    as written. It used to have to repair it first — `convertListsToSets` rebuilt three
    `Immutable.Set` fields that JSON had flattened to arrays. Keep state JSON-round-trippable
    and that stays unnecessary: no Sets, Maps, dates or class instances in the store.

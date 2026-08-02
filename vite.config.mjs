@@ -131,7 +131,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         },
       }
       : {
-        input: path.join(root, 'client', 'entry.jsx'),
+        input: path.join(root, 'client', 'entry.tsx'),
 
         output: {
           // keep dependencies in their own chunk so app edits don't invalidate them
