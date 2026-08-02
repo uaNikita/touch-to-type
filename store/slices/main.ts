@@ -2,16 +2,19 @@ import _ from 'lodash';
 
 import { getIdsFromCharacter } from 'utils';
 import { keyboards } from 'constants/languages';
+import type { Key } from 'constants/languages/types';
 
-const emptySessionStatistic = () => ({
+import type { MainActions, MainState, SessionStatistic, Slice, SliceApi } from '../types';
+
+const emptySessionStatistic = (): SessionStatistic => ({
   presses: [],
   start: undefined,
 });
 
 // this slice is not in constants/defaultState and never arrives from outside — the
 // server renders from these values and the client picks them up out of PRELOADED_STATE
-const initialState = () => ({
-  keys: _.find(keyboards, { name: 'english' }).keys,
+const initialState = (): MainState => ({
+  keys: _.find(keyboards, { name: 'english' })!.keys,
 
   pressedKeys: [],
 
@@ -19,17 +22,17 @@ const initialState = () => ({
 
   sessionStatistic: emptySessionStatistic(),
 
-  idCharsToType: '',
+  idCharsToType: [],
 
   globalMessage: false,
 });
 
-export default ({ patch, reset, get }) => ({
+export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActions> => ({
   main: initialState(),
 
   clearMainState: () => reset(initialState()),
 
-  setKeys: keys => patch({ keys }),
+  setKeys: (keys: Key[]) => patch({ keys }),
 
   pressKeys: ids => patch(main => ({ pressedKeys: _.union(main.pressedKeys, ids) })),
 
@@ -47,7 +50,7 @@ export default ({ patch, reset, get }) => ({
     sessionStatistic: { ...main.sessionStatistic, start: time },
   })),
 
-  setIdsCharToType: id => patch({ idCharsToType: id }),
+  setIdsCharToType: ids => patch({ idCharsToType: ids }),
 
   addTouch: (hit, character) => patch(main => {
     const type = hit ? 'hits' : 'typos';
@@ -74,17 +77,18 @@ export default ({ patch, reset, get }) => ({
   setGlobalMessage: message => patch({ globalMessage: message }),
 
   getKeysFromKeyboard: () => {
-    const { keys } = _.find(keyboards, { name: get().user.keyboard });
+    const { keys } = _.find(keyboards, { name: get().user.keyboard })!;
 
     get().setKeys(keys);
   },
 
   // the fork between the two ways state is persisted: mongo for a signed-in visitor,
   // a cookie and localStorage for everyone else. use it for anything that outlives
-  // the page, and note it always answers with a promise
+  // the page, and note it always answers with a promise — the saves are throttled, and
+  // a throttled call answers undefined until the first one has run
   processAction: (saveToClient, saveToServer) => {
     if (get().user.email) {
-      return saveToServer();
+      return saveToServer() ?? Promise.resolve();
     }
 
     saveToClient();
@@ -92,13 +96,15 @@ export default ({ patch, reset, get }) => ({
     return Promise.resolve();
   },
 
-  setCharToType: char => get().setIdsCharToType(getIdsFromCharacter(get().main.keys, char)),
+  setCharToType: character => (
+    get().setIdsCharToType(getIdsFromCharacter(get().main.keys, character))
+  ),
 
   // lights the on-screen keypad and nothing else. advancing a lesson belongs to the
   // mode, so `typeSyllableMode` and `typeTextMode` call this one and are themselves what
   // their mode hands to `useTypingLoop`
-  typeChar: (char, wrong) => {
-    const characterIds = getIdsFromCharacter(get().main.keys, char);
+  typeChar: (character, wrong) => {
+    const characterIds = getIdsFromCharacter(get().main.keys, character);
 
     get().pressKeys(characterIds);
 
@@ -122,20 +128,18 @@ export default ({ patch, reset, get }) => ({
     get().initLessons();
   },
 
-  setData: data => {
-    get().setTextState(data.modes.text);
+  // the api nests a mode's settings one level shallower than the store does, so the two
+  // shapes are bridged here. it used to do it by mutating the response in place
+  setData: ({ modes, ...user }) => {
+    get().setTextState(modes.text);
 
-    const { modes: { syllable } } = data;
+    get().setSyllableState({
+      ...modes.syllable,
+      fingers: { options: modes.syllable.fingers },
+      free: { options: modes.syllable.free },
+    });
 
-    syllable.fingers = { options: syllable.fingers };
-    syllable.free = { options: syllable.free };
-
-    get().setSyllableState(syllable);
-
-    const userData = data;
-    delete userData.modes;
-
-    get().setUserState(userData);
+    get().setUserState(user);
   },
 
   // just for server

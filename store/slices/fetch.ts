@@ -2,13 +2,33 @@ import _ from 'lodash';
 import Cookies from 'js-cookie';
 
 import { defaults } from 'constants/defaultState';
+import type { FetchState } from 'constants/defaultState';
 import { tempCookie, tempLocalStorage } from 'utils';
 
-const initialState = () => ({ ...defaults.fetch });
+import type {
+  FetchActions,
+  FetchResponse,
+  RequestOptions,
+  RequestParams,
+  ResponseData,
+  Slice,
+  SliceApi,
+} from '../types';
 
-export default ({ patch, reset, get }) => {
-  const request = (url, params, opts) => {
-    const headers = {
+const initialState = (): FetchState => ({ ...defaults.fetch });
+
+interface TokenPair {
+  refresh: string;
+  access: string;
+}
+
+export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchActions> => {
+  const request = <T = ResponseData>(
+    url: string,
+    params?: RequestParams,
+    opts?: RequestOptions,
+  ): Promise<FetchResponse<T>> => {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
 
@@ -33,7 +53,7 @@ export default ({ patch, reset, get }) => {
       reformedUrl = `http://localhost:5550${reformedUrl}`;
     }
 
-    return fetch(reformedUrl, newParams)
+    return fetch(reformedUrl, newParams as RequestInit)
       .then(response => {
         const contentType = response.headers.get('content-type');
 
@@ -46,7 +66,14 @@ export default ({ patch, reset, get }) => {
             }));
         }
 
-        return response;
+        // a 204 carries no body and no content-type, so there is nothing to parse. the
+        // shape stays the same either way, and a caller of one of those endpoints only
+        // ever looks at ok and status
+        return {
+          data: undefined as T,
+          ok: response.ok,
+          status: response.status,
+        };
       })
       .catch(error => {
         get().setGlobalMessage('Oops... something went wrong');
@@ -55,7 +82,7 @@ export default ({ patch, reset, get }) => {
       });
   };
 
-  const refreshTokens = () => request('/auth/tokens', {
+  const refreshTokens = () => request<TokenPair>('/auth/tokens', {
     body: {
       token: get().fetch.refreshToken,
     },
@@ -102,7 +129,11 @@ export default ({ patch, reset, get }) => {
 
     // retries once through /auth/tokens on a 401 and clears everything if that 401s
     // too, so prefer it over reaching for fetch directly
-    fetchJSON: (...args) => request(...args).then(response => {
+    fetchJSON: <T = ResponseData>(
+      url: string,
+      params?: RequestParams,
+      opts?: RequestOptions,
+    ): Promise<FetchResponse<T>> => request<T>(url, params, opts).then(response => {
       if (response.status !== 401) {
         return response;
       }
@@ -117,7 +148,7 @@ export default ({ patch, reset, get }) => {
             get().clearAppData();
           }
 
-          return refreshed;
+          return refreshed as unknown as FetchResponse<T>;
         }
 
         get().setFetchState({
@@ -127,14 +158,14 @@ export default ({ patch, reset, get }) => {
 
         // during ssr the new pair has to reach the browser through the response
         // being built, since there is no document.cookie to write to
-        const { responseFromServer } = args[2] || {};
+        const { responseFromServer } = opts || {};
 
         if (responseFromServer) {
-          responseFromServer.cookie('tt_refresh', get().fetch.refreshToken);
-          responseFromServer.cookie('tt_access', get().fetch.accessToken);
+          responseFromServer.cookie('tt_refresh', get().fetch.refreshToken!);
+          responseFromServer.cookie('tt_access', get().fetch.accessToken!);
         }
 
-        return get().fetchJSON(...args);
+        return get().fetchJSON<T>(url, params, opts);
       });
     }),
 

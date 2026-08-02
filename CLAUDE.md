@@ -93,13 +93,13 @@ preamble, which is why the shell spells out `<head>` and `<body>` — that is wh
 
 `dist/compiledServer.js` is only loaded when `SERVE_BUILD` is set. `server/index.js` is the
 one file that needs it; `server/models/user.js` and `server/controllers/modes/race/socket.js`
-read `constants/` from source instead. `constants/defaultState.js` is plain ESM with no
-imports, so Node's `require()` of it works directly — don't add imports to that file without
-checking those callers.
+read `constants/` from source instead. `constants/defaultState.ts` is ESM whose only import
+is a type, so it erases to nothing and Node's `require()` of the file works directly — don't
+add a *value* import to it without checking those callers.
 
 `BROWSER` is defined per Vite environment (`client` true, `ssr` false). Builds inline it;
 the dev client instead receives it as a global from `/@vite/env`, so it is never a literal in
-dev source. Its only use is the SSR URL rewrite in `store/slices/fetch.js`.
+dev source. Its only use is the SSR URL rewrite in `store/slices/fetch.ts`.
 
 The client environment used to define `global` as `globalThis` as well, and that went out
 with `chartist`: its UMD wrapper ended in `this || global`, an unguarded read, and `this` is
@@ -179,9 +179,9 @@ markup was otherwise identical, so only a route-by-route SSR snapshot catches it
 
 Anonymous users persist state in a cookie (`utils/tempCookie.js`) and localStorage
 (`utils/tempLocalStorage.js`); authenticated users persist to Mongo. `processAction(saveToClient,
-saveToServer)` in `store/slices/main.js` is the fork — use it for anything persisted.
+saveToServer)` in `store/slices/main.ts` is the fork — use it for anything persisted.
 
-During SSR, `store/slices/fetch.js` rewrites relative URLs to `http://localhost:5550` when
+During SSR, `store/slices/fetch.ts` rewrites relative URLs to `http://localhost:5550` when
 `!BROWSER`. That host and port are hardcoded.
 
 ## Directory map
@@ -347,17 +347,24 @@ done on purpose:
 The one thing already in the store that breaks that last rule is `race.socket`, a live
 Socket.IO client — it is only ever set in the browser, so it never reaches `renderToString`.
 
-**Slice modules** (`store/slices/*.js`) each default-export a factory taking
+**Slice modules** (`store/slices/*.ts`) each default-export a factory taking
 `{ patch, reset, get }` and returning **its data under its own slice key plus its actions,
 flat beside it**. `patch` merges into that slice and takes either an object or a function of
 the current slice; `reset` replaces it; `get` reaches the whole store.
+
+**`store/types.ts` is where the whole shape is written down** — `MainState`, one `<Slice>Actions`
+interface per slice, and `Store` as the intersection of all twelve. A factory is typed
+`(api: SliceApi<'user'>) => Slice<'user', UserActions>`, so `get()` sees every action of every
+slice while no slice imports another. The composition in `store/index.ts` is the one loose
+spot and deliberately so: it walks a map of factories with different slice types, so it casts
+once, at that boundary, where nothing but the wiring can be wrong.
 
 Actions being flat is what lets any of them call any other — `get().fetchJSON(...)`,
 `get().setUserState(...)` — with no slice importing another and no circular imports. It also
 means **an action name has to be unique across all six slices**, since a later slice would
 silently overwrite an earlier one's: hence `setUserState` / `setTextState`, and
 `updateTextCharToType` / `updateSyllableCharToType`. Only the data keys are serialized;
-`serialize(store)` in `store/index.js` picks them by name.
+`serialize(store)` in `store/index.ts` picks them by name.
 
 Every slice has a `clear<Slice>State`, and every slice but `main` a `set<Slice>State` —
 `main` is the one slice absent from `defaultState`, nothing merges into it from outside, and
@@ -511,7 +518,7 @@ is showing. The character is passed through `normalizeString` first, because Ent
 from `String.fromCharCode(e.which)` as `\r` while a line break inside a text is stored as
 `\n`.
 
-`typeChar` (in `store/slices/main.js`) is the keypad primitive and nothing more: it
+`typeChar` (in `store/slices/main.ts`) is the keypad primitive and nothing more: it
 resolves the character to key ids, calls `pressKeys` (plus `pressWrongKeys` when its
 second `wrong` argument is true) and unpresses both after 100 ms.
 
@@ -628,7 +635,7 @@ REST routers (`server/controllers/index.js`):
 | `/syllable` | syllable mode settings |
 
 Auth is JWT via passport-jwt: 15-minute access token, 30-day refresh token, both mirrored into
-cookies (`tt_access` / `tt_refresh`). `fetchJSON` in `store/slices/fetch.js` transparently
+cookies (`tt_access` / `tt_refresh`). `fetchJSON` in `store/slices/fetch.ts` transparently
 retries once through `/auth/tokens` on a 401, and clears all app data if the refresh also 401s —
 prefer it over raw `fetch`.
 

@@ -11,46 +11,63 @@ import {
 } from 'utils';
 
 import { defaults } from 'constants/defaultState';
+import type { FingersOptions, FreeOptions, SyllableMode, SyllableState } from 'constants/defaultState';
+
+import type {
+  FreeOptionsUpdate,
+  LettersInstruction,
+  Slice,
+  SliceApi,
+  SyllableActions,
+} from '../../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
-const initialState = () => _.cloneDeep(defaults.syllable);
+const initialState = (): SyllableState => _.cloneDeep(defaults.syllable);
 
 // the free keyboard reports one key at a time, so `letters` arrives as an instruction
 // rather than a value — the whole set only on `set`
-const applyLetters = (letters, [type, value]) => {
+const applyLetters = (
+  letters: string[] | null,
+  [type, value]: LettersInstruction,
+): string[] => {
   switch (type) {
     case 'set':
       return value;
 
     case 'add':
-      return _.union(letters, [value]);
+      return _.union(letters ?? [], [value]);
 
     case 'remove':
-      return _.without(letters, value);
+      return _.without(letters ?? [], value);
 
     default:
-      return letters;
+      return letters ?? [];
   }
 };
 
-export default ({ patch, reset, get }) => {
-  const updateOptions = (mode, options) => patch(syllable => ({
+export default (
+  { patch, reset, get }: SliceApi<'syllable'>,
+): Slice<'syllable', SyllableActions> => {
+  const updateOptions = (
+    mode: SyllableMode,
+    options: Partial<FingersOptions> | Partial<FreeOptions>,
+  ) => patch(syllable => ({
     [mode]: {
       ...syllable[mode],
       options: { ...syllable[mode].options, ...options },
     },
-  }));
+  } as Partial<SyllableState>));
 
-  const setExample = (mode, example) => patch(syllable => ({
+  const setExample = (mode: SyllableMode, example: string) => patch(syllable => ({
     [mode]: { ...syllable[mode], example },
-  }));
+  } as Partial<SyllableState>));
 
   const generateFingersLesson = () => {
     const { main, user, syllable } = get();
 
     const fingersSet = getFingersSet(main.keys);
 
-    fingersSet.splice(syllable.fingers.options.setSize);
+    fingersSet.splice(syllable.fingers.options.setSize ?? fingersSet.length);
 
     return generateLesson({
       keyboard: user.keyboard,
@@ -66,12 +83,12 @@ export default ({ patch, reset, get }) => {
     return generateLesson({
       keyboard: user.keyboard,
       maxLettersInWord,
-      letters,
+      letters: letters ?? [],
     });
   };
 
   // regenerating the active mode's lesson is the same three steps everywhere
-  const regenerate = mode => {
+  const regenerate = (mode: SyllableMode) => {
     const lesson = mode === 'fingers' ? generateFingersLesson() : generateFreeLesson();
 
     setExample(mode, lesson);
@@ -80,12 +97,14 @@ export default ({ patch, reset, get }) => {
   };
 
   const saveSettings = _.throttle(
-    settings => get().fetchJSON('/syllable', { method: 'PATCH', body: settings }),
+    (settings: unknown) => get().fetchJSON('/syllable', { method: 'PATCH', body: settings }),
     1000,
   );
 
   const saveOptions = _.throttle(
-    (mode, options) => get().fetchJSON('/syllable', { body: { [mode]: options } }),
+    (mode: SyllableMode, options: unknown) => (
+      get().fetchJSON('/syllable', { body: { [mode]: options } })
+    ),
     1000,
   );
 
@@ -106,8 +125,8 @@ export default ({ patch, reset, get }) => {
 
     updateFingersOptions: options => updateOptions('fingers', options),
 
-    updateFreeOptions: options => updateOptions('free', options.letters
-      ? { ...options, letters: applyLetters(get().syllable.free.options.letters, options.letters) }
+    updateFreeOptions: ({ letters, ...options }: FreeOptionsUpdate) => updateOptions('free', letters
+      ? { ...options, letters: applyLetters(get().syllable.free.options.letters, letters) }
       : options),
 
     typeOnLesson: () => patch(({ lesson: { typed, rest } }) => ({
@@ -118,7 +137,7 @@ export default ({ patch, reset, get }) => {
     // one deeper, under `options`. the two shapes are built separately: dispatching the
     // api one into the store put a `letters` and a `maxLettersInWord` alongside `options`
     processSetSyllableSettings: ({ free, fingers, ...rest }) => {
-      const body = { ...rest };
+      const body: Record<string, unknown> = { ...rest };
 
       if (free && free.options) {
         get().updateFreeOptions(free.options);
@@ -175,13 +194,13 @@ export default ({ patch, reset, get }) => {
       get().setCharToType(rest ? rest[0] : null);
     },
 
-    typeSyllableMode: char => {
+    typeSyllableMode: character => {
       const { rest } = get().syllable.lesson;
-      const hit = rest[0] === char;
+      const hit = rest[0] === character;
 
-      get().typeChar(char, !hit);
+      get().typeChar(character, !hit);
 
-      get().addTouch(hit, char);
+      get().addTouch(hit, character);
 
       if (hit) {
         get().typeOnLesson();
@@ -194,7 +213,7 @@ export default ({ patch, reset, get }) => {
         get().updateSyllableCharToType();
       }
 
-      if (differenceInSeconds(Date.now(), get().main.sessionStatistic.start) > 10) {
+      if (differenceInSeconds(Date.now(), get().main.sessionStatistic.start!) > 10) {
         get().processAddStatistic();
       }
     },

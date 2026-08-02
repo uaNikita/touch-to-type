@@ -8,6 +8,8 @@ import createText from './slices/modes/text';
 import createSyllable from './slices/modes/syllable';
 import createRace from './slices/modes/race';
 
+import type { AppStore, SliceApi, Store, StoreActions, StoreData } from './types';
+
 const slices = {
   main: createMain,
   user: createUser,
@@ -19,28 +21,42 @@ const slices = {
   race: createRace,
 };
 
+// the composition is dynamic — one factory per key, each with its own slice type — so
+// this one boundary is loosened on purpose. each factory is typed where it is defined,
+// which is the only place a mistake could actually be made
+type AnySliceFactory = (api: SliceApi<keyof StoreData>) => Partial<Store>;
+
+type SetState = (partial: Partial<Store> | ((state: Store) => Partial<Store>)) => void;
+
 // a slice's data lives under its own key and its actions sit flat beside it, so any
 // action reaches any other through get() and no slice has to import another. only the
 // data survives JSON.stringify, which is what the page carries over to the browser
-const composeSlices = (set, get) => Object.entries(slices).reduce((store, [key, create]) => {
-  // zustand's own set signature, narrowed to one slice: an object or a function of the
-  // current slice, either way merged over what is there
-  const patch = value => set(state => ({
-    [key]: { ...state[key], ...(_.isFunction(value) ? value(state[key]) : value) },
-  }));
+const composeSlices = (set: SetState, get: () => Store): Store => (
+  Object.entries(slices).reduce((store, [key, create]) => {
+    const sliceKey = key as keyof StoreData;
 
-  return Object.assign(store, create({
-    patch,
-    reset: value => set({ [key]: value }),
-    get,
-  }));
-}, {});
+    // zustand's own set signature, narrowed to one slice: an object or a function of the
+    // current slice, either way merged over what is there
+    const patch: SliceApi<keyof StoreData>['patch'] = value => set(state => ({
+      [sliceKey]: {
+        ...state[sliceKey],
+        ...(_.isFunction(value) ? value(state[sliceKey]) : value),
+      },
+    } as Partial<Store>));
+
+    return Object.assign(store, (create as AnySliceFactory)({
+      patch,
+      reset: value => set({ [sliceKey]: value } as Partial<Store>),
+      get,
+    }));
+  }, {} as Store)
+);
 
 // one store per request on the server, one per page in the browser. the throttled
 // fetches each slice sets up are per-store for the same reason: at module level a
 // signed-in visitor's save would swallow the next visitor's
-export const createAppStore = preloadedState => {
-  const store = createStore((set, get) => ({
+export const createAppStore = (preloadedState?: Partial<StoreData>): AppStore => {
+  const store = createStore<Store>((set, get) => ({
     ...composeSlices(set, get),
 
     // spread into the initializer rather than applied with setState afterwards, so that
@@ -49,15 +65,17 @@ export const createAppStore = preloadedState => {
     // mergeState passes arrays through by reference: without the clone the store's
     // `entities` *is* the constant's array, and one stray push outlives the request
     ..._.cloneDeep(preloadedState),
-  }));
+  })) as AppStore;
 
   // no action is ever replaced, so the bag is built once. that stable identity is what
   // lets useActions() skip subscribing and lets an action sit in a dependency array
-  store.actions = _.pickBy(store.getState(), _.isFunction);
+  store.actions = _.pickBy(store.getState(), _.isFunction) as unknown as StoreActions;
 
   return store;
 };
 
 // what the page carries over to the browser. JSON.stringify would drop the actions on
 // its own, but naming the data keys says so rather than leaving it to be noticed
-export const serialize = store => _.pick(store.getState(), Object.keys(slices));
+export const serialize = (store: AppStore): StoreData => (
+  _.pick(store.getState(), Object.keys(slices) as (keyof StoreData)[])
+);

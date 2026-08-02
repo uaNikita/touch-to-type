@@ -114,9 +114,11 @@ const mergeTwo = (target: PlainObject, source: PlainObject): PlainObject => (
 );
 
 // the first source is the base and dictates the result: every later one overrides a
-// branch the base already has, so nothing a caller reads can go missing
-export const mergeState = <T extends PlainObject>(...sources: [T, ...PlainObject[]]): T => (
-  sources.reduce(mergeTwo) as T
+// branch the base already has, so nothing a caller reads can go missing.
+// `object` rather than PlainObject as the constraint, because an interface has no index
+// signature and so is not assignable to Record<string, unknown> — which is every slice
+export const mergeState = <T extends object>(...sources: [T, ...object[]]): T => (
+  sources.reduce((target, source) => mergeTwo(target as PlainObject, source as PlainObject)) as T
 );
 
 export const getHiddenCharacters = (text: string): string => (

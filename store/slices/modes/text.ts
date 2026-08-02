@@ -9,32 +9,37 @@ import {
 } from 'utils';
 
 import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'constants/defaultState';
+import type { TextEntity, TextState } from 'constants/defaultState';
+
+import type { Slice, SliceApi, TextActions } from '../../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
-const initialState = () => _.cloneDeep(defaults.text);
+const initialState = (): TextState => _.cloneDeep(defaults.text);
 
-const clearedState = () => _.cloneDeep({
+const clearedState = (): TextState => _.cloneDeep({
   ...defaults.text,
   ...defaultsWhichCanBeOverwrittenByLS.text,
 });
 
-export default ({ patch, reset, get }) => {
+export default ({ patch, reset, get }: SliceApi<'text'>): Slice<'text', TextActions> => {
   // every entity update rewrites one element and leaves the rest alone, so the others
   // keep their reference and a container that reads them does not re-render
-  const patchEntity = (id, update) => patch(text => ({
-    entities: text.entities.map(entity => (
-      entity.id === id ? { ...entity, ...update(entity) } : entity
-    )),
-  }));
+  const patchEntity = (id: number, update: (entity: TextEntity) => Partial<TextEntity>) => (
+    patch(text => ({
+      entities: (text.entities ?? []).map(entity => (
+        entity.id === id ? { ...entity, ...update(entity) } : entity
+      )),
+    }))
+  );
 
   const selectedText = () => {
     const { entities, selectedId } = get().text;
 
-    return _.find(entities, { id: selectedId });
+    return (entities ?? []).find(entity => entity.id === selectedId);
   };
 
   const saveTyped = _.throttle(
-    (id, typed) => get().fetchJSON(`/text/${id}`, {
+    (id: number, typed: number) => get().fetchJSON(`/text/${id}`, {
       method: 'PATCH',
       body: { action: 'type', typed },
     }),
@@ -48,16 +53,20 @@ export default ({ patch, reset, get }) => {
 
     setTextState: data => patch(text => mergeState(text, data)),
 
-    addText: last => patch(text => ({
-      entities: [...text.entities, {
-        id: _.last(text.entities).id + 1,
-        typed: '',
-        last,
-      }],
-    })),
+    addText: last => patch(text => {
+      const entities = text.entities ?? [];
+
+      return {
+        entities: [...entities, {
+          id: (_.last(entities)?.id ?? -1) + 1,
+          typed: '',
+          last,
+        }],
+      };
+    }),
 
     removeText: id => patch(text => ({
-      entities: text.entities.filter(entity => entity.id !== id),
+      entities: (text.entities ?? []).filter(entity => entity.id !== id),
     })),
 
     updateText: (id, last) => patchEntity(id, () => ({ typed: '', last })),
@@ -77,7 +86,7 @@ export default ({ patch, reset, get }) => {
     processAddText: ({ text, select }) => {
       get().addText(text);
 
-      const { id } = _.last(get().text.entities);
+      const { id } = _.last(get().text.entities)!;
 
       if (select) {
         get().selectText(id);
@@ -112,7 +121,7 @@ export default ({ patch, reset, get }) => {
 
       get().updateText(id, normalizedText);
 
-      const body = {
+      const body: { action: string; text: string; select?: boolean } = {
         action: 'change-text',
         text: normalizedText,
       };
@@ -136,7 +145,7 @@ export default ({ patch, reset, get }) => {
     },
 
     processSelectText: id => {
-      const selectedId = parseInt(id, 10);
+      const selectedId = _.isString(id) ? parseInt(id, 10) : id;
 
       get().selectText(selectedId);
 
@@ -164,7 +173,7 @@ export default ({ patch, reset, get }) => {
     processTypeEntitiy: id => {
       get().typeEntitie(id);
 
-      const entity = _.find(get().text.entities, { id });
+      const entity = _.find(get().text.entities, { id })!;
 
       return get().processAction(
         () => tempLocalStorage.path('text.entities', get().text.entities),
@@ -173,33 +182,33 @@ export default ({ patch, reset, get }) => {
     },
 
     updateTextCharToType: () => {
-      const { last } = selectedText();
+      const { last } = selectedText()!;
 
       get().setCharToType(last ? last[0] : null);
     },
 
-    typeTextMode: char => {
-      const { id, last } = selectedText();
+    typeTextMode: character => {
+      const { id, last } = selectedText()!;
       const charToType = last[0];
 
       // the text is finished: the keypad still reacts, but there is nothing left to score
       if (!charToType) {
-        get().typeChar(char);
+        get().typeChar(character);
 
         return;
       }
 
-      const hit = charToType === char;
+      const hit = charToType === character;
 
-      get().typeChar(char, !hit);
+      get().typeChar(character, !hit);
 
-      get().addTouch(hit, char);
+      get().addTouch(hit, character);
 
       if (hit) {
         get().processTypeEntitiy(id);
       }
 
-      if (differenceInSeconds(Date.now(), get().main.sessionStatistic.start) > 10) {
+      if (differenceInSeconds(Date.now(), get().main.sessionStatistic.start!) > 10) {
         get().processAddStatistic();
       }
     },

@@ -1,24 +1,29 @@
 import _ from 'lodash';
 
 import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'constants/defaultState';
+import type { Session, UserState } from 'constants/defaultState';
 import { tempCookie, tempLocalStorage, mergeState } from 'utils';
 
-// cloned so that live state and constants/defaultState never share a nested object
-const initialState = () => _.cloneDeep(defaults.user);
+import type { DeepPartial, Slice, SliceApi, UserActions } from '../types';
 
-const clearedState = () => _.cloneDeep({
+// cloned so that live state and constants/defaultState never share a nested object
+const initialState = (): UserState => _.cloneDeep(defaults.user);
+
+const clearedState = (): UserState => _.cloneDeep({
   ...defaults.user,
   ...defaultsWhichCanBeOverwrittenByLS.user,
 });
 
-export default ({ patch, reset, get }) => {
+export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActions> => {
   const saveSettings = _.throttle(
-    settings => get().fetchJSON('/user', { method: 'PATCH', body: settings }),
+    (settings: DeepPartial<UserState>) => (
+      get().fetchJSON('/user', { method: 'PATCH', body: settings })
+    ),
     1000,
   );
 
   const saveStatistic = _.throttle(
-    body => get().fetchJSON('/user/statistic', { body }),
+    (body: Session) => get().fetchJSON('/user/statistic', { body }),
     2000,
   );
 
@@ -32,12 +37,13 @@ export default ({ patch, reset, get }) => {
     setHiddenChars: value => patch({ hiddenChars: value }),
 
     addStatistic: statistic => patch(user => {
-      const index = user.statistic.findIndex(({ start }) => start === statistic.start);
+      const sessions = user.statistic ?? [];
+      const index = sessions.findIndex(({ start }) => start === statistic.start);
 
       return {
         statistic: index === -1
-          ? [...user.statistic, statistic]
-          : user.statistic.map((session, i) => (i === index ? statistic : session)),
+          ? [...sessions, statistic]
+          : sessions.map((session, i) => (i === index ? statistic : session)),
       };
     }),
 
@@ -53,11 +59,14 @@ export default ({ patch, reset, get }) => {
     processAddStatistic: () => {
       const { user, main } = get();
 
-      const body = {
+      const body: Session = {
         keyboard: user.keyboard,
         mode: user.mode,
         end: Date.now(),
         ...main.sessionStatistic,
+        // the session clock is started by the first keystroke, and nothing reaches here
+        // before one has happened
+        start: main.sessionStatistic.start!,
       };
 
       get().addStatistic(body);

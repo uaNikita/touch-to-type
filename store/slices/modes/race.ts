@@ -1,8 +1,11 @@
 import { defaults } from 'constants/defaultState';
+import type { RaceState } from 'constants/defaultState';
 
-const initialState = () => ({ ...defaults.race });
+import type { RaceActions, Slice, SliceApi } from '../../types';
 
-export default ({ patch, reset }) => ({
+const initialState = (): RaceState => ({ ...defaults.race });
+
+export default ({ patch, reset }: SliceApi<'race'>): Slice<'race', RaceActions> => ({
   race: initialState(),
 
   clearRaceState: () => reset(initialState()),
