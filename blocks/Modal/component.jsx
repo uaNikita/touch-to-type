@@ -1,5 +1,4 @@
 import classNames from 'classnames';
-import { withRouter } from 'react-router-dom';
 
 import './modal.scss';
 
@@ -28,4 +27,4 @@ const Modal = ({
   );
 };
 
-export default withRouter(Modal);
+export default Modal;

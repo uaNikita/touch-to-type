@@ -1,6 +1,5 @@
 import { Component } from 'react';
 import classNames from 'classnames';
-import { withRouter } from 'react-router-dom';
 
 import Statistic from './Statistic/container';
 import Metronome from './Metronome/container';
@@ -52,4 +51,4 @@ class Block extends Component {
   }
 }
 
-export default withRouter(Block);
+export default Block;
