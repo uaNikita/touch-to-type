@@ -1,17 +1,22 @@
 import reducer from 'ReduxUtils/reducer';
 import { Provider } from 'react-redux';
-import { StaticRouter, Route } from 'react-router-dom';
+import { StaticRouter } from 'react-router-dom';
 import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'Constants/defaultState';
 import { setState as setFetchState } from 'ReduxUtils/reducers/fetch';
 import { init, getData } from 'ReduxUtils/reducers/main';
 
+import { ServerResponseContext } from 'Blocks/serverResponse';
 import App from 'Blocks/App/container';
 
+// context is the same plain object server/index.js reads back afterwards; v7's
+// StaticRouter has no context prop of its own, so it travels down as react context
 const app = (url, context, store) => (
   <Provider store={store}>
-    <StaticRouter location={url} context={context}>
-      <Route path="/" component={App} />
-    </StaticRouter>
+    <ServerResponseContext value={context}>
+      <StaticRouter location={url}>
+        <App />
+      </StaticRouter>
+    </ServerResponseContext>
   </Provider>
 );
 

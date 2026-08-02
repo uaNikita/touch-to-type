@@ -7,14 +7,14 @@ import PureString from 'Blocks/PureString';
 
 import styles from './texts.module.scss';
 
+// what match.url resolved to when this was reached through a v5 Route
+const url = '/text/list';
+
 const Block = props => {
   const {
     texts,
     selectedId,
     start,
-    match: {
-      url,
-    },
   } = props;
 
   let addTextLink;

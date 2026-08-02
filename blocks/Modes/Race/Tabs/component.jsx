@@ -1,26 +1,29 @@
-import {
-  Switch,
-  Redirect,
-  Route,
-  NavLink,
-} from 'react-router-dom';
+import { Routes, Route, NavLink } from 'react-router-dom';
+import classNames from 'classnames';
 import _ from 'lodash';
 
+import { Redirect } from 'Blocks/serverResponse';
 import QuickStart from './QuickStart/container';
 import Laps from './Laps/container';
+
+const base = '/race';
 
 const menuLinks = [
   'Quick start',
   'Laps',
 ];
 
-const Block = ({ match: { url } }) => {
+// v6 replaced activeClassName with a className that is handed the active state
+const linkClassName = ({ isActive }) => classNames('submenu-link', {
+  'submenu-link_selected': isActive,
+});
+
+const Block = () => {
   const links = menuLinks.map(item => (
     <NavLink
       key={item}
-      className="submenu-link"
-      activeClassName="submenu-link_selected"
-      to={`${url}/${_.kebabCase(item)}`}
+      className={linkClassName}
+      to={`${base}/${_.kebabCase(item)}`}
     >
       {item}
     </NavLink>
@@ -32,12 +35,12 @@ const Block = ({ match: { url } }) => {
         {links}
       </nav>
       <div className="sub-layout__content">
-        <Switch>
-          <Redirect exact from={url} to={`${url}/quick-start`} />
-          <Route path={`${url}/quick-start`} component={QuickStart} />
-          <Route path={`${url}/laps`} component={Laps} />
-          <Redirect to="/404" />
-        </Switch>
+        <Routes>
+          <Route index element={<Redirect to={`${base}/quick-start`} />} />
+          <Route path="quick-start" element={<QuickStart />} />
+          <Route path="laps" element={<Laps />} />
+          <Route path="*" element={<Redirect to="/404" />} />
+        </Routes>
       </div>
     </div>
   );

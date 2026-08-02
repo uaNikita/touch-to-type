@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 
 import { validateField } from 'Utils/validation';
@@ -18,10 +19,9 @@ const Block = props => {
     selectedId,
     updateText,
     initialValues,
-    history: {
-      push,
-    },
   } = props;
+
+  const navigate = useNavigate();
 
   const methods = useAppForm(validate, { defaultValues: initialValues });
 
@@ -36,7 +36,7 @@ const Block = props => {
   const submit = values => {
     updateText(id, values);
 
-    push('/mode/text');
+    navigate('/mode/text');
   };
 
   return (

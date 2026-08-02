@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { withRouter, Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 import classNames from 'classnames';
 
@@ -17,9 +17,6 @@ const validate = values => ({
 
 const Block = props => {
   const {
-    history: {
-      replace,
-    },
     setTokens,
     setData,
     init,
@@ -27,6 +24,8 @@ const Block = props => {
     fetchJSON,
     className,
   } = props;
+
+  const navigate = useNavigate();
 
   const [accountIsNotActive, setAccountIsNotActive] = useState(false);
   const [submittedVerifyLink, setSubmittedVerifyLink] = useState(false);
@@ -72,7 +71,7 @@ const Block = props => {
 
           init();
 
-          replace('/');
+          navigate('/', { replace: true });
         }
         else {
           if (res.status === 403) {
@@ -166,4 +165,4 @@ const Block = props => {
   );
 };
 
-export default withRouter(Block);
+export default Block;

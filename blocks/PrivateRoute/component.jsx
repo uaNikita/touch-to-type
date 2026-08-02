@@ -1,14 +1,11 @@
-import { Route, Redirect } from 'react-router-dom';
+import { Redirect } from 'Blocks/serverResponse';
 
-const PrivateRoute = ({ component: Component, email, ...rest }) => (
-  <Route
-    {...rest}
-    render={props => (
-      email
-        ? <Component {...props} />
-        : <Redirect to="/sign-in" />
-    )}
-  />
+// v5 needed this to be a Route so it could own a path; v7 routes carry an element,
+// so it is an ordinary wrapper now and the path stays with the Route that uses it
+const PrivateRoute = ({ children, email }) => (
+  email
+    ? children
+    : <Redirect to="/sign-in" />
 );
 
 export default PrivateRoute;

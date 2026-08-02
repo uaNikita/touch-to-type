@@ -1,15 +1,14 @@
-import {
-  Switch,
-  Route,
-  Redirect,
-  NavLink,
-} from 'react-router-dom';
+import { Routes, Route, NavLink } from 'react-router-dom';
+import classNames from 'classnames';
 
+import { Redirect } from 'Blocks/serverResponse';
 import Fingers from './Fingers/container';
 import Free from './Free/container';
 
 import './syllable.scss';
 import styles from './syllable-mode.module.scss';
+
+const base = '/syllable';
 
 const menuLinks = [
   {
@@ -22,19 +21,17 @@ const menuLinks = [
   },
 ];
 
-const Block = props => {
-  const {
-    match: {
-      url,
-    },
-  } = props;
+// v6 replaced activeClassName with a className that is handed the active state
+const linkClassName = ({ isActive }) => classNames('submenu-link', {
+  'submenu-link_selected': isActive,
+});
 
+const Block = () => {
   const links = menuLinks.map(({ url: linkUrl, text }) => (
     <NavLink
       key={linkUrl}
-      className="submenu-link"
-      activeClassName="submenu-link_selected"
-      to={url + linkUrl}
+      className={linkClassName}
+      to={base + linkUrl}
     >
       {text}
     </NavLink>
@@ -50,11 +47,11 @@ const Block = props => {
       </div>
 
       <div className={styles.content}>
-        <Switch>
-          <Route path={`${url}/fingers`} component={Fingers} />
-          <Route path={`${url}/free`} component={Free} />
-          <Redirect to="/404" />
-        </Switch>
+        <Routes>
+          <Route path="fingers" element={<Fingers />} />
+          <Route path="free" element={<Free />} />
+          <Route path="*" element={<Redirect to="/404" />} />
+        </Routes>
       </div>
     </div>
   );

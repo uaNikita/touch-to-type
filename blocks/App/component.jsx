@@ -1,6 +1,6 @@
 import { Component } from 'react';
 import _ from 'lodash';
-import { Switch, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 
 import Meta from 'Blocks/Meta/component';
 import GlobalMessageTransitionGroup from 'Blocks/GlobalMessageTransitionGroup/container';
@@ -57,28 +57,33 @@ class Block extends Component {
 
         <GlobalMessageTransitionGroup />
 
-        <Switch>
-          <Route exact path="/" component={Home} />
-          <Route path="/verify" component={VerifyPage} />
-          <Route path="/authorization" component={Authorization} />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/verify" element={<VerifyPage />} />
+          <Route path="/authorization/*" element={<Authorization />} />
 
+          {/* everything below the header. the paths are relative because a nested
+              Routes matches against what the parent splat left over */}
           <Route
-            path="/"
-            render={() => (
+            path="*"
+            element={(
               <>
                 <Header />
-                <Switch>
-                  <Route path="/404" component={NotFound} />
-                  <Route path="/options" component={OptionsPages} />
-                  <Route path="/statistic" component={StatisticPage} />
-                  <Route path="/help" component={Help} />
-                  <PrivateRoute path="/settings" component={SettingsPages} />
-                  <Route component={Modes} />
-                </Switch>
+                <Routes>
+                  <Route path="404" element={<NotFound />} />
+                  <Route path="options/*" element={<OptionsPages />} />
+                  <Route path="statistic" element={<StatisticPage />} />
+                  <Route path="help" element={<Help />} />
+                  <Route
+                    path="settings/*"
+                    element={<PrivateRoute><SettingsPages /></PrivateRoute>}
+                  />
+                  <Route path="*" element={<Modes />} />
+                </Routes>
               </>
             )}
           />
-        </Switch>
+        </Routes>
 
         <Footer />
       </>

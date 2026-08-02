@@ -1,123 +1,113 @@
-import { Component } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 import Logo from 'Blocks/Logo/component';
 import Loader from 'Blocks/Loader/component';
 
 import styles from './verify-page.module.scss';
 
-class VerifyPage extends Component {
-  state = {
-    response: undefined,
-  };
+const VerifyPage = props => {
+  const {
+    fetchJSON,
+    setTokens,
+    setData,
+    logOut,
+    init,
+  } = props;
 
-  componentDidMount() {
-    const {
-      props: {
-        fetchJSON,
-        setTokens,
-        setData,
-        logOut,
-        init,
-        location: {
-          search,
-        },
-      },
-    } = this;
+  const { search } = useLocation();
 
+  const [response, setResponse] = useState(undefined);
+
+  useEffect(() => {
     const token = new URLSearchParams(search.slice(1)).get('token');
 
-    if (token) {
-      fetchJSON('/auth/verify-token', {
-        body: {
-          token,
-        },
-      })
-        .then(res => {
-          let response = 'error';
-
-          if (res.ok) {
-            const {
-              type,
-              refreshToken,
-              accessToken,
-              ...rest
-            } = res.data;
-
-            logOut();
-
-            setTokens({
-              refreshToken,
-              accessToken,
-              anonymousToken: null,
-            });
-
-            setData(rest);
-
-            init();
-
-            response = type;
-          }
-
-          this.setState({
-            response,
-          });
-        });
+    if (!token) {
+      return;
     }
-  }
 
-  render() {
-    const {
-      state: {
-        response,
+    fetchJSON('/auth/verify-token', {
+      body: {
+        token,
       },
-    } = this;
+    })
+      .then(res => {
+        let result = 'error';
 
-    let content = <Loader key="loader" size="60" />;
+        if (res.ok) {
+          const {
+            type,
+            refreshToken,
+            accessToken,
+            ...rest
+          } = res.data;
 
-    let text;
+          logOut();
 
-    if (response) {
-      switch (response) {
-        case 'email':
-          text = 'your email was succesfully verified';
-          break;
+          setTokens({
+            refreshToken,
+            accessToken,
+            anonymousToken: null,
+          });
 
-        case 'password-reset':
-          text = 'you can use your new password from now';
-          break;
+          setData(rest);
 
-        case 'error':
-          text = 'but it seems that your link already exprired';
-          break;
+          init();
 
-        default:
-      }
+          result = type;
+        }
 
-      content = (
-        <p key="text" className={styles.text}>
-          Thank you,
-          <br />
-          {text}
-          .
-          <br />
-          <Link key="link" className="buttom" to="/">
-            Continue
-          </Link>
-        </p>
-      );
+        setResponse(result);
+      });
+    // this was componentDidMount: the token is spent once, and re-running it on a
+    // prop identity change would spend it again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  let content = <Loader key="loader" size="60" />;
+
+  let text;
+
+  if (response) {
+    switch (response) {
+      case 'email':
+        text = 'your email was succesfully verified';
+        break;
+
+      case 'password-reset':
+        text = 'you can use your new password from now';
+        break;
+
+      case 'error':
+        text = 'but it seems that your link already exprired';
+        break;
+
+      default:
     }
 
-    return (
-      <>
-        <div className={styles.header}>
-          <Logo />
-        </div>
-
-        {content}
-      </>
+    content = (
+      <p key="text" className={styles.text}>
+        Thank you,
+        <br />
+        {text}
+        .
+        <br />
+        <Link key="link" className="buttom" to="/">
+          Continue
+        </Link>
+      </p>
     );
   }
-}
+
+  return (
+    <>
+      <div className={styles.header}>
+        <Logo />
+      </div>
+
+      {content}
+    </>
+  );
+};
 
 export default VerifyPage;

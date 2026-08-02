@@ -1,25 +1,14 @@
-import { Link, Route } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+
+import { Status } from 'Blocks/serverResponse';
 
 import styles from './not-found.module.scss';
 
-// StaticRouter passes its context to the render prop, and that is the only way for
-// something this deep in the tree to tell the server the response is a 404. in the
-// browser staticContext is undefined and this renders nothing
-const Status = () => (
-  <Route
-    render={({ staticContext }) => {
-      if (staticContext) {
-        staticContext.statusCode = 404;
-      }
-
-      return null;
-    }}
-  />
-);
-
 const Block = () => (
   <section className={styles.root}>
-    <Status />
+    {/* the only way something this deep in the tree can tell the server the response
+        is a 404; in the browser it renders nothing */}
+    <Status code={404} />
 
     <h2 className={styles.status}>
       404

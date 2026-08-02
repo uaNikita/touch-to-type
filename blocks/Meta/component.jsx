@@ -1,4 +1,4 @@
-import { withRouter } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 
 import { getMeta } from 'Constants/meta';
 
@@ -7,7 +7,8 @@ import { getMeta } from 'Constants/meta';
 // absolute urls — canonical, og:url — are built by the server shell instead: the
 // public origin is a deployment fact the client bundle has no business knowing, and
 // hydration cannot then disagree about it
-const Block = ({ location: { pathname } }) => {
+const Block = () => {
+  const { pathname } = useLocation();
   const { title, description } = getMeta(pathname);
 
   return (
@@ -20,4 +21,4 @@ const Block = ({ location: { pathname } }) => {
   );
 };
 
-export default withRouter(Block);
+export default Block;

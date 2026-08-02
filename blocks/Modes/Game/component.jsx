@@ -1,13 +1,13 @@
-import { Switch, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 
 import Index from './Index/container';
 import Settings from './Settings/component';
 
-const Block = ({ match: { url } }) => (
-  <Switch>
-    <Route exact from={url} component={Index} />
-    <Route path={url} component={Settings} />
-  </Switch>
+const Block = () => (
+  <Routes>
+    <Route index element={<Index />} />
+    <Route path="*" element={<Settings />} />
+  </Routes>
 );
 
 export default Block;

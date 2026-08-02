@@ -13,8 +13,9 @@ manual: run the app, or at minimum `npm run lint`.
 
 Written in early 2021 and being modernized incrementally: the build moved from webpack to
 Vite, React went 17 → 19, `redux-form` gave way to `react-hook-form` and the airbnb/eslintrc
-lint setup to an ESLint 10 flat config, but `react-router` v5 and Immutable.js are still from
-the original era. See [Known issues](#known-issues) before assuming anything is finished.
+lint setup to an ESLint 10 flat config, and `react-router` went 5 → 7, but Immutable.js is
+still from the original era. See [Known issues](#known-issues) before assuming anything is
+finished.
 
 ## Commands
 
@@ -169,11 +170,31 @@ imported, because the bundler does not rewrite those paths.
 
 **Component/container pairs.** Each `blocks/X/` holds `component.jsx` (presentational) and,
 when connected, `container.js` (only `connect(mapStateToProps, mapDispatchToProps)`).
-Components are classes except for the forms — see **Forms** below.
+Most components are classes; the forms are function components (see **Forms** below), and so
+is anything that needs the router, since v7 exposes it only through hooks.
 Import the container where the component is connected, the component where it isn't —
 e.g. `Blocks/Race/container` vs `Blocks/Home/component`. Both `mapStateToProps` and
 `mapDispatchToProps` are always written as explicit objects; dispatch props use the
 `fn: (...args) => dispatch(fn(...args))` form.
+
+**Routing** is react-router 7, and four things it dropped shape the code:
+- **No `withRouter`.** `useLocation` / `useNavigate` / `useParams` only, so a component that
+  reads the router is a function component. `history.push(x)` is `navigate(x)` and
+  `history.replace(x)` is `navigate(x, { replace: true })`.
+- **No pattern params.** v5 could write the constraint into the path; `:textId(\d+)` is now a
+  plain `:textId` plus a digits check in `Modes/Text` that redirects to `/404` — without it
+  `/text/abc` would answer 200. A param also can no longer share a segment with static text,
+  which is why `race-:raceId(.{16})` is gone and `Modes/Race` reads the id off `pathname`
+  with a regex instead. A bare `:raceId` route would have outranked the tabs and swallowed
+  `/race/quick-start`.
+- **No `activeClassName`.** react-router's own `NavLink` takes a `className` function that is
+  handed `{ isActive }`. `blocks/NavLink.jsx` is a different component that happens to share
+  the name — it renders a `<span>` for the current section rather than an anchor — and it
+  keeps `activeClassName` as its own prop. Don't swap one for the other; the markup differs.
+- **No `Switch`, `Redirect`, `component=` or `render=`.** `Routes` picks by specificity rather
+  than source order, `element={<X />}` replaces both `component` and `render`, and a nested
+  `Routes` matches relative to what the parent splat left over — so child paths are written
+  without a leading slash.
 
 **Styling.** SCSS (`sass-embedded`), in two flavors distinguished by filename:
 - `*.module.scss` → CSS modules. `import styles from './x.module.scss'`, then
@@ -411,11 +432,21 @@ keeps a `meta.js` harness: one `<title>` per route and in `<head>`, nothing hois
 `#root`, titles unique across routes, canonical matching the url, no duplication after
 hydration, and the title changing on client-side navigation.
 
-An unknown url renders `NotFound` in place with a real **404**. `NotFound` reports the status
-by writing `staticContext.statusCode` from a `Route` render prop, which is the only channel
-out of the tree back to the server; `render` reads it off the router context. It used to
-`<Redirect to="/404">` instead, which answered 301 — telling a crawler the url had
-permanently moved to an error page, and hiding the mistyped address from the user.
+An unknown url renders `NotFound` in place with a real **404**. It used to `<Redirect
+to="/404">` instead, which answered 301 — telling a crawler the url had permanently moved to
+an error page, and hiding the mistyped address from the user.
+
+**`blocks/serverResponse.jsx` is how anything in the tree reaches the express response**, and
+it exists because react-router 7 deleted the channel that used to do it. v5 hung a mutable
+object off `StaticRouter`; `NotFound` wrote `statusCode` onto it and `<Redirect>` wrote `url`,
+and `render` in `server/index.js` read both back after `renderToString`. v7's `StaticRouter`
+has no `context` prop at all, so the object now travels down as ordinary react context —
+`server/entry.jsx` provides it, and `render` reads exactly the same two fields it always did.
+Two components consume it and both are no-ops in the browser, where the context is `null`:
+`Status` sets the code, and `Redirect` — ours, not the router's, which has none — falls back
+to `<Navigate replace>` on the client. Writing during render is the mechanism, not a slip: the
+render is synchronous and there is no later moment. It is wrapped in a plain function because
+the react-compiler `immutability` rule fires on a direct assignment to a hook's return value.
 
 REST routers (`server/controllers/index.js`):
 

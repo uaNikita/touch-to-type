@@ -1,5 +1,6 @@
-import { Switch, Redirect, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 
+import { Redirect } from 'Blocks/serverResponse';
 import Logo from 'Blocks/Logo/component';
 import SignOut from './SignOut/container';
 import RestoreAccess from './RestoreAccess/container';
@@ -9,20 +10,20 @@ import SignUp from './SignUp/container';
 import styles from './authorization.module.scss';
 import './auth.scss';
 
-const Block = ({ match: { url } }) => (
+const Block = () => (
   <>
     <div className={styles.header}>
       <Logo />
     </div>
 
-    <Switch>
-      <Redirect exact from={url} to={`${url}/sign-in`} />
-      <Route path={`${url}/sign-in`} component={SignIn} />
-      <Route path={`${url}/sign-up`} component={SignUp} />
-      <Route path={`${url}/sign-out`} component={SignOut} />
-      <Route path={`${url}/restore-access`} component={RestoreAccess} />
-      <Redirect to="/404" />
-    </Switch>
+    <Routes>
+      <Route index element={<Redirect to="/authorization/sign-in" />} />
+      <Route path="sign-in" element={<SignIn />} />
+      <Route path="sign-up" element={<SignUp />} />
+      <Route path="sign-out" element={<SignOut />} />
+      <Route path="restore-access" element={<RestoreAccess />} />
+      <Route path="*" element={<Redirect to="/404" />} />
+    </Routes>
   </>
 );
 

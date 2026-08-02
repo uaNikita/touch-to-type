@@ -1,11 +1,10 @@
-import {
-  Switch,
-  Redirect,
-  Route,
-  NavLink,
-} from 'react-router-dom';
+import { Routes, Route, NavLink } from 'react-router-dom';
+import classNames from 'classnames';
 
+import { Redirect } from 'Blocks/serverResponse';
 import Keyboard from './Keyboard/container';
+
+const base = '/options';
 
 const menuLinks = [
   {
@@ -14,13 +13,17 @@ const menuLinks = [
   },
 ];
 
-const Block = ({ match: { url } }) => {
+// v6 replaced activeClassName with a className that is handed the active state
+const linkClassName = ({ isActive }) => classNames('submenu-link', {
+  'submenu-link_selected': isActive,
+});
+
+const Block = () => {
   const links = menuLinks.map(({ url: linkUrl, text }) => (
     <NavLink
       key={linkUrl}
-      className="submenu-link"
-      activeClassName="submenu-link_selected"
-      to={url + linkUrl}
+      className={linkClassName}
+      to={base + linkUrl}
     >
       {text}
     </NavLink>
@@ -33,10 +36,10 @@ const Block = ({ match: { url } }) => {
         {links}
       </nav>
       <div className="sub-layout__content">
-        <Switch>
-          <Redirect exact from={url} to={`${url}/keyboard`} />
-          <Route path={`${url}/keyboard`} component={Keyboard} />
-        </Switch>
+        <Routes>
+          <Route index element={<Redirect to={`${base}/keyboard`} />} />
+          <Route path="keyboard" element={<Keyboard />} />
+        </Routes>
       </div>
     </div>
   );

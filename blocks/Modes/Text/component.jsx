@@ -1,18 +1,30 @@
-import { Switch, Route, Redirect } from 'react-router-dom';
+import { Routes, Route, useParams } from 'react-router-dom';
 
+import { Redirect } from 'Blocks/serverResponse';
 import Index from './Index/container';
 import Texts from './Texts/container';
 import Text from './Text/container';
 import Add from './Add/container';
 
-const TextMode = ({ match: { url } }) => (
-  <Switch>
-    <Route exact path={url} component={Index} />
-    <Route path={`${url}/list`} component={Texts} />
-    <Route path={`${url}/add`} component={Add} />
-    <Route path={`${url}/:textId(\\d+)`} component={Text} />
-    <Redirect to="/404" />
-  </Switch>
+// v5 wrote the constraint into the path as `:textId(\\d+)` and let anything else fall
+// through to the redirect below. v6 dropped pattern params, so the digits check lives
+// here — without it /text/abc would render the text page and answer 200
+const TextRoute = () => {
+  const { textId } = useParams();
+
+  return /^\d+$/.test(textId)
+    ? <Text textId={textId} />
+    : <Redirect to="/404" />;
+};
+
+const TextMode = () => (
+  <Routes>
+    <Route index element={<Index />} />
+    <Route path="list/*" element={<Texts />} />
+    <Route path="add" element={<Add />} />
+    <Route path=":textId/*" element={<TextRoute />} />
+    <Route path="*" element={<Redirect to="/404" />} />
+  </Routes>
 );
 
 export default TextMode;

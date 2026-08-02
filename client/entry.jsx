@@ -1,5 +1,5 @@
 import { hydrateRoot } from 'react-dom/client';
-import { BrowserRouter, Route } from 'react-router-dom';
+import { BrowserRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
 
 import 'Static/plugins/fontawesome-free-5.4.1-web/css/all.min.css';
@@ -17,7 +17,7 @@ hydrateRoot(
   document.getElementById('root'),
   <Provider store={store}>
     <BrowserRouter>
-      <Route path="/" component={App} />
+      <App />
     </BrowserRouter>
   </Provider>,
 );

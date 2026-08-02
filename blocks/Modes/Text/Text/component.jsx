@@ -1,5 +1,6 @@
-import { Switch, Route, Redirect } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 
+import { Redirect } from 'Blocks/serverResponse';
 import Loader from 'Blocks/Loader/component';
 import View from './View/container';
 import Edit from './Edit/container';
@@ -8,9 +9,6 @@ import styles from './text.module.scss';
 
 const Block = props => {
   const {
-    match: {
-      url,
-    },
     entities,
     text,
   } = props;
@@ -20,19 +18,11 @@ const Block = props => {
   if (entities) {
     if (text) {
       content = (
-        <Switch>
-          <Route
-            exact
-            path={url}
-            render={routeProps => <View {...routeProps} {...text} />}
-          />
-          <Route
-            exact
-            path={`${url}/edit`}
-            render={routeProps => <Edit {...routeProps} {...text} />}
-          />
-          <Redirect to="/404" />
-        </Switch>
+        <Routes>
+          <Route index element={<View {...text} />} />
+          <Route path="edit" element={<Edit {...text} />} />
+          <Route path="*" element={<Redirect to="/404" />} />
+        </Routes>
       );
     }
     else {

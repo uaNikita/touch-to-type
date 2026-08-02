@@ -1,4 +1,4 @@
-import { Switch, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 
 import NotFound from 'Blocks/NotFound/component';
 
@@ -8,15 +8,15 @@ import Game from './Game/component';
 import Race from './Race/container';
 
 const Block = () => (
-  <Switch>
-    <Route path="/syllable" component={Syllable} />
-    <Route path="/text" component={Text} />
-    <Route path="/game" component={Game} />
-    <Route path="/race" component={Race} />
+  <Routes>
+    <Route path="syllable/*" element={<Syllable />} />
+    <Route path="text/*" element={<Text />} />
+    <Route path="game/*" element={<Game />} />
+    <Route path="race/*" element={<Race />} />
     {/* rendered in place rather than redirected to /404: a 301 onto an error page
         tells a crawler the url permanently moved, and hides the typo from the user */}
-    <Route component={NotFound} />
-  </Switch>
+    <Route path="*" element={<NotFound />} />
+  </Routes>
 );
 
 export default Block;

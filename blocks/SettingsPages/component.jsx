@@ -1,12 +1,15 @@
 import {
-  Switch,
-  Redirect,
+  Routes,
   Route,
   Link,
+  useLocation,
 } from 'react-router-dom';
 
+import { Redirect } from 'Blocks/serverResponse';
 import Profile from './Profile/component';
 import Account from './Account/component';
+
+const base = '/settings';
 
 const menuLinks = [
   {
@@ -19,9 +22,11 @@ const menuLinks = [
   },
 ];
 
-const Block = ({ location, match: { url } }) => {
+const Block = () => {
+  const location = useLocation();
+
   const links = menuLinks.map(({ pathname, text }) => {
-    const re = new RegExp(`^${url}${pathname}$`);
+    const re = new RegExp(`^${base}${pathname}$`);
 
     return re.test(location.pathname)
       ? (
@@ -30,7 +35,7 @@ const Block = ({ location, match: { url } }) => {
         </span>
       )
       : (
-        <Link key={pathname} className="submenu-link" to={`${url}${pathname}`}>
+        <Link key={pathname} className="submenu-link" to={`${base}${pathname}`}>
           {text}
         </Link>
       );
@@ -42,12 +47,12 @@ const Block = ({ location, match: { url } }) => {
         {links}
       </nav>
       <div className="sub-layout__content">
-        <Switch>
-          <Redirect exact from={url} to={`${url}/profile`} />
-          <Route path={`${url}/profile`} component={Profile} />
-          <Route path={`${url}/account`} component={Account} />
-          <Redirect to="/404" />
-        </Switch>
+        <Routes>
+          <Route index element={<Redirect to={`${base}/profile`} />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="account" element={<Account />} />
+          <Route path="*" element={<Redirect to="/404" />} />
+        </Routes>
       </div>
     </div>
   );

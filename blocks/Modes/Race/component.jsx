@@ -1,101 +1,83 @@
-import { Component } from 'react';
-import { Switch, Redirect, Route } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import _ from 'lodash';
 
+import { Redirect } from 'Blocks/serverResponse';
 import Loader from 'Blocks/Loader/component';
 import Tabs from './Tabs/component';
 import Race from './Race/container';
 
 import styles from './races.module.scss';
 
-class Block extends Component {
-  componentDidMount() {
-    const {
-      props: {
-        socket,
-        setRace,
-        setSocket,
-        getNewTokens,
-      },
-    } = this;
+const base = '/race';
 
+// v5 matched this as `race-:raceId(.{16})`. v6 dropped both halves of that — pattern
+// params, and a param sharing a segment with static text — and a plain `:raceId`
+// route would outrank the tabs and swallow /race/quick-start. Reading the id off the
+// pathname keeps the old shape of the url and leaves the routing below a plain choice
+const matchRaceId = pathname => _.get(pathname.match(/^\/race\/race-(.{16})$/), 1, null);
+
+const Block = props => {
+  const {
+    socket,
+    setRace,
+    setSocket,
+    getNewTokens,
+    activeRace,
+  } = props;
+
+  const { pathname } = useLocation();
+  const socketRef = useRef(null);
+
+  useEffect(() => {
     if (socket) {
       socket.emit('get active race', id => setRace(id));
-    }
-    else {
-      const getData = () => {
-        setSocket(this.socket);
 
-        this.socket.emit('get active race', id => {
-          setRace(id);
-        });
-      };
-
-      this.socket = io('/races')
-        .on('error', error => {
-          if (error === 'Token expired') {
-            getNewTokens()
-              .then(() => {
-                this.socket = io('/races')
-                  .on('registered', getData);
-              });
-          }
-        })
-        .on('registered', getData);
+      return;
     }
+
+    const getData = () => {
+      setSocket(socketRef.current);
+
+      socketRef.current.emit('get active race', id => {
+        setRace(id);
+      });
+    };
+
+    socketRef.current = io('/races')
+      .on('error', error => {
+        if (error === 'Token expired') {
+          getNewTokens()
+            .then(() => {
+              socketRef.current = io('/races')
+                .on('registered', getData);
+            });
+        }
+      })
+      .on('registered', getData);
+    // this was componentDidMount and carried no dependencies either; re-running it
+    // would open a second socket
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (_.isUndefined(activeRace)) {
+    return <Loader className={styles.loader} size="30" />;
   }
 
-  render() {
-    const {
-      props: {
-        location: {
-          pathname,
-        },
-        match: {
-          url,
-        },
-        activeRace,
-      },
-    } = this;
+  const raceId = matchRaceId(pathname);
 
-    if (_.isUndefined(activeRace)) {
-      return <Loader className={styles.loader} size="30" />;
-    }
-
-    let routes;
-
-    const raceRoute = (
-      <Route
-        key="race"
-        path={`${url}/race-:raceId(.{16})`}
-        render={props => <Race {...props} parentUrl={url} />}
-      />
-    );
-
-    if (activeRace) {
-      const pathToRace = `${url}/race-${activeRace}`;
-
-      if (pathname === pathToRace) {
-        routes = raceRoute;
-      }
-      else {
-        routes = <Redirect to={pathToRace} />;
-      }
-    }
-    else if (_.isNull(activeRace)) {
-      routes = [
-        raceRoute,
-        <Route key="tabs" path={url} component={Tabs} />,
-      ];
-    }
-
-    return (
-      <Switch>
-        {routes}
-      </Switch>
-    );
+  if (activeRace) {
+    return raceId === activeRace
+      ? <Race raceId={raceId} parentUrl={base} />
+      : <Redirect to={`${base}/race-${activeRace}`} />;
   }
-}
+
+  // null means the server knows of no race for this user, so the tabs are reachable;
+  // undefined is still loading and was handled above
+  return raceId
+    ? <Race raceId={raceId} parentUrl={base} />
+    : <Tabs />;
+};
 
 export default Block;

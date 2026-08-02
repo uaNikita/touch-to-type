@@ -1,6 +1,4 @@
-import { compose } from 'redux';
 import { connect } from 'react-redux';
-import { withRouter } from 'react-router-dom';
 
 import Component from './component';
 
@@ -13,7 +11,4 @@ const mapStateToProps = state => {
   };
 };
 
-export default compose(
-  withRouter,
-  connect(mapStateToProps),
-)(Component);
+export default connect(mapStateToProps)(Component);

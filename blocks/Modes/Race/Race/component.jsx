@@ -45,11 +45,7 @@ class Block extends Component {
   componentDidMount() {
     const {
       props: {
-        match: {
-          params: {
-            raceId,
-          },
-        },
+        raceId,
         socket,
         id,
         anonymousToken,

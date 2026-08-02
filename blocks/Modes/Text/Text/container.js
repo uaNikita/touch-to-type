@@ -1,9 +1,9 @@
 import { connect } from 'react-redux';
 import Component from './component';
 
-const mapStateToProps = (state, { match }) => {
+const mapStateToProps = (state, { textId }) => {
   const entities = state.getIn(['text', 'entities']);
-  const id = parseInt(match.params.textId, 10);
+  const id = parseInt(textId, 10);
   let text;
 
   if (entities) {

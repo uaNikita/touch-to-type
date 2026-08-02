@@ -1,26 +1,23 @@
-import { Component } from 'react';
+import { useNavigate } from 'react-router-dom';
 import _ from 'lodash';
 
 import { keyboards } from 'Constants/languages';
 
 import styles from './quick-start.module.scss';
 
-class Block extends Component {
-  start = () => {
-    const {
-      props: {
-        history: {
-          push,
-        },
-        match: {
-          url,
-        },
-        keyboard,
-        socket,
-        setRace,
-      },
-    } = this;
+// v5 derived this by trimming the last segment off match.url ('/race/quick-start')
+const base = '/race';
 
+const Block = props => {
+  const {
+    keyboard,
+    socket,
+    setRace,
+  } = props;
+
+  const navigate = useNavigate();
+
+  const start = () => {
     const { language } = _.find(keyboards, { name: keyboard });
 
     socket.emit('quick start', language, data => {
@@ -30,31 +27,23 @@ class Block extends Component {
 
       setRace(data);
 
-      const raceUrl = `${url.substring(0, url.lastIndexOf('/'))}/race-${data}`;
-
-      push(raceUrl);
+      navigate(`${base}/race-${data}`);
     });
   };
 
-  render() {
-    const {
-      start,
-    } = this;
+  return (
+    <>
+      <p className={styles.info}>Here you can start fast races with random partners or bots</p>
 
-    return (
-      <>
-        <p className={styles.info}>Here you can start fast races with random partners or bots</p>
-
-        <button
-          type="button"
-          className="button"
-          onClick={start}
-        >
-          Start
-        </button>
-      </>
-    );
-  }
-}
+      <button
+        type="button"
+        className="button"
+        onClick={start}
+      >
+        Start
+      </button>
+    </>
+  );
+};
 
 export default Block;

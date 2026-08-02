@@ -1,4 +1,4 @@
-import { withRouter, Route } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import classNames from 'classnames';
 import _ from 'lodash';
 
@@ -15,7 +15,9 @@ const modesNavigation = [
   'Race',
 ];
 
-const Block = ({ location: { pathname }, mode }) => {
+const Block = ({ mode }) => {
+  const { pathname } = useLocation();
+
   const modes = modesNavigation.map(item => {
     const props = {
       className: styles.item,
@@ -49,10 +51,10 @@ const Block = ({ location: { pathname }, mode }) => {
         <NavLink className={styles.item} activeClassName={styles.item_selected} to="/options">Options</NavLink>
         <NavLink className={styles.item} activeClassName={styles.item_selected} to="/statistic">Statistic</NavLink>
 
-        <Route path="/" component={UserMenu} />
+        <UserMenu />
       </div>
     </div>
   );
 };
 
-export default withRouter(Block);
+export default Block;

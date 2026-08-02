@@ -1,8 +1,10 @@
-import { withRouter, Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import styles from './logo.module.scss';
 
-const Block = ({ location: { pathname } }) => {
+const Block = () => {
+  const { pathname } = useLocation();
+
   const props = {
     className: `far fa-keyboard ${styles.logo}`,
   };
@@ -12,4 +14,4 @@ const Block = ({ location: { pathname } }) => {
     : <Link {...props} to="/" />;
 };
 
-export default withRouter(Block);
+export default Block;

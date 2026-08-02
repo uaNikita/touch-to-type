@@ -1,4 +1,4 @@
-import { withRouter } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 
 import { validateField, validatePassword } from 'Utils/validation';
@@ -29,13 +29,12 @@ const validate = values => {
 
 const DeleteAccountModal = props => {
   const {
-    history: {
-      push,
-    },
     logOut,
     fetchJSON,
     setGlobalMessage,
   } = props;
+
+  const navigate = useNavigate();
 
   const methods = useAppForm(validate);
 
@@ -58,7 +57,7 @@ const DeleteAccountModal = props => {
         if (res.ok) {
           logOut();
 
-          push('/');
+          navigate('/');
 
           setGlobalMessage('Accound was deleted');
         }
@@ -95,4 +94,4 @@ const DeleteAccountModal = props => {
   );
 };
 
-export default withRouter(DeleteAccountModal);
+export default DeleteAccountModal;

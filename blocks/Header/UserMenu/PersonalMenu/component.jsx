@@ -1,5 +1,5 @@
-import { Component } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 
 import styles from './personal-menu.module.scss';
 
@@ -14,104 +14,77 @@ const personal = [
   },
 ];
 
-class Block extends Component {
-  state = {
-    menuOpened: false,
-  };
+const Block = ({ email, name }) => {
+  const [menuOpened, setMenuOpened] = useState(false);
 
-  componentDidMount() {
-    document.addEventListener('click', this.closeIfNeeded);
-  }
+  const { pathname: currentPathname } = useLocation();
 
-  componentWillUnmount() {
-    document.removeEventListener('click', this.closeIfNeeded);
-  }
+  useEffect(() => {
+    const closeIfNeeded = e => {
+      let el = e.target;
 
-  closeIfNeeded = e => {
-    let el = e.target;
+      // traverse parents
+      while (el) {
+        if (el && el.matches(`.${styles.menu}`)) {
+          break;
+        }
 
-    // traverse parents
-    while (el) {
-      if (el && el.matches(`.${styles.menu}`)) {
-        break;
+        el = el.parentElement;
       }
 
-      el = el.parentElement;
-    }
+      if (!el) {
+        setMenuOpened(false);
+      }
+    };
 
-    if (!el) {
-      this.setState({
-        menuOpened: false,
-      });
-    }
-  };
+    document.addEventListener('click', closeIfNeeded);
 
-  handleUserMenu = () => {
-    const {
-      state: {
-        menuOpened,
-      },
-    } = this;
+    return () => document.removeEventListener('click', closeIfNeeded);
+  }, []);
 
-    this.setState({
-      menuOpened: !menuOpened,
-    });
-  };
+  const handleUserMenu = () => setMenuOpened(opened => !opened);
 
-  render() {
-    const {
-      props: {
-        location,
-        email,
-        name,
-      },
-      state: {
-        menuOpened,
-      },
-    } = this;
+  const nickname = name || email;
 
-    const nickname = name || email;
+  const links = personal.map(({ pathname, text }) => {
+    const re = new RegExp(`^${pathname}`);
 
-    const links = personal.map(({ pathname, text }) => {
-      const re = new RegExp(`^${pathname}`);
+    const linkProps = {
+      className: styles.item,
+    };
 
-      const linkProps = {
-        className: styles.item,
-      };
+    return re.test(currentPathname)
+      ? (
+        <span key={pathname} {...linkProps}>
+          {text}
+        </span>
+      )
+      : (
+        <Link key={pathname} {...linkProps} to={pathname}>
+          {text}
+        </Link>
+      );
+  });
 
-      return re.test(location.pathname)
-        ? (
-          <span key={pathname} {...linkProps}>
-            {text}
-          </span>
-        )
-        : (
-          <Link key={pathname} {...linkProps} to={pathname}>
-            {text}
-          </Link>
-        );
-    });
+  return (
+    <div className={`drop-down ${styles.menu}`}>
+      <button
+        type="button"
+        className={`drop-down__button ${styles.button}`}
+        onClick={handleUserMenu}
+      >
+        <span className={styles.avatar}>
+          {nickname[0]}
+        </span>
+      </button>
 
-    return (
-      <div className={`drop-down ${styles.menu}`}>
-        <button
-          type="button"
-          className={`drop-down__button ${styles.button}`}
-          onClick={this.handleUserMenu}
-        >
-          <span className={styles.avatar}>
-            {nickname[0]}
-          </span>
-        </button>
-
-        {menuOpened && (
-          <nav className="drop-down__dd">
-            {links}
-          </nav>
-        )}
-      </div>
-    );
-  }
-}
+      {menuOpened && (
+        <nav className="drop-down__dd">
+          {links}
+        </nav>
+      )}
+    </div>
+  );
+};
 
 export default Block;
