@@ -1,11 +1,27 @@
 import React, { useState } from 'react';
+import type { ElementType, FocusEvent } from 'react';
 import { useController } from 'react-hook-form';
+
+import type { FieldInput, FieldMeta } from './types';
+
+interface FieldProps {
+  component: ElementType;
+  name: string;
+  type?: string;
+  normalize?: (value: string) => string;
+  // redux-form called this with (event, newValue); three call sites read the second
+  // argument and one reads the event, so both are still passed
+  onChange?: (event: unknown, value: unknown) => void;
+  onBlur?: (event: FocusEvent) => void;
+  onFocus?: () => void;
+  [prop: string]: unknown;
+}
 
 // RenderField is written against the two props redux-form's <Field> used to pass, `input`
 // and `meta`. react-hook-form carries the same information under other names, so the
 // translation lives here and RenderField needs no changes.
 // `active` is the one thing react-hook-form does not track, so it is held locally.
-const Field = props => {
+const Field = (props: FieldProps) => {
   const {
     component: Control,
     name,
@@ -24,26 +40,26 @@ const Field = props => {
 
   const checkbox = type === 'checkbox';
 
-  const handleChange = e => {
-    let value = e && e.target ? e.target.value : e;
+  const handleChange = (e: unknown) => {
+    const target = (e as { target?: HTMLInputElement } | null)?.target;
+
+    let value = target ? target.value : e;
 
     if (checkbox) {
-      value = e.target.checked;
+      value = target!.checked;
     }
     else if (normalize) {
-      value = normalize(value);
+      value = normalize(value as string);
     }
 
     field.onChange(value);
 
-    // redux-form called this with (event, newValue); three call sites read the second
-    // argument and one reads the event, so both are still passed
     if (onChange) {
       onChange(e, value);
     }
   };
 
-  const handleBlur = e => {
+  const handleBlur = (e: FocusEvent) => {
     setActive(false);
 
     field.onBlur();
@@ -61,7 +77,7 @@ const Field = props => {
     }
   };
 
-  const input = {
+  const input: FieldInput = {
     name,
     onChange: handleChange,
     onBlur: handleBlur,
@@ -80,7 +96,7 @@ const Field = props => {
     return React.createElement(Control, { ...input, type, ...rest });
   }
 
-  const meta = {
+  const meta: FieldMeta = {
     active,
     error: fieldState.error && fieldState.error.message,
     touched: fieldState.isTouched,
@@ -90,7 +106,6 @@ const Field = props => {
     // submit button is disabled while the form is invalid, so in practice that means
     // the server answered with field errors
     submitFailed: formState.isSubmitted && Object.keys(formState.errors).length > 0,
-    // nothing validates asynchronously; RenderField only reads it for a modifier class
     asyncValidating: false,
   };
 

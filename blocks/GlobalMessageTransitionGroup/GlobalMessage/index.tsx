@@ -8,7 +8,7 @@ import styles from './global-message.module.scss';
 // the parent keys this on the message, so a new one remounts and both timers start over.
 // `entered` is what the transition animates against — it is set a frame or two after the
 // mount rather than during it, or there would be nothing to transition from
-const GlobalMessage = ({ message }) => {
+const GlobalMessage = ({ message }: { message: string }) => {
   const [entered, setEntered] = useState(false);
 
   const { setGlobalMessage } = useActions();
