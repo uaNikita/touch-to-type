@@ -5,11 +5,28 @@ import { format, startOfDay } from 'date-fns';
 import classNames from 'classnames';
 
 import RenderField from 'blocks/RenderField';
+import type { FieldInput, FieldMeta } from 'blocks/Form/types';
 
 import styles from './day-picker-field.module.scss';
 
-class Block extends Component {
-  state = {
+// setValue and onChange are methods rather than properties so their parameters compare
+// bivariantly: react-hook-form types setValue's first argument as the form's own field
+// paths, which a plain `string` here would otherwise be rejected against
+interface DayPickerFieldProps {
+  name: string;
+  label: string;
+  setValue(name: string, value: string): void;
+  onChange(day?: Date): void;
+}
+
+interface DayPickerFieldState {
+  day?: Date;
+  show: boolean;
+  error: boolean;
+}
+
+class Block extends Component<DayPickerFieldProps, DayPickerFieldState> {
+  state: DayPickerFieldState = {
     day: undefined,
     show: false,
     error: false,
@@ -23,14 +40,14 @@ class Block extends Component {
     document.removeEventListener('click', this.closeIfNeeded);
   }
 
-  closeIfNeeded = e => {
+  closeIfNeeded = (e: MouseEvent) => {
     const {
       props: {
         name,
       },
     } = this;
 
-    if (!e.target.closest(`.daypicker_${name}`)) {
+    if (!(e.target as Element).closest(`.daypicker_${name}`)) {
       this.setState({
         show: false,
       });
@@ -46,7 +63,7 @@ class Block extends Component {
   // day-picker hands back undefined when the already-selected day is clicked again.
   // everything downstream wants a real Date: StatisticPage filters on `.getTime`
   // and day-picker's own `selected` compares Dates
-  handleDayClick = selectedDay => {
+  handleDayClick = (selectedDay: Date | undefined) => {
     const {
       props: {
         name,
@@ -67,7 +84,7 @@ class Block extends Component {
     });
   };
 
-  handleChange = (e, value) => {
+  handleChange = (e: unknown, value: unknown) => {
     const {
       props: {
         onChange,
@@ -76,7 +93,7 @@ class Block extends Component {
 
     // the field is normalized as it is typed, so it spends most of its life as a
     // partial date that Date() cannot parse — pass undefined rather than NaN time
-    const parsed = new Date(value);
+    const parsed = new Date(value as string);
     const day = Number.isNaN(parsed.getTime()) ? undefined : parsed;
 
     onChange(day);
@@ -87,7 +104,7 @@ class Block extends Component {
   // RenderField calls this from componentDidUpdate, so setting state unconditionally
   // would re-render it and be called straight back. redux-form's connected field used to
   // absorb that; nothing does now, so the write has to be guarded
-  handleUpdate = (input, meta) => {
+  handleUpdate = (input: FieldInput, meta: FieldMeta) => {
     const error = Boolean(meta.submitFailed || (meta.error && input.value && meta.touched));
 
     this.setState(prevState => (prevState.error === error ? null : { error }));

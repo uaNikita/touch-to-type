@@ -3,11 +3,26 @@ import _ from 'lodash';
 import classNames from 'classnames';
 import * as RadixSlider from '@radix-ui/react-slider';
 
+interface SliderProps {
+  className?: string;
+  marks?: boolean;
+  min: number;
+  max: number;
+  step?: number;
+  defaultValue: number;
+  vertical?: boolean;
+  onChange: (value: number) => void;
+}
+
+interface SliderState {
+  value: number;
+}
+
 // radix models a multi-thumb range, so the value crosses its boundary as an array.
 // the wrapper holds the value itself rather than passing defaultValue through,
 // because the marks need to know which of them the thumb has already passed
-class Block extends Component {
-  constructor(props) {
+class Block extends Component<SliderProps, SliderState> {
+  constructor(props: SliderProps) {
     super(props);
 
     const { defaultValue } = props;
@@ -17,7 +32,7 @@ class Block extends Component {
     };
   }
 
-  onValueChangeHandler = ([value]) => {
+  onValueChangeHandler = ([value]: number[]) => {
     const {
       props: {
         onChange,
@@ -31,7 +46,7 @@ class Block extends Component {
 
   // radix has no notion of marks, so the labels are ours, placed by the same
   // percentage it gives the thumb. one per step is all either call site asks for
-  renderMarks = (min, max, step, value) => (
+  renderMarks = (min: number, max: number, step: number, value: number) => (
     <span className="slider__marks">
       {_.range(min, max + step, step).map(mark => (
         <span

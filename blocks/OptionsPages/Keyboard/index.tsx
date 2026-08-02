@@ -1,3 +1,4 @@
+import type { ChangeEvent } from 'react';
 import _ from 'lodash';
 import { FormProvider } from 'react-hook-form';
 
@@ -11,6 +12,10 @@ import { keyboards } from 'constants/languages';
 
 import styles from './keyboard.module.scss';
 
+interface KeyboardFormValues {
+  keyboard: string;
+}
+
 const keyboardsNames = _.map(keyboards, ({ name }) => name);
 
 const Block = () => {
@@ -21,7 +26,7 @@ const Block = () => {
 
   const { processSetUserSettings, getKeysFromKeyboard, initLessons } = useActions();
 
-  const setKeyboard = newKeyboard => {
+  const setKeyboard = (newKeyboard: string) => {
     processSetUserSettings({ keyboard: newKeyboard });
 
     getKeysFromKeyboard();
@@ -31,7 +36,7 @@ const Block = () => {
 
   // nothing to validate and nothing to submit — the form is here only so the select
   // holds the layout the user picked while the keypad below redraws
-  const methods = useAppForm(null, { defaultValues: { keyboard } });
+  const methods = useAppForm<KeyboardFormValues>(undefined, { defaultValues: { keyboard } });
 
   const keyNodes = keys.map(obj => {
     const keyProps = {
@@ -54,7 +59,7 @@ const Block = () => {
     <FormProvider {...methods}>
       <Field
         className={styles.field}
-        onChange={e => setKeyboard(e.target.value)}
+        onChange={e => setKeyboard((e as ChangeEvent<HTMLSelectElement>).target.value)}
         name="keyboard"
         component={RenderField}
         type="select"

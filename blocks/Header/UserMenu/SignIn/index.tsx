@@ -4,7 +4,11 @@ import SignIn from 'blocks/Authorization/SignIn';
 
 import styles from './sign-in.module.scss';
 
-class Block extends Component {
+interface BlockState {
+  menuOpened: boolean;
+}
+
+class Block extends Component<object, BlockState> {
   state = {
     menuOpened: false,
   };
@@ -17,8 +21,8 @@ class Block extends Component {
     document.removeEventListener('click', this.closeIfNeeded);
   }
 
-  closeIfNeeded = e => {
-    let el = e.target;
+  closeIfNeeded = (e: MouseEvent) => {
+    let el = e.target as Element | null;
 
     // traverse parents
     while (el) {

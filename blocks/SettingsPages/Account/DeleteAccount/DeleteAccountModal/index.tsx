@@ -3,6 +3,7 @@ import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
 import { validateField, validatePassword } from 'utils/validation';
+import type { ValidationErrors } from 'utils/validation';
 import Field from 'blocks/Form/Field';
 import useAppForm from 'blocks/Form/useAppForm';
 import setServerErrors from 'blocks/Form/setServerErrors';
@@ -11,7 +12,17 @@ import Button from 'blocks/Button';
 
 import styles from './delete-account.module.scss';
 
-const validate = values => {
+interface DeleteAccountValues {
+  deleteMyAccount: string;
+  confirmNewPassword: string;
+}
+
+// nothing is read off a successful delete — a refusal is the only body that matters
+interface DeleteAccountResponse {
+  errors?: ValidationErrors;
+}
+
+const validate = (values: DeleteAccountValues): ValidationErrors => {
   const deleteMyAccountValue = values.deleteMyAccount;
 
   const errors = {
@@ -33,7 +44,7 @@ const DeleteAccountModal = () => {
 
   const navigate = useNavigate();
 
-  const methods = useAppForm(validate);
+  const methods = useAppForm<DeleteAccountValues>(validate);
 
   const {
     handleSubmit,
@@ -44,12 +55,12 @@ const DeleteAccountModal = () => {
     },
   } = methods;
 
-  const submit = values => {
-    const body = { ...values };
+  const submit = (values: DeleteAccountValues) => {
+    const body: Partial<DeleteAccountValues> = { ...values };
 
     delete body.deleteMyAccount;
 
-    return fetchJSON('/user/delete', { body })
+    return fetchJSON<DeleteAccountResponse>('/user/delete', { body })
       .then(res => {
         if (res.ok) {
           logOut();

@@ -1,8 +1,9 @@
 import AsyncField from './AsyncField';
+import type { AsyncFieldProps } from './AsyncField';
 
 import styles from './profile.module.scss';
 
-const fields = [
+const fields: AsyncFieldProps[] = [
   {
     name: 'name',
   },

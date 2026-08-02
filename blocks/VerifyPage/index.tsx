@@ -2,10 +2,21 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import { useActions } from 'store/react';
+import type { UserResponse } from 'store/types';
 import Logo from 'blocks/Logo';
 import Loader from 'blocks/Loader';
 
 import styles from './verify-page.module.scss';
+
+// the two kinds of verification the server ever mints a token for
+type VerificationType = 'email' | 'password-reset';
+
+// the token pair and the verification kind arrive alongside the user, flat
+interface VerifyTokenResponse extends UserResponse {
+  type: VerificationType;
+  refreshToken: string;
+  accessToken: string;
+}
 
 const VerifyPage = () => {
   const {
@@ -18,7 +29,7 @@ const VerifyPage = () => {
 
   const { search } = useLocation();
 
-  const [response, setResponse] = useState(undefined);
+  const [response, setResponse] = useState<VerificationType | 'error' | undefined>(undefined);
 
   useEffect(() => {
     const token = new URLSearchParams(search.slice(1)).get('token');
@@ -27,13 +38,13 @@ const VerifyPage = () => {
       return;
     }
 
-    fetchJSON('/auth/verify-token', {
+    fetchJSON<VerifyTokenResponse>('/auth/verify-token', {
       body: {
         token,
       },
     })
       .then(res => {
-        let result = 'error';
+        let result: VerificationType | 'error' = 'error';
 
         if (res.ok) {
           const {
@@ -67,7 +78,7 @@ const VerifyPage = () => {
 
   let content = <Loader key="loader" size="60" />;
 
-  let text;
+  let text: string | undefined;
 
   if (response) {
     switch (response) {

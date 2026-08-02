@@ -4,13 +4,23 @@ import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
 import { validateEmail } from 'utils/validation';
+import type { ValidationErrors } from 'utils/validation';
 import Field from 'blocks/Form/Field';
 import useAppForm from 'blocks/Form/useAppForm';
 import setServerErrors from 'blocks/Form/setServerErrors';
 import RenderField from 'blocks/RenderField';
 import Button from 'blocks/Button';
 
-const validate = values => ({
+interface SignUpValues {
+  email: string;
+}
+
+// nothing is read off a successful signup — a refusal is the only body that matters
+interface SignUpResponse {
+  errors?: ValidationErrors;
+}
+
+const validate = (values: SignUpValues): ValidationErrors => ({
   ...validateEmail('email', values.email),
 });
 
@@ -19,7 +29,7 @@ const SignUp = () => {
 
   const [submitted, setSubmitted] = useState(false);
 
-  const methods = useAppForm(validate);
+  const methods = useAppForm<SignUpValues>(validate);
 
   const {
     handleSubmit,
@@ -30,8 +40,8 @@ const SignUp = () => {
     },
   } = methods;
 
-  const submit = values => (
-    fetchJSON(
+  const submit = (values: SignUpValues) => (
+    fetchJSON<SignUpResponse>(
       '/auth/signup',
       { body: values },
       { withoutAuthorization: true },

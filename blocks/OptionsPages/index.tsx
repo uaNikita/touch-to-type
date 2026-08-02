@@ -1,4 +1,5 @@
 import { Routes, Route, NavLink } from 'react-router-dom';
+import type { NavLinkRenderProps } from 'react-router-dom';
 import classNames from 'classnames';
 
 import { Redirect } from 'blocks/serverResponse';
@@ -14,7 +15,7 @@ const menuLinks = [
 ];
 
 // v6 replaced activeClassName with a className that is handed the active state
-const linkClassName = ({ isActive }) => classNames('submenu-link', {
+const linkClassName = ({ isActive }: NavLinkRenderProps) => classNames('submenu-link', {
   'submenu-link_selected': isActive,
 });
 

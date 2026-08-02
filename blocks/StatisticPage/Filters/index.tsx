@@ -1,4 +1,5 @@
 import _ from 'lodash';
+import type { ReactElement } from 'react';
 import { FormProvider } from 'react-hook-form';
 
 import { keyboards } from 'constants/languages';
@@ -11,12 +12,31 @@ import DayPickerField from '../DayPickerField';
 
 import styles from './filters.module.scss';
 
-const validate = values => ({
+// a type alias rather than an interface: react-hook-form constrains its values to
+// FieldValues, and only an alias picks up the implicit index signature that needs
+type FilterValues = {
+  mode: string;
+  keyboard: string;
+  from: string;
+  to: string;
+};
+
+// methods rather than properties, so the parameters compare bivariantly. Field hands its
+// onChange a value of unknown while the page's handler declares the string it really is,
+// and a property would compare the two contravariantly and reject it
+interface FiltersProps {
+  onChangeMode(event: unknown, value: unknown): void;
+  onChangeKeyboard(event: unknown, value: unknown): void;
+  onChangeFrom(day?: Date): void;
+  onChangeTo(day?: Date): void;
+}
+
+const validate = (values: FilterValues) => ({
   ...validateDate('from', values.from),
   ...validateDate('to', values.to),
 });
 
-const withAll = options => [
+const withAll = (options: ReactElement[]) => [
   <option key="all" value="">All</option>,
   ...options,
 ];
@@ -36,7 +56,7 @@ const keyboardsOptions = withAll(_.map(keyboards, ({ name }) => (
 // the filters are their own form and only report the four values upwards; the page holds
 // them in state and the charts re-derive from it. nothing here is submitted — validateDate
 // runs so a half-typed date shows its format hint
-const Block = props => {
+const Block = (props: FiltersProps) => {
   const {
     onChangeMode,
     onChangeKeyboard,
@@ -44,7 +64,7 @@ const Block = props => {
     onChangeTo,
   } = props;
 
-  const methods = useAppForm(validate);
+  const methods = useAppForm<FilterValues>(validate);
 
   return (
     <FormProvider {...methods}>

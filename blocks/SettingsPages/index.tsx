@@ -11,7 +11,12 @@ import Account from './Account';
 
 const base = '/settings';
 
-const menuLinks = [
+interface MenuLink {
+  pathname: string;
+  text: string;
+}
+
+const menuLinks: MenuLink[] = [
   {
     pathname: '/profile',
     text: 'Profile',

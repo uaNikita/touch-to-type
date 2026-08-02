@@ -27,8 +27,8 @@ const Block = () => {
   const { pathname: currentPathname } = useLocation();
 
   useEffect(() => {
-    const closeIfNeeded = e => {
-      let el = e.target;
+    const closeIfNeeded = (e: MouseEvent) => {
+      let el = e.target as Element | null;
 
       // traverse parents
       while (el) {
@@ -51,7 +51,8 @@ const Block = () => {
 
   const handleUserMenu = () => setMenuOpened(opened => !opened);
 
-  const nickname = name || email;
+  // both are nullable in the store, but UserMenu only mounts this once signed in
+  const nickname = (name || email)!;
 
   const links = personal.map(({ pathname, text }) => {
     const re = new RegExp(`^${pathname}`);

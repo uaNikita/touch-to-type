@@ -5,7 +5,11 @@ import DeleteAccountModal from './DeleteAccountModal';
 
 import styles from './delete-account.module.scss';
 
-class DeleteAccount extends Component {
+interface DeleteAccountState {
+  modal: boolean;
+}
+
+class DeleteAccount extends Component<object, DeleteAccountState> {
   state = {
     modal: false,
   };

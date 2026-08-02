@@ -2,6 +2,7 @@ import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
 import { validatePassword } from 'utils/validation';
+import type { ValidationErrors } from 'utils/validation';
 import Field from 'blocks/Form/Field';
 import useAppForm from 'blocks/Form/useAppForm';
 import setServerErrors from 'blocks/Form/setServerErrors';
@@ -10,8 +11,19 @@ import RenderField from 'blocks/RenderField';
 
 import styles from './change-password.module.scss';
 
-const validate = values => {
-  const errors = {};
+interface ChangePasswordValues {
+  old_password: string;
+  new_password: string;
+  confirmNewPassword: string;
+}
+
+// nothing is read off a successful change — a refusal is the only body that matters
+interface ChangePasswordResponse {
+  errors?: ValidationErrors;
+}
+
+const validate = (values: ChangePasswordValues): ValidationErrors => {
+  const errors: ValidationErrors = {};
 
   const { new_password: newPassword, confirmNewPassword } = values;
 
@@ -30,7 +42,7 @@ const validate = values => {
 const Block = () => {
   const { fetchJSON, setGlobalMessage } = useActions();
 
-  const methods = useAppForm(validate);
+  const methods = useAppForm<ChangePasswordValues>(validate);
 
   const {
     handleSubmit,
@@ -42,12 +54,12 @@ const Block = () => {
     },
   } = methods;
 
-  const submit = values => {
-    const body = { ...values };
+  const submit = (values: ChangePasswordValues) => {
+    const body: Partial<ChangePasswordValues> = { ...values };
 
     delete body.confirmNewPassword;
 
-    return fetchJSON('/user/change-password', { body })
+    return fetchJSON<ChangePasswordResponse>('/user/change-password', { body })
       .then(res => {
         if (res.ok) {
           setGlobalMessage('Password was changed');

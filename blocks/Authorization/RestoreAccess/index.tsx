@@ -4,12 +4,17 @@ import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
 import { validateEmail } from 'utils/validation';
+import type { ValidationErrors } from 'utils/validation';
 import Field from 'blocks/Form/Field';
 import useAppForm from 'blocks/Form/useAppForm';
 import RenderField from 'blocks/RenderField';
 import Button from 'blocks/Button';
 
-const validate = values => ({
+interface RestoreAccessValues {
+  email: string;
+}
+
+const validate = (values: RestoreAccessValues): ValidationErrors => ({
   ...validateEmail('email', values.email),
 });
 
@@ -18,7 +23,7 @@ const RestoreAccess = () => {
 
   const [submitted, setSubmitted] = useState(false);
 
-  const methods = useAppForm(validate);
+  const methods = useAppForm<RestoreAccessValues>(validate);
 
   const {
     handleSubmit,
@@ -28,8 +33,8 @@ const RestoreAccess = () => {
     },
   } = methods;
 
-  const submit = values => (
-    fetchJSON('/auth/restore-access', {
+  const submit = (values: RestoreAccessValues) => (
+    fetchJSON<unknown>('/auth/restore-access', {
       body: values,
     })
       .then(res => {

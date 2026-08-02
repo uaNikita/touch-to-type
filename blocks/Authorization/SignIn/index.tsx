@@ -4,19 +4,37 @@ import { FormProvider } from 'react-hook-form';
 import classNames from 'classnames';
 
 import { useActions } from 'store/react';
+import type { UserResponse } from 'store/types';
 import { validateEmail, validatePassword } from 'utils/validation';
+import type { ValidationErrors } from 'utils/validation';
 import Field from 'blocks/Form/Field';
 import useAppForm from 'blocks/Form/useAppForm';
 import setServerErrors from 'blocks/Form/setServerErrors';
 import RenderField from 'blocks/RenderField';
 import Button from 'blocks/Button';
 
-const validate = values => ({
+interface SignInValues {
+  email: string;
+  password: string;
+}
+
+// the token pair arrives alongside the user; a refusal answers with field errors instead
+interface LoginResponse extends UserResponse {
+  refreshToken: string;
+  accessToken: string;
+  errors?: ValidationErrors;
+}
+
+interface BlockProps {
+  className?: string;
+}
+
+const validate = (values: SignInValues): ValidationErrors => ({
   ...validateEmail('email', values.email),
   ...validatePassword('password', values.password),
 });
 
-const Block = ({ className }) => {
+const Block = ({ className }: BlockProps) => {
   const {
     setFetchState: setTokens,
     setData,
@@ -32,9 +50,9 @@ const Block = ({ className }) => {
 
   // kept aside rather than in state: the verify link is sent for whatever address was
   // last submitted, and remembering it must not redraw the form
-  const email = useRef();
+  const email = useRef<string>(undefined);
 
-  const methods = useAppForm(validate);
+  const methods = useAppForm<SignInValues>(validate);
 
   const {
     handleSubmit,
@@ -45,10 +63,10 @@ const Block = ({ className }) => {
     },
   } = methods;
 
-  const submit = values => {
+  const submit = (values: SignInValues) => {
     email.current = values.email;
 
-    return fetchJSON('/auth/login', {
+    return fetchJSON<LoginResponse>('/auth/login', {
       body: values,
     })
       .then(res => {
