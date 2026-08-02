@@ -1,8 +1,19 @@
 import { PureComponent } from 'react';
+import type { ElementType } from 'react';
 
 import { getHiddenCharacters, convertTextToHtml } from 'utils';
 
-class Block extends PureComponent {
+interface PureStringProps {
+  string?: string;
+  // render spaces as middots and line breaks as a ↵ glyph
+  hiddenChars?: boolean;
+  // turn line breaks into <br />
+  html?: boolean;
+  tag?: ElementType;
+  className?: string;
+}
+
+class Block extends PureComponent<PureStringProps> {
   render() {
     const {
       props: {

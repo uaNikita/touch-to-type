@@ -1,4 +1,15 @@
-const Key = props => {
+import type { ComponentPropsWithoutRef } from 'react';
+
+import type { KeyType } from 'constants/languages/types';
+
+interface KeyProps extends ComponentPropsWithoutRef<'span'> {
+  type?: KeyType;
+  char: string;
+  shiftChar?: string;
+  classNameShift?: string;
+}
+
+const Key = (props: KeyProps) => {
   const {
     type,
     char,

@@ -2,11 +2,16 @@ import classNames from 'classnames';
 
 import styles from './loader.module.scss';
 
-const Loader = ({ className, size }) => {
+interface LoaderProps {
+  className?: string;
+  size?: number | string;
+}
+
+const Loader = ({ className, size }: LoaderProps) => {
   let style;
 
   if (size) {
-    const s = parseInt(size, 10);
+    const s = parseInt(String(size), 10);
 
     style = {
       width: s,

@@ -1,14 +1,22 @@
 import classNames from 'classnames';
+import type { MouseEventHandler, ReactNode } from 'react';
 
 import './modal.scss';
+
+interface ModalProps {
+  children?: ReactNode;
+  nonCloseable?: boolean;
+  onClose?: MouseEventHandler;
+  className?: string;
+}
 
 const Modal = ({
   children,
   nonCloseable,
   onClose,
   className,
-}) => {
-  const props = {};
+}: ModalProps) => {
+  const props: { onClick?: MouseEventHandler } = {};
   let closeButton = null;
 
   if (!nonCloseable) {
