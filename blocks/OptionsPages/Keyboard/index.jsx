@@ -1,13 +1,13 @@
 import _ from 'lodash';
 import { FormProvider } from 'react-hook-form';
 
-import { useActions, useSelector } from 'Store/react';
-import Field from 'Blocks/Form/Field';
-import useAppForm from 'Blocks/Form/useAppForm';
-import RenderField from 'Blocks/RenderField';
-import Key from 'Blocks/Key';
+import { useActions, useSelector } from 'store/react';
+import Field from 'blocks/Form/Field';
+import useAppForm from 'blocks/Form/useAppForm';
+import RenderField from 'blocks/RenderField';
+import Key from 'blocks/Key';
 
-import { keyboards } from 'Constants/languages';
+import { keyboards } from 'constants/languages';
 
 import styles from './keyboard.module.scss';
 

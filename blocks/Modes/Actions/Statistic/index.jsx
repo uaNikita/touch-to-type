@@ -1,6 +1,6 @@
 import _ from 'lodash';
 
-import { useSelector } from 'Store/react';
+import { useSelector } from 'store/react';
 
 import styles from './statistic.module.scss';
 

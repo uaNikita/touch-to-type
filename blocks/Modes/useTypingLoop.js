@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { useActions } from 'Store/react';
-import { closestEl, normalizeString } from 'Utils';
+import { useActions } from 'store/react';
+import { closestEl, normalizeString } from 'utils';
 
 // the typing loop every mode shares, and what `Modes/ContentArea` was until a base class
 // stopped being an option: a class cannot call a hook, and the modes that extended it are

@@ -8,9 +8,9 @@ import {
   getDefaultFingersSetSize,
   getDefaultFreeLetters,
   mergeState,
-} from 'Utils';
+} from 'utils';
 
-import { defaults } from 'Constants/defaultState';
+import { defaults } from 'constants/defaultState';
 
 // cloned so that live state and Constants/defaultState never share a nested object
 const initialState = () => _.cloneDeep(defaults.syllable);

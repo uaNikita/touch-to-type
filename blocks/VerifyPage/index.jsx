@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
-import { useActions } from 'Store/react';
-import Logo from 'Blocks/Logo';
-import Loader from 'Blocks/Loader';
+import { useActions } from 'store/react';
+import Logo from 'blocks/Logo';
+import Loader from 'blocks/Loader';
 
 import styles from './verify-page.module.scss';
 

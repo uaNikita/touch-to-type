@@ -2,10 +2,10 @@ import { Component } from 'react';
 import { Link } from 'react-router-dom';
 import _ from 'lodash';
 
-import { useActions, useSelector } from 'Store/react';
-import { closestEl } from 'Utils';
+import { useActions, useSelector } from 'store/react';
+import { closestEl } from 'utils';
 
-import Loader from 'Blocks/Loader';
+import Loader from 'blocks/Loader';
 
 import Keypad from '../../Keypad';
 

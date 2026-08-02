@@ -29,24 +29,18 @@
     // and a type-only import has to say so, so erasure can never drop a real one
     "verbatimModuleSyntax": true,
 
-    // mirrors resolve.alias in vite.config.mjs, which is the actual source of truth —
-    // tsc and editors cannot read that file, so the seven aliases are spelled twice.
-    // both forms are needed: `from 'Utils'` and `from 'Utils/validation'` both occur
+    // the only place the aliases are written down: vite reads them through
+    // vite-tsconfig-paths and eslint through the typescript resolver. the bare form is
+    // listed only for the two directories that have an index — `from 'utils'` and
+    // `from 'utils/validation'` both occur, but there is no `blocks/index.js` to import
     "paths": {
-      "Store": ["./store"],
-      "Store/*": ["./store/*"],
-      "Blocks": ["./blocks"],
-      "Blocks/*": ["./blocks/*"],
-      "Static": ["./static"],
-      "Static/*": ["./static/*"],
-      "Constants": ["./constants"],
-      "Constants/*": ["./constants/*"],
-      "Utils": ["./utils"],
-      "Utils/*": ["./utils/*"],
-      "Client": ["./client"],
-      "Client/*": ["./client/*"],
-      "Server": ["./server"],
-      "Server/*": ["./server/*"]
+      "blocks/*": ["./blocks/*"],
+      "constants/*": ["./constants/*"],
+      "static/*": ["./static/*"],
+      "store": ["./store"],
+      "store/*": ["./store/*"],
+      "utils": ["./utils"],
+      "utils/*": ["./utils/*"]
     }
   },
 

@@ -2,24 +2,24 @@ import { useEffect } from 'react';
 import _ from 'lodash';
 import { Routes, Route } from 'react-router-dom';
 
-import { useActions } from 'Store/react';
-import Meta from 'Blocks/Meta';
-import GlobalMessageTransitionGroup from 'Blocks/GlobalMessageTransitionGroup';
-import VerifyPage from 'Blocks/VerifyPage';
-import PrivateRoute from 'Blocks/PrivateRoute';
-import Home from 'Blocks/Home';
-import Header from 'Blocks/Header';
-import Modes from 'Blocks/Modes';
-import SettingsPages from 'Blocks/SettingsPages';
-import OptionsPages from 'Blocks/OptionsPages';
-import StatisticPage from 'Blocks/StatisticPage';
-import Footer from 'Blocks/Footer';
-import NotFound from 'Blocks/NotFound';
-import Authorization from 'Blocks/Authorization';
-import Help from 'Blocks/Help';
+import { useActions } from 'store/react';
+import Meta from 'blocks/Meta';
+import GlobalMessageTransitionGroup from 'blocks/GlobalMessageTransitionGroup';
+import VerifyPage from 'blocks/VerifyPage';
+import PrivateRoute from 'blocks/PrivateRoute';
+import Home from 'blocks/Home';
+import Header from 'blocks/Header';
+import Modes from 'blocks/Modes';
+import SettingsPages from 'blocks/SettingsPages';
+import OptionsPages from 'blocks/OptionsPages';
+import StatisticPage from 'blocks/StatisticPage';
+import Footer from 'blocks/Footer';
+import NotFound from 'blocks/NotFound';
+import Authorization from 'blocks/Authorization';
+import Help from 'blocks/Help';
 
-import { defaultsWhichCanBeOverwrittenByLS as defaultsFromLS } from 'Constants/defaultState';
-import { tempLocalStorage } from 'Utils';
+import { defaultsWhichCanBeOverwrittenByLS as defaultsFromLS } from 'constants/defaultState';
+import { tempLocalStorage } from 'utils';
 
 const App = () => {
   const { setUserState, setTextState } = useActions();

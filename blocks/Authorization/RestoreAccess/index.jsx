@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 
-import { useActions } from 'Store/react';
-import { validateEmail } from 'Utils/validation';
-import Field from 'Blocks/Form/Field';
-import useAppForm from 'Blocks/Form/useAppForm';
-import RenderField from 'Blocks/RenderField';
-import Button from 'Blocks/Button';
+import { useActions } from 'store/react';
+import { validateEmail } from 'utils/validation';
+import Field from 'blocks/Form/Field';
+import useAppForm from 'blocks/Form/useAppForm';
+import RenderField from 'blocks/RenderField';
+import Button from 'blocks/Button';
 
 const validate = values => ({
   ...validateEmail('email', values.email),

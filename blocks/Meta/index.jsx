@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router-dom';
 
-import { getMeta } from 'Constants/meta';
+import { getMeta } from 'constants/meta';
 
 // the one place that renders <title>. react 19 hoists every title it finds and does
 // not deduplicate them, so a second component doing this would leave two in <head>.

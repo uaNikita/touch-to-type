@@ -1,4 +1,4 @@
-import { defaults } from 'Constants/defaultState';
+import { defaults } from 'constants/defaultState';
 
 const initialState = () => ({ ...defaults.race });
 

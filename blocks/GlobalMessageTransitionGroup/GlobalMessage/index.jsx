@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import classNames from 'classnames';
 
-import { useActions } from 'Store/react';
+import { useActions } from 'store/react';
 
 import styles from './global-message.module.scss';
 

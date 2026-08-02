@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 
-import { useActions } from 'Store/react';
+import { useActions } from 'store/react';
 
 import styles from './laps.module.scss';
 

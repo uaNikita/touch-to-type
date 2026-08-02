@@ -1,6 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 
-import NotFound from 'Blocks/NotFound';
+import NotFound from 'blocks/NotFound';
 
 import Syllable from './Syllable';
 import Text from './Text';

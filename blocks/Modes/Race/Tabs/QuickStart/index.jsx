@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import _ from 'lodash';
 
-import { useActions, useSelector } from 'Store/react';
-import { keyboards } from 'Constants/languages';
+import { useActions, useSelector } from 'store/react';
+import { keyboards } from 'constants/languages';
 
 import styles from './quick-start.module.scss';
 

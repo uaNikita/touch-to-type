@@ -1,8 +1,8 @@
 import _ from 'lodash';
 import Cookies from 'js-cookie';
 
-import { defaults } from 'Constants/defaultState';
-import { tempCookie, tempLocalStorage } from 'Utils';
+import { defaults } from 'constants/defaultState';
+import { tempCookie, tempLocalStorage } from 'utils';
 
 const initialState = () => ({ ...defaults.fetch });
 

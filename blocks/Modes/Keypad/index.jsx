@@ -1,7 +1,7 @@
 import classNames from 'classnames';
 
-import { useSelector } from 'Store/react';
-import Key from 'Blocks/Key';
+import { useSelector } from 'store/react';
+import Key from 'blocks/Key';
 
 const KeyPad = () => {
   const {

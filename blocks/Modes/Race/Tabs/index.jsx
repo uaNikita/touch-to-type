@@ -2,7 +2,7 @@ import { Routes, Route, NavLink } from 'react-router-dom';
 import classNames from 'classnames';
 import _ from 'lodash';
 
-import { Redirect } from 'Blocks/serverResponse';
+import { Redirect } from 'blocks/serverResponse';
 import QuickStart from './QuickStart';
 import Laps from './Laps';
 

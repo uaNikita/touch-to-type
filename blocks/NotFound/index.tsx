@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-import { Status } from 'Blocks/serverResponse';
+import { Status } from 'blocks/serverResponse';
 
 import styles from './not-found.module.scss';
 

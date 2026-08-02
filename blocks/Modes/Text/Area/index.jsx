@@ -3,9 +3,9 @@ import _ from 'lodash';
 import classNames from 'classnames';
 import PerfectScrollbar from 'perfect-scrollbar';
 
-import { useActions, useSelector } from 'Store/react';
-import Loader from 'Blocks/Loader';
-import PureString from 'Blocks/PureString';
+import { useActions, useSelector } from 'store/react';
+import Loader from 'blocks/Loader';
+import PureString from 'blocks/PureString';
 import useTypingLoop from '../../useTypingLoop';
 import Actions from '../../Actions';
 import Keypad from '../../Keypad';

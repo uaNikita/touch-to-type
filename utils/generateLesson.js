@@ -1,6 +1,6 @@
 import _ from 'lodash';
 
-import { languages, keyboards } from 'Constants/languages';
+import { languages, keyboards } from 'constants/languages';
 
 const getRandomWithPriority = obj => (
   _(obj)

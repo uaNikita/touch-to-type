@@ -1,7 +1,7 @@
 import { Routes, Route } from 'react-router-dom';
 
-import { Redirect } from 'Blocks/serverResponse';
-import Logo from 'Blocks/Logo';
+import { Redirect } from 'blocks/serverResponse';
+import Logo from 'blocks/Logo';
 import SignOut from './SignOut';
 import RestoreAccess from './RestoreAccess';
 import SignIn from './SignIn';

@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import classNames from 'classnames';
 
-import { useActions, useSelector } from 'Store/react';
-import PureString from 'Blocks/PureString';
+import { useActions, useSelector } from 'store/react';
+import PureString from 'blocks/PureString';
 import useTypingLoop from '../../useTypingLoop';
 import Actions from '../../Actions';
 import Keypad from '../../Keypad';

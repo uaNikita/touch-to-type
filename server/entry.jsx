@@ -1,12 +1,12 @@
 import { StaticRouter } from 'react-router-dom';
 
-import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'Constants/defaultState';
-import { mergeState } from 'Utils';
-import { createAppStore, serialize } from 'Store';
-import { StoreProvider } from 'Store/react';
+import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'constants/defaultState';
+import { mergeState } from 'utils';
+import { createAppStore, serialize } from 'store';
+import { StoreProvider } from 'store/react';
 
-import { ServerResponseContext } from 'Blocks/serverResponse';
-import App from 'Blocks/App';
+import { ServerResponseContext } from 'blocks/serverResponse';
+import App from 'blocks/App';
 
 // context is the same plain object server/index.js reads back afterwards; v7's
 // StaticRouter has no context prop of its own, so it travels down as react context

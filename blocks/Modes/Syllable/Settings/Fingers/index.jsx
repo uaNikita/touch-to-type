@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import _ from 'lodash';
 import classNames from 'classnames';
 
-import { useActions, useSelector } from 'Store/react';
-import { getFingersSet } from 'Utils';
-import Key from 'Blocks/Key';
-import Slider from 'Blocks/Slider';
+import { useActions, useSelector } from 'store/react';
+import { getFingersSet } from 'utils';
+import Key from 'blocks/Key';
+import Slider from 'blocks/Slider';
 
 const Block = () => {
   const {

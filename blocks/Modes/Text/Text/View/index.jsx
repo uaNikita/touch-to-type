@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 
-import { useActions } from 'Store/react';
-import PureString from 'Blocks/PureString';
+import { useActions } from 'store/react';
+import PureString from 'blocks/PureString';
 
 import styles from './text-view.module.scss';
 

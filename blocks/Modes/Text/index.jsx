@@ -1,6 +1,6 @@
 import { Routes, Route, useParams } from 'react-router-dom';
 
-import { Redirect } from 'Blocks/serverResponse';
+import { Redirect } from 'blocks/serverResponse';
 import Area from './Area';
 import Texts from './Texts';
 import Text from './Text';

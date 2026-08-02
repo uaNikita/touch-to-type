@@ -1,12 +1,12 @@
 import { Component } from 'react';
-import Field from 'Blocks/Form/Field';
+import Field from 'blocks/Form/Field';
 import { DayPicker } from 'react-day-picker';
 import { format, startOfDay } from 'date-fns';
 import classNames from 'classnames';
 
-import { closestEl } from 'Utils';
+import { closestEl } from 'utils';
 
-import RenderField from 'Blocks/RenderField';
+import RenderField from 'blocks/RenderField';
 
 import styles from './day-picker-field.module.scss';
 

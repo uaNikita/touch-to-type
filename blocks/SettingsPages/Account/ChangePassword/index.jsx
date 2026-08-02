@@ -1,12 +1,12 @@
 import { FormProvider } from 'react-hook-form';
 
-import { useActions } from 'Store/react';
-import { validatePassword } from 'Utils/validation';
-import Field from 'Blocks/Form/Field';
-import useAppForm from 'Blocks/Form/useAppForm';
-import setServerErrors from 'Blocks/Form/setServerErrors';
-import Button from 'Blocks/Button';
-import RenderField from 'Blocks/RenderField';
+import { useActions } from 'store/react';
+import { validatePassword } from 'utils/validation';
+import Field from 'blocks/Form/Field';
+import useAppForm from 'blocks/Form/useAppForm';
+import setServerErrors from 'blocks/Form/setServerErrors';
+import Button from 'blocks/Button';
+import RenderField from 'blocks/RenderField';
 
 import styles from './change-password.module.scss';
 

@@ -14,8 +14,8 @@ import {
   YAxis,
 } from 'recharts';
 
-import { useSelector } from 'Store/react';
-import Loader from 'Blocks/Loader';
+import { useSelector } from 'store/react';
+import Loader from 'blocks/Loader';
 import Filters from './Filters';
 
 import styles from './statistic.module.scss';

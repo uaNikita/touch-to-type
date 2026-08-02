@@ -3,9 +3,9 @@ import { useLocation } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import _ from 'lodash';
 
-import { useActions, useSelector } from 'Store/react';
-import { Redirect } from 'Blocks/serverResponse';
-import Loader from 'Blocks/Loader';
+import { useActions, useSelector } from 'store/react';
+import { Redirect } from 'blocks/serverResponse';
+import Loader from 'blocks/Loader';
 import Tabs from './Tabs';
 import Race from './Race';
 

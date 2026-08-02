@@ -1,7 +1,7 @@
 import _ from 'lodash';
 
-import { getIdsFromCharacter } from 'Utils';
-import { keyboards } from 'Constants/languages';
+import { getIdsFromCharacter } from 'utils';
+import { keyboards } from 'constants/languages';
 
 const emptySessionStatistic = () => ({
   presses: [],

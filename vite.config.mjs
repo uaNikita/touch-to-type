@@ -49,15 +49,10 @@ export default defineConfig(({ isSsrBuild }) => ({
   publicDir: path.join(root, 'public'),
 
   resolve: {
-    alias: {
-      Store: path.join(root, 'store'),
-      Blocks: path.join(root, 'blocks'),
-      Static: path.join(root, 'static'),
-      Constants: path.join(root, 'constants'),
-      Utils: path.join(root, 'utils'),
-      Client: path.join(root, 'client'),
-      Server: path.join(root, 'server'),
-    },
+    // the path aliases are the `paths` table in tsconfig.json and nowhere else, so tsc,
+    // the editor, eslint and both bundles read one declaration. this is a top-level
+    // option rather than a per-environment one, and covers the dev server too
+    tsconfigPaths: true,
   },
 
   // the top-level value is the client's — an environments.client.define is not

@@ -1,9 +1,9 @@
 import { Routes, Route } from 'react-router-dom';
 import _ from 'lodash';
 
-import { useSelector } from 'Store/react';
-import { Redirect } from 'Blocks/serverResponse';
-import Loader from 'Blocks/Loader';
+import { useSelector } from 'store/react';
+import { Redirect } from 'blocks/serverResponse';
+import Loader from 'blocks/Loader';
 import View from './View';
 import Edit from './Edit';
 

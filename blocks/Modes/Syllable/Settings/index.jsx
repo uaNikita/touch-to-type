@@ -1,7 +1,7 @@
 import { Routes, Route, NavLink } from 'react-router-dom';
 import classNames from 'classnames';
 
-import { Redirect } from 'Blocks/serverResponse';
+import { Redirect } from 'blocks/serverResponse';
 import Fingers from './Fingers';
 import Free from './Free';
 

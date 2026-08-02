@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 
-import { useActions, useSelector } from 'Store/react';
-import Slider from 'Blocks/Slider';
+import { useActions, useSelector } from 'store/react';
+import Slider from 'blocks/Slider';
 
 import styles from './metronome.module.scss';
 

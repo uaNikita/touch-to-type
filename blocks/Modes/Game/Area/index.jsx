@@ -2,10 +2,10 @@ import React, { Component } from 'react';
 import _ from 'lodash';
 import { differenceInSeconds } from 'date-fns';
 
-import { useActions, useSelector } from 'Store/react';
-import { keyboards, languages } from 'Constants/languages';
+import { useActions, useSelector } from 'store/react';
+import { keyboards, languages } from 'constants/languages';
 
-import PureString from 'Blocks/PureString';
+import PureString from 'blocks/PureString';
 import useTypingLoop from '../../useTypingLoop';
 
 import styles from './game-area.module.scss';

@@ -1,4 +1,4 @@
-import { useSelector } from 'Store/react';
+import { useSelector } from 'store/react';
 import SignIn from './SignIn';
 import PersonalMenu from './PersonalMenu';
 

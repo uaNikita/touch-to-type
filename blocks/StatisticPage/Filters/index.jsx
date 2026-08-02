@@ -1,12 +1,12 @@
 import _ from 'lodash';
 import { FormProvider } from 'react-hook-form';
 
-import { keyboards } from 'Constants/languages';
-import { validateDate } from 'Utils/validation';
+import { keyboards } from 'constants/languages';
+import { validateDate } from 'utils/validation';
 
-import Field from 'Blocks/Form/Field';
-import useAppForm from 'Blocks/Form/useAppForm';
-import RenderField from 'Blocks/RenderField';
+import Field from 'blocks/Form/Field';
+import useAppForm from 'blocks/Form/useAppForm';
+import RenderField from 'blocks/RenderField';
 import DayPickerField from '../DayPickerField';
 
 import styles from './filters.module.scss';

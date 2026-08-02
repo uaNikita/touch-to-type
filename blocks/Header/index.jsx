@@ -2,9 +2,9 @@ import { useLocation } from 'react-router-dom';
 import classNames from 'classnames';
 import _ from 'lodash';
 
-import { useSelector } from 'Store/react';
-import Logo from 'Blocks/Logo';
-import NavLink from 'Blocks/NavLink';
+import { useSelector } from 'store/react';
+import Logo from 'blocks/Logo';
+import NavLink from 'blocks/NavLink';
 import UserMenu from './UserMenu';
 
 import styles from './header.module.scss';

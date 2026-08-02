@@ -111,12 +111,30 @@ a 500. Bundling it into the SSR graph picks the ESM half instead, at the cost of
 
 ### Path aliases
 
-`vite.config.mjs` is where they actually take effect, and `tsconfig.json` repeats all seven
-so that `tsc` and editors resolve them too. Both forms of each are needed — `from 'Utils'`
-and `from 'Utils/validation'` both occur — so a new alias means four lines, not one:
+**`tsconfig.json` is the only place they are declared.** `paths` there names five, all
+lowercase and identical to the directory they point at — `blocks/` · `constants/` ·
+`static/` · `store/` · `utils/` — and three consumers read that one table:
 
-`Store` → `store/` · `Blocks` → `blocks/` · `Static` → `static/` ·
-`Constants` → `constants/` · `Utils` → `utils/` · `Client` → `client/` · `Server` → `server/`
+| consumer | how |
+|---|---|
+| both vite builds and the dev server | `resolve.tsconfigPaths: true` |
+| `tsc` and the editor | natively |
+| eslint | `createTypeScriptImportResolver` in `settings['import-x/resolver-next']` |
+
+Adding an alias is therefore one line, and nothing can drift out of step with anything else.
+`import-x/no-unresolved` is on because of that resolver: an import of a file that moved is a
+lint error now, not a build one — and the check is case-sensitive, so `Blocks/Loader` fails
+on Windows too.
+
+The bare form is listed only for `store` and `utils`, the two directories with an index;
+`from 'blocks'` resolves to nothing and is meant to. Nor is there a bare `constants`, which
+would shadow the deprecated node builtin of that name.
+
+`resolve.tsconfigPaths` is vite 8's own option — `vite-tsconfig-paths` does the same job and
+vite logs a notice asking you to drop it. It is **not** a `resolve.alias`, which would
+rewrite the prefix unconditionally, in a dependency's imports as much as in ours: the
+mapping applies only to importers the tsconfig's `include` covers. A scratch entry written
+into `dist/` therefore has to import relatively — `dist` is excluded.
 
 Use aliases for cross-directory imports; relative paths for siblings. Server-side CommonJS
 files (`server/**`) can't use aliases — they run un-bundled.
@@ -185,9 +203,9 @@ imported, because the bundler does not rewrite those paths.
 ## Conventions
 
 **A component reaches the store itself.** `useSelector(selector)` for data and
-`useActions()` for the actions, both from `Store/react`. There is no `container.js`
+`useActions()` for the actions, both from `store/react`. There is no `container.js`
 anywhere and no `connect` to write one with — every component is imported as
-`import Keypad from 'Blocks/Modes/Keypad'`.
+`import Keypad from 'blocks/Modes/Keypad'`.
 
 ```js
 const { keys, pressedKeys } = useSelector(({ main }) => ({
@@ -283,18 +301,18 @@ differ from the dayjs ones the code used to carry: `yyyy` and `dd`, not `YYYY` a
 **Forms.** `react-hook-form`, and the forms are the only function components with hooks in a
 codebase that is otherwise classes — that split is deliberate, not drift. A form calls
 `useAppForm(validate)` (`blocks/Form/useAppForm.js`), wraps its markup in `FormProvider`, and
-uses `Blocks/Form/Field` for each input:
+uses `blocks/Form/Field` for each input:
 
 - `useAppForm` runs in `mode: 'onChange'`, because every submit button is disabled through
   `!formState.isValid` and that would otherwise stay stale until the first submit attempt.
 - Validators in `utils/validation.js` return a flat `{ field: message }` map and the forms
   compose them with object spread. `useAppForm` adapts that to a resolver; keep the shape.
-- `Blocks/Form/Field` translates react-hook-form's `field`/`fieldState`/`formState` into the
-  `input`/`meta` pair `Blocks/RenderField` still expects, so `RenderField` is untouched by the
+- `blocks/Form/Field` translates react-hook-form's `field`/`fieldState`/`formState` into the
+  `input`/`meta` pair `blocks/RenderField` still expects, so `RenderField` is untouched by the
   migration. It also carries `normalize`, the `(event, newValue)` `onChange` signature, and a
   local `active` flag, none of which react-hook-form has.
 - Field errors from the API arrive as `{ field: message }` too; push them in with
-  `Blocks/Form/setServerErrors` (this replaced `SubmissionError`).
+  `blocks/Form/setServerErrors` (this replaced `SubmissionError`).
 - `RenderField` builds its `id` as `field-${name}`, and two forms on `/settings/account` both
   have a `confirmNewPassword` field — the ids collide there.
 
@@ -313,7 +331,7 @@ done on purpose:
   index-wise, immutable concatenated them. A branch the source doesn't mention keeps its
   reference, which is what makes the shallow compare above work.
 - **Nothing may mutate.** `initialState` is `_.cloneDeep(defaults.<slice>)` so live state
-  never aliases `Constants/defaultState`, and `mergeState` rebuilds every object it copies
+  never aliases `constants/defaultState`, and `mergeState` rebuilds every object it copies
   from — which matters because `setData` mutates the `/user` response object in place.
 - **State must survive `JSON.stringify` → `JSON.parse`**, because that is the whole of
   hydration now. No Sets, Maps, dates or class instances. `pressedKeys`, `pressedWrongKeys`
@@ -373,8 +391,7 @@ Neither can be expressed by Prettier or Biome, which is the reason formatting st
 ESLint rather than moving to a formatter.
 
 The short override list is all justified by the tree, not by taste — `react/prop-types` off
-(no propTypes anywhere), `import-x/no-unresolved` off (the aliases live in `vite.config.mjs`,
-no resolver can see them), `import-x/no-named-as-default-member` off (it used to be
+(no propTypes anywhere), `import-x/no-named-as-default-member` off (it used to be
 `Immutable.fromJS`; what keeps it off now is `importPlugin.flatConfigs` in the config file
 itself), and `no-console` / `no-underscore-dangle` / `@stylistic/max-len` kept on because
 the code already carries `eslint-disable` comments for them.
@@ -494,7 +511,7 @@ Routed by `blocks/Modes/index.jsx`; the active mode also lives in `user.mode`.
 - **`/race`** — multiplayer, Socket.IO. Incomplete; see below.
 
 Shared UI: `Modes/Keypad` (on-screen keyboard highlighting pressed/wrong/next keys),
-`Modes/Actions` (metronome + live statistic), `Blocks/Slider` (a Radix Slider behind an
+`Modes/Actions` (metronome + live statistic), `blocks/Slider` (a Radix Slider behind an
 rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`, plus a
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
 slider gets no height from `static/styles/blocks/_slider.scss`; the consumer must set one.
@@ -546,7 +563,7 @@ Three kinds of head content, three places, and the split is deliberate:
 |---|---|---|
 | `charset`, `viewport`, the Google Fonts link | shell | never varies by route |
 | `canonical`, `og:url`, `og:site_name`, `og:type`, `twitter:card` | shell | absolute or invariant; the public origin (`publicUrl` in config) is a deployment fact the client bundle never needs, so hydration has nothing to disagree about |
-| `title`, `description`, `og:title`, `og:description` | `Blocks/Meta` | per route, and must follow client-side navigation |
+| `title`, `description`, `og:title`, `og:description` | `blocks/Meta` | per route, and must follow client-side navigation |
 
 `publicUrl` is empty when `PUBLIC_URL` is unset in production, and then `canonical` and
 `og:url` are omitted rather than emitted with an `undefined` origin. There is no `og:image`

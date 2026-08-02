@@ -1,12 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 
-import { useActions } from 'Store/react';
-import { validateField } from 'Utils/validation';
-import Field from 'Blocks/Form/Field';
-import useAppForm from 'Blocks/Form/useAppForm';
-import RenderField from 'Blocks/RenderField';
-import Button from 'Blocks/Button';
+import { useActions } from 'store/react';
+import { validateField } from 'utils/validation';
+import Field from 'blocks/Form/Field';
+import useAppForm from 'blocks/Form/useAppForm';
+import RenderField from 'blocks/RenderField';
+import Button from 'blocks/Button';
 
 import styles from './add-text.module.scss';
 

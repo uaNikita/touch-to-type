@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 
-import { useActions, useSelector } from 'Store/react';
-import Key from 'Blocks/Key';
-import Slider from 'Blocks/Slider';
+import { useActions, useSelector } from 'store/react';
+import Key from 'blocks/Key';
+import Slider from 'blocks/Slider';
 
 const Block = () => {
   const {

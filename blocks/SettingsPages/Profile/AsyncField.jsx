@@ -1,14 +1,14 @@
 import { FormProvider } from 'react-hook-form';
 import _ from 'lodash';
 
-import { useActions, useSelector } from 'Store/react';
+import { useActions, useSelector } from 'store/react';
 
-import Field from 'Blocks/Form/Field';
-import useAppForm from 'Blocks/Form/useAppForm';
-import setServerErrors from 'Blocks/Form/setServerErrors';
-import RenderField from 'Blocks/RenderField';
+import Field from 'blocks/Form/Field';
+import useAppForm from 'blocks/Form/useAppForm';
+import setServerErrors from 'blocks/Form/setServerErrors';
+import RenderField from 'blocks/RenderField';
 
-import { validateField } from 'Utils/validation';
+import { validateField } from 'utils/validation';
 
 // a profile field is a one-input form of its own: it saves on blur rather than through a
 // submit button, which is why each one reads the store and validates on its own.

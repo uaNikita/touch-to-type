@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 
 import js from '@eslint/js';
 import stylistic from '@stylistic/eslint-plugin';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import importPlugin from 'eslint-plugin-import-x';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import react from 'eslint-plugin-react';
@@ -45,6 +46,13 @@ export default [
     },
     settings: {
       react: { version: reactVersion },
+
+      // reads the path aliases out of tsconfig.json, which is what lets no-unresolved
+      // stay on: an import of a file that moved is then a lint error rather than a
+      // build one, and the aliases are checked as well as the relative paths
+      'import-x/resolver-next': [
+        createTypeScriptImportResolver({ project: './tsconfig.json' }),
+      ],
     },
   },
 
@@ -101,9 +109,6 @@ export default [
       'no-console': 'warn',
       'no-underscore-dangle': ['error', { allow: ['_id', '__v'] }],
 
-      // the path aliases are declared in vite.config.mjs and nowhere else,
-      // so no resolver can see them
-      'import-x/no-unresolved': 'off',
       // immutable's default export legitimately carries fromJS, Map and Set
       // importPlugin.flatConfigs, a few lines up in this file
       'import-x/no-named-as-default-member': 'off',

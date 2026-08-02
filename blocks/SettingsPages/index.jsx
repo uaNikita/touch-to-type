@@ -5,7 +5,7 @@ import {
   useLocation,
 } from 'react-router-dom';
 
-import { Redirect } from 'Blocks/serverResponse';
+import { Redirect } from 'blocks/serverResponse';
 import Profile from './Profile';
 import Account from './Account';
 

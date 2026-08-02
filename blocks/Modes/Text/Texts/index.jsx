@@ -2,9 +2,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 import _ from 'lodash';
 
-import { useActions, useSelector } from 'Store/react';
-import Loader from 'Blocks/Loader';
-import PureString from 'Blocks/PureString';
+import { useActions, useSelector } from 'store/react';
+import Loader from 'blocks/Loader';
+import PureString from 'blocks/PureString';
 
 import styles from './texts.module.scss';
 

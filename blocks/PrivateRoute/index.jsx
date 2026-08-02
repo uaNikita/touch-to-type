@@ -1,5 +1,5 @@
-import { useSelector } from 'Store/react';
-import { Redirect } from 'Blocks/serverResponse';
+import { useSelector } from 'store/react';
+import { Redirect } from 'blocks/serverResponse';
 
 // v5 needed this to be a Route so it could own a path; v7 routes carry an element,
 // so it is an ordinary wrapper now and the path stays with the Route that uses it

@@ -1,6 +1,6 @@
 import { PureComponent } from 'react';
 
-import { getHiddenCharacters, convertTextToHtml } from 'Utils';
+import { getHiddenCharacters, convertTextToHtml } from 'utils';
 
 class Block extends PureComponent {
   render() {
