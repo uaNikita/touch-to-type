@@ -43,7 +43,8 @@ Vite's own cache writes and turns into an endless restart loop.
 | `npm start` | development |
 | `npm run lint` | eslint; `npm start` does **not** run it, but `npm run build` stops on its errors |
 | `npm run eslint-fix` | the same, with `--fix` |
-| `npm run build` | lint → clean `dist/` → client and server bundles |
+| `npm run typecheck` | `tsc --noEmit`; the tree is mostly javascript, so this checks the `.ts`/`.tsx` files only |
+| `npm run build` | lint → typecheck → clean `dist/` → client and server bundles |
 | `npm run start-prod` | serve the built bundle on the same port |
 | `npm run parser` | rescrape the syllable and noun corpora — takes 10 minutes and **overwrites** them |
 
@@ -58,6 +59,7 @@ constants/   initial state, keyboard layouts, language corpora
 utils/       isomorphic helpers + the Wikipedia parser
 static/      SCSS sources and vendored fontawesome — bundled
 public/      copied to dist/ verbatim — images, media, favicon, robots.txt
+types/       ambient declarations: stylesheets, BROWSER, window.PRELOADED_STATE
 ```
 
 Architecture and code conventions: [CLAUDE.md](CLAUDE.md).

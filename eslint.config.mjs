@@ -7,6 +7,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
 // what `version: 'detect'` would have worked out on its own, except that eslint-plugin-react
 // implements detect through context.getFilename(), which eslint 10 removed — so asking the
@@ -26,7 +27,7 @@ export default [
   },
 
   {
-    files: ['**/*.js', '**/*.jsx', '**/*.mjs'],
+    files: ['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.ts', '**/*.tsx'],
     languageOptions: {
       ecmaVersion: 'latest',
       // server/** is CommonJS, but nothing in it uses `import`, so one source type
@@ -48,6 +49,14 @@ export default [
   },
 
   js.configs.recommended,
+
+  // scoped to the typescript files on purpose: its recommended set replaces several
+  // core rules with type-aware versions that only make sense where types exist
+  ...tseslint.config({
+    files: ['**/*.ts', '**/*.tsx'],
+    extends: [...tseslint.configs.recommended],
+  }),
+
   importPlugin.flatConfigs.recommended,
   react.configs.flat.recommended,
   react.configs.flat['jsx-runtime'],

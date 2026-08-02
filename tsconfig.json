@@ -1,0 +1,69 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+
+    "strict": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+
+    // vite does the transpiling; this config exists to typecheck and to tell editors
+    // what the aliases mean. `npm run typecheck` is the only thing that runs it
+    "noEmit": true,
+    "isolatedModules": true,
+
+    // the tree is still almost entirely javascript, and turning checkJs on would
+    // report thousands of errors in code nobody is converting yet. new files are
+    // written as .ts/.tsx and checked; the .js and .jsx around them are only resolved
+    "allowJs": true,
+    "checkJs": false,
+
+    // nothing that survives type erasure: no enums, no namespaces, no parameter
+    // properties. keeps the door open for node running .ts directly in server/**
+    "erasableSyntaxOnly": true,
+    // and a type-only import has to say so, so erasure can never drop a real one
+    "verbatimModuleSyntax": true,
+
+    // mirrors resolve.alias in vite.config.mjs, which is the actual source of truth —
+    // tsc and editors cannot read that file, so the seven aliases are spelled twice.
+    // both forms are needed: `from 'Utils'` and `from 'Utils/validation'` both occur
+    "paths": {
+      "ReduxUtils": ["./redux"],
+      "ReduxUtils/*": ["./redux/*"],
+      "Blocks": ["./blocks"],
+      "Blocks/*": ["./blocks/*"],
+      "Static": ["./static"],
+      "Static/*": ["./static/*"],
+      "Constants": ["./constants"],
+      "Constants/*": ["./constants/*"],
+      "Utils": ["./utils"],
+      "Utils/*": ["./utils/*"],
+      "Client": ["./client"],
+      "Client/*": ["./client/*"],
+      "Server": ["./server"],
+      "Server/*": ["./server/*"]
+    }
+  },
+
+  "include": [
+    "blocks",
+    "client",
+    "constants",
+    "redux",
+    "server",
+    "types",
+    "utils",
+    "*.mjs"
+  ],
+
+  "exclude": [
+    "node_modules",
+    "dist",
+    "static/plugins"
+  ]
+}

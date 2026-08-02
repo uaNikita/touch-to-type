@@ -21,10 +21,11 @@ finished.
 
 ```bash
 npm start            # development: node --watch-path=./server, vite as express middleware
-npm run build        # lint, clean, then both production builds
+npm run build        # lint, typecheck, clean, then both production builds
 npm run start-prod   # serve the built bundle locally (SERVE_BUILD=1)
 npm run lint         # eslint over the whole repo
 npm run eslint-fix   # the same, with --fix
+npm run typecheck    # tsc --noEmit
 npm run parser       # regenerate syllable/noun corpora from Wikipedia (~10 min)
 ```
 
@@ -108,8 +109,9 @@ a 500. Bundling it into the SSR graph picks the ESM half instead, at the cost of
 
 ### Path aliases
 
-Defined only in `vite.config.mjs` — there is no jsconfig/tsconfig, so editors and other
-tooling will not resolve them:
+`vite.config.mjs` is where they actually take effect, and `tsconfig.json` repeats all seven
+so that `tsc` and editors resolve them too. Both forms of each are needed — `from 'Utils'`
+and `from 'Utils/validation'` both occur — so a new alias means four lines, not one:
 
 `ReduxUtils` → `redux/` · `Blocks` → `blocks/` · `Static` → `static/` ·
 `Constants` → `constants/` · `Utils` → `utils/` · `Client` → `client/` · `Server` → `server/`
@@ -305,8 +307,32 @@ in `Authorization/SignIn`.
 server` invocation missed. Ignores (vendored fontawesome, `dist/`, `task.js`) are in the
 config; `.eslintignore` is not read by flat config and is gone.
 
-`npm run build` runs `npm run lint` first and stops on any error, so a broken build never
-reaches Heroku. `npm start` does **not** lint — run it yourself while working.
+`npm run build` runs `npm run lint` and then `npm run typecheck`, stopping on either, so a
+broken build never reaches Heroku. `npm start` does **not** run them — do it yourself while
+working.
+
+**TypeScript is set up but the tree is still javascript.** `allowJs` is on and `checkJs` is
+off, so `tsc` resolves the `.js`/`.jsx` around a `.ts`/`.tsx` file without reporting anything
+in it: new files are written typed, old ones are converted when there is a reason to open
+them. `blocks/serverResponse.tsx` and `blocks/NotFound/component.tsx` are the first two, kept
+deliberately small — enough to prove the aliases, the JSX transform, the stylesheet
+declarations and `strict` all work end to end.
+
+- **`typescript` is pinned below 7 on purpose.** 7.0 is the native port and `typescript-eslint`
+  does not accept it yet (`>=4.8.4 <6.1.0`), so taking it would mean no lint at all on the
+  typed files — a bad trade for a codebase that has barely any.
+- `types/styles.d.ts` is what makes `import styles from './x.module.scss'` typecheck, as
+  `Record<string, string>`; nothing narrower is knowable, since the keys come from sass.
+  `types/globals.d.ts` declares `BROWSER` and `window.PRELOADED_STATE`.
+- `erasableSyntaxOnly` bans enums, namespaces and parameter properties — anything that would
+  still need a compiler after the types are stripped. `verbatimModuleSyntax` then forces
+  `import type` where an import is only a type, so erasure can never drop a real one.
+- typescript-eslint is scoped to `**/*.ts`/`**/*.tsx` rather than applied globally: its
+  recommended set swaps several core rules for type-aware equivalents that have nothing to
+  work with on a `.jsx` file. Formatting stays `@stylistic` everywhere.
+- `dist/compiledServer.js` ends up in the `tsc` program however hard `exclude` tries, because
+  `server/index.js` requires it and exclusion does not apply to a file something imports. With
+  `checkJs` off it is only parsed, never checked.
 
 **Destructuring style.** Components pull from nested props in one statement:
 ```js
