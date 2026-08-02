@@ -9,10 +9,12 @@
     "clean": "node --eval \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build-client": "vite build",
     "build-server": "vite build --ssr server/entry.jsx",
-    "build": "npm run lint && npm run typecheck && npm run clean && npm run build-client && npm run build-server",
+    "build": "npm run lint && npm run typecheck && npm test && npm run clean && npm run build-client && npm run build-server",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "eslint-fix": "npm run lint -- --fix",
+    "test": "vitest run",
+    "test-watch": "vitest",
     "heroku-postbuild": "npm run build",
     "parser": "node utils/parser.mts"
   },
@@ -51,7 +53,8 @@
     "svgo": "^4.0.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.65.0",
-    "vite": "^8.2.0"
+    "vite": "^8.2.0",
+    "vitest": "^4.1.10"
   },
   "dependencies": {
     "@radix-ui/react-slider": "^1.4.7",

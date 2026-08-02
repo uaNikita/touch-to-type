@@ -90,6 +90,22 @@ export default defineConfig(({ isSsrBuild }) => ({
     ...(isSsrBuild ? [] : [minifyPublicSvg()]),
   ],
 
+  // vitest reads this file, so the aliases and BROWSER are already right. the store is
+  // isomorphic but node-only to test — nothing here renders — and the two browser globals
+  // its persistence half writes to are stubbed in vitest.setup.ts rather than paid for
+  // with a whole dom implementation
+  test: {
+    environment: 'node',
+    include: ['**/*.test.ts', '**/*.test.tsx'],
+    setupFiles: ['./vitest.setup.ts'],
+  },
+
+  define: {
+    // vitest builds neither environment, so it never sees the per-environment define
+    // below and BROWSER would be a ReferenceError the first time fetch.ts reads it
+    ...(process.env.VITEST ? { BROWSER: 'false' } : {}),
+  },
+
   build: {
     outDir,
 

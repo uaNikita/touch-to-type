@@ -8,8 +8,10 @@ Guidance for working in this repository.
 zustand app with an Express/MongoDB backend and a Socket.IO multiplayer "Race" mode.
 Supports English and Russian keyboard layouts (incl. a Russian typewriter layout).
 
-~12k lines of JS/JSX. **No tests exist** — no test runner, no spec files. Verification is
-manual: run the app, or at minimum `npm run lint`.
+~12k lines. **The only tests are `store/index.test.ts`** — 29 vitest cases driving the store's
+actions, which is the layer SSR never reaches and the browser is otherwise the only way to.
+Nothing else is covered: no component renders, no server route, no socket. Verification of
+anything outside the store is still manual — run the app, or at minimum `npm run lint`.
 
 Written in early 2021 and being modernized incrementally: the build moved from webpack to
 Vite, React went 17 → 19, `redux-form` gave way to `react-hook-form` and the airbnb/eslintrc
@@ -21,11 +23,13 @@ redux + Immutable.js to zustand + plain objects, but mongoose is still on 5. See
 
 ```bash
 npm start            # development: node --watch-path=./server, vite as express middleware
-npm run build        # lint, typecheck, clean, then both production builds
+npm run build        # lint, typecheck, test, clean, then both production builds
 npm run start-prod   # serve the built bundle locally (SERVE_BUILD=1)
 npm run lint         # eslint over the whole repo
 npm run eslint-fix   # the same, with --fix
 npm run typecheck    # tsc --noEmit
+npm test             # vitest run
+npm run test-watch   # vitest, watching
 npm run parser       # regenerate syllable/noun corpora from Wikipedia (~10 min)
 ```
 

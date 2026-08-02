@@ -8,7 +8,8 @@ Isomorphic React 19 + zustand on Express + MongoDB, built with Vite 8, styled wi
 server renders the page and serializes the store into it; the browser hydrates and takes
 over.
 
-There are **no tests** — verification is manual. At minimum, run `npm run lint`.
+The store has a vitest suite (`npm test`); nothing else does, so verification of the rest is
+manual. At minimum, run `npm run lint`.
 
 ## Getting started
 
@@ -43,8 +44,10 @@ Vite's own cache writes and turns into an endless restart loop.
 | `npm start` | development |
 | `npm run lint` | eslint; `npm start` does **not** run it, but `npm run build` stops on its errors |
 | `npm run eslint-fix` | the same, with `--fix` |
-| `npm run typecheck` | `tsc --noEmit`; the tree is mostly javascript, so this checks the `.ts`/`.tsx` files only |
-| `npm run build` | lint → typecheck → clean `dist/` → client and server bundles |
+| `npm run typecheck` | `tsc --noEmit`; `checkJs` is off, so this checks the `.ts`/`.tsx` files only |
+| `npm test` | vitest over `store/index.test.ts` — the store's actions, and nothing else yet |
+| `npm run test-watch` | the same, watching |
+| `npm run build` | lint → typecheck → test → clean `dist/` → client and server bundles |
 | `npm run start-prod` | serve the built bundle on the same port |
 | `npm run parser` | rescrape the syllable and noun corpora — takes 10 minutes and **overwrites** them |
 
