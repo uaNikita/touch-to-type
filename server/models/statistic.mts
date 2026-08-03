@@ -1,6 +1,6 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
-import type { MongoDoc } from '../types.cts';
+import type { MongoDoc } from '../types.mts';
 
 const StatisticSchema = new mongoose.Schema({
   user: {
@@ -41,4 +41,4 @@ StatisticSchema.set('toObject', {
   },
 });
 
-module.exports = mongoose.model('Statistic', StatisticSchema);
+export default mongoose.model('Statistic', StatisticSchema);

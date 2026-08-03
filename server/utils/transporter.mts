@@ -1,9 +1,10 @@
-const nodemailer = require('nodemailer');
-const config = require('config');
+import nodemailer from 'nodemailer';
+
+import getConfig from '../config.mts';
 
 const {
   user, clientId, clientSecret, refreshToken,
-} = config.get('mail');
+} = getConfig('mail');
 
 const transporter = nodemailer.createTransport({
   host: 'smtp.gmail.com',
@@ -18,4 +19,4 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-module.exports = transporter;
+export default transporter;

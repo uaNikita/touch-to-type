@@ -1,1 +1,1 @@
-web: node server/index.cts
+web: node server/index.mts

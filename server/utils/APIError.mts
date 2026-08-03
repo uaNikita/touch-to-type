@@ -1,8 +1,8 @@
 // v2 moved the code table off the module export onto a named `status`; the object
 // itself is unchanged — both status.NOT_FOUND and status[404] still work
-const { status: httpStatus } = require('http-status');
+import { status as httpStatus } from 'http-status';
 
-import type { APIErrorOptions, FieldErrors } from '../types.cts';
+import type { APIErrorOptions, FieldErrors } from '../types.mts';
 
 /**
  * Class representing an API error.
@@ -29,4 +29,4 @@ class APIError extends Error {
   }
 }
 
-module.exports = APIError;
+export default APIError;

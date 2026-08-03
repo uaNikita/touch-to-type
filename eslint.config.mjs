@@ -28,11 +28,14 @@ export default [
   },
 
   {
-    files: ['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.ts', '**/*.mts', '**/*.cts', '**/*.tsx'],
+    files: [
+      '**/*.js', '**/*.jsx', '**/*.cjs', '**/*.mjs',
+      '**/*.ts', '**/*.mts', '**/*.cts', '**/*.tsx',
+    ],
     languageOptions: {
       ecmaVersion: 'latest',
-      // server/** is CommonJS, but nothing in it uses `import`, so one source type
-      // covers the whole tree as long as the node globals are available everywhere
+      // the only commonjs left is server/config/*.cjs, which the config package loads
+      // by name; module covers everything else and module.exports parses either way
       sourceType: 'module',
       parserOptions: {
         ecmaFeatures: { jsx: true },

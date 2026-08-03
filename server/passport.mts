@@ -1,20 +1,16 @@
-const passport = require('passport');
-const { Strategy: LocalStrategy } = require('passport-local');
-const { Strategy: JWTStrategy, ExtractJwt } = require('passport-jwt');
-const config = require('config');
-const { status: httpStatus } = require('http-status');
+import { status as httpStatus } from 'http-status';
+import passport from 'passport';
+import { ExtractJwt, Strategy as JWTStrategy } from 'passport-jwt';
+import { Strategy as LocalStrategy } from 'passport-local';
 
-const User = require('./models/user.cts');
-const APIError = require('./utils/APIError.cts');
+import getConfig from './config.mts';
+import User from './models/user.mts';
+import APIError from './utils/APIError.mts';
 
 import type { Application } from 'express';
-import type { MongoDoc } from './types.cts';
+import type { MongoDoc } from './types.mts';
 
-// passport's own VerifyFunction types are unreachable here — the strategies arrive
-// through require(), which carries none — so each verifier says its own shape
-type Done = (err: Error | null, user?: MongoDoc) => void;
-
-module.exports = (app: Application) => {
+const setupPassport = (app: Application) => {
   app.use(passport.initialize());
 
   // no serializeUser/deserializeUser: both are only ever called through a session,
@@ -24,7 +20,7 @@ module.exports = (app: Application) => {
     usernameField: 'email',
     passwordField: 'password',
     session: false,
-  }, (email: string, password: string, done: Done) => {
+  }, (email, password, done) => {
     User.findOne({ email })
       .exec()
       .then((user: MongoDoc) => {
@@ -57,8 +53,8 @@ module.exports = (app: Application) => {
 
   passport.use(new JWTStrategy({
     jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-    secretOrKey: config.get('secretKey'),
-  }, (payload: { id: string }, cb: Done) => {
+    secretOrKey: getConfig('secretKey'),
+  }, (payload: { id: string }, cb) => {
     User.findById(payload.id)
       .exec()
       .then((user: MongoDoc) => {
@@ -74,3 +70,5 @@ module.exports = (app: Application) => {
       });
   }));
 };
+
+export default setupPassport;

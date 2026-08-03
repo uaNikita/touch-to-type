@@ -1,29 +1,24 @@
-const jwt = require('jsonwebtoken');
-const crypto = require('crypto');
-const config = require('config');
-const { status: httpStatus } = require('http-status');
+import crypto from 'node:crypto';
 
-const emailTemplates = require('../../email-templates/index.cts');
-const transporter = require('../../utils/transporter.cts');
-const getRandomPassword = require('../../utils/getRandomPassword.cts');
+import { status as httpStatus } from 'http-status';
+import jwt from 'jsonwebtoken';
 
-const APIError = require('../../utils/APIError.cts');
-const User = require('../../models/user.cts');
-const Verification = require('../../models/verification.cts');
-const Client = require('../../models/client.cts');
+import getConfig from '../../config.mts';
+import emailTemplates from '../../email-templates/index.mts';
+import Client from '../../models/client.mts';
+import User from '../../models/user.mts';
+import Verification from '../../models/verification.mts';
+import APIError from '../../utils/APIError.mts';
+import getRandomPassword from '../../utils/getRandomPassword.mts';
+import transporter from '../../utils/transporter.mts';
 
 import type { SendMailOptions } from 'nodemailer';
-import type { AuthedHandler, Handler, MongoDoc } from '../../types.cts';
-
-interface TokenPayload {
-  id: string;
-  clientId: string;
-}
+import type { AuthedHandler, Handler, MongoDoc, TokenPayload } from '../../types.mts';
 
 const generateAccessToken = (obj: TokenPayload) => jwt.sign(
   obj,
-  config.get('secretKey'),
-  { expiresIn: config.get('accessTokenLiveTime') },
+  getConfig('secretKey'),
+  { expiresIn: getConfig('accessTokenLiveTime') as jwt.SignOptions['expiresIn'] },
 );
 
 const generateTokenWithId = (clientId: string) => clientId.toString() + crypto.randomBytes(40).toString('hex');
@@ -53,7 +48,7 @@ const sendMail = (mailOptions: SendMailOptions) => (
     })
 );
 
-const login: AuthedHandler = (req, res) => {
+export const login: AuthedHandler = (req, res) => {
   const {
     user,
   } = req;
@@ -78,11 +73,11 @@ const login: AuthedHandler = (req, res) => {
     });
 };
 
-const logout: Handler = (req, res, next) => (
+export const logout: Handler = (req, res, next) => (
   Client
     .deleteOne({ token: req.body.token })
     .exec()
-    .then(({ n }: { n: number }) => {
+    .then(({ n }: MongoDoc) => {
       if (n) {
         return res.json(httpStatus[200]);
       }
@@ -95,7 +90,7 @@ const logout: Handler = (req, res, next) => (
     .catch((e: Error) => next(e))
 );
 
-const signUp: Handler = (req, res, next) => {
+export const signUp: Handler = (req, res, next) => {
   const { email } = req.body;
 
   User
@@ -123,15 +118,15 @@ const signUp: Handler = (req, res, next) => {
         type: 'email',
       });
 
-      verification.token = verification.get('id') + crypto.randomBytes(40).toString('hex');
+      verification.set('token', verification.get('id') + crypto.randomBytes(40).toString('hex'));
 
       return Promise.all([verification.save(), user.save()])
         .then(([verif]: MongoDoc[]) => {
           const mailOptions = {
-            from: config.get('mail.from'),
+            from: getConfig('mail').from,
             to: email,
             subject: 'Account registration',
-            html: emailTemplates.registration({
+            html: emailTemplates.registration?.({
               origin: req.get('origin'),
               token: verif.get('token'),
               password,
@@ -144,7 +139,7 @@ const signUp: Handler = (req, res, next) => {
     .catch((e: Error) => next(e));
 };
 
-const verifyEmail: Handler = (req, res, next) => {
+export const verifyEmail: Handler = (req, res, next) => {
   const { email } = req.body;
 
   User.findOne({ email }).exec()
@@ -160,10 +155,10 @@ const verifyEmail: Handler = (req, res, next) => {
         return verification.save()
           .then((verif: MongoDoc) => {
             const mailOptions = {
-              from: config.get('mail.from'),
+              from: getConfig('mail').from,
               to: email,
               subject: 'Email verification',
-              html: emailTemplates.verifyEmail({
+              html: emailTemplates.verifyEmail?.({
                 origin: req.get('origin'),
                 token: verif.get('token'),
               }),
@@ -181,7 +176,7 @@ const verifyEmail: Handler = (req, res, next) => {
     .catch((e: Error) => next(e));
 };
 
-const restoreAccess: Handler = (req, res, next) => {
+export const restoreAccess: Handler = (req, res, next) => {
   const { email } = req.body;
 
   User.findOne({ email }).exec()
@@ -201,10 +196,10 @@ const restoreAccess: Handler = (req, res, next) => {
         return Promise.all([verification.save(), user.save()])
           .then(([verif]: MongoDoc[]) => {
             const mailOptions = {
-              from: config.get('mail.from'),
+              from: getConfig('mail').from,
               to: email,
               subject: 'Restore access',
-              html: emailTemplates.restoreAccess({
+              html: emailTemplates.restoreAccess?.({
                 origin: req.get('origin'),
                 token: verif.get('token'),
                 password,
@@ -223,7 +218,7 @@ const restoreAccess: Handler = (req, res, next) => {
     .catch((e: Error) => next(e));
 };
 
-const getTokens: Handler = (req, res, next) => {
+export const getTokens: Handler = (req, res, next) => {
   const { token } = req.body;
 
   Client.findOne({ token })
@@ -250,7 +245,7 @@ const getTokens: Handler = (req, res, next) => {
     .catch((e: Error) => next(e));
 };
 
-const getUserData: AuthedHandler = (req, res, next) => (
+export const getUserData: AuthedHandler = (req, res, next) => (
   User
     .findById(req.user.id)
     .exec()
@@ -268,7 +263,7 @@ const getUserData: AuthedHandler = (req, res, next) => (
     .catch((e: Error) => next(e))
 );
 
-const verifyToken: Handler = (req, res, next) => (
+export const verifyToken: Handler = (req, res, next) => (
   Verification
     .findOne({
       token: req.body.token,
@@ -317,14 +312,3 @@ const verifyToken: Handler = (req, res, next) => (
     })
     .catch((e: Error) => next(e))
 );
-
-module.exports = {
-  signUp,
-  verifyEmail,
-  restoreAccess,
-  login,
-  logout,
-  getTokens,
-  getUserData,
-  verifyToken,
-};

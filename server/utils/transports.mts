@@ -1,4 +1,4 @@
-module.exports = [
+export default [
   'airplanes',
   'automobile',
   'automobile-1',

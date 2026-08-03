@@ -1,62 +1,23 @@
-const _ = require('lodash');
-const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
-const express = require('express');
-const cookieParser = require('cookie-parser');
-const favicon = require('serve-favicon');
-const mongoose = require('mongoose');
-const LZString = require('lz-string');
-const { renderToString } = require('react-dom/server');
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 
-process.env.NODE_CONFIG_DIR = path.join(__dirname, 'config');
-const config = require('config');
+import cookieParser from 'cookie-parser';
+import express from 'express';
+import _ from 'lodash';
+import LZString from 'lz-string';
+import { renderToString } from 'react-dom/server';
+import favicon from 'serve-favicon';
 
-// serving the built bundle and picking a config file are separate concerns:
-// NODE_ENV drives the config package, which on production.js expects heroku's env
-// vars, so SERVE_BUILD exists to run the real bundle locally against the dev config
-const serveBuild = process.env.SERVE_BUILD === '1' || process.env.NODE_ENV === 'production';
+// opens the mongo connection as a side effect, and has to do so before anything that
+// compiles a model — which, imports being hoisted, is a matter of sitting first here
+import './database.mts';
 
-// without a build, server/entry.jsx is loaded through vite instead, which means no
-// build step in development and edits showing up on the next request
-const bundle = serveBuild ? require('../dist/compiledServer.js') : null;
-
-mongoose.Promise = global.Promise;
-
-const mongoURI = (() => {
-  const {
-    username,
-    password,
-    host,
-    port,
-    name,
-  } = config.get('database');
-
-  let credentials = '';
-
-  if (username && password) {
-    credentials = `${encodeURIComponent(username)}:${encodeURIComponent(password)}@`;
-  }
-
-  return `mongodb://${credentials}${host}:${port}/${name}`;
-})();
-
-mongoose.connect(mongoURI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-});
-
-mongoose.set('useCreateIndex', true);
-
-mongoose.connection.on('error', () => {
-  throw new Error(`unable to connect to database: ${mongoURI}`);
-});
-
-const { app, server } = require('./server.cts');
-
-const setupPassport = require('./passport.cts');
-const controllers = require('./controllers/index.cts');
-const setupErrors = require('./errors.cts');
+import getConfig from './config.mts';
+import controllers from './controllers/index.mts';
+import setupErrors from './errors.mts';
+import setupPassport from './passport.mts';
+import { app, server } from './server.mts';
 
 import type { Request, Response } from 'express';
 import type { ServerResponse } from '../blocks/serverResponse.tsx';
@@ -74,10 +35,15 @@ interface ManifestChunk {
   css?: string[];
 }
 
-const allowIndexing = config.get('allowIndexing');
-const publicUrl = config.get('publicUrl');
+// serving the built bundle and picking a config file are separate concerns:
+// NODE_ENV drives the config package, which on production.js expects heroku's env
+// vars, so SERVE_BUILD exists to run the real bundle locally against the dev config
+const serveBuild = process.env.SERVE_BUILD === '1' || process.env.NODE_ENV === 'production';
 
-const escapeAttribute = (value: string) => value.replace(/[<>"&]/g, (char: string) => `&#${char.charCodeAt(0)};`);
+const allowIndexing = getConfig('allowIndexing');
+const publicUrl = getConfig('publicUrl');
+
+const escapeAttribute = (value: string) => value.replace(/[<>"&]/g, char => `&#${char.charCodeAt(0)};`);
 
 // canonical and og:url are absolute, so they are built here rather than in the tree:
 // the public origin is a deployment fact the client bundle never needs, and keeping
@@ -111,7 +77,7 @@ const splitHead = (markup: string) => {
 };
 
 const ENTRY = 'client/entry.tsx';
-const manifestPath = path.join(__dirname, '../dist/.vite/manifest.json');
+const manifestPath = path.join(import.meta.dirname, '../dist/.vite/manifest.json');
 
 const readAssetTags = () => {
   let manifest: Record<string, ManifestChunk>;
@@ -126,17 +92,17 @@ const readAssetTags = () => {
   const visited = new Set<string>();
   const stylesheets: string[] = [];
 
-  // the entry chunk pulls in vendor and runtime chunks; walking imports before
-  // collecting a chunk's own css keeps dependency stylesheets ahead of app ones
   const walk = (key: string) => {
-    if (visited.has(key)) {
+    const chunk = manifest[key];
+
+    if (!chunk || visited.has(key)) {
       return;
     }
 
     visited.add(key);
 
-    const chunk = _.get(manifest, [key], {});
-
+    // the entry chunk pulls in vendor and runtime chunks; walking imports before
+    // collecting a chunk's own css keeps dependency stylesheets ahead of app ones
     _.forEach(chunk.imports, walk);
 
     stylesheets.push(...(chunk.css || []));
@@ -197,7 +163,11 @@ const render = async (req: Request, res: Response, loadEntry: LoadEntry) => {
   if (tempCookie) {
     const stateFromCookie = LZString.decompressFromEncodedURIComponent(tempCookie);
 
-    objectsToMerge.push(JSON.parse(stateFromCookie));
+    // a cookie that did not come out of tempCookie.ts decompresses to null, and a
+    // visitor should get the default state rather than a 500
+    if (stateFromCookie) {
+      objectsToMerge.push(JSON.parse(stateFromCookie));
+    }
   }
 
   if (!lsCookie) {
@@ -317,18 +287,25 @@ const start = async () => {
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
   app.use(cookieParser());
-  app.use(favicon(path.join(__dirname, '../public/favicon.png')));
+  app.use(favicon(path.join(import.meta.dirname, '../public/favicon.png')));
 
   // ahead of express.static and of vite, either of which would otherwise answer
   // with a file out of public/ and win. one source of truth, driven by the config
-  app.get('/robots.txt', (req: Request, res: Response) => {
+  app.get('/robots.txt', (req, res) => {
     res.type('text/plain').send(allowIndexing
       ? 'User-agent: *\nAllow: /\n'
       : 'User-agent: *\nDisallow: /\n');
   });
 
   if (serveBuild) {
-    app.use(express.static(path.join(__dirname, '../dist')));
+    app.use(express.static(path.join(import.meta.dirname, '../dist')));
+
+    // the bundle only exists after a build, and the specifier is kept out of a literal
+    // on purpose — a static one would pull dist/compiledServer.js into the tsc program
+    // and typecheck would then fail on a clean clone. it is commonjs, so the namespace
+    // carries the whole of module.exports as `default`
+    const bundlePath = '../dist/compiledServer.js';
+    const bundle = (await import(bundlePath)).default as ServerEntry;
 
     loadEntry = () => bundle;
   }
@@ -362,7 +339,7 @@ const start = async () => {
   // express 5 parses routes with path-to-regexp 8, where a bare '*' is a syntax error
   // and a named wildcard is required. the braces make it optional, without which the
   // pattern matches every path except '/'
-  app.get('/{*splat}', async (req: Request, res: Response, next: (err?: unknown) => void) => {
+  app.get('/{*splat}', async (req, res, next) => {
     try {
       const page = await render(req, res, loadEntry);
 
@@ -384,7 +361,7 @@ const start = async () => {
 
   setupErrors(app);
 
-  server.listen(config.get('port'));
+  server.listen(getConfig('port'));
 };
 
 start();

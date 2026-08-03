@@ -18,12 +18,13 @@
     "isolatedModules": true,
 
     // the two files the `config` package loads by name are the last javascript in the
-    // tree — it resolves default.js / production.js itself and knows nothing of .cts
+    // tree, and the last commonjs — it resolves default.cjs / production.cjs itself
+    // and knows nothing of .mts
     "allowJs": true,
     "checkJs": true,
 
-    // server/** is .cts, run by node's own type stripping rather than through a bundler,
-    // and stripping does not extend extensionless resolution — every relative require in
+    // server/** is .mts, run by node's own type stripping rather than through a bundler,
+    // and stripping does not extend extensionless resolution — every relative import in
     // there names its target's extension, which tsc only accepts with this on
     "allowImportingTsExtensions": true,
 

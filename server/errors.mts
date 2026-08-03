@@ -1,7 +1,8 @@
-const mongoose = require('mongoose');
-const _ = require('lodash');
-const { status: httpStatus } = require('http-status');
-const APIError = require('./utils/APIError.cts');
+import { status as httpStatus } from 'http-status';
+import _ from 'lodash';
+import mongoose from 'mongoose';
+
+import APIError from './utils/APIError.mts';
 
 import type { Application, ErrorRequestHandler, RequestHandler } from 'express';
 
@@ -58,7 +59,9 @@ const handleError: ErrorRequestHandler = (err, req, res, next) => {
   }
 };
 
-module.exports = (app: Application) => {
+const setupErrors = (app: Application) => {
   app.use(notFound);
   app.use(handleError);
 };
+
+export default setupErrors;

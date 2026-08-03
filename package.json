@@ -4,8 +4,8 @@
   "description": "Typing tutor",
   "main": "",
   "scripts": {
-    "start": "node --watch-path=./server server/index.cts",
-    "start-prod": "cross-env SERVE_BUILD=1 node server/index.cts",
+    "start": "node --watch-path=./server server/index.mts",
+    "start-prod": "cross-env SERVE_BUILD=1 node server/index.mts",
     "clean": "node --eval \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build-client": "vite build",
     "build-server": "vite build --ssr server/entry.tsx",

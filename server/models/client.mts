@@ -1,5 +1,6 @@
-const mongoose = require('mongoose');
-const config = require('config');
+import mongoose from 'mongoose';
+
+import getConfig from '../config.mts';
 
 const ClientSchema = new mongoose.Schema({
   user: {
@@ -14,9 +15,9 @@ const ClientSchema = new mongoose.Schema({
   createdAt: {
     type: Date,
     default: Date.now,
-    expires: config.get('refreshTokenLiveTime'),
+    expires: getConfig('refreshTokenLiveTime'),
     required: true,
   },
 });
 
-module.exports = mongoose.model('Client', ClientSchema);
+export default mongoose.model('Client', ClientSchema);

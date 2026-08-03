@@ -21,4 +21,4 @@ const getValidRandomPassword = () => {
   return password;
 };
 
-module.exports = getValidRandomPassword;
+export default getValidRandomPassword;

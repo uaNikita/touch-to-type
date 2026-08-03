@@ -1,13 +1,13 @@
-const { status: httpStatus } = require('http-status');
+import { status as httpStatus } from 'http-status';
 
-const APIError = require('../../utils/APIError.cts');
-const Client = require('../../models/client.cts');
-const Statistic = require('../../models/statistic.cts');
-const Verification = require('../../models/verification.cts');
+import Client from '../../models/client.mts';
+import Statistic from '../../models/statistic.mts';
+import Verification from '../../models/verification.mts';
+import APIError from '../../utils/APIError.mts';
 
-import type { AuthedHandler, MongoDoc } from '../../types.cts';
+import type { AuthedHandler, MongoDoc } from '../../types.mts';
 
-const getData: AuthedHandler = (req, res, next) => {
+export const getData: AuthedHandler = (req, res, next) => {
   const {
     user,
   } = req;
@@ -25,7 +25,7 @@ const getData: AuthedHandler = (req, res, next) => {
     .catch((e: Error) => next(e));
 };
 
-const changePassword: AuthedHandler = (req, res, next) => {
+export const changePassword: AuthedHandler = (req, res, next) => {
   const {
     user,
     body: {
@@ -54,7 +54,7 @@ const changePassword: AuthedHandler = (req, res, next) => {
     .catch((e: Error) => next(e));
 };
 
-const statistic: AuthedHandler = (req, res, next) => {
+export const statistic: AuthedHandler = (req, res, next) => {
   const {
     user,
     body,
@@ -75,19 +75,18 @@ const statistic: AuthedHandler = (req, res, next) => {
         return stats.save();
       }
 
-      return new Statistic(
-        {
-          user: user.get('id'),
-          ...body,
-        },
-        { strict: false },
-      ).save();
+      // the schema is already strict: false; the second constructor argument is a
+      // projection rather than a set of options, so passing one there did nothing
+      return new Statistic({
+        user: user.get('id'),
+        ...body,
+      }).save();
     })
     .then(() => res.json(httpStatus[200]))
     .catch((e: Error) => next(e));
 };
 
-const deleteAccount: AuthedHandler = (req, res, next) => {
+export const deleteAccount: AuthedHandler = (req, res, next) => {
   const {
     user,
     body: {
@@ -135,7 +134,7 @@ const deleteAccount: AuthedHandler = (req, res, next) => {
     .catch((e: Error) => next(e));
 };
 
-const setSettings: AuthedHandler = (req, res, next) => {
+export const setSettings: AuthedHandler = (req, res, next) => {
   const {
     user,
     body,
@@ -146,12 +145,4 @@ const setSettings: AuthedHandler = (req, res, next) => {
   user.save()
     .then(() => res.json(httpStatus[200]))
     .catch((e: Error) => next(e));
-};
-
-module.exports = {
-  getData,
-  changePassword,
-  statistic,
-  deleteAccount,
-  setSettings,
 };

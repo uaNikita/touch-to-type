@@ -3,7 +3,7 @@
 
 import type { Socket } from 'socket.io';
 
-import type { Race } from './Race.cts';
+import type Race from './Race.mts';
 
 // the handshake parser hangs the participant id and what kind of visitor it belongs
 // to straight off the socket, and everything downstream reads them from there
@@ -12,15 +12,9 @@ export interface RaceSocket extends Socket {
   type: 'user' | 'anonymous';
 }
 
-export type RaceStatus =
-  | 'created'
-  | 'waiting at least one more racer'
-  | 'waiting for racers'
-  | 'final countdown'
-  | 'start'
-  | 'ongoing'
-  // a typo, and load-bearing: it is the value every client compares against
-  | 'endend';
+// 'endend' is a typo, and load-bearing: it is the value every client compares against
+export type RaceStatus = 'created' | 'waiting at least one more racer'
+  | 'waiting for racers' | 'final countdown' | 'start' | 'ongoing' | 'endend';
 
 export interface RaceOptions {
   id: string;

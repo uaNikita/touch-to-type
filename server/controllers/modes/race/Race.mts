@@ -1,11 +1,9 @@
-const _ = require('lodash');
-const Racer = require('./Racer.cts');
-const racesNamespace = require('./namespace.cts');
-const transports = require('../../../utils/transports.cts');
+import _ from 'lodash';
 
-// the name is already bound to the constructor above, so the instance type comes
-// in under a second one
-import type { Racer as RacerInstance } from './Racer.cts';
+import transports from '../../../utils/transports.mts';
+import racesNamespace from './namespace.mts';
+import Racer from './Racer.mts';
+
 import type {
   MovePayload,
   RaceOptions,
@@ -13,7 +11,7 @@ import type {
   RaceStatus,
   RacerData,
   RacerView,
-} from './types.cts';
+} from './types.mts';
 
 /**
  Posible race statuses:
@@ -35,7 +33,7 @@ class Race {
 
   declare text: string;
 
-  racers: RacerInstance[];
+  racers: Racer[];
 
   status: RaceStatus;
 
@@ -67,12 +65,12 @@ class Race {
   }
 
   getRacer({ participant }: { participant: string }) {
-    const racer = _.find(this.racers, (p: RacerInstance) => p.id === participant);
+    const racer = _.find(this.racers, (p: Racer) => p.id === participant);
 
     return racer || null;
   }
 
-  getRacerData(racer: RacerInstance) {
+  getRacerData(racer: Racer) {
     const result: RacerData = {
       status: this.status,
       typed: racer.typed,
@@ -218,9 +216,13 @@ class Race {
   }
 
   addRacer(socket: RaceSocket) {
-    const availableTransports = transports.filter((transport: string) => (
+    const availableTransports = transports.filter(transport => (
       !_.find(this.racers, { transport })
     ));
+
+    // past thirty racers every icon is taken, and handing out a duplicate beats
+    // handing out none
+    const [fallback] = transports;
 
     const racer = new Racer({
       id: socket.participant,
@@ -228,7 +230,7 @@ class Race {
       socket,
       text: this.text,
       race: this,
-      transport: _.sample(availableTransports),
+      transport: _.sample(availableTransports) ?? fallback,
     });
 
     this.racers.push(racer);
@@ -256,20 +258,19 @@ class Race {
   }
 
   get users(): RacerView[] {
-    return this.racers.map(
-      (racer: RacerInstance) => {
-        const extendedRacer = _.pick(racer, [
-          'id',
-          'transport',
-          'start',
-          'end',
-        ]);
-
-        extendedRacer.progress = racer.typed.length / this.text.length;
-
-        return extendedRacer;
-      },
-    );
+    return this.racers.map(({
+      id,
+      transport,
+      start,
+      end,
+      typed,
+    }) => ({
+      id,
+      transport,
+      start,
+      end,
+      progress: typed.length / this.text.length,
+    }));
   }
 
   get usersProgress() {
@@ -279,6 +280,4 @@ class Race {
   }
 }
 
-export type { Race };
-
-module.exports = Race;
+export default Race;

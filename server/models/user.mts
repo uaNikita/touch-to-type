@@ -1,12 +1,13 @@
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
-const config = require('config');
+import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
 
-// constants/ is plain esm with no imports, so node loads it straight from source —
-// no need to reach through the bundle for two objects
-const { defaults, defaultsWhichCanBeOverwrittenByLS } = require('../../constants/defaultState.ts');
+import getConfig from '../config.mts';
 
-import type { MongoDoc } from '../types.cts';
+// constants/ is plain esm and nothing else in it is reached from here, so node loads
+// the one module straight from source rather than through the ssr bundle
+import { defaults, defaultsWhichCanBeOverwrittenByLS } from '../../constants/defaultState.ts';
+
+import type { MongoDoc } from '../types.mts';
 
 const UserSchema = new mongoose.Schema({
   name: String,
@@ -38,7 +39,9 @@ const UserSchema = new mongoose.Schema({
   },
   keyboard: {
     type: String,
-    default: defaults.keyboard,
+    // defaults.keyboard, which is what this read while require() made the whole
+    // module `any`, does not exist — so the field had no default at all
+    default: defaults.user.keyboard,
   },
   metronome: {
     on: {
@@ -128,7 +131,7 @@ UserSchema.pre('save', function save(this: MongoDoc, next: (err?: Error) => void
  * Methods
  */
 UserSchema.methods.generateHash = (password: string) => (
-  bcrypt.hash(password, config.get('saltRounds'))
+  bcrypt.hash(password, getConfig('saltRounds'))
 );
 
 UserSchema.methods.validPassword = function validPassword(
@@ -141,4 +144,4 @@ UserSchema.methods.validPassword = function validPassword(
 /**
  * @typedef User
  */
-module.exports = mongoose.model('User', UserSchema);
+export default mongoose.model('User', UserSchema);

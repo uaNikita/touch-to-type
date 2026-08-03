@@ -1,8 +1,8 @@
-const { status: httpStatus } = require('http-status');
+import { status as httpStatus } from 'http-status';
 
-import type { AuthedHandler, MongoDoc } from '../../../types.cts';
+import type { AuthedHandler, MongoDoc } from '../../../types.mts';
 
-const add: AuthedHandler = (req, res, next) => {
+export const add: AuthedHandler = (req, res, next) => {
   const {
     user,
     body: {
@@ -33,7 +33,7 @@ const add: AuthedHandler = (req, res, next) => {
     .catch((e: Error) => next(e));
 };
 
-const update: AuthedHandler = (req, res, next) => {
+export const update: AuthedHandler = (req, res, next) => {
   const {
     user,
     body,
@@ -85,7 +85,7 @@ const update: AuthedHandler = (req, res, next) => {
     .catch((e: Error) => next(e));
 };
 
-const del: AuthedHandler = (req, res, next) => {
+export const del: AuthedHandler = (req, res, next) => {
   const {
     user,
     params,
@@ -100,10 +100,4 @@ const del: AuthedHandler = (req, res, next) => {
   user.save()
     .then(() => res.json(httpStatus[200]))
     .catch((e: Error) => next(e));
-};
-
-module.exports = {
-  add,
-  update,
-  del,
 };

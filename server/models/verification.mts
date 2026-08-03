@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const VerificationSchema = new mongoose.Schema({
   user: {
@@ -16,4 +16,4 @@ const VerificationSchema = new mongoose.Schema({
   },
 });
 
-module.exports = mongoose.model('Verification', VerificationSchema);
+export default mongoose.model('Verification', VerificationSchema);

@@ -1,19 +1,22 @@
-// the vocabulary server/** shares. types only — the file emits nothing, so requiring
-// it at runtime would give back an empty object and nobody does
+// the vocabulary server/** shares. types only — the file emits nothing, so importing
+// it for a value would give back an empty module and nobody does
 
 import type { NextFunction, Request, Response } from 'express';
 
-// `require()` carries no type information under moduleResolution: bundler, so every
-// module server/** reaches through it — mongoose included — arrives as `any`, and so
-// does every document its models yield. this alias names that fact rather than
-// scattering it; narrowing it means giving the models real generics first
+// mongoose 5's types describe a document as a bare `Document`: none of the schema's
+// own paths are on it, and neither are the methods user.mts hangs off `methods`. this
+// alias names that fact rather than scattering it — narrowing it means moving to
+// mongoose 7+, where a model is generic over its schema
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type MongoDoc = any;
 
 // every route below /user, /text and /syllable sits behind passport, so req.user is
-// a user document rather than express's possibly-absent one
+// a user document by the time a handler runs. it stays optional because express
+// declares it that way — a handler demanding it would not be assignable to
+// RequestHandler — and what this narrows is the type, from the empty Express.User
+// that has none of a document's methods on it
 export interface AuthedRequest extends Request {
-  user: MongoDoc;
+  user?: MongoDoc;
 }
 
 export type AuthedHandler = (req: AuthedRequest, res: Response, next: NextFunction) => void;
@@ -21,6 +24,13 @@ export type AuthedHandler = (req: AuthedRequest, res: Response, next: NextFuncti
 // express's own RequestHandler, named here so the two sit side by side. a handler
 // that returns something is fine — express ignores it, and several return res.json
 export type Handler = (req: Request, res: Response, next: NextFunction) => unknown;
+
+// what an access token carries. jwt.verify hands back `string | JwtPayload`, so the
+// one place that reads a token back asserts this shape onto it
+export interface TokenPayload {
+  id: string;
+  clientId: string;
+}
 
 export type FieldErrors = Record<string, string>;
 

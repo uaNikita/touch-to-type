@@ -1,7 +1,7 @@
-const _ = require('lodash');
+import _ from 'lodash';
 
-import type { Race } from './Race.cts';
-import type { RaceSocket, RacerOptions } from './types.cts';
+import type Race from './Race.mts';
+import type { RaceSocket, RacerOptions } from './types.mts';
 
 /**
  Posible racer statuses:
@@ -88,6 +88,4 @@ class Racer {
   }
 }
 
-export type { Racer };
-
-module.exports = Racer;
+export default Racer;
