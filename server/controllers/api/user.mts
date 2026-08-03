@@ -1,0 +1,87 @@
+// GET /api/user is what the store hydrates from, and PATCH /api/user is the settings form.
+//
+// the payload is shaped like the store's slices rather than like the tables, so the client can
+// hand each branch straight to its set<Slice>State with no reshaping in between — the old
+// /user answered a mongoose document and the client picked it apart.
+//
+// what it no longer carries is `statistic`. that used to be every session the visitor had ever
+// typed with every keystroke of each, sent on every page render; it lives at /api/statistic now,
+// aggregated and filtered there.
+
+import express from 'express';
+import { status as httpStatus } from 'http-status';
+
+import { createSettings, getSettings, updateSettings } from '../../queries/settings.mts';
+import { listTexts } from '../../queries/texts.mts';
+import authenticate from './authenticate.mts';
+
+import type { SessionHandler, SessionUser } from '../../types.mts';
+
+type Settings = Awaited<ReturnType<typeof getSettings>>;
+
+// a row exists for every account from signup on, but an account that predates the settings
+// table — or one whose row was never written — should hydrate rather than 500
+const settingsFor = async (userId: string) => (
+  await getSettings(userId) ?? await createSettings(userId)
+);
+
+const payload = (authUser: SessionUser, settings: NonNullable<Settings>, entities: unknown[]) => ({
+  user: {
+    id: authUser.id,
+    email: authUser.email,
+    name: authUser.name,
+    bio: authUser.bio ?? null,
+    keyboard: settings.keyboard,
+    mode: settings.mode,
+    metronome: {
+      on: settings.metronomeOn,
+      interval: settings.metronomeInterval,
+    },
+  },
+  text: {
+    selectedId: settings.textSelectedId,
+    entities,
+  },
+  syllable: {
+    mode: settings.syllableMode,
+    fingers: {
+      maxLettersInWord: settings.fingersMaxLettersInWord,
+      setSize: settings.fingersSetSize,
+    },
+    free: {
+      maxLettersInWord: settings.freeMaxLettersInWord,
+      letters: settings.freeLetters,
+    },
+  },
+});
+
+const get: SessionHandler = (req, res, next) => {
+  const authUser = req.authUser!;
+
+  Promise.all([settingsFor(authUser.id), listTexts(authUser.id)])
+    .then(([settings, entities]) => res.json(payload(authUser, settings, entities)))
+    .catch(next);
+};
+
+// the form sends the domain shape — nested metronome and all — so the flattening to columns
+// happens here. reading only these paths is the first of the two whitelists; queries/settings
+// picks again over the column names
+const patch: SessionHandler = (req, res, next) => {
+  const { keyboard, mode, metronome } = req.body ?? {};
+
+  updateSettings(req.authUser!.id, {
+    keyboard,
+    mode,
+    metronomeOn: metronome?.on,
+    metronomeInterval: metronome?.interval,
+  })
+    .then(() => res.json(httpStatus[200]))
+    .catch(next);
+};
+
+const router = express.Router();
+
+router.get('/', authenticate, get);
+router.patch('/', authenticate, patch);
+
+export default router;
