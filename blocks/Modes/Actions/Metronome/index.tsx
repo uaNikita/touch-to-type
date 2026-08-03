@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 
 import { useActions, useSelector } from 'store/react';
+import type { Metronome as MetronomeSettings } from 'constants/defaultState';
 import Slider from 'blocks/Slider';
 
 import styles from './metronome.module.scss';
@@ -11,7 +12,9 @@ const Metronome = () => {
 
   const { processSetUserSettings } = useActions();
 
-  const setMetronomeOptions = metronome => processSetUserSettings({ metronome });
+  const setMetronomeOptions = (metronome: Partial<MetronomeSettings>) => (
+    processSetUserSettings({ metronome })
+  );
 
   // `on` is the setting; this is whether a beat is actually running. the two part company
   // while the tab is in the background, and a metronome that is already on when the page
@@ -21,7 +24,7 @@ const Metronome = () => {
 
   const [isSettingOpen, setIsSettingOpen] = useState(false);
 
-  const audio = useRef(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
 
   // the beat reads the gap off a ref rather than closing over it, so dragging the slider
   // changes the next interval instead of restarting the beat under the cursor
@@ -53,11 +56,11 @@ const Metronome = () => {
       return undefined;
     }
 
-    let timeout;
+    let timeout: ReturnType<typeof setTimeout>;
 
     const play = () => {
-      audio.current.currentTime = 0;
-      audio.current.play();
+      audio.current!.currentTime = 0;
+      audio.current!.play();
 
       timeout = setTimeout(play, currentInterval.current);
     };
@@ -67,13 +70,13 @@ const Metronome = () => {
     return () => {
       clearTimeout(timeout);
 
-      audio.current.pause();
+      audio.current!.pause();
     };
   }, [beating]);
 
   // the settings only open for a cursor that stays. this was an `_.debounce` and a flag
   // saying whether the cursor was still there, which is the timer below written twice
-  const opening = useRef(undefined);
+  const opening = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(opening.current), []);
 

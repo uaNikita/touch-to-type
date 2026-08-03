@@ -28,11 +28,11 @@ const TextArea = () => {
 
   useTypingLoop(typeTextMode);
 
-  const cursor = useRef(null);
-  const content = useRef(null);
+  const cursor = useRef<HTMLSpanElement>(null);
+  const content = useRef<HTMLParagraphElement>(null);
 
   useEffect(() => {
-    const scrollbar = new PerfectScrollbar(content.current);
+    const scrollbar = new PerfectScrollbar(content.current!);
 
     return () => scrollbar.destroy();
   }, []);
@@ -46,7 +46,7 @@ const TextArea = () => {
     updateTextCharToType();
 
     if (text.last) {
-      content.current.scrollTop = cursor.current.offsetTop - content.current.offsetTop
+      content.current!.scrollTop = cursor.current!.offsetTop - content.current!.offsetTop
         - cursorMargin;
     }
   }, [text, updateTextCharToType]);

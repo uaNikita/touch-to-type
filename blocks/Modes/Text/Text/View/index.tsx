@@ -5,7 +5,13 @@ import PureString from 'blocks/PureString';
 
 import styles from './text-view.module.scss';
 
-const Block = ({ typed, last, id }) => {
+interface ViewProps {
+  typed: string;
+  last: string;
+  id: number;
+}
+
+const Block = ({ typed, last, id }: ViewProps) => {
   const {
     processSelectText,
     processSetUserSettings,

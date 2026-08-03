@@ -12,8 +12,8 @@ import Add from './Add';
 const TextRoute = () => {
   const { textId } = useParams();
 
-  return /^\d+$/.test(textId)
-    ? <Text textId={textId} />
+  return /^\d+$/.test(textId!)
+    ? <Text textId={textId!} />
     : <Redirect to="/404" />;
 };
 

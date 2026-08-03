@@ -9,7 +9,11 @@ import Edit from './Edit';
 
 import styles from './text.module.scss';
 
-const Block = ({ textId }) => {
+interface TextProps {
+  textId: string;
+}
+
+const Block = ({ textId }: TextProps) => {
   const { loaded, text } = useSelector(({ text: { entities } }) => ({
     // null until the texts arrive, which has to be told apart from a text that is
     // simply not there — the first shows a loader, the second a 404

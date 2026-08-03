@@ -23,7 +23,7 @@ const KeyPad = () => {
       'keypad__to-type': idCharsToType.indexOf(obj.id) + 1,
     });
 
-    let { finger } = obj;
+    let finger: string = obj.finger;
 
     if (finger === 'index') {
       finger = `${obj.hand}-${finger}`;

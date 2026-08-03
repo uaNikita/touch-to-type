@@ -22,9 +22,7 @@ const Statistic = () => {
     // eslint-disable-next-line react-hooks/purity
     const time = (Date.now() - startTypingTime) / (1000 * 60);
 
-    speed = Math.round((hits + typos) / time);
-
-    speed += ' ';
+    speed = `${Math.round((hits + typos) / time)} `;
   }
 
   return (

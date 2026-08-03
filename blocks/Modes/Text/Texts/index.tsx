@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import classNames from 'classnames';
 import _ from 'lodash';
@@ -29,8 +30,8 @@ const Block = () => {
     navigate('/text');
   };
 
-  let addTextLink;
-  let textEls = <Loader className={styles.loader} size="30" />;
+  let addTextLink: ReactNode;
+  let textEls: ReactNode = <Loader className={styles.loader} size="30" />;
 
   if (texts) {
     textEls = texts.map(({ id, content }) => {

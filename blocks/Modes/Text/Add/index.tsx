@@ -2,7 +2,9 @@ import { useNavigate } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
+import type { TextUpdate } from 'store/types';
 import { validateField } from 'utils/validation';
+import type { ValidationErrors } from 'utils/validation';
 import Field from 'blocks/Form/Field';
 import useAppForm from 'blocks/Form/useAppForm';
 import RenderField from 'blocks/RenderField';
@@ -10,7 +12,7 @@ import Button from 'blocks/Button';
 
 import styles from './add-text.module.scss';
 
-const validate = values => ({
+const validate = (values: TextUpdate): ValidationErrors => ({
   ...validateField('text', values.text),
 });
 
@@ -19,7 +21,7 @@ const Block = () => {
 
   const navigate = useNavigate();
 
-  const methods = useAppForm(validate);
+  const methods = useAppForm<TextUpdate>(validate);
 
   const {
     handleSubmit,
@@ -29,7 +31,7 @@ const Block = () => {
     },
   } = methods;
 
-  const submit = values => (
+  const submit = (values: TextUpdate) => (
     processAddText(values)
       .then(() => navigate('/text/list'))
   );

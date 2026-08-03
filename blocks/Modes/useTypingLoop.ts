@@ -3,6 +3,22 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useActions } from 'store/react';
 import { normalizeString } from 'utils';
 
+type TypeChar = (character: string) => void;
+
+interface TypingLoopOptions {
+  attach?: boolean;
+}
+
+// both handlers are attached to `document`, so what arrives is a DOM event rather than
+// react's synthetic one — but Game hands its keypress a react event instead, so only the
+// three members the loop actually reads are named. `which` is deprecated and is what this
+// has always read: it is the one property that reports the *character* on a keypress
+interface TypingEvent {
+  target: EventTarget | null;
+  which: number;
+  preventDefault: () => void;
+}
+
 // the typing loop every mode shares, and what `Modes/ContentArea` was until a base class
 // stopped being an option: a class cannot call a hook, and the modes that extended it are
 // function components now.
@@ -14,7 +30,7 @@ import { normalizeString } from 'utils';
 // `attach` says who owns the listeners. Syllable and Text listen for as long as they are
 // mounted, so the hook does it; Game listens only between Start and game over, and puts a
 // wrapper of its own in front of the keypress, so it attaches the handlers itself
-const useTypingLoop = (typeChar, { attach = true } = {}) => {
+const useTypingLoop = (typeChar: TypeChar, { attach = true }: TypingLoopOptions = {}) => {
   const { setStartTypingTime, zeroingStatic } = useActions();
 
   // the first keystroke of a mount starts the clock and no later one moves it. this was
@@ -31,9 +47,9 @@ const useTypingLoop = (typeChar, { attach = true } = {}) => {
     setStartTypingTime(Date.now());
   }, [setStartTypingTime]);
 
-  const keyDownHandler = useCallback(e => {
+  const keyDownHandler = useCallback((e: TypingEvent) => {
     // space only, so that it scrolls nothing
-    if (e.target.closest('.drop-down') || e.which !== 32) {
+    if ((e.target as Element).closest('.drop-down') || e.which !== 32) {
       return;
     }
 
@@ -44,8 +60,8 @@ const useTypingLoop = (typeChar, { attach = true } = {}) => {
     typeChar(String.fromCharCode(e.which));
   }, [startTyping, typeChar]);
 
-  const keyPressHandler = useCallback(e => {
-    if (e.target.closest('.drop-down') || e.which === 32) {
+  const keyPressHandler = useCallback((e: TypingEvent) => {
+    if ((e.target as Element).closest('.drop-down') || e.which === 32) {
       return false;
     }
 
