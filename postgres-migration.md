@@ -101,16 +101,63 @@
 - Дефолт из `defaultsWhichCanBeOverwrittenByLS.text.entities` (два демо-текста) столбцом больше
   не выражается — это засев двух строк при регистрации, логика приложения. Этап 3.
 
-### 2. `verifications` + `refresh_tokens`
-Самые мелкие таблицы — проверяют, что обвязка (пул, типы, миграции, обработка ошибок) реально
-работает, до того как в неё вложено что-то большое. Сюда же ложится **хеширование токена** и
-индекс на нём. Затрагивает `auth/controller.mts` частично.
+### 2. Better Auth — **вместо** прежнего этапа 2
 
-### 3. `users` + `texts`
-`passport.mts`, `user/controller.mts`, `text/controller.mts`, `syllable/controller.mts`.
-Самый большой этап по числу файлов, но механический. Здесь же удаляются `models/`.
+Прежний этап 2 был `verifications` + `refresh_tokens`. Better Auth заменяет обе таблицы своими,
+так что делать его перед переходом означало бы писать код на выброс. Session-based auth,
+которую хотелось получить отдельно, — это дефолт Better Auth, а не вторая задача.
 
-### 4. `sessions` + `presses`
+Better Auth владеет четырьмя таблицами: `user`, `session`, `account`, `verification`. Наши
+`user_settings`, `texts`, `presses` и статистика остаются нашими.
+
+Что уходит на удаление: `refresh_tokens`, `verifications`, `server/passport.mts`, весь роутер
+`/auth`, токеновая машинерия в `store/slices/fetch.ts` вместе с `fetch.accessToken` /
+`refreshToken` в сторе, куки `tt_access` / `tt_refresh`, зависимости `passport`, `passport-jwt`,
+`passport-local`, `jsonwebtoken`.
+
+Что закрывается само, без отдельной работы (из разбора авторизации):
+
+- refresh-токен в `PRELOADED_STATE` — токенов в сторе больше нет вообще;
+- флаги куки — Better Auth ставит httpOnly / Secure / SameSite сам;
+- хеширование и ротация токена — это её `session`;
+- rate limiting на auth-эндпоинтах — встроен;
+- plaintext `new_password_hash` и генерация пароля сервером — в её флоу пароль задаёт
+  пользователь, письмо несёт только одноразовый токен;
+- enumeration — ответы обобщённые.
+
+Три вещи, которые надо держать в голове:
+
+- **Better Auth монтируется ДО `express.json()`.** Документация прямо предупреждает: иначе
+  клиент подвисает. В `server/index.mts` сейчас `express.json` идёт первым, так что порядок
+  придётся менять — и отказ будет тихим, не ошибкой.
+- **`auth.api.getSession({ headers: fromNodeHeaders(req.headers) })`** заменяет шаг 4 SSR, где
+  сейчас `getData()` ходит HTTP-запросом на самого себя (`http://localhost:5550/user`). Это
+  улучшение, но переписывается вся аутентификационная часть `render`.
+- **Express 5 требует именованный wildcard:** `app.all('/api/auth/*splat', toNodeHandler(auth))`.
+
+Открытый вопрос, который решается при написании схемы: тип `id` у её `user`. Если text, а не
+uuid, то `user_settings.user_id`, `texts.user_id` и `sessions.user_id` меняют тип вместе с ним.
+
+Радиус больше, чем у всех постгресных этапов вместе: кроме сервера это `blocks/Authorization/**`,
+`store/slices/fetch.ts`, шаг 4 SSR и авторизация сокета в `race/socket.mts` (она принимает
+`tt_access` или `tt_anonymous`). Анонимный флоу — не аутентификация, остаётся своим.
+
+Остаётся настоящей работой, а не подарком: **CSRF**. Cookie-based auth означает, что
+изменяющие запросы к нашим `/user`, `/text`, `/syllable` нужно защищать. `SameSite=Lax`
+закрывает основное, но не всё.
+
+### 2a. Переименовать `sessions` → `typing_sessions` (сделать до этапа 4)
+
+У Better Auth таблица `session` — про авторизацию, у нас `sessions` — про сессии набора текста.
+В Postgres это разные имена, но для человека и в экспортах drizzle (`session` против `sessions`)
+это ловушка. Дешёвая миграция сейчас, дорогая — после того как этап 4 напишет по ней запросы.
+
+### 3. `texts`
+`text/controller.mts`, `syllable/controller.mts`, `user_settings`. Без `users` — его забирает
+Better Auth на этапе 2. Здесь же удаляются `server/models/**`, mongo-секция из `database.mts`
+и зависимости `mongoose` / `mongodb`.
+
+### 4. `typing_sessions` + `presses`
 Последними, потому что вместе с ними переписывается `getData`: `/user` начинает отдавать
 агрегаты, а не всю историю сессий целиком.
 
