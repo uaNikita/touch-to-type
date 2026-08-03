@@ -57,7 +57,8 @@
     "server",
     "types",
     "utils",
-    "*.mjs"
+    "*.mjs",
+    "*.mts"
   ],
 
   "exclude": [

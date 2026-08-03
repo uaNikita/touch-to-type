@@ -54,7 +54,15 @@ separately drives which file the `config` package reads. Heroku sets `NODE_ENV=p
 which implies `SERVE_BUILD`; locally you want `SERVE_BUILD` alone, because `production.cjs`
 expects Heroku's env vars and dies without them. That is what `start-prod` does.
 
-MongoDB must be running on `localhost:27017` (db `ttt`) — see `server/config/default.cjs`.
+**Two databases are needed while the migration to postgres is in progress.** PostgreSQL on
+`localhost:5432` (db `ttt`) is what `server/config/default.cjs` now names, and MongoDB on
+`localhost:27017` (same db name) is still what `server/models/**` talks to until the last
+controller moves off it — see `postgres-migration.md` for which stage that is.
+
+`default.cjs` deliberately carries no postgres credentials: `username` and `password` are
+absent there, and `pg` falls back to `PGUSER` / `PGPASSWORD` from the environment when they
+are. Set those rather than writing them into the config, which is committed.
+
 The app serves on **port 5550**, and in development the HMR websocket shares it.
 
 Package manager: **Yarn 4.18** (`.yarnrc.yml`, `nodeLinker: node-modules`), with `yarn.lock`

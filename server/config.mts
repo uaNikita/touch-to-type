@@ -3,8 +3,12 @@
 
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-process.env.NODE_CONFIG_DIR = path.join(import.meta.dirname, 'config');
+// import.meta.dirname would read the same, and does under node — but drizzle-kit loads
+// drizzle.config.mts (and through it this module) via a commonjs transform, where only
+// import.meta.url survives. deriving the directory from it works under both
+process.env.NODE_CONFIG_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'config');
 
 // the assignment above has to happen before the config package is first evaluated,
 // and an import declaration is hoisted over every statement in its own module. a
