@@ -37,13 +37,18 @@ export type FieldErrors = Record<string, string>;
 // lodash templates, compiled once from server/email-templates/*.html
 export type EmailTemplate = (data?: Record<string, unknown>) => string;
 
+// not optional: email-templates/index.mts compiles all of them synchronously at import, so
+// there is no window in which one is missing. it used to read them asynchronously, and the
+// `?.` at the call sites was covering for that
 export interface EmailTemplates {
-  registration?: EmailTemplate;
-  restoreAccess?: EmailTemplate;
-  verifyEmail?: EmailTemplate;
+  // better-auth's two
+  emailVerification: EmailTemplate;
+  passwordReset: EmailTemplate;
+  // the /auth router's three, retired with it
+  registration: EmailTemplate;
+  restoreAccess: EmailTemplate;
+  verifyEmail: EmailTemplate;
 }
-
-export type ReadFileCallback = (err: NodeJS.ErrnoException | null, data: string) => void;
 
 // a field-level failure carries `errors` and no message; everything else carries a
 // message and no `errors`. neither is required, and the client tolerates either

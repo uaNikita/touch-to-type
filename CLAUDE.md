@@ -715,11 +715,21 @@ mongoose `ValidationError` into JSON. `readme.md` documents the intended status-
 Models: `user` (nested `modes.text` / `modes.syllable` settings, bcrypt pre-save hook, `toObject`
 strips `password`/`_id`/`__v`), `statistic` (`strict: false`), `verification`, `client`.
 
-Mail: nodemailer over Gmail OAuth2, templates in `server/email-templates/`. Send through the
-`sendMail` helper in `auth/controller.mts`, never `transporter.sendMail(opts, cb)` — the callback
-runs on nodemailer's own stack, so an `APIError` thrown inside it misses the promise chain and
-reaches `process` as an uncaught exception. The committed credentials are dead, so this is not
+Mail: nodemailer over Gmail OAuth2, templates in `server/email-templates/`. Send through
+`server/utils/sendMail.mts`, never `transporter.sendMail(opts, cb)` — the callback runs on
+nodemailer's own stack, so an `APIError` thrown inside it misses the promise chain and reaches
+`process` as an uncaught exception. The committed credentials are dead, so this is not
 hypothetical: signing up used to kill the server rather than answer 503.
+
+The templates compile **synchronously** at import. They used to be read with `fs.readFile` and
+assigned from the callback, which left every one undefined for the first tick or two — and the
+call sites guard with `?.`, so a request landing in that window sent no mail and said nothing.
+
+Five templates, because both auth stacks are live: `email-verification` and `password-reset` are
+better-auth's, and take its `url` verbatim; `registration`, `restore-access` and `verify-email`
+belong to the `/auth` router and build `origin` + `token` themselves. The first two mail no
+password — better-auth's flows have the visitor choose their own, which is what retires
+`getRandomPassword` and the plaintext `newPassword` column with them.
 
 Config: the `config` package, reached only through `server/config.mts` — which forces
 `NODE_CONFIG_DIR` to `server/config`, declares `AppConfig`, and exports the typed `get` every

@@ -10,6 +10,10 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 
 import getConfig from './config.mts';
 import db from './database.mts';
+import emailTemplates from './email-templates/index.mts';
+import sendMail from './utils/sendMail.mts';
+
+const { from } = getConfig('mail');
 
 // the tables live in server/authSchema.mts and are registered on the drizzle instance in
 // server/database.mts, which is where the adapter looks them up
@@ -27,9 +31,38 @@ export const auth = betterAuth({
   // than a pattern to follow
   emailAndPassword: {
     enabled: true,
-    // our `active` gate maps to requireEmailVerification, and turning it on without an
-    // emailVerification.sendVerificationEmail callback would leave signups unable to
-    // proceed — both land together when the nodemailer transport is wired up
+
+    // what our `users.active` gate was: login is refused until the address is confirmed.
+    // it only works alongside the sendVerificationEmail callback below, so the two belong
+    // in the same change
+    requireEmailVerification: true,
+
+    // replaces restoreAccess, which generated a password server-side and mailed it in plain
+    // text — the link now leads to a page where the visitor picks their own, and nothing
+    // secret travels by email
+    // async rather than a bare arrow because better-auth wants Promise<void> and sendMail
+    // resolves with nodemailer's SentMessageInfo
+    sendResetPassword: async ({ user, url }) => {
+      await sendMail({
+        from,
+        to: user.email,
+        subject: 'Restore access',
+        html: emailTemplates.passwordReset({ url }),
+      });
+    },
+  },
+
+  emailVerification: {
+    sendOnSignUp: true,
+
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendMail({
+        from,
+        to: user.email,
+        subject: 'Account registration',
+        html: emailTemplates.emailVerification({ url }),
+      });
+    },
   },
 
   user: {

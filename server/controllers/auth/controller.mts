@@ -10,9 +10,8 @@ import User from '../../models/user.mts';
 import Verification from '../../models/verification.mts';
 import APIError from '../../utils/APIError.mts';
 import getRandomPassword from '../../utils/getRandomPassword.mts';
-import transporter from '../../utils/transporter.mts';
+import sendMail from '../../utils/sendMail.mts';
 
-import type { SendMailOptions } from 'nodemailer';
 import type { AuthedHandler, Handler, MongoDoc, TokenPayload } from '../../types.mts';
 
 const generateAccessToken = (obj: TokenPayload) => jwt.sign(
@@ -32,21 +31,6 @@ const createClient = (userId: string) => {
 
   return client.save();
 };
-
-// the callback form runs on nodemailer's own stack, so an APIError thrown from inside
-// it escapes the promise chain and reaches process as an uncaught exception — a dead
-// smtp login took the whole server down instead of answering 503. awaiting the promise
-// puts the error back where the shared .catch(next) already waits for it
-const sendMail = (mailOptions: SendMailOptions) => (
-  transporter
-    .sendMail(mailOptions)
-    .catch(() => {
-      throw new APIError({
-        message: 'We can not verify your email now. Please try again later.',
-        status: httpStatus.SERVICE_UNAVAILABLE,
-      });
-    })
-);
 
 export const login: AuthedHandler = (req, res) => {
   const {
