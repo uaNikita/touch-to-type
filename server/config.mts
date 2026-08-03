@@ -38,13 +38,10 @@ export interface MailConfig {
 export interface AppConfig {
   database: DatabaseConfig;
   mail: MailConfig;
-  saltRounds: number;
   secretKey: string;
   port: number;
   allowIndexing: boolean;
   publicUrl: string;
-  accessTokenLiveTime: string;
-  refreshTokenLiveTime: string;
 }
 
 // config.get is generic over a type it has no way to infer, so without this every

@@ -4,7 +4,9 @@ module.exports = {
     port: 5432,
     name: 'ttt',
   },
-  saltRounds: 5,
+  // secretKey signed the jwt pair and is read by nothing now that better-auth owns sessions
+  // and takes its own secret from BETTER_AUTH_SECRET. it is one of the repository's committed
+  // secrets and stays only until whatever else expects the key is checked
   secretKey: 'white cat',
   port: 5550,
   // the site is closed to crawlers until it is finished. false everywhere by
@@ -20,6 +22,4 @@ module.exports = {
     refreshToken: '***REMOVED***',
     from: 'Touch to type <touchtotype@gmail.com>',
   },
-  accessTokenLiveTime: '15m',
-  refreshTokenLiveTime: '30d',
 };

@@ -7,8 +7,8 @@
 // which is also why the exported templates are no longer optional.
 //
 // `url` is what better-auth hands its callbacks: a link to its own endpoint, which verifies and
-// then redirects. the older three build `<%= origin %>/verify?token=<%= token %>` themselves and
-// belong to the /auth router; they go when it does.
+// then redirects. the three that built `<%= origin %>/verify?token=<%= token %>` themselves
+// belonged to the /auth router and went with it.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,14 +22,8 @@ const compile = (name: string) => _.template(
 );
 
 const templates: EmailTemplates = {
-  // better-auth
   emailVerification: compile('email-verification'),
   passwordReset: compile('password-reset'),
-
-  // the /auth router
-  registration: compile('registration'),
-  restoreAccess: compile('restore-access'),
-  verifyEmail: compile('verify-email'),
 };
 
 export default templates;

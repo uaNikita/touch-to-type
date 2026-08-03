@@ -21,7 +21,6 @@ import { getSessionUser } from './controllers/api/authenticate.mts';
 import { hydrationPayload } from './controllers/api/user.mts';
 import controllers from './controllers/index.mts';
 import setupErrors from './errors.mts';
-import setupPassport from './passport.mts';
 import { app, server } from './server.mts';
 
 import type { Request, Response } from 'express';
@@ -280,10 +279,6 @@ const start = async () => {
   // body itself, and its own documentation is explicit that an express.json() ahead of it
   // leaves the auth client hanging — a silent stall rather than an error, so nothing points
   // at the cause. express 5 needs the wildcard named, hence '*splat' rather than '*'.
-  //
-  // it is mounted alongside the old /auth router rather than in place of it: the two use
-  // different paths and different cookies, so logins keep working on passport while the
-  // client, the ssr hydration and the socket move over one at a time
   app.all('/api/auth/*splat', toNodeHandler(auth));
 
   // express 5 ships body-parser as express.json/express.urlencoded, so the separate
@@ -334,8 +329,6 @@ const start = async () => {
     // cannot know what it loaded, so the entry's own shape is asserted back on
     loadEntry = () => devServer.ssrLoadModule('/server/entry.tsx') as Promise<ServerEntry>;
   }
-
-  setupPassport(app);
 
   app.use('/', controllers);
 

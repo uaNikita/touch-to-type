@@ -1,6 +1,5 @@
 import { status as httpStatus } from 'http-status';
 import _ from 'lodash';
-import mongoose from 'mongoose';
 
 import APIError from './utils/APIError.mts';
 
@@ -21,17 +20,11 @@ const notFound: RequestHandler = (req, res, next) => {
 const handleError: ErrorRequestHandler = (err, req, res, next) => {
   let error;
 
+  // mongoose's ValidationError used to be normalised into a field-error APIError here.
+  // nothing produces one any more: the controllers validate what they accept and throw
+  // APIError themselves, and postgres refuses the rest with a constraint
   if (err instanceof APIError) {
     error = err;
-  }
-  else if (err instanceof mongoose.Error.ValidationError) {
-    const errors = _.mapValues(err.errors, (o: Error) => o.message);
-
-    error = new APIError({
-      message: 'validation error',
-      status: httpStatus.BAD_REQUEST,
-      errors,
-    });
   }
   else {
     error = new APIError({
