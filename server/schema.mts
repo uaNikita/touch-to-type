@@ -119,8 +119,12 @@ export const userSettings = pgTable('user_settings', {
 // ---------------------------------------------------------------- statistic
 
 // what the mongo `statistic` collection was, minus `strict: false` — the client posted
-// whatever it liked and the schema declared five fields of it
-export const sessions = pgTable('sessions', {
+// whatever it liked and the schema declared five fields of it.
+//
+// `typing_sessions` rather than `sessions`: better-auth owns a `session` table for logins,
+// and two tables a letter apart meaning entirely different things is a trap in the drizzle
+// exports even though postgres keeps them distinct
+export const typingSessions = pgTable('typing_sessions', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
 
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -133,7 +137,7 @@ export const sessions = pgTable('sessions', {
   startedAt: timestamp('started_at', { withTimezone: true, precision: 3 }).notNull(),
   endedAt: timestamp('ended_at', { withTimezone: true, precision: 3 }).notNull(),
 }, table => [
-  unique('sessions_user_started_at').on(table.userId, table.startedAt),
+  unique('typing_sessions_user_started_at').on(table.userId, table.startedAt),
 ]);
 
 // one row per distinct character of a session, where mongo nested an array inside the
@@ -142,7 +146,7 @@ export const sessions = pgTable('sessions', {
 export const presses = pgTable('presses', {
   sessionId: bigint('session_id', { mode: 'number' })
     .notNull()
-    .references(() => sessions.id, { onDelete: 'cascade' }),
+    .references(() => typingSessions.id, { onDelete: 'cascade' }),
 
   character: text('character').notNull(),
 
