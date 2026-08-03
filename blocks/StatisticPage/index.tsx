@@ -1,7 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import classNames from 'classnames';
-import _ from 'lodash';
 import { format } from 'date-fns';
 import {
   Bar,
@@ -14,46 +13,17 @@ import {
   YAxis,
 } from 'recharts';
 
-import { useSelector } from 'store/react';
+import { useActions, useSelector } from 'store/react';
 import Loader from 'blocks/Loader';
 import Filters from './Filters';
+import {
+  dateFormatFor, localRows, queryFrom, serverRows,
+} from './rows';
+
+import type { Filter, Rows } from './rows';
+import type { StatisticResponse } from 'store/types';
 
 import styles from './statistic.module.scss';
-
-type Press = {
-  character: string;
-  hits?: number;
-  typos?: number;
-};
-
-type Session = {
-  mode: string;
-  keyboard: string;
-  start: number;
-  end: number;
-  presses: Press[];
-};
-
-type CharacterRow = {
-  character: string;
-  hits: number;
-  typos: number;
-};
-
-type SessionRow = {
-  date: string;
-  hits: number;
-  typos: number;
-  speed: number;
-  durability: number;
-};
-
-type Filter = {
-  mode?: string;
-  keyboard?: string;
-  from?: Date;
-  to?: Date;
-};
 
 // carried over from the chartist stylesheet this replaced. hits against typos separate by
 // only ΔE 7.3 under protanopia, which is allowed at that floor as long as something other
@@ -98,93 +68,55 @@ const Chart = ({ children }: { children: ReactElement }) => (
 );
 
 const Block = () => {
-  // the store is still javascript, so the selector says what this page needs of it
-  // rather than reaching for a store-wide type that does not exist yet
-  const statistic = useSelector(
-    ({ user }: { user: { statistic: Session[] | null } }) => user.statistic,
-  );
+  // `id` is what decides where the sums come from. `statistic` is only ever populated for a
+  // visitor without an account — the hydration payload stopped carrying the history, which
+  // is the whole reason /api/statistic exists
+  const { id, statistic } = useSelector(({ user }) => ({
+    id: user.id,
+    statistic: user.statistic,
+  }));
+
+  const { fetchJSON } = useActions();
 
   const [filter, setFilter] = useState<Filter>({});
 
-  const { characters, sessions } = useMemo(() => {
-    const filtered = _(statistic)
-      .filter(s => {
-        let mode = true;
-        if (filter.mode) {
-          mode = s.mode === filter.mode;
-        }
+  // the answer is kept beside the url it came from, so a filter change can never draw the
+  // previous rows against the new axis. clearing it as the request goes out would mean
+  // setting state during the effect; deriving from the url instead does not
+  const [answered, setAnswered] = useState<{ url: string; data: StatisticResponse } | null>(null);
 
-        let keyboard = true;
-        if (filter.keyboard) {
-          keyboard = s.keyboard === filter.keyboard;
-        }
+  const url = id ? queryFrom(filter) : null;
 
-        let from = true;
-        if (filter.from && filter.from.getTime) {
-          from = s.start > filter.from.getTime();
-        }
-
-        let to = true;
-        if (filter.to && filter.to.getTime) {
-          const day = 24 * 60 * 60 * 1000;
-
-          to = s.end < (filter.to.getTime() + day);
-        }
-
-        return mode && keyboard && from && to;
-      });
-
-    // date-fns tokens, not the dayjs ones this used to carry: lowercase yyyy and dd
-    let dateFormat = 'yyyy MMM dd, HH:mm';
-
-    if (filter.from && filter.to) {
-      dateFormat = 'HH:mm';
-
-      if (filter.to.getFullYear() - filter.from.getFullYear() > 0) {
-        dateFormat = 'yyyy MMM dd, HH:mm';
-      }
-      else if (filter.to.getMonth() - filter.from.getMonth() > 0) {
-        dateFormat = 'MMM dd, HH:mm';
-      }
-      else if (filter.to.getDate() - filter.from.getDate() > 0) {
-        dateFormat = 'dd, HH:mm';
-      }
+  useEffect(() => {
+    if (!url) {
+      return undefined;
     }
 
-    // three of the four charts share the session axis, so one row feeds all three
-    const sessionRows: SessionRow[] = [];
-    const characterRows: CharacterRow[] = [];
+    let current = true;
 
-    filtered
-      .map(({ start, end, presses }) => {
-        const totalMinutes = (end - start) / (1000 * 60);
-        const totalHits = _.sumBy(presses, 'hits');
+    fetchJSON<StatisticResponse>(url, { method: 'GET' }).then(response => {
+      if (current && response.ok) {
+        setAnswered({ url, data: response.data });
+      }
+    });
 
-        sessionRows.push({
-          date: format(start, dateFormat),
-          hits: totalHits,
-          typos: _.sumBy(presses, 'typos'),
-          speed: totalHits / totalMinutes,
-          durability: end - start,
-        });
+    // the filter changed while this one was in flight, so its rows answer a question
+    // nobody is asking any more
+    return () => {
+      current = false;
+    };
+  }, [url, fetchJSON]);
 
-        return presses;
-      })
-      .flatten()
-      .each(({ character, hits = 0, typos = 0 }) => {
-        const row = _.find(characterRows, { character });
+  // null until there is something to draw, which is what shows the loader
+  const rows = useMemo((): Rows | null => {
+    const dateFormat = dateFormatFor(filter);
 
-        if (row) {
-          row.hits += hits;
-          row.typos += typos;
-        }
-        else {
-          characterRows.push({ character, hits, typos });
-        }
-      });
+    if (url) {
+      return answered?.url === url ? serverRows(answered.data, dateFormat) : null;
+    }
 
-    return { characters: characterRows, sessions: sessionRows };
-  }, [statistic, filter]);
+    return statistic && localRows(statistic, filter, dateFormat);
+  }, [url, answered, statistic, filter]);
 
   const set = (key: keyof Filter) => (value?: string | Date) => setFilter(
     current => ({ ...current, [key]: value || undefined }),
@@ -195,10 +127,10 @@ const Block = () => {
     (event: unknown, value?: string) => set(key)(value)
   );
 
-  const empty = !characters.length;
+  const empty = !rows?.characters.length;
 
   const chartsClassName = classNames({
-    [styles.hide]: !statistic || empty,
+    [styles.hide]: empty,
   });
 
   return (
@@ -210,12 +142,12 @@ const Block = () => {
         onChangeTo={set('to')}
       />
 
-      {statistic && empty && <p className={styles['no-data']}>No data</p>}
+      {rows && empty && <p className={styles['no-data']}>No data</p>}
 
       <div className={chartsClassName}>
         <h3 className={styles.title}>Hits and typos depend on characters</h3>
         <Chart>
-          <BarChart data={characters} barGap={2}>
+          <BarChart data={rows?.characters} barGap={2}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="character" {...axis} />
             <YAxis allowDecimals={false} {...axis} />
@@ -228,7 +160,7 @@ const Block = () => {
 
         <h3 className={styles.title}>Hits and typos depend on sessions</h3>
         <Chart>
-          <BarChart data={sessions} barGap={2}>
+          <BarChart data={rows?.sessions} barGap={2}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="date" {...axis} />
             <YAxis allowDecimals={false} {...axis} />
@@ -242,7 +174,7 @@ const Block = () => {
         {/* one series each below, so no legend — the heading already names it */}
         <h3 className={styles.title}>Speed depends on sessions</h3>
         <Chart>
-          <BarChart data={sessions}>
+          <BarChart data={rows?.sessions}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="date" {...axis} />
             <YAxis allowDecimals={false} {...axis} />
@@ -253,7 +185,7 @@ const Block = () => {
 
         <h3 className={styles.title}>Durability of sessions</h3>
         <Chart>
-          <BarChart data={sessions}>
+          <BarChart data={rows?.sessions}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="date" {...axis} />
             <YAxis tickFormatter={formatDuration} {...axis} />
@@ -263,7 +195,7 @@ const Block = () => {
         </Chart>
       </div>
 
-      {!statistic && <Loader className={styles.loader} size="30" />}
+      {!rows && <Loader className={styles.loader} size="30" />}
     </>
   );
 };
