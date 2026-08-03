@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { toNodeHandler } from 'better-auth/node';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import _ from 'lodash';
@@ -9,10 +10,12 @@ import LZString from 'lz-string';
 import { renderToString } from 'react-dom/server';
 import favicon from 'serve-favicon';
 
-// opens the mongo connection as a side effect, and has to do so before anything that
-// compiles a model — which, imports being hoisted, is a matter of sitting first here
+// builds the postgres pool and opens the mongo connection as side effects. the mongo half
+// has to happen before anything compiles a model, which — imports being hoisted — is a
+// matter of sitting first here. auth.mts imports it too, so this line is belt and braces
 import './database.mts';
 
+import { auth } from './auth.mts';
 import getConfig from './config.mts';
 import controllers from './controllers/index.mts';
 import setupErrors from './errors.mts';
@@ -281,6 +284,16 @@ const render = async (req: Request, res: Response, loadEntry: LoadEntry) => {
 const start = async () => {
   let vite: Awaited<ReturnType<typeof import('vite').createServer>> | null = null;
   let loadEntry: LoadEntry;
+
+  // **before the body parsers, and that is load-bearing.** better-auth reads the request
+  // body itself, and its own documentation is explicit that an express.json() ahead of it
+  // leaves the auth client hanging — a silent stall rather than an error, so nothing points
+  // at the cause. express 5 needs the wildcard named, hence '*splat' rather than '*'.
+  //
+  // it is mounted alongside the old /auth router rather than in place of it: the two use
+  // different paths and different cookies, so logins keep working on passport while the
+  // client, the ssr hydration and the socket move over one at a time
+  app.all('/api/auth/*splat', toNodeHandler(auth));
 
   // express 5 ships body-parser as express.json/express.urlencoded, so the separate
   // dependency was one more version to keep in step for no gain

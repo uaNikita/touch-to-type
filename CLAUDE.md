@@ -608,10 +608,22 @@ Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`,
 
 ## Server
 
-`server/index.mts` wires `express.json` → `express.urlencoded` → cookie-parser → favicon →
-`/robots.txt` → static `dist/` → passport → `server/controllers` → SSR catch-all →
-`server/errors.mts`. Express 5 ships body-parser as `express.json`/`express.urlencoded`, so the
-standalone dependency is gone.
+`server/index.mts` wires **better-auth** → `express.json` → `express.urlencoded` →
+cookie-parser → favicon → `/robots.txt` → static `dist/` → passport → `server/controllers` →
+SSR catch-all → `server/errors.mts`. Express 5 ships body-parser as
+`express.json`/`express.urlencoded`, so the standalone dependency is gone.
+
+**better-auth being first is load-bearing.** It reads the request body itself, and an
+`express.json()` ahead of it leaves the auth client hanging — a silent stall, not an error, so
+nothing points at the cause. Its mount is `app.all('/api/auth/{*splat}', toNodeHandler(auth))`;
+the wildcard has to be named for the same path-to-regexp 8 reason as the catch-all below.
+
+It is mounted **alongside** the old `/auth` router rather than in place of it. The two use
+different paths and different cookies, so logins keep working on passport-jwt while the client,
+the SSR hydration and the socket handshake move over one at a time — see
+`postgres-migration.md`. Its instance is `server/auth.mts`, its four tables
+`server/authSchema.mts`, and it reads **`BETTER_AUTH_SECRET` from the environment** (deliberately
+not from `default.cjs`, which is committed).
 
 The catch-all is `app.get('/{*splat}')`, not `app.get('*')`: express 5 parses routes with
 path-to-regexp 8, where a bare `*` is a syntax error and a wildcard must be named. The braces

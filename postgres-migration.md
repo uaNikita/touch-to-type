@@ -125,6 +125,19 @@ Better Auth владеет четырьмя таблицами: `user`, `session
   пользователь, письмо несёт только одноразовый токен;
 - enumeration — ответы обобщённые.
 
+**Монтирование — сделано.** `app.all('/api/auth/*splat', toNodeHandler(auth))` в `index.mts`,
+впереди `express.json()`. Проверено на живом сервере (порт 5551, `NODE_CONFIG='{"port":5551}'`):
+регистрация через HTTP отдаёт 200, кука приходит с `HttpOnly; SameSite=Lax; Max-Age=604800`
+(то есть уже не сессионная), `get-session` по ней работает, старый `/auth/tokens` по-прежнему
+отвечает 401 с разобранным телом, SSR-страницы рендерятся. `Secure` на localhost не ставится —
+он появится, когда baseURL станет https.
+
+`BETTER_AUTH_SECRET` читается из окружения. В `default.cjs` его нет намеренно.
+
+Осталось в этом этапе: письма (`emailVerification.sendVerificationEmail` + существующий
+nodemailer), `requireEmailVerification` как замена гейту `active`, клиент, шаг 4 SSR,
+авторизация сокета, и только потом удаление старого роутера и passport.
+
 Три вещи, которые надо держать в голове:
 
 - **Better Auth монтируется ДО `express.json()`.** Документация прямо предупреждает: иначе
