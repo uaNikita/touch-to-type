@@ -1,6 +1,8 @@
 const { status: httpStatus } = require('http-status');
 
-const add = (req, res, next) => {
+import type { AuthedHandler, MongoDoc } from '../../../types.cts';
+
+const add: AuthedHandler = (req, res, next) => {
   const {
     user,
     body: {
@@ -28,21 +30,21 @@ const add = (req, res, next) => {
 
   user.save()
     .then(() => res.json(httpStatus[200]))
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
-const update = (req, res, next) => {
+const update: AuthedHandler = (req, res, next) => {
   const {
     user,
     body,
     params,
   } = req;
 
-  const id = parseInt(params.id, 10);
+  const id = parseInt(String(params.id), 10);
 
   const selectText = () => user.set('modes.text.selectedId', id);
   const pathToEntites = 'modes.text.entities';
-  const index = user.get(pathToEntites).findIndex(item => item.id === id);
+  const index = user.get(pathToEntites).findIndex((item: MongoDoc) => item.id === id);
   const entityPath = `modes.text.entities.${index}`;
   const entity = user.get(entityPath);
 
@@ -80,24 +82,24 @@ const update = (req, res, next) => {
 
   user.save()
     .then(() => res.json(httpStatus[200]))
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
-const del = (req, res, next) => {
+const del: AuthedHandler = (req, res, next) => {
   const {
     user,
     params,
   } = req;
 
-  const id = parseInt(params.id, 10);
+  const id = parseInt(String(params.id), 10);
   const pathToEntites = 'modes.text.entities';
-  const entities = user.get(pathToEntites).filter(item => item.id !== id);
+  const entities = user.get(pathToEntites).filter((item: MongoDoc) => item.id !== id);
 
   user.set(pathToEntites, entities);
 
   user.save()
     .then(() => res.json(httpStatus[200]))
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
 module.exports = {

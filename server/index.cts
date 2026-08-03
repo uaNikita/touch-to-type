@@ -19,7 +19,7 @@ const serveBuild = process.env.SERVE_BUILD === '1' || process.env.NODE_ENV === '
 
 // without a build, server/entry.jsx is loaded through vite instead, which means no
 // build step in development and edits showing up on the next request
-const bundle = serveBuild ? require('../dist/compiledServer') : null;
+const bundle = serveBuild ? require('../dist/compiledServer.js') : null;
 
 mongoose.Promise = global.Promise;
 
@@ -52,27 +52,43 @@ mongoose.connection.on('error', () => {
   throw new Error(`unable to connect to database: ${mongoURI}`);
 });
 
-const { app, server } = require('./server');
+const { app, server } = require('./server.cts');
 
-const setupPassport = require('./passport');
-const controllers = require('./controllers');
-const setupErrors = require('./errors');
+const setupPassport = require('./passport.cts');
+const controllers = require('./controllers/index.cts');
+const setupErrors = require('./errors.cts');
+
+import type { Request, Response } from 'express';
+import type { ServerResponse } from '../blocks/serverResponse.tsx';
+import type { StoreData } from '../store/types.ts';
+
+// server/entry.tsx, reached either through vite's ssrLoadModule or out of the built
+// bundle — neither of which hands back a typed module, so the shape is named here
+type ServerEntry = typeof import('./entry.tsx');
+type LoadEntry = () => ServerEntry | Promise<ServerEntry>;
+
+// one chunk of dist/.vite/manifest.json; only the three fields readAssetTags walks
+interface ManifestChunk {
+  file: string;
+  imports?: string[];
+  css?: string[];
+}
 
 const allowIndexing = config.get('allowIndexing');
 const publicUrl = config.get('publicUrl');
 
-const escapeAttribute = value => value.replace(/[<>"&]/g, char => `&#${char.charCodeAt(0)};`);
+const escapeAttribute = (value: string) => value.replace(/[<>"&]/g, (char: string) => `&#${char.charCodeAt(0)};`);
 
 // canonical and og:url are absolute, so they are built here rather than in the tree:
 // the public origin is a deployment fact the client bundle never needs, and keeping
 // it out means hydration has nothing to disagree about. per-route title, description
 // and the og content tags come from blocks/Meta instead
-const absoluteTags = path => {
+const absoluteTags = (pathname: string) => {
   if (!publicUrl) {
     return '';
   }
 
-  const href = escapeAttribute(publicUrl + path);
+  const href = escapeAttribute(publicUrl + pathname);
 
   return `<link rel="canonical" href="${href}">
     <meta property="og:url" content="${href}">`;
@@ -88,7 +104,7 @@ const neverIndexed = /^\/(settings|statistic|options|verify|404)(\/|$)/;
 // otherwise be carried for
 const hoistable = /^(?:<title\b[^>]*>[\s\S]*?<\/title>|<meta\b[^>]*>|<link\b[^>]*>)+/;
 
-const splitHead = markup => {
+const splitHead = (markup: string) => {
   const [head = ''] = markup.match(hoistable) || [];
 
   return { head, body: markup.slice(head.length) };
@@ -98,7 +114,7 @@ const ENTRY = 'client/entry.tsx';
 const manifestPath = path.join(__dirname, '../dist/.vite/manifest.json');
 
 const readAssetTags = () => {
-  let manifest;
+  let manifest: Record<string, ManifestChunk>;
 
   try {
     manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -107,12 +123,12 @@ const readAssetTags = () => {
     throw new Error(`unable to read ${manifestPath} — run "npm run build" first`);
   }
 
-  const visited = new Set();
-  const stylesheets = [];
+  const visited = new Set<string>();
+  const stylesheets: string[] = [];
 
   // the entry chunk pulls in vendor and runtime chunks; walking imports before
   // collecting a chunk's own css keeps dependency stylesheets ahead of app ones
-  const walk = key => {
+  const walk = (key: string) => {
     if (visited.has(key)) {
       return;
     }
@@ -155,7 +171,7 @@ const devAssetTags = {
   scripts: `<script type="module" src="/${ENTRY}"></script>`,
 };
 
-const render = async (req, res, loadEntry) => {
+const render = async (req: Request, res: Response, loadEntry: LoadEntry) => {
   const {
     app: renderApp,
     createAppStore,
@@ -175,7 +191,7 @@ const render = async (req, res, loadEntry) => {
 
   // the leading {} keeps the result from being `defaults` itself when nothing else
   // is merged over it — the store must never alias the module-level constant
-  const objectsToMerge = [{}, defaults];
+  const objectsToMerge: [Partial<StoreData>, ...object[]] = [{}, defaults];
 
   // read info from tt_temp cookie and add it to store
   if (tempCookie) {
@@ -206,7 +222,7 @@ const render = async (req, res, loadEntry) => {
     await getData({
       responseFromServer: res,
     })
-      .then(({ ok }) => {
+      .then(({ ok }: { ok: boolean }) => {
         if (!ok) {
           res.clearCookie('tt_refresh');
           res.clearCookie('tt_access');
@@ -235,7 +251,7 @@ const render = async (req, res, loadEntry) => {
   // initialize some parts of store, for example syllable lessons
   init();
 
-  const context = {};
+  const context: ServerResponse = {};
 
   const html = renderToString(renderApp(req.url, context, store));
 
@@ -293,8 +309,8 @@ const render = async (req, res, loadEntry) => {
 };
 
 const start = async () => {
-  let vite = null;
-  let loadEntry;
+  let vite: Awaited<ReturnType<typeof import('vite').createServer>> | null = null;
+  let loadEntry: LoadEntry;
 
   // express 5 ships body-parser as express.json/express.urlencoded, so the separate
   // dependency was one more version to keep in step for no gain
@@ -305,7 +321,7 @@ const start = async () => {
 
   // ahead of express.static and of vite, either of which would otherwise answer
   // with a file out of public/ and win. one source of truth, driven by the config
-  app.get('/robots.txt', (req, res) => {
+  app.get('/robots.txt', (req: Request, res: Response) => {
     res.type('text/plain').send(allowIndexing
       ? 'User-agent: *\nAllow: /\n'
       : 'User-agent: *\nDisallow: /\n');
@@ -319,7 +335,7 @@ const start = async () => {
   else {
     const { createServer } = await import('vite');
 
-    vite = await createServer({
+    const devServer = await createServer({
       appType: 'custom',
       server: {
         middlewareMode: true,
@@ -328,12 +344,15 @@ const start = async () => {
       },
     });
 
+    vite = devServer;
+
     // serves source modules and everything under public/, and passes the rest on
-    app.use(vite.middlewares);
+    app.use(devServer.middlewares);
 
     // vite caches this and invalidates it when a file changes, so every request
-    // after an edit picks the new module graph up without a restart
-    loadEntry = () => vite.ssrLoadModule('/server/entry.jsx');
+    // after an edit picks the new module graph up without a restart. ssrLoadModule
+    // cannot know what it loaded, so the entry's own shape is asserted back on
+    loadEntry = () => devServer.ssrLoadModule('/server/entry.tsx') as Promise<ServerEntry>;
   }
 
   setupPassport(app);
@@ -343,7 +362,7 @@ const start = async () => {
   // express 5 parses routes with path-to-regexp 8, where a bare '*' is a syntax error
   // and a named wildcard is required. the braces make it optional, without which the
   // pattern matches every path except '/'
-  app.get('/{*splat}', async (req, res, next) => {
+  app.get('/{*splat}', async (req: Request, res: Response, next: (err?: unknown) => void) => {
     try {
       const page = await render(req, res, loadEntry);
 
@@ -356,7 +375,7 @@ const start = async () => {
     catch (error) {
       if (vite) {
         // rewrites the bundled line numbers back onto the source files
-        vite.ssrFixStacktrace(error);
+        vite.ssrFixStacktrace(error as Error);
       }
 
       next(error);

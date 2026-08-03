@@ -1,17 +1,19 @@
 const { status: httpStatus } = require('http-status');
 
-const APIError = require('../../utils/APIError');
-const Client = require('../../models/client');
-const Statistic = require('../../models/statistic');
-const Verification = require('../../models/verification');
+const APIError = require('../../utils/APIError.cts');
+const Client = require('../../models/client.cts');
+const Statistic = require('../../models/statistic.cts');
+const Verification = require('../../models/verification.cts');
 
-const getData = (req, res, next) => {
+import type { AuthedHandler, MongoDoc } from '../../types.cts';
+
+const getData: AuthedHandler = (req, res, next) => {
   const {
     user,
   } = req;
 
   Statistic.find({ user: user.get('id') }).exec()
-    .then(statistic => {
+    .then((statistic: MongoDoc[]) => {
       const data = user.toObject();
 
       if (statistic) {
@@ -20,10 +22,10 @@ const getData = (req, res, next) => {
 
       res.json(data);
     })
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
-const changePassword = (req, res, next) => {
+const changePassword: AuthedHandler = (req, res, next) => {
   const {
     user,
     body: {
@@ -33,7 +35,7 @@ const changePassword = (req, res, next) => {
   } = req;
 
   user.validPassword(oldPassword)
-    .then(valid => {
+    .then((valid: boolean) => {
       if (valid) {
         user.set('password', newPassword);
 
@@ -49,10 +51,10 @@ const changePassword = (req, res, next) => {
       });
     })
     .then(() => res.json(httpStatus[200]))
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
-const statistic = (req, res, next) => {
+const statistic: AuthedHandler = (req, res, next) => {
   const {
     user,
     body,
@@ -64,7 +66,7 @@ const statistic = (req, res, next) => {
       start: body.start,
     })
     .exec()
-    .then(stats => {
+    .then((stats: MongoDoc) => {
       if (stats) {
         stats.set({
           ...body,
@@ -82,10 +84,10 @@ const statistic = (req, res, next) => {
       ).save();
     })
     .then(() => res.json(httpStatus[200]))
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
-const deleteAccount = (req, res, next) => {
+const deleteAccount: AuthedHandler = (req, res, next) => {
   const {
     user,
     body: {
@@ -94,7 +96,7 @@ const deleteAccount = (req, res, next) => {
   } = req;
 
   user.validPassword(confirmNewPassword)
-    .then(valid => {
+    .then((valid: boolean) => {
       if (valid) {
         const userId = user.get('id');
 
@@ -112,28 +114,28 @@ const deleteAccount = (req, res, next) => {
         status: httpStatus.BAD_REQUEST,
       });
     })
-    .then(([clients, statistics, verifications]) => {
+    .then(([clients, statistics, verifications]: MongoDoc[][]) => {
       const modelsForRemoval = [user];
 
       if (clients) {
-        clients.map(client => modelsForRemoval.push(client));
+        clients.map((client: MongoDoc) => modelsForRemoval.push(client));
       }
 
       if (statistics) {
-        statistics.map(stc => modelsForRemoval.push(stc));
+        statistics.map((stc: MongoDoc) => modelsForRemoval.push(stc));
       }
 
       if (verifications) {
-        verifications.forEach(verification => modelsForRemoval.push(verification));
+        verifications.forEach((verification: MongoDoc) => modelsForRemoval.push(verification));
       }
 
-      return Promise.all(modelsForRemoval.map(doc => doc.remove()));
+      return Promise.all(modelsForRemoval.map((doc: MongoDoc) => doc.remove()));
     })
     .then(() => res.json(httpStatus[200]))
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
-const setSettings = (req, res, next) => {
+const setSettings: AuthedHandler = (req, res, next) => {
   const {
     user,
     body,
@@ -143,7 +145,7 @@ const setSettings = (req, res, next) => {
 
   user.save()
     .then(() => res.json(httpStatus[200]))
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
 module.exports = {

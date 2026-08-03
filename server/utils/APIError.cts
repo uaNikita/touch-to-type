@@ -2,28 +2,28 @@
 // itself is unchanged — both status.NOT_FOUND and status[404] still work
 const { status: httpStatus } = require('http-status');
 
+import type { APIErrorOptions, FieldErrors } from '../types.cts';
+
 /**
  * Class representing an API error.
  * @extends ExtendableError
  */
 class APIError extends Error {
-  constructor(options) {
+  status: number;
+
+  errors?: FieldErrors;
+
+  constructor(options: APIErrorOptions) {
     const {
       message,
       errors,
-    } = options;
-
-    let {
       status,
     } = options;
 
-    if (!status) {
-      status = httpStatus.INTERNAL_SERVER_ERROR;
-    }
-
+    // Error's own constructor is what assigns this.message, and it turns an absent
+    // one into '' — which is what the error middleware already tests for
     super(message);
-    this.message = message;
-    this.status = status;
+    this.status = status || httpStatus.INTERNAL_SERVER_ERROR;
     this.errors = errors;
     Error.captureStackTrace(this, this.constructor);
   }

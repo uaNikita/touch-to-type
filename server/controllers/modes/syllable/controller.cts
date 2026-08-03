@@ -1,6 +1,8 @@
 const { status: httpStatus } = require('http-status');
 
-const options = (req, res, next) => {
+import type { AuthedHandler } from '../../../types.cts';
+
+const options: AuthedHandler = (req, res, next) => {
   const {
     user,
     body,
@@ -14,7 +16,7 @@ const options = (req, res, next) => {
 
   user.save()
     .then(() => res.json(httpStatus[200]))
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
 module.exports = {

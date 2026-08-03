@@ -6,26 +6,33 @@ const crypto = require('crypto');
 const _ = require('lodash');
 const config = require('config');
 
-const Race = require('./Race');
-const racesNamespace = require('./namespace');
+// require() carries no types of its own, and a race is only ever built here
+const Race: new (options: RaceOptions) => RaceInstance = require('./Race.cts');
+const racesNamespace = require('./namespace.cts');
 const englishRacesTexts = require('../../../../constants/languages/english/racesTexts.json');
+
+// the name is already bound to the constructor above, so the instance type comes in
+// under a second one
+import type { Race as RaceInstance } from './Race.cts';
+import type { Racer } from './Racer.cts';
+import type { RaceOptions, RaceSocket, RacerData } from './types.cts';
 
 // only english has race texts so far, and a language without them yields undefined
 // here exactly as it did when this came through the bundled constants/languages
-const racesTexts = {
+const racesTexts: Record<string, string[]> = {
   english: englishRacesTexts,
 };
 
-const races = [];
+const races: RaceInstance[] = [];
 
-const findActiveRace = participant => (
-  _.find(races, race => (
-    _.some(race.racers, ({ id }) => id === participant)
+const findActiveRace = (participant: string) => (
+  _.find(races, (race: RaceInstance) => (
+    _.some(race.racers, ({ id }: Racer) => id === participant)
   ))
 );
 
 racesNamespace
-  .on('connect', socket => {
+  .on('connect', (socket: RaceSocket) => {
     const {
       tt_access: accessToken,
       tt_anonymous: anonymousToken,
@@ -43,7 +50,7 @@ racesNamespace
       catch (e) {
         let error = 'Forbidden';
 
-        if (e.name === 'TokenExpiredError') {
+        if ((e as Error).name === 'TokenExpiredError') {
           error = 'Token expired';
         }
 
@@ -66,10 +73,10 @@ racesNamespace
     }
 
     socket
-      .on('get active race', fn => {
-        let raceId;
+      .on('get active race', (fn: (raceId?: string) => void) => {
+        let raceId: string | undefined;
 
-        _.each(races, r => {
+        _.each(races, (r: RaceInstance) => {
           const p = _.find(r.racers, { id: socket.participant });
 
           if (p) {
@@ -85,7 +92,7 @@ racesNamespace
 
         fn(raceId);
       })
-      .on('get race', (id, fn) => {
+      .on('get race', (id: string, fn: (data: RacerData | string) => void) => {
         const race = _.find(races, { id });
 
         if (race) {
@@ -101,7 +108,7 @@ racesNamespace
           fn('Race is not exist');
         }
       })
-      .on('quick start', (language, fn) => {
+      .on('quick start', (language: string, fn: (data: string) => void) => {
         const activeRace = findActiveRace(socket.participant);
 
         if (activeRace) {
@@ -111,7 +118,7 @@ racesNamespace
           // this used to match on status: 'waiting for participants', which the race
           // status machine never produces — so every quick start built its own race
           // and two players could not meet in one
-          let race = _.find(races, r => (
+          let race: RaceInstance | undefined = _.find(races, (r: RaceInstance) => (
             r.type === 'quick' && r.language === language && r.isOpen
           ));
 

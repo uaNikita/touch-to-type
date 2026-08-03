@@ -28,7 +28,7 @@ export default [
   },
 
   {
-    files: ['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.ts', '**/*.mts', '**/*.tsx'],
+    files: ['**/*.js', '**/*.jsx', '**/*.mjs', '**/*.ts', '**/*.mts', '**/*.cts', '**/*.tsx'],
     languageOptions: {
       ecmaVersion: 'latest',
       // server/** is CommonJS, but nothing in it uses `import`, so one source type
@@ -61,7 +61,7 @@ export default [
   // scoped to the typescript files on purpose: its recommended set replaces several
   // core rules with type-aware versions that only make sense where types exist
   ...tseslint.config({
-    files: ['**/*.ts', '**/*.mts', '**/*.tsx'],
+    files: ['**/*.ts', '**/*.mts', '**/*.cts', '**/*.tsx'],
     extends: [...tseslint.configs.recommended],
   }),
 

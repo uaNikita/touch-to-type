@@ -33,7 +33,8 @@ database and generates lessons.
 
 There is no build step in development. Vite runs inside Express in middleware mode, so edits
 under `blocks/`, `store/`, `client/`, `constants/` and `utils/` appear on the next page load
-with no restart and no rebuild. `server/**` is plain CommonJS that `node --watch` restarts —
+with no restart and no rebuild. `server/**` is CommonJS TypeScript that node type-strips and
+`node --watch` restarts —
 scoped to that directory on purpose, since watching everything the process loads picks up
 Vite's own cache writes and turns into an endless restart loop.
 
@@ -44,7 +45,7 @@ Vite's own cache writes and turns into an endless restart loop.
 | `npm start` | development |
 | `npm run lint` | eslint; `npm start` does **not** run it, but `npm run build` stops on its errors |
 | `npm run eslint-fix` | the same, with `--fix` |
-| `npm run typecheck` | `tsc --noEmit`; `checkJs` is off, so this checks the `.ts`/`.tsx` files only |
+| `npm run typecheck` | `tsc --noEmit` over the whole tree — `strict` and `checkJs` are both on |
 | `npm test` | vitest over `store/index.test.ts` — the store's actions, and nothing else yet |
 | `npm run test-watch` | the same, watching |
 | `npm run build` | lint → typecheck → test → clean `dist/` → client and server bundles |
@@ -56,7 +57,7 @@ Vite's own cache writes and turns into an endless restart loop.
 ```
 blocks/      React components — index.jsx per directory, reaching the store itself
 client/      browser entry point and store hydration
-server/      Express, controllers, mongoose models, passport, the SSR entry point
+server/      Express, controllers, mongoose models, passport, the SSR entry point (.cts)
 store/       the zustand store: the factory, the react binding, one file per slice
 constants/   initial state, keyboard layouts, language corpora
 utils/       isomorphic helpers + the Wikipedia parser

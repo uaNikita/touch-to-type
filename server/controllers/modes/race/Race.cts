@@ -1,7 +1,19 @@
 const _ = require('lodash');
-const Racer = require('./Racer');
-const racesNamespace = require('./namespace');
-const transports = require('../../../utils/transports');
+const Racer = require('./Racer.cts');
+const racesNamespace = require('./namespace.cts');
+const transports = require('../../../utils/transports.cts');
+
+// the name is already bound to the constructor above, so the instance type comes
+// in under a second one
+import type { Racer as RacerInstance } from './Racer.cts';
+import type {
+  MovePayload,
+  RaceOptions,
+  RaceSocket,
+  RaceStatus,
+  RacerData,
+  RacerView,
+} from './types.cts';
 
 /**
  Posible race statuses:
@@ -13,7 +25,29 @@ const transports = require('../../../utils/transports');
  5. endend
  */
 class Race {
-  constructor(options) {
+  // _.defaults fills these four out of the options object, so nothing is emitted
+  // for them and the constructor body is what creates them — see Racer
+  declare id: string;
+
+  declare type: string;
+
+  declare language: string;
+
+  declare text: string;
+
+  racers: RacerInstance[];
+
+  status: RaceStatus;
+
+  startDate: number;
+
+  counter = 0;
+
+  progress: number[] = [];
+
+  lastActionDateTimeout?: NodeJS.Timeout;
+
+  constructor(options: RaceOptions) {
     _.defaults(this, options);
 
     this.racers = [];
@@ -32,14 +66,14 @@ class Race {
     }, 1000 * 60 * 60);
   }
 
-  getRacer({ participant }) {
-    const racer = _.find(this.racers, p => p.id === participant);
+  getRacer({ participant }: { participant: string }) {
+    const racer = _.find(this.racers, (p: RacerInstance) => p.id === participant);
 
     return racer || null;
   }
 
-  getRacerData(racer) {
-    const result = {
+  getRacerData(racer: RacerInstance) {
+    const result: RacerData = {
       status: this.status,
       typed: racer.typed,
       rest: racer.rest,
@@ -53,7 +87,7 @@ class Race {
     return result;
   }
 
-  move(opt) {
+  move(opt?: MovePayload) {
     this.updateLastActionDate();
 
     // every racer's socket is in a room named after the race, so a socket that goes
@@ -155,7 +189,7 @@ class Race {
       }
       // usersProgress is an array of numbers; destructuring a progress field off one
       // yielded undefined, so the race never finished on its own
-      const allDone = newProgress.every(progress => progress === 1);
+      const allDone = newProgress.every((progress: number) => progress === 1);
 
       if (allDone) {
         this.end();
@@ -183,8 +217,8 @@ class Race {
     this.move();
   }
 
-  addRacer(socket) {
-    const availableTransports = transports.filter(transport => (
+  addRacer(socket: RaceSocket) {
+    const availableTransports = transports.filter((transport: string) => (
       !_.find(this.racers, { transport })
     ));
 
@@ -211,7 +245,7 @@ class Race {
     return racer;
   }
 
-  getParticipant(id) {
+  getParticipant(id: string) {
     return _.find(this.racers, { id });
   }
 
@@ -221,9 +255,9 @@ class Race {
     return ['created', 'waiting at least one more racer'].includes(this.status);
   }
 
-  get users() {
+  get users(): RacerView[] {
     return this.racers.map(
-      racer => {
+      (racer: RacerInstance) => {
         const extendedRacer = _.pick(racer, [
           'id',
           'transport',
@@ -244,5 +278,7 @@ class Race {
     ));
   }
 }
+
+export type { Race };
 
 module.exports = Race;

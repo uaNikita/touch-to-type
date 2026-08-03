@@ -4,10 +4,17 @@ const { Strategy: JWTStrategy, ExtractJwt } = require('passport-jwt');
 const config = require('config');
 const { status: httpStatus } = require('http-status');
 
-const User = require('./models/user');
-const APIError = require('./utils/APIError');
+const User = require('./models/user.cts');
+const APIError = require('./utils/APIError.cts');
 
-module.exports = app => {
+import type { Application } from 'express';
+import type { MongoDoc } from './types.cts';
+
+// passport's own VerifyFunction types are unreachable here — the strategies arrive
+// through require(), which carries none — so each verifier says its own shape
+type Done = (err: Error | null, user?: MongoDoc) => void;
+
+module.exports = (app: Application) => {
   app.use(passport.initialize());
 
   // no serializeUser/deserializeUser: both are only ever called through a session,
@@ -17,13 +24,13 @@ module.exports = app => {
     usernameField: 'email',
     passwordField: 'password',
     session: false,
-  }, (email, password, done) => {
+  }, (email: string, password: string, done: Done) => {
     User.findOne({ email })
       .exec()
-      .then(user => {
+      .then((user: MongoDoc) => {
         if (user) {
           user.validPassword(password)
-            .then(valid => {
+            .then((valid: boolean) => {
               if (valid) {
                 done(null, user);
               }
@@ -51,10 +58,10 @@ module.exports = app => {
   passport.use(new JWTStrategy({
     jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
     secretOrKey: config.get('secretKey'),
-  }, (payload, cb) => {
+  }, (payload: { id: string }, cb: Done) => {
     User.findById(payload.id)
       .exec()
-      .then(user => {
+      .then((user: MongoDoc) => {
         if (user) {
           cb(null, user);
         }

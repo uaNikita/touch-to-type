@@ -3,24 +3,32 @@ const crypto = require('crypto');
 const config = require('config');
 const { status: httpStatus } = require('http-status');
 
-const emailTemplates = require('../../email-templates');
-const transporter = require('../../utils/transporter');
-const getRandomPassword = require('../../utils/getRandomPassword');
+const emailTemplates = require('../../email-templates/index.cts');
+const transporter = require('../../utils/transporter.cts');
+const getRandomPassword = require('../../utils/getRandomPassword.cts');
 
-const APIError = require('../../utils/APIError');
-const User = require('../../models/user');
-const Verification = require('../../models/verification');
-const Client = require('../../models/client');
+const APIError = require('../../utils/APIError.cts');
+const User = require('../../models/user.cts');
+const Verification = require('../../models/verification.cts');
+const Client = require('../../models/client.cts');
 
-const generateAccessToken = obj => jwt.sign(
+import type { SendMailOptions } from 'nodemailer';
+import type { AuthedHandler, Handler, MongoDoc } from '../../types.cts';
+
+interface TokenPayload {
+  id: string;
+  clientId: string;
+}
+
+const generateAccessToken = (obj: TokenPayload) => jwt.sign(
   obj,
   config.get('secretKey'),
   { expiresIn: config.get('accessTokenLiveTime') },
 );
 
-const generateTokenWithId = clientId => clientId.toString() + crypto.randomBytes(40).toString('hex');
+const generateTokenWithId = (clientId: string) => clientId.toString() + crypto.randomBytes(40).toString('hex');
 
-const createClient = userId => {
+const createClient = (userId: string) => {
   const client = new Client({
     user: userId,
   });
@@ -34,7 +42,7 @@ const createClient = userId => {
 // it escapes the promise chain and reaches process as an uncaught exception — a dead
 // smtp login took the whole server down instead of answering 503. awaiting the promise
 // puts the error back where the shared .catch(next) already waits for it
-const sendMail = mailOptions => (
+const sendMail = (mailOptions: SendMailOptions) => (
   transporter
     .sendMail(mailOptions)
     .catch(() => {
@@ -45,7 +53,7 @@ const sendMail = mailOptions => (
     })
 );
 
-const login = (req, res) => {
+const login: AuthedHandler = (req, res) => {
   const {
     user,
   } = req;
@@ -58,7 +66,7 @@ const login = (req, res) => {
   }
 
   return createClient(user.get('id'))
-    .then(client => {
+    .then((client: MongoDoc) => {
       res.json({
         refreshToken: client.get('token'),
         accessToken: generateAccessToken({
@@ -70,11 +78,11 @@ const login = (req, res) => {
     });
 };
 
-const logout = (req, res, next) => (
+const logout: Handler = (req, res, next) => (
   Client
     .deleteOne({ token: req.body.token })
     .exec()
-    .then(({ n }) => {
+    .then(({ n }: { n: number }) => {
       if (n) {
         return res.json(httpStatus[200]);
       }
@@ -84,16 +92,16 @@ const logout = (req, res, next) => (
         status: httpStatus.NOT_FOUND,
       });
     })
-    .catch(e => next(e))
+    .catch((e: Error) => next(e))
 );
 
-const signUp = (req, res, next) => {
+const signUp: Handler = (req, res, next) => {
   const { email } = req.body;
 
   User
     .findOne({ email })
     .exec()
-    .then(existedUser => {
+    .then((existedUser: MongoDoc) => {
       if (existedUser) {
         throw new APIError({
           errors: {
@@ -118,7 +126,7 @@ const signUp = (req, res, next) => {
       verification.token = verification.get('id') + crypto.randomBytes(40).toString('hex');
 
       return Promise.all([verification.save(), user.save()])
-        .then(([verif]) => {
+        .then(([verif]: MongoDoc[]) => {
           const mailOptions = {
             from: config.get('mail.from'),
             to: email,
@@ -133,14 +141,14 @@ const signUp = (req, res, next) => {
           return sendMail(mailOptions).then(() => res.json(httpStatus[200]));
         });
     })
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
-const verifyEmail = (req, res, next) => {
+const verifyEmail: Handler = (req, res, next) => {
   const { email } = req.body;
 
   User.findOne({ email }).exec()
-    .then(user => {
+    .then((user: MongoDoc) => {
       if (user) {
         const verification = new Verification({
           user,
@@ -150,7 +158,7 @@ const verifyEmail = (req, res, next) => {
         verification.set('token', verification.get('id') + crypto.randomBytes(40).toString('hex'));
 
         return verification.save()
-          .then(verif => {
+          .then((verif: MongoDoc) => {
             const mailOptions = {
               from: config.get('mail.from'),
               to: email,
@@ -170,14 +178,14 @@ const verifyEmail = (req, res, next) => {
         status: httpStatus.NOT_FOUND,
       });
     })
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
-const restoreAccess = (req, res, next) => {
+const restoreAccess: Handler = (req, res, next) => {
   const { email } = req.body;
 
   User.findOne({ email }).exec()
-    .then(user => {
+    .then((user: MongoDoc) => {
       if (user) {
         const password = getRandomPassword();
 
@@ -191,7 +199,7 @@ const restoreAccess = (req, res, next) => {
         verification.set('token', verification.get('id') + crypto.randomBytes(40).toString('hex'));
 
         return Promise.all([verification.save(), user.save()])
-          .then(([verif]) => {
+          .then(([verif]: MongoDoc[]) => {
             const mailOptions = {
               from: config.get('mail.from'),
               to: email,
@@ -212,15 +220,15 @@ const restoreAccess = (req, res, next) => {
         status: httpStatus.NOT_FOUND,
       });
     })
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
-const getTokens = (req, res, next) => {
+const getTokens: Handler = (req, res, next) => {
   const { token } = req.body;
 
   Client.findOne({ token })
     .exec()
-    .then(client => {
+    .then((client: MongoDoc) => {
       if (client) {
         client.set('token', generateTokenWithId(client.get('id')));
 
@@ -239,14 +247,14 @@ const getTokens = (req, res, next) => {
         status: httpStatus.UNAUTHORIZED,
       });
     })
-    .catch(e => next(e));
+    .catch((e: Error) => next(e));
 };
 
-const getUserData = (req, res, next) => (
+const getUserData: AuthedHandler = (req, res, next) => (
   User
     .findById(req.user.id)
     .exec()
-    .then(user => {
+    .then((user: MongoDoc) => {
       if (user) {
         res.json(user.toObject());
       }
@@ -257,17 +265,17 @@ const getUserData = (req, res, next) => (
         });
       }
     })
-    .catch(e => next(e))
+    .catch((e: Error) => next(e))
 );
 
-const verifyToken = (req, res, next) => (
+const verifyToken: Handler = (req, res, next) => (
   Verification
     .findOne({
       token: req.body.token,
     })
     .populate('user')
     .exec()
-    .then(verification => {
+    .then((verification: MongoDoc) => {
       if (verification) {
         const type = verification.get('type');
         const user = verification.get('user');
@@ -291,7 +299,7 @@ const verifyToken = (req, res, next) => (
             user.save(),
             verification.remove(),
           ])
-          .then(([client]) => res.json({
+          .then(([client]: MongoDoc[]) => res.json({
             type,
             refreshToken: client.get('token'),
             accessToken: generateAccessToken({
@@ -307,7 +315,7 @@ const verifyToken = (req, res, next) => (
         status: httpStatus.NOT_FOUND,
       });
     })
-    .catch(e => next(e))
+    .catch((e: Error) => next(e))
 );
 
 module.exports = {

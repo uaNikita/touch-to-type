@@ -6,6 +6,8 @@ const config = require('config');
 // no need to reach through the bundle for two objects
 const { defaults, defaultsWhichCanBeOverwrittenByLS } = require('../../constants/defaultState.ts');
 
+import type { MongoDoc } from '../types.cts';
+
 const UserSchema = new mongoose.Schema({
   name: String,
   email: {
@@ -89,7 +91,7 @@ const UserSchema = new mongoose.Schema({
 });
 
 UserSchema.set('toObject', {
-  transform(doc, ret) {
+  transform(doc: MongoDoc, ret: MongoDoc) {
     const retParam = ret;
 
     retParam.id = retParam._id;
@@ -107,15 +109,15 @@ UserSchema.set('toObject', {
  * - virtuals
  */
 
-UserSchema.pre('save', function save(next) {
+UserSchema.pre('save', function save(this: MongoDoc, next: (err?: Error) => void) {
   // only hash the password if it has been modified (or is new)
   if (this.isModified('password')) {
     this.generateHash(this.password)
-      .then(hash => {
+      .then((hash: string) => {
         this.password = hash;
         next();
       })
-      .catch(err => next(err));
+      .catch((err: Error) => next(err));
   }
   else {
     next();
@@ -125,9 +127,14 @@ UserSchema.pre('save', function save(next) {
 /**
  * Methods
  */
-UserSchema.methods.generateHash = password => bcrypt.hash(password, config.get('saltRounds'));
+UserSchema.methods.generateHash = (password: string) => (
+  bcrypt.hash(password, config.get('saltRounds'))
+);
 
-UserSchema.methods.validPassword = function validPassword(candidatePassword) {
+UserSchema.methods.validPassword = function validPassword(
+  this: MongoDoc,
+  candidatePassword: string,
+) {
   return bcrypt.compare(candidatePassword, this.password);
 };
 

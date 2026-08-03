@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 
+import type { MongoDoc } from '../types.cts';
+
 const StatisticSchema = new mongoose.Schema({
   user: {
     type: mongoose.Schema.Types.ObjectId,
@@ -27,7 +29,7 @@ const StatisticSchema = new mongoose.Schema({
 });
 
 StatisticSchema.set('toObject', {
-  transform(doc, ret) {
+  transform(doc: MongoDoc, ret: MongoDoc) {
     const retParam = ret;
 
     delete retParam._id;

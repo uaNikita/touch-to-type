@@ -17,14 +17,18 @@
     "noEmit": true,
     "isolatedModules": true,
 
-    // the tree is still almost entirely javascript, and turning checkJs on would
-    // report thousands of errors in code nobody is converting yet. new files are
-    // written as .ts/.tsx and checked; the .js and .jsx around them are only resolved
+    // the two files the `config` package loads by name are the last javascript in the
+    // tree — it resolves default.js / production.js itself and knows nothing of .cts
     "allowJs": true,
-    "checkJs": false,
+    "checkJs": true,
+
+    // server/** is .cts, run by node's own type stripping rather than through a bundler,
+    // and stripping does not extend extensionless resolution — every relative require in
+    // there names its target's extension, which tsc only accepts with this on
+    "allowImportingTsExtensions": true,
 
     // nothing that survives type erasure: no enums, no namespaces, no parameter
-    // properties. keeps the door open for node running .ts directly in server/**
+    // properties. that is what lets node run server/** directly
     "erasableSyntaxOnly": true,
     // and a type-only import has to say so, so erasure can never drop a real one
     "verbatimModuleSyntax": true,
