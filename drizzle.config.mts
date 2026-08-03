@@ -15,7 +15,9 @@ const {
 
 export default defineConfig({
   dialect: 'postgresql',
-  schema: './server/schema.mts',
+  // both halves, or the diff silently omits whichever file is missing: schema.mts holds our
+  // tables and authSchema.mts better-auth's, and ours carry foreign keys into its `user`
+  schema: ['./server/schema.mts', './server/authSchema.mts'],
   out: './server/migrations',
   // the same four fields server/database.mts hands to pg's Pool, under drizzle-kit's
   // names for them — change both together

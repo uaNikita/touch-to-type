@@ -1,6 +1,9 @@
-// the whole database, and the only place its shape is written down. drizzle infers the
-// row types from these tables, so nothing here is asserted twice — `typeof users.$inferSelect`
-// is the user row, and there is no hand-written interface for it to drift from.
+// our half of the database. better-auth owns `user`, `session`, `account` and `verification`
+// in server/authSchema.mts; everything here hangs off its `user`.
+//
+// drizzle infers the row types from these tables, so nothing is asserted twice —
+// `typeof texts.$inferSelect` is the text row, and there is no hand-written interface for it
+// to drift from.
 //
 // node loads this module itself, so it is .mts and every relative import names its
 // extension. constants/ is reached from source for the same reason server/models/user.mts
@@ -17,42 +20,16 @@ import {
   text,
   timestamp,
   unique,
-  uuid,
 } from 'drizzle-orm/pg-core';
+
+import { user } from './authSchema.mts';
 
 import { defaults } from '../constants/defaultState.ts';
 
 import type { SyllableMode, UserMode } from '../constants/defaultState.ts';
 
-// ---------------------------------------------------------------- identity
-
-// `id` is a uuid rather than an integer so it stays a string on the client, where
-// UserState.id already is one, and so a token never carries a guessable row number
-export const users = pgTable('users', {
-  id: uuid('id').primaryKey().defaultRandom(),
-
-  // unique because signUp used to check for a duplicate with a findOne and then insert,
-  // which two simultaneous signups both pass. the shape of the address is still checked
-  // in the application, where the message can reach the form
-  email: text('email').notNull().unique(),
-
-  // bcrypt hash, never the password
-  passwordHash: text('password_hash').notNull(),
-
-  // the pending hash of a password reset, moved onto passwordHash when the emailed
-  // token is verified. mongo stored this one in plain text: the pre-save hook only
-  // hashed `password`, and restoreAccess wrote to `newPassword`
-  newPasswordHash: text('new_password_hash'),
-
-  name: text('name'),
-
-  bio: text('bio'),
-
-  // set by verifying the address emailed at signup; until then login is refused
-  active: boolean('active').notNull().default(false),
-
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-});
+// better-auth generates string ids, so every reference to a user is text rather than uuid
+const userId = () => text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' });
 
 // ---------------------------------------------------------------- texts
 
@@ -61,7 +38,7 @@ export const users = pgTable('users', {
 export const texts = pgTable('texts', {
   id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
 
-  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  userId: userId(),
 
   // the text split at the caret: what has been typed, and what is left. `last` is the
   // name the client has always used for the remainder
@@ -71,13 +48,13 @@ export const texts = pgTable('texts', {
 
 // ---------------------------------------------------------------- settings
 
-// one row per user, keyed by the user itself. split from `users` because the hot path —
-// verifying an access token — needs identity and nothing else, while these are read only
-// when /user is built
+// one row per user, keyed by the user itself. kept out of better-auth's `user` table
+// because that shape is its contract, not ours — only `bio` is declared to it as an
+// additional field, since it is profile data rather than a preference
 export const userSettings = pgTable('user_settings', {
-  userId: uuid('user_id')
+  userId: text('user_id')
     .primaryKey()
-    .references(() => users.id, { onDelete: 'cascade' }),
+    .references(() => user.id, { onDelete: 'cascade' }),
 
   keyboard: text('keyboard').notNull().default(defaults.user.keyboard),
 
@@ -127,7 +104,7 @@ export const userSettings = pgTable('user_settings', {
 export const typingSessions = pgTable('typing_sessions', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
 
-  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  userId: userId(),
 
   keyboard: text('keyboard').notNull(),
   mode: text('mode').$type<UserMode>().notNull(),
@@ -155,40 +132,4 @@ export const presses = pgTable('presses', {
   typos: integer('typos').notNull().default(0),
 }, table => [
   primaryKey({ columns: [table.sessionId, table.character] }),
-]);
-
-// ---------------------------------------------------------------- tokens
-
-// the mongo `client` collection. only the hash is stored: a dump of this table used to be
-// thirty days of access to every account that had logged in
-export const refreshTokens = pgTable('refresh_tokens', {
-  id: uuid('id').primaryKey().defaultRandom(),
-
-  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-
-  // sha-256 of the token. bcrypt buys nothing over it here — the token is 40 random
-  // bytes, so there is no low-entropy guess to slow down
-  tokenHash: text('token_hash').notNull().unique(),
-
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  // what mongo's ttl index expressed. rows are checked on read and swept separately,
-  // since postgres has no expiring rows of its own
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-});
-
-// the mongo `verification` collection, which had no expiry at all — a signup link stayed
-// valid forever
-export const verifications = pgTable('verifications', {
-  id: uuid('id').primaryKey().defaultRandom(),
-
-  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-
-  tokenHash: text('token_hash').notNull().unique(),
-
-  type: text('type').$type<'email' | 'password-reset'>().notNull(),
-
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-}, table => [
-  check('verifications_type', sql`${table.type} in ('email', 'password-reset')`),
 ]);

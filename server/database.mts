@@ -11,8 +11,13 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import mongoose from 'mongoose';
 import pg from 'pg';
 
+import * as authSchema from './authSchema.mts';
 import getConfig from './config.mts';
-import * as schema from './schema.mts';
+import * as appSchema from './schema.mts';
+
+// better-auth's adapter finds its tables on the drizzle instance, so both halves have to be
+// registered here — its four from authSchema.mts, ours from schema.mts
+const schema = { ...appSchema, ...authSchema };
 
 const {
   username,
