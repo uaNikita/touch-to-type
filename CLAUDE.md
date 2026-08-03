@@ -5,18 +5,21 @@ Guidance for working in this repository.
 ## What this is
 
 `touch-to-type` — a touch-typing tutor. Isomorphic (server-rendered + hydrated) React 19 +
-zustand app with an Express/MongoDB backend and a Socket.IO multiplayer "Race" mode.
+zustand app with an Express/PostgreSQL backend and a Socket.IO multiplayer "Race" mode.
 Supports English and Russian keyboard layouts (incl. a Russian typewriter layout).
 
-~12k lines. **The only tests are `store/index.test.ts`** — 29 vitest cases driving the store's
-actions, which is the layer SSR never reaches and the browser is otherwise the only way to.
-Nothing else is covered: no component renders, no server route, no socket. Verification of
-anything outside the store is still manual — run the app, or at minimum `npm run lint`.
+~12k lines, and **two test files**: `store/index.test.ts` (29 cases over the store's actions,
+the layer SSR never reaches and the browser is otherwise the only way to) and
+`blocks/StatisticPage/rows.test.ts` (14 over the chart arithmetic, which has to agree with
+what postgres answers). Both are pure — no dom, no server. Nothing else is covered: no
+component renders, no route, no socket. Verification outside them is still manual — run the
+app, or at minimum `npm run lint`.
 
 Written in early 2021 and being modernized incrementally: the build moved from webpack to
 Vite, React went 17 → 19, `redux-form` gave way to `react-hook-form` and the airbnb/eslintrc
-lint setup to an ESLint 10 flat config, `react-router` went 5 → 7, and the store went from
-redux + Immutable.js to zustand + plain objects, but mongoose is still on 5. See
+lint setup to an ESLint 10 flat config, `react-router` went 5 → 7, the store went from
+redux + Immutable.js to zustand + plain objects, and MongoDB with mongoose 5 gave way to
+PostgreSQL with drizzle while a hand-rolled JWT stack gave way to better-auth sessions. See
 [Known issues](#known-issues) before assuming anything is finished.
 
 ## Commands
@@ -54,14 +57,21 @@ separately drives which file the `config` package reads. Heroku sets `NODE_ENV=p
 which implies `SERVE_BUILD`; locally you want `SERVE_BUILD` alone, because `production.cjs`
 expects Heroku's env vars and dies without them. That is what `start-prod` does.
 
-**Two databases are needed while the migration to postgres is in progress.** PostgreSQL on
-`localhost:5432` (db `ttt`) is what `server/config/default.cjs` now names, and MongoDB on
-`localhost:27017` (same db name) is still what `server/models/**` talks to until the last
-controller moves off it — see `postgres-migration.md` for which stage that is.
+**PostgreSQL must be running on `localhost:5432`, db `ttt`** — see
+`server/config/default.cjs`. MongoDB is no longer involved at all.
 
-`default.cjs` deliberately carries no postgres credentials: `username` and `password` are
+`default.cjs` deliberately carries no database credentials: `username` and `password` are
 absent there, and `pg` falls back to `PGUSER` / `PGPASSWORD` from the environment when they
-are. Set those rather than writing them into the config, which is committed.
+are. Set those rather than writing them into the config, which is committed. **better-auth
+reads `BETTER_AUTH_SECRET` from the environment for the same reason.** Without `PGPASSWORD`
+against a SCRAM server every query dies with *"client password must be a string"*, and
+`drizzle-kit migrate` hangs on its spinner rather than reporting the failure.
+
+Migrations live in `server/migrations/` and are `drizzle-kit`'s: `npm run db-generate` writes
+one from the schema, `npm run db-migrate` applies it. Both need `--config=drizzle.config.mts`,
+which the scripts pass, because drizzle-kit only looks for `drizzle.config.{ts,js,json}` on its
+own. It also cannot generate without a TTY when a diff both drops and creates a table — it asks
+whether that is a rename — so a change of that shape has to be split into two generate steps.
 
 The app serves on **port 5550**, and in development the HMR websocket shares it.
 
@@ -166,15 +176,20 @@ This is the least obvious part of the codebase. `render` in `server/index.mts`, 
 
 0. `loadEntry()` — the built bundle under `SERVE_BUILD`, otherwise `vite.ssrLoadModule`. This
    is awaited *per request* in development, which is what makes edits appear without a restart.
-1. Reads cookies: `tt_access`, `tt_refresh`, `tt_anonymous`, `tt_temp`, `tt_ls`.
+1. Reads cookies: `tt_anonymous`, `tt_temp`, `tt_ls`, and asks `getSessionUser` (from
+   `controllers/api/authenticate.mts`) for the better-auth session behind the request's own
+   headers. There is no auth cookie of ours to read any more — the session cookie is
+   better-auth's, and httpOnly.
 2. Builds initial state with `mergeState` (`utils/index.ts`), merging `defaults` ← `tt_temp`
    (LZString-compressed JSON of anonymous user state) ← `defaultsWhichCanBeOverwrittenByLS`
    (only when `tt_ls` is absent). Arrays replace rather than merge. The leading `{}` in
    `objectsToMerge` is what keeps the store from *being* `defaults` when nothing overrides it.
 3. `createAppStore(mergedState)` — a store of its own, per request. Never a module-level
    one: two visitors rendering at the same moment must not see each other.
-4. If `tt_refresh` exists → `getData()` fetches `/user` server-side and hydrates; on failure
-   clears the auth cookies. Otherwise mints an anonymous token.
+4. With a session → `setData(await hydrationPayload(authUser))`, the same payload
+   `GET /api/user` answers with, built from the database rather than fetched. Otherwise mints
+   an anonymous token. **This used to be `getData()`, which made an HTTP request to
+   `http://localhost:5550/user` — the process asking itself who the visitor was.**
 5. `init()` — loads keys for the active keyboard and generates syllable lessons.
 6. `renderToString`, then `splitHead` peels the hoisted `<title>`/`<meta>`/`<link>` off the
    front of the result into `<head>` (see below), and `serialize(store)` — the six data
@@ -187,16 +202,22 @@ This is the least obvious part of the codebase. `render` in `server/index.mts`, 
 Steps 3–5 are why `useSelector` passes `store.getState` as the *server* snapshot rather
 than using zustand's own `useStore` or `useStoreWithEqualityFn`. Both of those hand
 `getInitialState` to `useSyncExternalStore`, and that is frozen at the moment the store was
-built — before `getData` and `init` have run. Every selector then reads an empty store: the
+built — before `setData` and `init` have run. Every selector then reads an empty store: the
 texts render a loader, and `/syllable/free` renders `null.indexOf` and answers 500. The
 markup was otherwise identical, so only a route-by-route SSR snapshot catches it.
 
 Anonymous users persist state in a cookie (`utils/tempCookie.ts`) and localStorage
-(`utils/tempLocalStorage.ts`); authenticated users persist to Mongo. `processAction(saveToClient,
-saveToServer)` in `store/slices/main.ts` is the fork — use it for anything persisted.
+(`utils/tempLocalStorage.ts`); authenticated users persist to postgres.
+`processAction(saveToClient, saveToServer)` in `store/slices/main.ts` is the fork — use it for
+anything persisted.
 
-During SSR, `store/slices/fetch.ts` rewrites relative URLs to `http://localhost:5550` when
-`!BROWSER`. That host and port are hardcoded.
+**`processAction` and `fetchJSON` both do nothing when `!BROWSER`, and that is load-bearing.**
+`init()` runs during SSR and generates a lesson, which goes through `processAction` — and for a
+signed-in visitor `user.email` is set by then, so a render used to try to *persist* it. That
+only ever appeared to work because `fetch.ts` rewrote the relative url to
+`http://localhost:5550` and the unauthenticated request 401'd. With the rewrite gone, node's
+`fetch` rejected the relative url and the unhandled rejection took the process down. A render
+must not write; those two guards are what says so.
 
 ## Directory map
 
@@ -205,8 +226,9 @@ blocks/         React components. One directory per component, holding index.jsx
                 so a component is imported by its directory. blocks/Form/ is the
                 react-hook-form plumbing shared by all of them.
 client/         Browser entry + store creation (hydrate).
-server/         Express app, controllers, mongoose models, passport, SSR entry. config.mts
-                and database.mts are the two bootstraps index.mts imports before anything.
+server/         Express app, controllers/api/ (routers), queries/ (drizzle), schema.mts +
+                authSchema.mts, auth.mts, migrations/, SSR entry. config.mts and
+                database.mts are the two bootstraps index.mts imports before anything.
 store/          The zustand store: index.js (factory), react.jsx (the react binding —
                 StoreProvider, useSelector, useActions), slices/ (data + actions per slice).
 constants/      defaultState.ts, meta.ts (per-route head metadata), per-language
@@ -279,6 +301,19 @@ replaced chartist, which was last released in 2019 and was driven imperatively �
 `componentWillUnmount`, so the instances leaked. Recharts takes the data as a prop, which is
 why all of that is gone rather than ported.
 
+**There are two ways in to that data, and they must agree.** For a signed-in visitor the
+sums come from `GET /api/statistic`, so a filter change is a request — the response is held
+in component state beside the url it answered, which is what keeps a slow answer from being
+drawn against a newer axis. For a visitor without an account there is nothing to ask: their
+sessions only ever exist in `localStorage`, under `user.statistic`, and the browser sums them
+itself. Both paths meet in `blocks/StatisticPage/rows.ts`, which is a plain module precisely
+so the agreement can be tested — including the filter semantics, which are the ones
+`server/queries/statistic.mts` implements and are odd enough to be worth pinning: `from` is
+strictly greater and tests the session's start, `to` tests its end against the end of that
+day. `user.statistic` is **not** in the hydration payload; it used to be every session ever
+typed with every keystroke of each, sent on every render, and that is what `/api/statistic`
+was built to stop.
+
 - **Colours live in the component**, not the stylesheet, because Recharts takes them as
   props. The stylesheet keeps only the height, which `ResponsiveContainer` needs from its
   parent or it measures zero and draws nothing.
@@ -288,8 +323,9 @@ why all of that is gone rather than ported.
   third series to those two charts without re-checking the separation.
 - Charts with one series deliberately have **no** legend: the heading names the series.
 - SSR renders the container and no marks, since there is nothing to measure server-side.
-  That is fine here — the page shows a loader until `statistic` arrives anyway — but it does
-  mean a chart is never part of the server markup, so don't rely on one being there.
+  That is fine here — the page renders a loader until the rows arrive, and for a signed-in
+  visitor they arrive from a request the browser makes — but it does mean a chart is never
+  part of the server markup, so don't rely on one being there.
 
 **Styling.** SCSS (`sass-embedded`), in two flavors distinguished by filename:
 - `*.module.scss` → CSS modules. `import styles from './x.module.scss'`, then
@@ -478,25 +514,25 @@ so those types are checked against the data rather than asserted over it.
 `import`, so for as long as `server/**` was CommonJS every module it reached arrived as `any`
 and the eight `@types/*` packages in `devDependencies` did nothing whatsoever. They work now,
 and that is most of what the ESM conversion bought: express types its handlers and its
-`Request`, mongoose its schemas, passport its verify callbacks, socket.io its namespace. Two
-hand-written stand-ins went with it — the `Done` alias in `passport.mts` and the construct
-signature `socket.mts` had to put on `require('./Race.cts')` — and the first pass of real
-types found a live bug: the user schema defaulted `keyboard` to `defaults.keyboard`, which
-does not exist, so the field had no default at all.
+`Request`, socket.io its namespace, and drizzle infers every row type from the schema. One
+hand-written stand-in went with the conversion — the construct signature `socket.mts` had to put
+on `require('./Race.cts')` — and the first pass of real types found a live bug in the mongoose
+user schema, which defaulted `keyboard` to `defaults.keyboard`, a path that does not exist.
 
 What that leaves:
 
-- **`server/types.mts` is the shared vocabulary** — `Handler` / `AuthedHandler`, `TokenPayload`,
-  `APIErrorOptions`, and `MongoDoc`. It exports types and nothing else, so the file emits
-  nothing and no one imports it for a value. The race mode has its own beside it,
-  `controllers/modes/race/types.mts`.
-- **`MongoDoc` is still `any`, for a different reason than before.** mongoose 5 types a document
-  as a bare `Document`: not one schema path is on it, and neither is anything hung off
-  `schema.methods`. Narrowing it means moving to mongoose 7+, where a model is generic over
-  its schema.
-- **`AuthedRequest.user` is optional**, because express declares it that way and a handler
-  demanding it would not be assignable to `RequestHandler`. What the interface narrows is the
-  type — from the empty `Express.User`, which has none of a document's methods on it.
+- **`server/types.mts` is the shared vocabulary** — `SessionHandler` / `SessionRequest` /
+  `SessionUser`, `APIErrorOptions`, `FieldErrors` and the email-template types. It exports types
+  and nothing else, so the file emits nothing and no one imports it for a value. The race mode
+  has its own beside it, `controllers/modes/race/types.mts`.
+- **No row type is written by hand.** `typeof texts.$inferSelect` is the text row and
+  `getSettings`'s return type is the settings row — there is no interface for either to drift
+  from, which is what the `MongoDoc = any` alias existed to paper over.
+- **`SessionRequest.authUser` is optional**, because express declares `user` that way and a handler
+  demanding it would not be assignable to `RequestHandler`. `controllers/api/authenticate.mts` is
+  what actually guarantees it, so a handler behind it reads `req.authUser!`. The name is
+  `authUser` rather than `user` because passport owned `req.user` while both stacks were mounted,
+  and it stays that way now that it is unambiguously ours.
 - **`server/config.mts` holds the one `require` left in the tree**, and the comment there says
   why: `NODE_CONFIG_DIR` must be set before the `config` package is first evaluated, and an
   import declaration is hoisted above every statement in its own module. A dynamic import
@@ -609,21 +645,25 @@ Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`,
 ## Server
 
 `server/index.mts` wires **better-auth** → `express.json` → `express.urlencoded` →
-cookie-parser → favicon → `/robots.txt` → static `dist/` → passport → `server/controllers` →
-SSR catch-all → `server/errors.mts`. Express 5 ships body-parser as
-`express.json`/`express.urlencoded`, so the standalone dependency is gone.
+cookie-parser → favicon → `/robots.txt` → static `dist/` → `server/controllers` → SSR catch-all
+→ `server/errors.mts`. Express 5 ships body-parser as `express.json`/`express.urlencoded`, so the
+standalone dependency is gone.
 
 **better-auth being first is load-bearing.** It reads the request body itself, and an
 `express.json()` ahead of it leaves the auth client hanging — a silent stall, not an error, so
 nothing points at the cause. Its mount is `app.all('/api/auth/{*splat}', toNodeHandler(auth))`;
 the wildcard has to be named for the same path-to-regexp 8 reason as the catch-all below.
 
-It is mounted **alongside** the old `/auth` router rather than in place of it. The two use
-different paths and different cookies, so logins keep working on passport-jwt while the client,
-the SSR hydration and the socket handshake move over one at a time — see
-`postgres-migration.md`. Its instance is `server/auth.mts`, its four tables
-`server/authSchema.mts`, and it reads **`BETTER_AUTH_SECRET` from the environment** (deliberately
-not from `default.cjs`, which is committed).
+Its instance is `server/auth.mts`, its four tables `server/authSchema.mts`, and it reads
+**`BETTER_AUTH_SECRET` from the environment** (deliberately not from `default.cjs`, which is
+committed). Two of its options are there for reasons worth knowing: `requireEmailVerification`
+is what the old `users.active` gate was, and `databaseHooks.user.create.after` creates the
+settings row with the account so that a plain page render never performs an insert.
+
+**better-auth requires an `Origin` header** and answers `403 MISSING_OR_NULL_ORIGIN` without one
+— its CSRF protection. A browser always sends it on a non-GET; `curl` and bare `fetch` do not, so
+a script driving the API has to set it, and a test server has to run with a `publicUrl` matching
+its own port or `baseURL` will not match what it sends.
 
 The catch-all is `app.get('/{*splat}')`, not `app.get('*')`: express 5 parses routes with
 path-to-regexp 8, where a bare `*` is a syntax error and a wildcard must be named. The braces
@@ -689,31 +729,51 @@ to `<Navigate replace>` on the client. Writing during render is the mechanism, n
 render is synchronous and there is no later moment. It is wrapped in a plain function because
 the react-compiler `immutability` rule fires on a direct assignment to a hook's return value.
 
-REST routers (`server/controllers/index.mts`):
+REST routers, all under `/api` (`server/controllers/api/index.mts`):
 
 | Mount | Routes |
 |---|---|
-| `/auth` | `signup`, `login` (passport-local), `logout`, `tokens`, `verify-email`, `verify-token`, `restore-access` |
-| `/user` | profile, password, delete account, statistic |
-| `/text` | text mode CRUD |
-| `/syllable` | syllable mode settings |
+| `/api/auth` | better-auth's own, mounted separately in `index.mts` — sign up/in/out, verify, reset, change password, delete account |
+| `/api/user` | `GET` the hydration payload, `PATCH` the settings |
+| `/api/text` | text mode CRUD; `PATCH` takes `select`, `refresh`, `change-text`, `type` |
+| `/api/syllable` | syllable mode options |
+| `/api/statistic` | `GET` the two aggregated row sets for a filter, `POST` a session |
 
-Auth is JWT via passport-jwt: 15-minute access token, 30-day refresh token, both mirrored into
-cookies (`tt_access` / `tt_refresh`). `fetchJSON` in `store/slices/fetch.ts` transparently
-retries once through `/auth/tokens` on a 401, and clears all app data if the refresh also 401s —
-prefer it over raw `fetch`.
+**Every one of ours sits behind `controllers/api/authenticate.mts`**, which asks better-auth for
+the session behind the request and hangs the account on `req.authUser`. Sessions are rows in
+`session`, so authenticating is a lookup rather than a signature check and a logout is a delete.
+`fetchJSON` in `store/slices/fetch.ts` sends the cookie and clears all app data on a 401 —
+prefer it over raw `fetch`. There is nothing to retry: better-auth renews its own session.
 
-**`session: false` belongs on `passport.authenticate`, not on the strategy.** Passing it in the
-`LocalStrategy` constructor does nothing, and passport 0.6 stopped silently no-oping `req.logIn`
-without a session store — it throws instead, so every login answered *"Login sessions require
-session support"*. There is no `serializeUser`/`deserializeUser`: both are session-only, and
-every route here is stateless.
+The routers hold almost no logic. The queries live in `server/queries/` — `statistic.mts`,
+`texts.mts`, `settings.mts` — and each was written and checked against real rows before anything
+routed to it. **`settings.mts` is where the two whitelists are**, and they are the point of the
+module as much as the queries: the controllers this replaced wrote whatever arrived
+(`user.set(body)`), so a settings request reached fields no form owns.
 
-Errors: throw `APIError` (`server/utils/APIError.mts`); `server/errors.mts` normalizes those and
-mongoose `ValidationError` into JSON. `readme.md` documents the intended status-code semantics.
+Errors: throw `APIError` (`server/utils/APIError.mts`); `server/errors.mts` normalizes those into
+JSON. It used to normalize mongoose's `ValidationError` too; nothing produces one now — the
+controllers validate what they accept and postgres refuses the rest with a constraint.
+`readme.md` documents the intended status-code semantics.
 
-Models: `user` (nested `modes.text` / `modes.syllable` settings, bcrypt pre-save hook, `toObject`
-strips `password`/`_id`/`__v`), `statistic` (`strict: false`), `verification`, `client`.
+Schema: two files, and the split is deliberate. `server/authSchema.mts` holds better-auth's four
+tables (`user`, `session`, `account`, `verification`) — its contract, regenerated when the
+library or its plugins change, so nothing of ours belongs in it. `server/schema.mts` holds ours
+(`user_settings`, `texts`, `typing_sessions`, `presses`), all hanging off its `user` by a `text`
+foreign key, because better-auth generates string ids rather than uuids.
+
+Both are registered on the drizzle instance in `server/database.mts`, which is where the adapter
+looks its tables up — and **the adapter finds a column by the javascript property, not the SQL
+name**, which is why the properties stay camelCase while the columns are snake_case.
+`drizzle.config.mts` must list both files or a diff silently omits one.
+
+**Get better-auth's expected shape from the library, never from a doc page:**
+`node -e "import('better-auth/db').then(m => console.log(m.getAuthTables({})))"`. The Drizzle
+adapter page, for one, names a package (`@better-auth/drizzle-adapter`) that is not the import
+path to use (`better-auth/adapters/drizzle`).
+
+`typing_sessions`, not `sessions`: better-auth owns a `session` table for logins, and two names
+a letter apart meaning entirely different things is a trap in the drizzle exports.
 
 Mail: nodemailer over Gmail OAuth2, templates in `server/email-templates/`. Send through
 `server/utils/sendMail.mts`, never `transporter.sendMail(opts, cb)` — the callback runs on
@@ -725,11 +785,10 @@ The templates compile **synchronously** at import. They used to be read with `fs
 assigned from the callback, which left every one undefined for the first tick or two — and the
 call sites guard with `?.`, so a request landing in that window sent no mail and said nothing.
 
-Five templates, because both auth stacks are live: `email-verification` and `password-reset` are
-better-auth's, and take its `url` verbatim; `registration`, `restore-access` and `verify-email`
-belong to the `/auth` router and build `origin` + `token` themselves. The first two mail no
-password — better-auth's flows have the visitor choose their own, which is what retires
-`getRandomPassword` and the plaintext `newPassword` column with them.
+Two templates, `email-verification` and `password-reset`, both taking better-auth's `url`
+verbatim. Neither mails a password: the visitor chooses their own, which is what retired
+`getRandomPassword` and the plaintext `newPassword` column along with the three templates that
+built `origin` + `token` themselves.
 
 Config: the `config` package, reached only through `server/config.mts` — which forces
 `NODE_CONFIG_DIR` to `server/config`, declares `AppConfig`, and exports the typed `get` every
@@ -740,8 +799,10 @@ call site uses. `default.cjs` holds dev values; `production.cjs` reads `env.dbho
 
 ## Race mode (work in progress)
 
-Socket.IO on namespace `/races`, authenticated from the `tt_access` / `tt_anonymous` cookies in
-the handshake headers (`server/controllers/modes/race/socket.mts`). Races live **in a
+Socket.IO on namespace `/races`. The handshake asks `getSessionUser` for a better-auth session
+and falls back to the `tt_anonymous` cookie for someone watching without an account
+(`server/controllers/modes/race/socket.mts`) — it used to decode a `tt_access` JWT and tell an
+expired one apart by its error name, where a session either exists or does not. Races live **in a
 module-level in-memory array** — they don't survive a restart and won't work across dynos.
 
 Client→server events: `get active race`, `get race`, `quick start` (all callback-style).
@@ -779,8 +840,15 @@ can spell is equally likely. The `quantity` field is carried and never used.
 
 - **Committed secrets.** `server/config/default.cjs` contains a real-looking Gmail address,
   OAuth client id/secret and refresh token in plain text, plus `secretKey: 'white cat'`.
-  They're in git history. Rotate them; don't copy the pattern.
-- `.env` exists but is empty and nothing reads it (`dotenv` isn't a dependency).
+  They're in git history. Rotate them; don't copy the pattern — the database credentials and
+  `BETTER_AUTH_SECRET` deliberately come from the environment instead.
+  `secretKey` itself is now read by nothing: it signed the JWT pair.
+- **The Gmail credentials are dead**, so mail cannot actually be sent locally. What the
+  callbacks do with it *can* be checked — stub `transporter.sendMail` in-process — but only in
+  the same process, which a test driving a separate server over HTTP is not.
+- `.env` exists but is empty and nothing reads it (`dotenv` isn't a dependency, though node 24
+  could read it with `--env-file-if-exists`). It is **not** in `.gitignore`, so do not put a
+  secret in it without adding it there first.
 - **The site is closed to crawlers, deliberately** — it isn't finished, and `allowIndexing`
   is `false` everywhere. Don't flip it without asking. The metadata behind it is ready:
   per-route titles, descriptions, canonical and OG tags all exist. What is still missing
