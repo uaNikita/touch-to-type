@@ -11,6 +11,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import getConfig from './config.mts';
 import db from './database.mts';
 import emailTemplates from './email-templates/index.mts';
+import { createSettings } from './queries/settings.mts';
 import sendMail from './utils/sendMail.mts';
 
 const { from } = getConfig('mail');
@@ -65,7 +66,27 @@ export const auth = betterAuth({
     },
   },
 
+  // the settings row belongs to the account, so it is created with it. without this the
+  // first authenticated read creates it, which makes GET /api/user — and therefore a plain
+  // page render — perform an insert. queries/settings keeps a fallback for accounts that
+  // predate this hook
+  databaseHooks: {
+    user: {
+      create: {
+        after: async created => {
+          await createSettings(created.id);
+        },
+      },
+    },
+  },
+
   user: {
+    // off by default. /settings/account offers it, and the schema's cascades mean the row is
+    // the whole of what has to go — settings, texts, sessions and keystrokes follow it
+    deleteUser: {
+      enabled: true,
+    },
+
     additionalFields: {
       // ours rather than better-auth's, declared so it accepts and returns the field
       bio: {

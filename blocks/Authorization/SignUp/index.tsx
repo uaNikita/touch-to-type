@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
-import { validateEmail } from 'utils/validation';
+import { validateEmail, validatePassword } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'blocks/Form/Field';
 import useAppForm from 'blocks/Form/useAppForm';
@@ -11,17 +11,22 @@ import setServerErrors from 'blocks/Form/setServerErrors';
 import RenderField from 'blocks/RenderField';
 import Button from 'blocks/Button';
 
+// the visitor picks their own password now. the old form asked for an address only, because
+// the server generated a password and mailed it in plain text
 interface SignUpValues {
   email: string;
+  password: string;
 }
 
 // nothing is read off a successful signup — a refusal is the only body that matters
 interface SignUpResponse {
   errors?: ValidationErrors;
+  message?: string;
 }
 
 const validate = (values: SignUpValues): ValidationErrors => ({
   ...validateEmail('email', values.email),
+  ...validatePassword('password', values.password),
 });
 
 const SignUp = () => {
@@ -41,11 +46,11 @@ const SignUp = () => {
   } = methods;
 
   const submit = (values: SignUpValues) => (
-    fetchJSON<SignUpResponse>(
-      '/auth/signup',
-      { body: values },
-      { withoutAuthorization: true },
-    )
+    // better-auth requires a name. the form does not ask for one — the address's local part
+    // stands in until the visitor sets a real one on /settings/account
+    fetchJSON<SignUpResponse>('/api/auth/sign-up/email', {
+      body: { ...values, name: values.email.split('@')[0] },
+    })
       .then(res => {
         if (res.ok) {
           setSubmitted(true);
@@ -76,6 +81,14 @@ const SignUp = () => {
               component={RenderField}
               type="email"
               label="Email"
+            />
+
+            <Field
+              className="auth__row"
+              name="password"
+              component={RenderField}
+              type="password"
+              label="Password"
             />
 
             <Button type="submit" disabled={!isValid} isLoader={isSubmitting}>

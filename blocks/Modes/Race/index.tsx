@@ -28,7 +28,7 @@ const Block = () => {
     activeRace: race.active,
   }));
 
-  const { setRace, setSocket, getNewTokens } = useActions();
+  const { setRace, setSocket } = useActions();
 
   const { pathname } = useLocation();
   const socketRef = useRef<Socket>(null);
@@ -50,14 +50,13 @@ const Block = () => {
       });
     };
 
+    // this used to refresh the access token and reconnect when the socket answered
+    // 'Token expired'. there is no pair to refresh any more: better-auth renews its own
+    // session cookie, and the handshake reads that, so reconnecting is the whole recovery
     socketRef.current = io('/races')
       .on('error', (error: string) => {
-        if (error === 'Token expired') {
-          getNewTokens()
-            .then(() => {
-              socketRef.current = io('/races')
-                .on('registered', getData);
-            });
+        if (error === 'Session expired') {
+          socketRef.current = io('/races').on('registered', getData);
         }
       })
       .on('registered', getData);

@@ -70,39 +70,45 @@ export interface RequestParams {
   body?: unknown;
 }
 
-// only `.cookie` is ever called on it, so the express response is described structurally
-// rather than pulling @types/express into the browser bundle's type graph
-export interface CookieWriter {
-  cookie: (name: string, value: string) => void;
-}
-
-export interface RequestOptions {
-  withoutAuthorization?: boolean;
-  // during ssr there is no document.cookie, so a refreshed token pair has to reach the
-  // browser through the response being built
-  responseFromServer?: CookieWriter;
-}
-
-// what GET /user answers with. the mode settings arrive one level shallower than the
-// store keeps them — flat under `modes`, without the `options` nesting — and setData is
-// what reshapes them
+// what GET /api/user answers with, and what server/index.mts builds directly during ssr.
+// one branch per store slice, so setData hands each straight to its own setter — the old
+// /user answered a mongoose document with the modes nested a level shallower, and setData
+// had to reshape it.
+//
+// `statistic` is deliberately absent. it used to be every session the visitor had ever typed
+// with every keystroke of each, sent on every render; the statistic page asks /api/statistic
+// for the two aggregated row sets it draws instead
 export interface UserResponse {
-  id: string;
-  email: string;
-  name?: string;
-  bio?: string;
-  keyboard: string;
-  mode: UserMode;
-  metronome: Metronome;
-  statistic?: Session[];
-  modes: {
-    text: TextState;
-    syllable: {
-      mode: SyllableMode;
-      fingers: FingersOptions;
-      free: FreeOptions;
-    };
+  user: {
+    id: string;
+    email: string;
+    name?: string;
+    bio?: string | null;
+    keyboard: string;
+    mode: UserMode;
+    metronome: Metronome;
   };
+  text: TextState;
+  syllable: {
+    mode: SyllableMode;
+    fingers: FingersOptions;
+    free: FreeOptions;
+  };
+}
+
+// the two row sets blocks/StatisticPage draws, summed and filtered by the server
+export interface StatisticResponse {
+  sessions: {
+    startedAt: string;
+    endedAt: string;
+    hits: number;
+    typos: number;
+  }[];
+  characters: {
+    character: string;
+    hits: number;
+    typos: number;
+  }[];
 }
 
 // ---------------------------------------------------------------- syllable
@@ -161,7 +167,9 @@ export interface MainActions {
   typeChar: (character: string, wrong?: boolean) => void;
   init: () => void;
   setData: (data: UserResponse) => void;
-  getData: (options?: RequestOptions) => Promise<FetchResponse>;
+  // the browser's own hydration after signing in. the server builds the same payload without
+  // a request, so this no longer needs to be handed the express response to write cookies on
+  getData: () => Promise<FetchResponse>;
 }
 
 export interface UserActions {
@@ -177,14 +185,13 @@ export interface FetchActions {
   setFetchState: (state: Partial<FetchState>) => void;
   clearFetchState: () => void;
   clearAppData: () => void;
-  // retries once through /auth/tokens on a 401 and clears everything if that 401s too,
-  // so prefer it over reaching for fetch directly
+  // sends the session cookie and clears everything on a 401, so prefer it over reaching for
+  // fetch directly. there is nothing to retry any more: better-auth renews its own session,
+  // where the old pair needed a round trip through /auth/tokens first
   fetchJSON: <T = ResponseData>(
     url: string,
     params?: RequestParams,
-    opts?: RequestOptions,
   ) => Promise<FetchResponse<T>>;
-  getNewTokens: () => Promise<FetchResponse>;
   logOut: () => Promise<void>;
 }
 

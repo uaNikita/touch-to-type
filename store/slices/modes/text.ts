@@ -39,12 +39,32 @@ export default ({ patch, reset, get }: SliceApi<'text'>): Slice<'text', TextActi
   };
 
   const saveTyped = _.throttle(
-    (id: number, typed: number) => get().fetchJSON(`/text/${id}`, {
+    (id: number, typed: number) => get().fetchJSON(`/api/text/${id}`, {
       method: 'PATCH',
       body: { action: 'type', typed },
     }),
     2000,
   );
+
+  // the id used to be the client's: addText picked `last + 1` and POST /text stored it as
+  // given. the column assigns it now, so a signed-in visitor's optimistic entity carries a
+  // local id for as long as the request is in flight and is renumbered when it answers —
+  // otherwise the next PATCH would address a row that does not exist.
+  //
+  // an anonymous visitor never posts, so their ids stay local for good, which is what the
+  // localStorage copy has always held
+  const adoptServerId = (localId: number, serverId: number) => {
+    if (localId === serverId) {
+      return;
+    }
+
+    patch(text => ({
+      entities: (text.entities ?? []).map(entity => (
+        entity.id === localId ? { ...entity, id: serverId } : entity
+      )),
+      selectedId: text.selectedId === localId ? serverId : text.selectedId,
+    }));
+  };
 
   return {
     text: initialState(),
@@ -94,7 +114,16 @@ export default ({ patch, reset, get }: SliceApi<'text'>): Slice<'text', TextActi
 
       return get().processAction(
         () => tempLocalStorage.path('text', get().text),
-        () => get().fetchJSON('/text', { body: { text, id } }),
+        () => get().fetchJSON<TextEntity>('/api/text', { body: { text, select } })
+          .then(res => {
+            if (res.ok && res.data) {
+              adoptServerId(id, res.data.id);
+
+              tempLocalStorage.path('text', get().text);
+            }
+
+            return res;
+          }),
       );
     },
 
@@ -112,7 +141,7 @@ export default ({ patch, reset, get }: SliceApi<'text'>): Slice<'text', TextActi
 
       return get().processAction(
         () => tempLocalStorage.path('text', get().text),
-        () => get().fetchJSON(`/text/${id}`, { method: 'DELETE' }),
+        () => get().fetchJSON(`/api/text/${id}`, { method: 'DELETE' }),
       );
     },
 
@@ -140,7 +169,7 @@ export default ({ patch, reset, get }: SliceApi<'text'>): Slice<'text', TextActi
 
           tempLocalStorage.path('text.entities', get().text.entities);
         },
-        () => get().fetchJSON(`/text/${id}`, { method: 'PATCH', body }),
+        () => get().fetchJSON(`/api/text/${id}`, { method: 'PATCH', body }),
       );
     },
 
@@ -151,7 +180,7 @@ export default ({ patch, reset, get }: SliceApi<'text'>): Slice<'text', TextActi
 
       return get().processAction(
         () => tempCookie.path('text.selectedId', selectedId),
-        () => get().fetchJSON(`/text/${id}`, {
+        () => get().fetchJSON(`/api/text/${id}`, {
           method: 'PATCH',
           body: { action: 'select' },
         }),
@@ -163,7 +192,7 @@ export default ({ patch, reset, get }: SliceApi<'text'>): Slice<'text', TextActi
 
       return get().processAction(
         () => tempLocalStorage.path('text.entities', get().text.entities),
-        () => get().fetchJSON(`/text/${id}`, {
+        () => get().fetchJSON(`/api/text/${id}`, {
           method: 'PATCH',
           body: { action: 'refresh' },
         }),

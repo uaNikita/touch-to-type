@@ -34,8 +34,11 @@ const RestoreAccess = () => {
   } = methods;
 
   const submit = (values: RestoreAccessValues) => (
-    fetchJSON<unknown>('/auth/restore-access', {
-      body: values,
+    // redirectTo is where better-auth sends the visitor after the emailed link is spent —
+    // /verify is the form that asks for the new password. the old route generated one on the
+    // server and mailed it instead
+    fetchJSON<unknown>('/api/auth/request-password-reset', {
+      body: { ...values, redirectTo: '/verify' },
     })
       .then(res => {
         if (res.ok) {

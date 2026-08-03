@@ -17,6 +17,8 @@ import './database.mts';
 
 import { auth } from './auth.mts';
 import getConfig from './config.mts';
+import { getSessionUser } from './controllers/api/authenticate.mts';
+import { hydrationPayload } from './controllers/api/user.mts';
 import controllers from './controllers/index.mts';
 import setupErrors from './errors.mts';
 import setupPassport from './passport.mts';
@@ -151,12 +153,15 @@ const render = async (req: Request, res: Response, loadEntry: LoadEntry) => {
   } = await loadEntry();
 
   const {
-    tt_access: accessCookie,
-    tt_refresh: refreshCookie,
     tt_anonymous: anonymousCookie,
     tt_temp: tempCookie,
     tt_ls: lsCookie,
   } = req.cookies;
+
+  // the session, read from the request that is already in hand. tt_access and tt_refresh are
+  // gone with passport, and so is the http request the old path made to http://localhost:5550
+  // to ask itself who the visitor was
+  const authUser = await getSessionUser(req.headers);
 
   // the leading {} keeps the result from being `defaults` itself when nothing else
   // is merged over it — the store must never alias the module-level constant
@@ -183,26 +188,12 @@ const render = async (req: Request, res: Response, loadEntry: LoadEntry) => {
 
   // the actions sit on the state object beside the data and keep their identity for
   // the store's whole life, so reading them once here is safe
-  const { setFetchState, init, getData } = store.getState();
+  const { setFetchState, init, setData } = store.getState();
 
-  // get all info for authorized users
-  if (refreshCookie) {
-    setFetchState({
-      refreshToken: refreshCookie,
-      accessToken: accessCookie,
-    });
-
-    await getData({
-      responseFromServer: res,
-    })
-      .then(({ ok }: { ok: boolean }) => {
-        if (!ok) {
-          res.clearCookie('tt_refresh');
-          res.clearCookie('tt_access');
-          res.clearCookie('tt_temp');
-        }
-      })
-      .catch(() => {});
+  if (authUser) {
+    // the same payload GET /api/user answers with, built here rather than fetched — one
+    // database round trip instead of an http request the process makes to itself
+    setData(await hydrationPayload(authUser));
   }
   else {
     let token;

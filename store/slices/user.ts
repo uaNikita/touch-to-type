@@ -17,13 +17,13 @@ const clearedState = (): UserState => _.cloneDeep({
 export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActions> => {
   const saveSettings = _.throttle(
     (settings: DeepPartial<UserState>) => (
-      get().fetchJSON('/user', { method: 'PATCH', body: settings })
+      get().fetchJSON('/api/user', { method: 'PATCH', body: settings })
     ),
     1000,
   );
 
   const saveStatistic = _.throttle(
-    (body: Session) => get().fetchJSON('/user/statistic', { body }),
+    (body: Session) => get().fetchJSON('/api/statistic', { body }),
     2000,
   );
 

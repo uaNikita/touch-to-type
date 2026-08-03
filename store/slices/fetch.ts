@@ -8,7 +8,6 @@ import { tempCookie, tempLocalStorage } from 'utils';
 import type {
   FetchActions,
   FetchResponse,
-  RequestOptions,
   RequestParams,
   ResponseData,
   Slice,
@@ -17,43 +16,35 @@ import type {
 
 const initialState = (): FetchState => ({ ...defaults.fetch });
 
-interface TokenPair {
-  refresh: string;
-  access: string;
-}
-
 export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchActions> => {
+  // no Authorization header and no tokens in the store: the session is an httpOnly cookie
+  // better-auth sets, which javascript cannot read and therefore cannot leak. `credentials`
+  // is what sends it — fetch omits cookies by default on a cross-origin request and this
+  // makes the intent explicit for the same-origin one too
   const request = <T = ResponseData>(
     url: string,
     params?: RequestParams,
-    opts?: RequestOptions,
   ): Promise<FetchResponse<T>> => {
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-
-    const options = opts || {};
-
-    if (!options.withoutAuthorization) {
-      headers.Authorization = `Bearer ${get().fetch.accessToken}`;
+    // this is the browser's channel and nothing else. the render reads the session and the
+    // rows directly, so a request from the server would be unauthenticated and pointless —
+    // and node's fetch rejects a relative url outright, which takes the process down rather
+    // than failing the one request. the old code papered over it by rewriting the url to
+    // http://localhost:5550, which made the server talk to itself
+    if (!BROWSER) {
+      return Promise.resolve({ data: undefined as T, ok: false, status: 0 });
     }
 
     const newParams = _.merge({
       method: 'POST',
-      headers,
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
     }, params);
 
     if (typeof newParams.body === 'object') {
       newParams.body = JSON.stringify(newParams.body);
     }
 
-    let reformedUrl = url;
-
-    if (!BROWSER) {
-      reformedUrl = `http://localhost:5550${reformedUrl}`;
-    }
-
-    return fetch(reformedUrl, newParams as RequestInit)
+    return fetch(url, newParams as RequestInit)
       .then(response => {
         const contentType = response.headers.get('content-type');
 
@@ -82,24 +73,12 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
       });
   };
 
-  const refreshTokens = () => request<TokenPair>('/auth/tokens', {
-    body: {
-      token: get().fetch.refreshToken,
-    },
-  });
-
   return {
     fetch: initialState(),
 
+    // the only token left, and it is not a credential: races identify an anonymous
+    // spectator by it, and the socket reads it from this cookie during the handshake
     setFetchState: state => {
-      if (state.refreshToken) {
-        Cookies.set('tt_refresh', state.refreshToken);
-      }
-
-      if (state.accessToken) {
-        Cookies.set('tt_access', state.accessToken);
-      }
-
       if (state.anonymousToken) {
         Cookies.set('tt_anonymous', state.anonymousToken);
       }
@@ -113,8 +92,6 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
     clearFetchState: () => reset(initialState()),
 
     clearAppData: () => {
-      Cookies.remove('tt_refresh');
-      Cookies.remove('tt_access');
       Cookies.remove('tt_anonymous');
 
       tempCookie.clear();
@@ -127,71 +104,23 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
       get().clearTextState();
     },
 
-    // retries once through /auth/tokens on a 401 and clears everything if that 401s
-    // too, so prefer it over reaching for fetch directly
+    // there is nothing to retry any more. the old pair needed a refresh round trip on a 401
+    // and cleared everything if that failed too; better-auth renews its own session cookie,
+    // so a 401 here means the session is genuinely gone
     fetchJSON: <T = ResponseData>(
       url: string,
       params?: RequestParams,
-      opts?: RequestOptions,
-    ): Promise<FetchResponse<T>> => request<T>(url, params, opts).then(response => {
-      if (response.status !== 401) {
-        return response;
-      }
-
-      return refreshTokens().then(refreshed => {
-        const { status, ok, data } = refreshed;
-
-        if (!ok) {
-          if (status === 401) {
-            get().setGlobalMessage('You are not authorized for this request');
-
-            get().clearAppData();
-          }
-
-          return refreshed as unknown as FetchResponse<T>;
-        }
-
-        get().setFetchState({
-          refreshToken: data.refresh,
-          accessToken: data.access,
-        });
-
-        // during ssr the new pair has to reach the browser through the response
-        // being built, since there is no document.cookie to write to
-        const { responseFromServer } = opts || {};
-
-        if (responseFromServer) {
-          responseFromServer.cookie('tt_refresh', get().fetch.refreshToken!);
-          responseFromServer.cookie('tt_access', get().fetch.accessToken!);
-        }
-
-        return get().fetchJSON<T>(url, params, opts);
-      });
-    }),
-
-    getNewTokens: () => refreshTokens().then(refreshed => {
-      const { status, ok, data } = refreshed;
-
-      if (ok) {
-        get().setFetchState({
-          refreshToken: data.refresh,
-          accessToken: data.access,
-        });
-      }
-      else if (status === 401) {
+    ): Promise<FetchResponse<T>> => request<T>(url, params).then(response => {
+      if (response.status === 401) {
         get().setGlobalMessage('You are not authorized for this request');
 
         get().clearAppData();
       }
 
-      return refreshed;
+      return response;
     }),
 
-    logOut: () => get().fetchJSON('/auth/logout', {
-      body: {
-        token: get().fetch.refreshToken,
-      },
-    }).then(res => {
+    logOut: () => get().fetchJSON('/api/auth/sign-out').then(res => {
       if (res.ok) {
         get().clearAppData();
 

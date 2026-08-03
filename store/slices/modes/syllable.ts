@@ -97,13 +97,13 @@ export default (
   };
 
   const saveSettings = _.throttle(
-    (settings: unknown) => get().fetchJSON('/syllable', { method: 'PATCH', body: settings }),
+    (settings: unknown) => get().fetchJSON('/api/syllable', { method: 'PATCH', body: settings }),
     1000,
   );
 
   const saveOptions = _.throttle(
     (mode: SyllableMode, options: unknown) => (
-      get().fetchJSON('/syllable', { body: { [mode]: options } })
+      get().fetchJSON('/api/syllable', { body: { [mode]: options } })
     ),
     1000,
   );

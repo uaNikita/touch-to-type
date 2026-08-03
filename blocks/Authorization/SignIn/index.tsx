@@ -4,7 +4,6 @@ import { FormProvider } from 'react-hook-form';
 import classNames from 'classnames';
 
 import { useActions } from 'store/react';
-import type { UserResponse } from 'store/types';
 import { validateEmail, validatePassword } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'blocks/Form/Field';
@@ -18,10 +17,12 @@ interface SignInValues {
   password: string;
 }
 
-// the token pair arrives alongside the user; a refusal answers with field errors instead
-interface LoginResponse extends UserResponse {
-  refreshToken: string;
-  accessToken: string;
+// better-auth answers with the account and sets the session cookie itself; there is no pair
+// to carry back. a refusal carries a code — EMAIL_NOT_VERIFIED is the one this form handles
+interface SignInResponse {
+  user?: { id: string };
+  code?: string;
+  message?: string;
   errors?: ValidationErrors;
 }
 
@@ -36,8 +37,8 @@ const validate = (values: SignInValues): ValidationErrors => ({
 
 const Block = ({ className }: BlockProps) => {
   const {
-    setFetchState: setTokens,
-    setData,
+    setFetchState,
+    getData,
     init,
     clearAppData,
     fetchJSON,
@@ -66,37 +67,31 @@ const Block = ({ className }: BlockProps) => {
   const submit = (values: SignInValues) => {
     email.current = values.email;
 
-    return fetchJSON<LoginResponse>('/auth/login', {
+    return fetchJSON<SignInResponse>('/api/auth/sign-in/email', {
       body: values,
     })
-      .then(res => {
+      .then(async res => {
         if (res.ok) {
-          const {
-            refreshToken,
-            accessToken,
-            ...rest
-          } = res.data;
-
+          // clearAppData wipes the anonymous visitor's local state, and the account's own
+          // comes back from the server — which is a request now rather than part of the
+          // sign-in response, since better-auth answers with the account and nothing else
           clearAppData();
 
-          setData(rest);
+          setFetchState({ anonymousToken: null });
 
-          setTokens({
-            refreshToken,
-            accessToken,
-            anonymousToken: null,
-          });
+          await getData();
 
           init();
 
           navigate('/', { replace: true });
         }
         else {
-          if (res.status === 403) {
+          // 403 EMAIL_NOT_VERIFIED is what the old 403 on an inactive account was
+          if (res.data?.code === 'EMAIL_NOT_VERIFIED') {
             setAccountIsNotActive(true);
           }
 
-          if (res.data.errors) {
+          if (res.data?.errors) {
             setServerErrors(setError, res.data.errors);
           }
         }
@@ -104,7 +99,7 @@ const Block = ({ className }: BlockProps) => {
   };
 
   const sendVerifyLink = () => (
-    fetchJSON('/auth/verify-email', {
+    fetchJSON('/api/auth/send-verification-email', {
       body: {
         email: email.current,
       },

@@ -1,15 +1,13 @@
 import crypto from 'node:crypto';
 
 import { parseCookie } from 'cookie';
-import jwt from 'jsonwebtoken';
 import _ from 'lodash';
 
-import getConfig from '../../../config.mts';
 import englishRacesTexts from '../../../../constants/languages/english/racesTexts.json' with { type: 'json' };
+import { getSessionUser } from '../../api/authenticate.mts';
 import Race from './Race.mts';
 import racesNamespace from './namespace.mts';
 
-import type { TokenPayload } from '../../../types.mts';
 import type { RaceSocket, RacerData } from './types.mts';
 
 // only english has race texts so far, and a language without them yields undefined
@@ -27,49 +25,40 @@ const findActiveRace = (participant: string) => (
 );
 
 racesNamespace
-  .on('connect', baseSocket => {
+  .on('connect', async baseSocket => {
     // the handshake below hangs the participant id and the kind of visitor it belongs
     // to onto the socket, which is what RaceSocket names — socket.io has no channel
     // of its own for either
     const socket = baseSocket as RaceSocket;
 
-    const {
-      tt_access: accessToken,
-      tt_anonymous: anonymousToken,
-    } = parseCookie(socket.request.headers.cookie || '');
+    // the session is looked up rather than a signature verified: this used to decode a
+    // tt_access jwt with the shared secret and tell an expired one apart by its error name.
+    // a session either exists or it does not, so there is one failure to report
+    const authUser = await getSessionUser(socket.request.headers);
 
-    if (accessToken) {
-      try {
-        const parsedToken = jwt.verify(accessToken, getConfig('secretKey')) as TokenPayload;
+    if (authUser) {
+      socket.participant = authUser.id;
+      socket.type = 'user';
 
-        socket.participant = parsedToken.id;
-        socket.type = 'user';
+      socket.emit('registered');
+    }
+    else {
+      const { tt_anonymous: anonymousToken } = parseCookie(socket.request.headers.cookie || '');
 
-        socket.emit('registered');
-      }
-      catch (e) {
-        let error = 'Forbidden';
-
-        if ((e as Error).name === 'TokenExpiredError') {
-          error = 'Token expired';
-        }
-
-        socket.emit('error', error);
+      // not a credential, just a handle for someone watching without an account
+      if (!anonymousToken) {
+        socket.emit('error', 'Session expired');
 
         socket.disconnect(true);
 
         return;
       }
-    }
-    else if (anonymousToken) {
+
       socket.participant = anonymousToken;
 
       socket.type = 'anonymous';
 
       socket.emit('registered');
-    }
-    else {
-      socket.disconnect(true);
     }
 
     socket

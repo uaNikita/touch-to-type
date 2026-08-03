@@ -41,9 +41,13 @@ export interface UserState {
   statistic: Session[] | null;
 }
 
+// what is left of it. the access and refresh tokens lived here until better-auth replaced
+// them with an httpOnly session cookie — which javascript cannot read, so there is nothing
+// for the store to hold and nothing to serialize into the page. whether a visitor is signed
+// in is `user.id`, not the presence of a token.
+//
+// the anonymous token is not a credential: it identifies a spectator to the race socket
 export interface FetchState {
-  refreshToken: string | null;
-  accessToken: string | null;
   anonymousToken: string | null;
 }
 
@@ -110,10 +114,6 @@ export interface DefaultState {
 // if value null that's that data can be stored in localStorage
 export const defaults: DefaultState = {
   fetch: {
-    refreshToken: null,
-
-    accessToken: null,
-
     anonymousToken: null,
   },
   user: {

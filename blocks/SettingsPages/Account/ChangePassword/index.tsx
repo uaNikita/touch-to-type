@@ -55,11 +55,14 @@ const Block = () => {
   } = methods;
 
   const submit = (values: ChangePasswordValues) => {
-    const body: Partial<ChangePasswordValues> = { ...values };
+    // better-auth names them currentPassword and newPassword; the form's own field names stay
+    // as they are, since they carry the ids and the validation messages
+    const body = {
+      currentPassword: values.old_password,
+      newPassword: values.new_password,
+    };
 
-    delete body.confirmNewPassword;
-
-    return fetchJSON<ChangePasswordResponse>('/user/change-password', { body })
+    return fetchJSON<ChangePasswordResponse>('/api/auth/change-password', { body })
       .then(res => {
         if (res.ok) {
           setGlobalMessage('Password was changed');

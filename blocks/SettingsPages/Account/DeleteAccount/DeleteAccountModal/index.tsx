@@ -56,11 +56,12 @@ const DeleteAccountModal = () => {
   } = methods;
 
   const submit = (values: DeleteAccountValues) => {
-    const body: Partial<DeleteAccountValues> = { ...values };
+    // the typed-out confirmation phrase is the form's own guard and never leaves the browser;
+    // better-auth wants the password under `password`, and the cascades in the schema take
+    // the settings, texts, sessions and keystrokes with the row
+    const body = { password: values.confirmNewPassword };
 
-    delete body.deleteMyAccount;
-
-    return fetchJSON<DeleteAccountResponse>('/user/delete', { body })
+    return fetchJSON<DeleteAccountResponse>('/api/auth/delete-user', { body })
       .then(res => {
         if (res.ok) {
           logOut();

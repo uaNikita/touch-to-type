@@ -3,9 +3,11 @@ import SignIn from './SignIn';
 import PersonalMenu from './PersonalMenu';
 
 const Block = () => {
-  const refreshToken = useSelector(({ fetch }) => fetch.refreshToken);
+  // the session is an httpOnly cookie now, so there is no token here to look for — being
+  // signed in is having been hydrated with an account
+  const id = useSelector(({ user }) => user.id);
 
-  return refreshToken
+  return id
     ? <PersonalMenu />
     : <SignIn />;
 };

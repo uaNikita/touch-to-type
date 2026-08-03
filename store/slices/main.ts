@@ -82,11 +82,19 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     get().setKeys(keys);
   },
 
-  // the fork between the two ways state is persisted: mongo for a signed-in visitor,
+  // the fork between the two ways state is persisted: postgres for a signed-in visitor,
   // a cookie and localStorage for everyone else. use it for anything that outlives
   // the page, and note it always answers with a promise — the saves are throttled, and
   // a throttled call answers undefined until the first one has run
   processAction: (saveToClient, saveToServer) => {
+    // a render must not write. init() runs during ssr and generates a lesson, which comes
+    // through here — and for a signed-in visitor `user.email` is set by then, so this used
+    // to try to persist it. it only ever appeared to work because fetch.ts rewrote the
+    // relative url to the server's own origin and the unauthenticated request 401'd
+    if (!BROWSER) {
+      return Promise.resolve();
+    }
+
     if (get().user.email) {
       return saveToServer() ?? Promise.resolve();
     }
@@ -128,22 +136,25 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     get().initLessons();
   },
 
-  // the api nests a mode's settings one level shallower than the store does, so the two
-  // shapes are bridged here. it used to do it by mutating the response in place
-  setData: ({ modes, ...user }) => {
-    get().setTextState(modes.text);
+  // /api/user answers in slice shape, so each branch goes straight to its own setter. the
+  // old /user returned a mongoose document with the modes nested a level shallower than the
+  // store keeps them, and this bridged the two by mutating the response in place
+  setData: ({ user, text, syllable }) => {
+    get().setUserState(user);
+
+    get().setTextState(text);
 
     get().setSyllableState({
-      ...modes.syllable,
-      fingers: { options: modes.syllable.fingers },
-      free: { options: modes.syllable.free },
+      ...syllable,
+      fingers: { options: syllable.fingers },
+      free: { options: syllable.free },
     });
-
-    get().setUserState(user);
   },
 
-  // just for server
-  getData: options => get().fetchJSON('/user', { method: 'GET' }, options)
+  // the browser's own hydration, on a reload after signing in. the server does not come
+  // through here any more: server/index.mts reads the session and the rows directly rather
+  // than making an http request to itself
+  getData: () => get().fetchJSON('/api/user', { method: 'GET' })
     .then(res => {
       if (res.ok) {
         get().setData(res.data);

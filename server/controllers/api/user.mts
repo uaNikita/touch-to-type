@@ -16,6 +16,7 @@ import { listTexts } from '../../queries/texts.mts';
 import authenticate from './authenticate.mts';
 
 import type { SessionHandler, SessionUser } from '../../types.mts';
+import type { TextEntity } from '../../../constants/defaultState.ts';
 
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 
@@ -25,7 +26,11 @@ const settingsFor = async (userId: string) => (
   await getSettings(userId) ?? await createSettings(userId)
 );
 
-const payload = (authUser: SessionUser, settings: NonNullable<Settings>, entities: unknown[]) => ({
+const payload = (
+  authUser: SessionUser,
+  settings: NonNullable<Settings>,
+  entities: TextEntity[],
+) => ({
   user: {
     id: authUser.id,
     email: authUser.email,
@@ -55,11 +60,20 @@ const payload = (authUser: SessionUser, settings: NonNullable<Settings>, entitie
   },
 });
 
-const get: SessionHandler = (req, res, next) => {
-  const authUser = req.authUser!;
+// exported because the ssr render needs exactly this and has no request to make it with:
+// server/index.mts calls it straight after reading the session
+export const hydrationPayload = async (authUser: SessionUser) => {
+  const [settings, entities] = await Promise.all([
+    settingsFor(authUser.id),
+    listTexts(authUser.id),
+  ]);
 
-  Promise.all([settingsFor(authUser.id), listTexts(authUser.id)])
-    .then(([settings, entities]) => res.json(payload(authUser, settings, entities)))
+  return payload(authUser, settings, entities);
+};
+
+const get: SessionHandler = (req, res, next) => {
+  hydrationPayload(req.authUser!)
+    .then(body => res.json(body))
     .catch(next);
 };
 

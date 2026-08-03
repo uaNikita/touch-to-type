@@ -44,7 +44,7 @@ describe('store construction', () => {
     expect(state.user.keyboard).toBe('english');
     expect(state.syllable.mode).toBe('fingers');
     expect(entitiesOf(store)).toHaveLength(2);
-    expect(state.fetch.accessToken).toBeNull();
+    expect(state.fetch.anonymousToken).toBeNull();
     expect(state.main.keys.length).toBeGreaterThan(20);
   });
 
@@ -410,7 +410,7 @@ describe('the user slice', () => {
     expect(state.user.hiddenChars).toBe(true);
     expect(state.user.statistic).toStrictEqual([]);
     expect(state.main.sessionStatistic.presses).toStrictEqual([]);
-    expect(state.fetch.refreshToken).toBeNull();
+    expect(state.fetch.anonymousToken).toBeNull();
     expect(entitiesOf(store)).toHaveLength(2);
   });
 });
