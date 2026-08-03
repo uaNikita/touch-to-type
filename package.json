@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Typing tutor",
   "main": "",
+  "type": "module",
   "scripts": {
     "start": "node --watch-path=./server server/index.mts",
     "start-prod": "cross-env SERVE_BUILD=1 node server/index.mts",

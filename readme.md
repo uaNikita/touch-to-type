@@ -33,10 +33,10 @@ database and generates lessons.
 
 There is no build step in development. Vite runs inside Express in middleware mode, so edits
 under `blocks/`, `store/`, `client/`, `constants/` and `utils/` appear on the next page load
-with no restart and no rebuild. `server/**` is CommonJS TypeScript that node type-strips and
-`node --watch` restarts —
-scoped to that directory on purpose, since watching everything the process loads picks up
-Vite's own cache writes and turns into an endless restart loop.
+with no restart and no rebuild. `server/**` is TypeScript that node type-strips and runs
+itself, so `node --watch` restarts it — scoped to that directory on purpose, since watching
+everything the process loads picks up Vite's own cache writes and turns into an endless
+restart loop.
 
 ## Commands
 
@@ -57,7 +57,7 @@ Vite's own cache writes and turns into an endless restart loop.
 ```
 blocks/      React components — index.jsx per directory, reaching the store itself
 client/      browser entry point and store hydration
-server/      Express, controllers, mongoose models, passport, the SSR entry point (.cts)
+server/      Express, controllers, mongoose models, passport, the SSR entry point (.mts)
 store/       the zustand store: the factory, the react binding, one file per slice
 constants/   initial state, keyboard layouts, language corpora
 utils/       isomorphic helpers + the Wikipedia parser
@@ -70,16 +70,18 @@ Architecture and code conventions: [CLAUDE.md](CLAUDE.md).
 
 ## Configuration
 
-`server/config/` is read by the `config` package: `default.js` for development,
-`production.js` for Heroku environment variables.
+`server/config/` is read by the `config` package: `default.cjs` for development,
+`production.cjs` for Heroku environment variables. They are the only CommonJS files left —
+`config` resolves them by name and `require`s them. Everything reads them through
+`server/config.mts`, which is where the expected shape is written down.
 
-> ⚠️ **`default.js` has real credentials committed** — a mail account, Google OAuth
+> ⚠️ **`default.cjs` has real credentials committed** — a mail account, Google OAuth
 > id/secret and refresh token, and the JWT secret. They are in the git history, so treat
 > them as compromised and reissue them.
 
 Two switches that look alike: `SERVE_BUILD=1` serves assets from `dist/` (that's
 `start-prod`), while `NODE_ENV=production` switches the config file. Locally you only want
-the first — `production.js` expects Heroku variables and crashes without them.
+the first — `production.cjs` expects Heroku variables and crashes without them.
 
 ## Gotchas
 

@@ -126,7 +126,9 @@ export default defineConfig(({ isSsrBuild }) => ({
     rolldownOptions: isSsrBuild
       ? {
         output: {
-          format: 'cjs',
+          // esm, like everything else node runs here — package.json says "type":
+          // "module", so a .js emitted as commonjs would not even parse
+          format: 'es',
           entryFileNames: 'compiledServer.js',
         },
       }

@@ -34,12 +34,12 @@ npm run parser       # regenerate syllable/noun corpora from Wikipedia (~10 min)
 ```
 
 **No build step in development.** A fresh clone runs on `yarn install` then `npm start` —
-`dist/` is not involved. Vite is created in middleware mode inside `server/index.cts`, serves
+`dist/` is not involved. Vite is created in middleware mode inside `server/index.mts`, serves
 the client modules, and loads `server/entry.tsx` through `ssrLoadModule` on every request, so
 an edit to any component shows up on the next reload with no restart and no rebuild.
 
-`node --watch` still restarts on `server/**`, since those files are CommonJS that Node
-loads itself and Vite never sees.
+`node --watch` still restarts on `server/**`, since those files are the ones Node loads
+itself and Vite never sees.
 
 **The `--watch-path=./server` in `npm start` is load-bearing.** Bare `--watch` follows every
 file the process loads, which once Vite is in the graph means most of `node_modules` — and
@@ -51,27 +51,28 @@ the same bare `--watch`.
 **Two switches that look like one.** `SERVE_BUILD=1` makes the server use `dist/` — the built
 `compiledServer.js` plus `express.static` plus the manifest — instead of Vite. `NODE_ENV`
 separately drives which file the `config` package reads. Heroku sets `NODE_ENV=production`,
-which implies `SERVE_BUILD`; locally you want `SERVE_BUILD` alone, because `production.js`
+which implies `SERVE_BUILD`; locally you want `SERVE_BUILD` alone, because `production.cjs`
 expects Heroku's env vars and dies without them. That is what `start-prod` does.
 
-MongoDB must be running on `localhost:27017` (db `ttt`) — see `server/config/default.js`.
+MongoDB must be running on `localhost:27017` (db `ttt`) — see `server/config/default.cjs`.
 The app serves on **port 5550**, and in development the HMR websocket shares it.
 
 Package manager: **Yarn 4.18** (`.yarnrc.yml`, `nodeLinker: node-modules`), with `yarn.lock`
 committed and no zero-installs.
 
 `engines` asks for **Node ≥ 24.8**, and every part of that is load-bearing: nothing polyfills
-`fetch` any more; `cookie` is now ESM-only while `server/**` is CommonJS, so the handshake
-parser in `race/socket.cts` depends on `require()` of an ES module; eslint 10 refuses to run
-below `^20.19 || ^22.13 || >=24`; and **type stripping runs `.ts` directly, unflagged and
-without a warning**, which is what lets `server/**` be typescript at all — it is the one
-part of the tree no bundler touches. Heroku has no version pinned anywhere else, so this
-field is what keeps the dyno off an older one.
+`fetch` any more; eslint 10 refuses to run below `^20.19 || ^22.13 || >=24`; and **type
+stripping runs `.ts` directly, unflagged and without a warning**, which is what lets
+`server/**` be typescript at all — it is the one part of the tree no bundler touches. Heroku
+has no version pinned anywhere else, so this field is what keeps the dyno off an older one.
 
 Node runs the whole server without a build step of any kind: `npm start` and the `Procfile`
-both say `node server/index.cts`, and there is no transpile in front of it. See the extension
-table under [TypeScript](#typescript-is-set-up-but-the-tree-is-still-javascript) for why
-`server/**` is `.cts` and what that costs at every `require`.
+both say `node server/index.mts`, and there is no transpile in front of it.
+
+**`package.json` says `"type": "module"` and the whole tree is ESM.** `server/**` was
+CommonJS until it wasn't; the only `require` left in it is the one in `server/config.mts`,
+and the only CommonJS files anywhere are the two the `config` package loads by name. See the
+extension table under [Conventions](#conventions) for what each extension is doing.
 
 ## Build pipeline
 
@@ -81,25 +82,26 @@ table under [TypeScript](#typescript-is-set-up-but-the-tree-is-still-javascript)
 | Run | Entry | Output | Notes |
 |---|---|---|---|
 | `vite build` | `client/entry.tsx` | `dist/assets/{entry,vendor,rolldown-runtime}-<hash>.{js,css}` + manifest | `BROWSER: true`, copies `public/`, svgo pass over the copied images |
-| `vite build --ssr server/entry.tsx` | `server/entry.tsx` | `dist/compiledServer.js` (CommonJS) | `BROWSER: false`, deps stay external, CSS modules export class names but emit no file |
+| `vite build --ssr server/entry.tsx` | `server/entry.tsx` | `dist/compiledServer.js` (ESM) | `BROWSER: false`, deps stay external, CSS modules export class names but emit no file |
 
 Both write into the same `dist/`, so neither may empty it — `npm run build` cleans up front
 instead, and stale hashed files in a dev `dist/` are harmless because the manifest names the
 current ones.
 
 There is no `index.html`. The client build emits `dist/.vite/manifest.json`, and
-`readAssetTags` in `server/index.cts` walks it from the `client/entry.tsx` key to build the
+`readAssetTags` in `server/index.mts` walks it from the `client/entry.tsx` key to build the
 `<link rel="stylesheet">`, `<link rel="modulepreload">` and `<script type="module">` tags for
 the SSR shell. Imports are walked before a chunk's own CSS so vendor stylesheets stay ahead
 of app ones in the cascade. In development none of that runs: the shell points straight at
 `/client/entry.tsx` and `vite.transformIndexHtml` adds the HMR client and the react-refresh
 preamble, which is why the shell spells out `<head>` and `<body>` — that is where they land.
 
-`dist/compiledServer.js` is only loaded when `SERVE_BUILD` is set. `server/index.cts` is the
-one file that needs it; `server/models/user.cts` and `server/controllers/modes/race/socket.cts`
-read `constants/` from source instead. `constants/defaultState.ts` is ESM whose only import
-is a type, so it erases to nothing and Node's `require()` of the file works directly — don't
-add a *value* import to it without checking those callers.
+`dist/compiledServer.js` is only loaded when `SERVE_BUILD` is set, and `server/index.mts` is
+the one file that needs it. It reaches it through `await import(bundlePath)` with the path in
+a *variable*: a literal specifier would pull the file into the `tsc` program, and typecheck
+would then fail on a clean clone that has never built. `server/models/user.mts` and
+`server/controllers/modes/race/socket.mts` read `constants/` from source instead — node loads
+those two modules itself, which is fine now that `package.json` declares the package ESM.
 
 `BROWSER` is defined per Vite environment (`client` true, `ssr` false). Builds inline it;
 the dev client instead receives it as a global from `/@vite/env`, so it is never a literal in
@@ -146,12 +148,12 @@ rewrite the prefix unconditionally, in a dependency's imports as much as in ours
 mapping applies only to importers the tsconfig's `include` covers. A scratch entry written
 into `dist/` therefore has to import relatively — `dist` is excluded.
 
-Use aliases for cross-directory imports; relative paths for siblings. Server-side CommonJS
-files (`server/**`) can't use aliases — they run un-bundled.
+Use aliases for cross-directory imports; relative paths for siblings. `server/**` can't use
+aliases — it runs un-bundled, and nothing rewrites the prefix for Node.
 
 ## SSR + state hydration flow
 
-This is the least obvious part of the codebase. `render` in `server/index.cts`, called from the
+This is the least obvious part of the codebase. `render` in `server/index.mts`, called from the
 `app.get('/{*splat}')` catch-all, does the following in order:
 
 0. `loadEntry()` — the built bundle under `SERVE_BUILD`, otherwise `vite.ssrLoadModule`. This
@@ -195,10 +197,11 @@ blocks/         React components. One directory per component, holding index.jsx
                 so a component is imported by its directory. blocks/Form/ is the
                 react-hook-form plumbing shared by all of them.
 client/         Browser entry + store creation (hydrate).
-server/         Express app, controllers, mongoose models, passport, SSR entry.
+server/         Express app, controllers, mongoose models, passport, SSR entry. config.mts
+                and database.mts are the two bootstraps index.mts imports before anything.
 store/          The zustand store: index.js (factory), react.jsx (the react binding —
                 StoreProvider, useSelector, useActions), slices/ (data + actions per slice).
-constants/      defaultState.js, meta.js (per-route head metadata), per-language
+constants/      defaultState.ts, meta.ts (per-route head metadata), per-language
                 keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
 static/         SCSS sources and the vendored fontawesome package — all bundled.
@@ -431,15 +434,14 @@ config; `.eslintignore` is not read by flat config and is gone.
 broken build never reaches Heroku. `npm start` does **not** run them — do it yourself while
 working.
 
-**The tree is TypeScript, `strict` and `checkJs` both on.** Four extensions are in play and
+**The tree is TypeScript, `strict` and `checkJs` both on.** Three extensions are in play and
 each one is load-bearing:
 
 | extension | where | why not plain `.ts` |
 |---|---|---|
 | `.ts` / `.tsx` | `blocks/` `client/` `constants/` `store/` `utils/` `server/entry.tsx` | — |
-| `.cts` | every other file in `server/**` | CommonJS, run by node's type stripping. A plain `.ts` full of `require` is a *script* under `isolatedModules`, and one full of `import` makes node reparse it as ESM and warn |
-| `.mts` | `utils/parser.mts` | ESM run by node rather than bundled, with no `"type"` in `package.json` to say so |
-| `.js` | `server/config/default.js`, `server/config/production.js` | the `config` package resolves these two by name and knows nothing of `.cts`. `allowJs` exists for them and for nothing else |
+| `.mts` | every other file in `server/**`, plus `utils/parser.mts` | node runs these itself, stripping the types; everything with a bare `.ts` goes through vite. `"type": "module"` would make `.ts` work too, but then nothing at the filename says which half of the tree a file is in |
+| `.cjs` | `server/config/default.cjs`, `server/config/production.cjs` | the only CommonJS left. The `config` package resolves these two by name and `require`s them, so they cannot be ESM. `allowJs` exists for them and for nothing else |
 
 `constants/languages/types.ts` holds the domain vocabulary below as real types — `Key`,
 `Finger`, `Hand`, `Row`, `KeyType` — and the keyboard data files end in `satisfies Key[]`,
@@ -458,32 +460,44 @@ so those types are checked against the data rather than asserted over it.
   `**/*.mts`, `**/*.cts`, `**/*.tsx`. Every new extension has to be added to both globs in
   `eslint.config.mjs`; tsconfig picks them up from `include` on its own.
 - **`allowImportingTsExtensions` is on because `server/**` needs it.** Node's type stripping
-  does not extend extensionless resolution: `require('./controller')` will not find
-  `controller.cts`, only `require('./controller.cts')` will — and a directory import needs
-  the whole `require('./auth/index.cts')`. Every relative require in `server/**` therefore
-  names its target's extension, and `tsc` only accepts that with this flag (which in turn
-  needs `noEmit`, which is already how the config runs).
-- `dist/compiledServer.js` ends up in the `tsc` program however hard `exclude` tries, because
-  `server/index.cts` requires it and exclusion does not apply to a file something imports.
+  does not extend extensionless resolution: `import … from './controller'` will not find
+  `controller.mts`, only `'./controller.mts'` will — and a directory import needs the whole
+  `'./auth/index.mts'`. Every relative import in `server/**` therefore names its target's
+  extension, and `tsc` only accepts that with this flag (which in turn needs `noEmit`, which
+  is already how the config runs).
 
-**`require()` carries no types**, because `moduleResolution: bundler` only resolves `import`.
-Every module `server/**` reaches — express, mongoose, lodash, our own `.cts` files — therefore
-arrives as `any`, and the `@types/*` packages in `devDependencies` do nothing on their own.
-Three things follow, and they are the shape of the whole server:
+**`import` carries types; `require()` did not.** `moduleResolution: bundler` only resolves
+`import`, so for as long as `server/**` was CommonJS every module it reached arrived as `any`
+and the eight `@types/*` packages in `devDependencies` did nothing whatsoever. They work now,
+and that is most of what the ESM conversion bought: express types its handlers and its
+`Request`, mongoose its schemas, passport its verify callbacks, socket.io its namespace. Two
+hand-written stand-ins went with it — the `Done` alias in `passport.mts` and the construct
+signature `socket.mts` had to put on `require('./Race.cts')` — and the first pass of real
+types found a live bug: the user schema defaulted `keyboard` to `defaults.keyboard`, which
+does not exist, so the field had no default at all.
 
-- **Types come in through `import type`**, which resolves normally and erases to nothing. A
-  `.cts` file may carry `import type` and `export type` beside its `module.exports =`; both
-  are type-only, so `verbatimModuleSyntax` allows them and node's stripping removes them.
-- **A value that needs real types is annotated at the require.** `const x: typeof import('vite')
-  = require('vite')` gives the full module type without `import =`, which `erasableSyntaxOnly`
-  bans. `server/index.cts` does this for the SSR entry, and `race/socket.cts` for the one place
-  a `Race` is constructed — without it, assigning an `any` back into a typed variable defeats
-  narrowing and every later use is "possibly undefined".
-- **`server/types.cts` is the shared vocabulary** — `Handler` / `AuthedHandler` (the express
-  triple, with `req.user` present on the authed one), `APIErrorOptions`, and `MongoDoc`, which
-  is the single named `any` standing for "a document out of an untyped model". It exports types
-  and nothing else, so the file emits nothing and no one requires it. The race mode has its own
-  beside it, `controllers/modes/race/types.cts`.
+What that leaves:
+
+- **`server/types.mts` is the shared vocabulary** — `Handler` / `AuthedHandler`, `TokenPayload`,
+  `APIErrorOptions`, and `MongoDoc`. It exports types and nothing else, so the file emits
+  nothing and no one imports it for a value. The race mode has its own beside it,
+  `controllers/modes/race/types.mts`.
+- **`MongoDoc` is still `any`, for a different reason than before.** mongoose 5 types a document
+  as a bare `Document`: not one schema path is on it, and neither is anything hung off
+  `schema.methods`. Narrowing it means moving to mongoose 7+, where a model is generic over
+  its schema.
+- **`AuthedRequest.user` is optional**, because express declares it that way and a handler
+  demanding it would not be assignable to `RequestHandler`. What the interface narrows is the
+  type — from the empty `Express.User`, which has none of a document's methods on it.
+- **`server/config.mts` holds the one `require` left in the tree**, and the comment there says
+  why: `NODE_CONFIG_DIR` must be set before the `config` package is first evaluated, and an
+  import declaration is hoisted above every statement in its own module. A dynamic import
+  expresses the ordering too, at the price of making most of `server/**` asynchronous. The same
+  file declares `AppConfig` and wraps `config.get`, which is generic over a type it cannot
+  infer — without the wrapper every call site would quietly read back `unknown`.
+- **`server/database.mts` opens the mongo connection as an import side effect.** The ordering
+  that used to be spelled out in the body of `index.mts` — connect, *then* require the
+  controllers — is now which line of index's import list it sits on. First.
 
 **`declare` on a class field emits nothing**, and `Race` and `Racer` both need that: their
 constructors are `_.defaults(this, options)`, and a real field declaration would be defined as
@@ -586,9 +600,9 @@ Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`,
 
 ## Server
 
-`server/index.cts` wires `express.json` → `express.urlencoded` → cookie-parser → favicon →
+`server/index.mts` wires `express.json` → `express.urlencoded` → cookie-parser → favicon →
 `/robots.txt` → static `dist/` → passport → `server/controllers` → SSR catch-all →
-`server/errors.cts`. Express 5 ships body-parser as `express.json`/`express.urlencoded`, so the
+`server/errors.mts`. Express 5 ships body-parser as `express.json`/`express.urlencoded`, so the
 standalone dependency is gone.
 
 The catch-all is `app.get('/{*splat}')`, not `app.get('*')`: express 5 parses routes with
@@ -597,8 +611,8 @@ make the segment optional — `'/*splat'` alone matches every path **except** `/
 
 `/robots.txt` is generated, not a file, and it sits **before** the static and vite middleware
 on purpose — either of them would otherwise answer from `public/` and win. It follows the
-`allowIndexing` config key, which is `false` in `default.js` and reads `ALLOW_INDEXING` in
-`production.js`. Closed is the default in both, so a forgotten environment variable cannot
+`allowIndexing` config key, which is `false` in `default.cjs` and reads `ALLOW_INDEXING` in
+`production.cjs`. Closed is the default in both, so a forgotten environment variable cannot
 open the site by accident.
 
 The SSR catch-all sets `X-Robots-Tag: noindex, nofollow` whenever `allowIndexing` is off, the
@@ -609,7 +623,7 @@ what keeps a page out of the index when someone links to it from outside.
 
 **Head metadata has no library.** React 19 hoists `<title>`, `<meta>` and `<link>` rendered
 anywhere in the tree — with `renderToString` they come back as a prefix of the returned
-string, ahead of the app's own markup. `splitHead` in `server/index.cts` cuts that prefix off
+string, ahead of the app's own markup. `splitHead` in `server/index.mts` cuts that prefix off
 and drops it into `<head>`, and the rest goes into `#root`. That is the whole of what
 `react-helmet` used to do here, so the dependency is gone; it had also stopped declaring
 React 19 support.
@@ -646,7 +660,7 @@ an error page, and hiding the mistyped address from the user.
 **`blocks/serverResponse.tsx` is how anything in the tree reaches the express response**, and
 it exists because react-router 7 deleted the channel that used to do it. v5 hung a mutable
 object off `StaticRouter`; `NotFound` wrote `statusCode` onto it and `<Redirect>` wrote `url`,
-and `render` in `server/index.cts` read both back after `renderToString`. v7's `StaticRouter`
+and `render` in `server/index.mts` read both back after `renderToString`. v7's `StaticRouter`
 has no `context` prop at all, so the object now travels down as ordinary react context —
 `server/entry.tsx` provides it, and `render` reads exactly the same two fields it always did.
 Two components consume it and both are no-ops in the browser, where the context is `null`:
@@ -655,7 +669,7 @@ to `<Navigate replace>` on the client. Writing during render is the mechanism, n
 render is synchronous and there is no later moment. It is wrapped in a plain function because
 the react-compiler `immutability` rule fires on a direct assignment to a hook's return value.
 
-REST routers (`server/controllers/index.cts`):
+REST routers (`server/controllers/index.mts`):
 
 | Mount | Routes |
 |---|---|
@@ -675,35 +689,38 @@ without a session store — it throws instead, so every login answered *"Login s
 session support"*. There is no `serializeUser`/`deserializeUser`: both are session-only, and
 every route here is stateless.
 
-Errors: throw `APIError` (`server/utils/APIError.cts`); `server/errors.cts` normalizes those and
+Errors: throw `APIError` (`server/utils/APIError.mts`); `server/errors.mts` normalizes those and
 mongoose `ValidationError` into JSON. `readme.md` documents the intended status-code semantics.
 
 Models: `user` (nested `modes.text` / `modes.syllable` settings, bcrypt pre-save hook, `toObject`
 strips `password`/`_id`/`__v`), `statistic` (`strict: false`), `verification`, `client`.
 
 Mail: nodemailer over Gmail OAuth2, templates in `server/email-templates/`. Send through the
-`sendMail` helper in `auth/controller.cts`, never `transporter.sendMail(opts, cb)` — the callback
+`sendMail` helper in `auth/controller.mts`, never `transporter.sendMail(opts, cb)` — the callback
 runs on nodemailer's own stack, so an `APIError` thrown inside it misses the promise chain and
 reaches `process` as an uncaught exception. The committed credentials are dead, so this is not
 hypothetical: signing up used to kill the server rather than answer 503.
 
-Config: the `config` package with `NODE_CONFIG_DIR` forced to `server/config`. `default.js`
-holds dev values; `production.js` reads `env.dbhost`, `env.dbuser`, `env.dbpassword`,
-`env.secretkey`, `env.PORT`. Deploy target is Heroku (`Procfile`, `heroku-postbuild`).
+Config: the `config` package, reached only through `server/config.mts` — which forces
+`NODE_CONFIG_DIR` to `server/config`, declares `AppConfig`, and exports the typed `get` every
+call site uses. `default.cjs` holds dev values; `production.cjs` reads `env.dbhost`,
+`env.dbuser`, `env.dbpassword`, `env.secretkey`, `env.PORT`. Both are CommonJS because the
+`config` package `require`s them by name, and both ports go through `Number()` there since
+`AppConfig` declares them as numbers. Deploy target is Heroku (`Procfile`, `heroku-postbuild`).
 
 ## Race mode (work in progress)
 
 Socket.IO on namespace `/races`, authenticated from the `tt_access` / `tt_anonymous` cookies in
-the handshake headers (`server/controllers/modes/race/socket.cts`). Races live **in a
+the handshake headers (`server/controllers/modes/race/socket.mts`). Races live **in a
 module-level in-memory array** — they don't survive a restart and won't work across dynos.
 
 Client→server events: `get active race`, `get race`, `quick start` (all callback-style).
 Server→client: `registered`, `move` (status + optional counter/users), `error`.
 
-`Race` (`Race.cts`) is a status machine: `created` → `waiting at least one more racer` →
+`Race` (`Race.mts`) is a status machine: `created` → `waiting at least one more racer` →
 `waiting for racers` (2 s countdown) → `final countdown` (3 s) → `start` → `ongoing`
 (polls progress every 500 ms) → `endend`. A `Racer` gets a random unused transport icon from
-`server/utils/transports.cts`. Idle races self-destruct after 1 hour.
+`server/utils/transports.mts`. Idle races self-destruct after 1 hour.
 
 Unfinished here: `'endend'` is the literal status string used throughout (a typo, but load-bearing
 — don't rename it in isolation); `Race.end()` has `// todo: save race to database`; several
@@ -730,7 +747,7 @@ can spell is equally likely. The `quantity` field is carried and never used.
 
 ## Known issues
 
-- **Committed secrets.** `server/config/default.js` contains a real-looking Gmail address,
+- **Committed secrets.** `server/config/default.cjs` contains a real-looking Gmail address,
   OAuth client id/secret and refresh token in plain text, plus `secretKey: 'white cat'`.
   They're in git history. Rotate them; don't copy the pattern.
 - `.env` exists but is empty and nothing reads it (`dotenv` isn't a dependency).

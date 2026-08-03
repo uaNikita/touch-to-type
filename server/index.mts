@@ -302,10 +302,9 @@ const start = async () => {
 
     // the bundle only exists after a build, and the specifier is kept out of a literal
     // on purpose — a static one would pull dist/compiledServer.js into the tsc program
-    // and typecheck would then fail on a clean clone. it is commonjs, so the namespace
-    // carries the whole of module.exports as `default`
+    // and typecheck would then fail on a clean clone
     const bundlePath = '../dist/compiledServer.js';
-    const bundle = (await import(bundlePath)).default as ServerEntry;
+    const bundle = await import(bundlePath) as ServerEntry;
 
     loadEntry = () => bundle;
   }
