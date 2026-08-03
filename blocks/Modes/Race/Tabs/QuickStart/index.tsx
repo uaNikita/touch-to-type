@@ -20,9 +20,9 @@ const Block = () => {
   const navigate = useNavigate();
 
   const start = () => {
-    const { language } = _.find(keyboards, { name: keyboard });
+    const { language } = _.find(keyboards, { name: keyboard })!;
 
-    socket.emit('quick start', language, data => {
+    socket!.emit('quick start', language, (data: string) => {
       if (data === 'Already have active race') {
         return;
       }

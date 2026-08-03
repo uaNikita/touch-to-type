@@ -1,8 +1,10 @@
 import { Component } from 'react';
 import { Link } from 'react-router-dom';
 import _ from 'lodash';
+import type { Socket } from 'socket.io-client';
 
 import { useActions, useSelector } from 'store/react';
+import type { StoreActions } from 'store/types';
 
 import Loader from 'blocks/Loader';
 
@@ -10,10 +12,69 @@ import Keypad from '../../Keypad';
 
 import styles from './race.module.scss';
 
+// the statuses server/controllers/modes/race/Race.js moves a race through. `endend` is
+// the string it sets — a typo, but the one the protocol carries
+type RaceStatus
+  = | 'created'
+    | 'waiting at least one more racer'
+    | 'waiting for racers'
+    | 'final countdown'
+    | 'start'
+    | 'ongoing'
+    | 'endend';
+
+// one racer as Race.js puts them on the wire: `end` is there only once they finish
+interface RaceUser {
+  id: string;
+  transport: string;
+  progress: number;
+  start: number;
+  end?: number;
+}
+
+// the `get race` acknowledgement, which answers a message instead when there is no such
+// race. the counter comes with the two counting statuses and with no other
+interface RacerData {
+  status: RaceStatus;
+  typed: string;
+  rest: string;
+  users: RaceUser[];
+  counter?: number;
+}
+
+// a `move` always carries the status, plus whichever of the countdown and the racers the
+// step it announces changed
+interface MovePayload {
+  status: RaceStatus;
+  counter?: number;
+  users?: RaceUser[];
+}
+
+interface TrackProps {
+  raceId: string;
+  parentUrl: string;
+  userId: string | null;
+  socket: Socket;
+  typeChar: StoreActions['typeChar'];
+  setCharToType: StoreActions['setCharToType'];
+}
+
+// null until the socket answers, and everything below reads it after that. `users` and
+// `counter` are optional because a `move` brings only what its step changed, and
+// setState leaves the rest of the race where it stands
+interface TrackState {
+  status: RaceStatus | null;
+  error: string | null;
+  typed: string | null;
+  rest: string | null;
+  users?: RaceUser[] | null;
+  counter?: number | null;
+}
+
 // the race below is driven by the socket rather than by the store — status, text and the
 // other racers all arrive on a `move` event, and the handlers have to read the text as it
 // stands at the keystroke — so it stays a class. `Track` renders it
-class Track extends Component {
+class Track extends Component<TrackProps, TrackState> {
   sentText = '';
 
   debounceSocketEmitType = _.throttle(() => {
@@ -26,17 +87,17 @@ class Track extends Component {
       },
     } = this;
 
-    const forServer = typed.slice(this.sentText.length, typed.length);
+    const forServer = typed!.slice(this.sentText.length, typed!.length);
 
     this.sentText += forServer;
 
-    socket.emit('type', forServer, error => {
+    socket.emit('type', forServer, (error: string) => {
       // eslint-disable-next-line no-console
       console.error('error', error);
     });
   }, 300, { leading: false });
 
-  state = {
+  state: TrackState = {
     status: null,
     error: null,
     typed: null,
@@ -55,7 +116,7 @@ class Track extends Component {
     } = this;
 
     socket
-      .emit('get race', raceId, (res => {
+      .emit('get race', raceId, ((res: RacerData | string) => {
         if (_.isString(res)) {
           this.setState({
             error: res,
@@ -64,8 +125,8 @@ class Track extends Component {
         else {
           if (res.status === 'ongoing') {
             const { progress } = _.find(res.users, {
-              id: userId,
-            });
+              id: userId!,
+            })!;
 
             if (progress !== 1) {
               this.addListeners();
@@ -93,8 +154,8 @@ class Track extends Component {
     this.removeListeners();
   };
 
-  keyPressHandler = e => {
-    if (!e.target.closest('.drop-down')) {
+  keyPressHandler = (e: KeyboardEvent) => {
+    if (!(e.target as Element).closest('.drop-down')) {
       this.typeChar(e.key);
 
       // stop scrolling on space
@@ -112,7 +173,7 @@ class Track extends Component {
     document.removeEventListener('keypress', this.keyPressHandler);
   };
 
-  handleMove = obj => {
+  handleMove = (obj: MovePayload) => {
     const {
       props: {
         setCharToType,
@@ -125,8 +186,8 @@ class Track extends Component {
 
     if (status !== 'ongoing'
       && obj.status === 'ongoing'
-      && rest[0]) {
-      setCharToType(rest[0]);
+      && rest![0]) {
+      setCharToType(rest![0]);
     }
 
     this.setState(obj);
@@ -144,7 +205,7 @@ class Track extends Component {
     }
   };
 
-  typeChar = char => {
+  typeChar = (char: string) => {
     const {
       props: {
         typeChar,
@@ -158,15 +219,15 @@ class Track extends Component {
 
     let wrong = true;
 
-    if (rest[0] === char) {
+    if (rest![0] === char) {
       const newStrings = {
-        typed: typed + rest[0],
-        rest: rest.substring(1),
+        typed: typed! + rest![0],
+        rest: rest!.substring(1),
       };
 
       this.setState(newStrings);
 
-      let charToType = null;
+      let charToType: string | null = null;
 
       if (newStrings.rest[0]) {
         [charToType] = newStrings.rest;
@@ -270,7 +331,7 @@ class Track extends Component {
             <Keypad />
           </div>
 
-          {users.map(({ id, progress, transport }) => (
+          {users!.map(({ id, progress, transport }) => (
             <p key={id} className={styles.user}>
               <span className={styles.name}>{id}</span>
               <span className={styles.road}>
@@ -301,7 +362,12 @@ class Track extends Component {
   }
 }
 
-const Race = ({ raceId, parentUrl }) => {
+interface RaceProps {
+  raceId: string;
+  parentUrl: string;
+}
+
+const Race = ({ raceId, parentUrl }: RaceProps) => {
   const { id, anonymousToken, socket } = useSelector(({ user, fetch, race }) => ({
     id: user.id,
     anonymousToken: fetch.anonymousToken,
@@ -317,7 +383,8 @@ const Race = ({ raceId, parentUrl }) => {
       // a signed-in racer is known by their user id and everyone else by the token they
       // were handed, which is what the server registers them under either way
       userId={id || anonymousToken}
-      socket={socket}
+      // the parent sets the socket before it renders a race, so there is always one here
+      socket={socket!}
       typeChar={typeChar}
       setCharToType={setCharToType}
     />

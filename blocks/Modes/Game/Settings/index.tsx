@@ -1,28 +1,21 @@
 import { Routes, Route, NavLink } from 'react-router-dom';
+import type { NavLinkRenderProps } from 'react-router-dom';
 import classNames from 'classnames';
 
 import { Redirect } from 'blocks/serverResponse';
-import Fingers from './Fingers';
-import Free from './Free';
+import FlyingWords from './FlyingWords';
 
-import './syllable.scss';
-import styles from './syllable-mode.module.scss';
-
-const base = '/syllable';
+const base = '/game';
 
 const menuLinks = [
   {
-    url: '/fingers',
-    text: 'By fingers',
-  },
-  {
-    url: '/free',
-    text: 'Free',
+    url: '/flying-words',
+    text: 'Flying words',
   },
 ];
 
 // v6 replaced activeClassName with a className that is handed the active state
-const linkClassName = ({ isActive }) => classNames('submenu-link', {
+const linkClassName = ({ isActive }: NavLinkRenderProps) => classNames('submenu-link', {
   'submenu-link_selected': isActive,
 });
 
@@ -38,18 +31,13 @@ const Block = () => {
   ));
 
   return (
-    <div className={styles.modes}>
-      <div className={styles.menu}>
-        <h4 className={styles.title}>
-          Sets
-        </h4>
+    <div className="sub-layout">
+      <nav className="sub-layout__menu">
         {links}
-      </div>
-
-      <div className={styles.content}>
+      </nav>
+      <div className="sub-layout__content">
         <Routes>
-          <Route path="fingers" element={<Fingers />} />
-          <Route path="free" element={<Free />} />
+          <Route path="flying-words" element={<FlyingWords />} />
           <Route path="*" element={<Redirect to="/404" />} />
         </Routes>
       </div>

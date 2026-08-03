@@ -3,7 +3,9 @@ import _ from 'lodash';
 import { differenceInSeconds } from 'date-fns';
 
 import { useActions, useSelector } from 'store/react';
+import type { StoreActions } from 'store/types';
 import { keyboards, languages } from 'constants/languages';
+import type { Nouns } from 'constants/languages/types';
 
 import PureString from 'blocks/PureString';
 import useTypingLoop from '../../useTypingLoop';
@@ -19,11 +21,61 @@ for (let i = 1; i < maxLevel; i += 1) {
   levelsLimits.push(Math.round(levelsLimits[i - 1] * 1.2));
 }
 
+// the loop hands its two handlers back rather than attaching them, and the round takes
+// them as props — this is where their shape comes from
+type TypingHandlers = ReturnType<typeof useTypingLoop>;
+
+interface AreaProps {
+  keyboard: string;
+  // unset until the first keystroke of the session
+  sessionStart: number | undefined;
+  setCharToType: StoreActions['setCharToType'];
+  addTouch: StoreActions['addTouch'];
+  processAddStatistic: StoreActions['processAddStatistic'];
+  keyDownHandler: TypingHandlers['keyDownHandler'];
+  keyPressHandler: TypingHandlers['keyPressHandler'];
+}
+
+// a word on its way across the area, placed in pixels
+interface FallingWord {
+  top: number;
+  left: number;
+  word: string;
+}
+
+// the word at the front of the queue, split at the caret
+interface WordToType {
+  typed: string | null;
+  last: string | null;
+}
+
+// setState merges whole keys while the round assembles its next state a key at a time,
+// which is what the `as AreaState` on a deliberately incomplete patch below is for
+interface AreaState {
+  words: FallingWord[];
+  // null while the round is running, then whether it was won
+  result: boolean | null;
+  wordToType: WordToType;
+  level: number;
+  levelLimit: number;
+  score: number;
+}
+
+interface Timeouts {
+  move?: ReturnType<typeof setTimeout>;
+  addWord?: ReturnType<typeof setTimeout>;
+}
+
 // the round below is imperative — self-scheduling timers, a word list it mutates as the
 // words fall, and handlers that have to read the state as it stands at the keystroke —
 // so it stays a class. `Area` renders it; everything a hook can answer is answered above
-class Area extends Component {
-  area = React.createRef();
+class Area extends Component<AreaProps, AreaState> {
+  area = React.createRef<HTMLParagraphElement>();
+
+  // both are set by start(), and `timeouts` doubles as whether the round has begun
+  nouns: Nouns | undefined;
+
+  timeouts: Timeouts | undefined;
 
   areaWidth = 900;
 
@@ -39,7 +91,7 @@ class Area extends Component {
 
   levelsLimits = levelsLimits;
 
-  state = {
+  state: AreaState = {
     words: [],
     result: null,
     wordToType: {
@@ -114,12 +166,12 @@ class Area extends Component {
       },
     } = this;
 
-    this.timeouts.move = setTimeout(
+    this.timeouts!.move = setTimeout(
       this.move,
       this.getTimeout().move,
     );
 
-    const state = {};
+    const state = {} as AreaState;
 
     state.words = words.map(word => {
       const modifiedWord = { ...word };
@@ -146,26 +198,26 @@ class Area extends Component {
       },
     } = this;
 
-    this.timeouts.addWord = setTimeout(
+    this.timeouts!.addWord = setTimeout(
       this.addWord,
       this.getTimeout().addWord,
     );
 
-    const allWords = Object.keys(this.nouns);
+    const allWords = Object.keys(this.nouns!);
     const index = _.random(0, allWords.length - 1);
     const word = allWords[index];
 
-    delete this.nouns[word];
+    delete this.nouns![word];
 
     words.push({
-      top: this.getFreeRandomSlot() * this.wordHeight,
+      top: this.getFreeRandomSlot()! * this.wordHeight,
       left: this.areaWidth - this.step,
       word,
     });
 
     const state = {
       words,
-    };
+    } as AreaState;
 
     // if it is first word we need add it for typing
     if (words.length === 1) {
@@ -187,8 +239,8 @@ class Area extends Component {
       },
     } = this;
 
-    const { language } = _.find(keyboards, { name: keyboard });
-    const { nouns } = _.find(languages, { name: language });
+    const { language } = _.find(keyboards, { name: keyboard })!;
+    const { nouns } = _.find(languages, { name: language })!;
 
     this.nouns = _.cloneDeep(nouns);
 
@@ -217,11 +269,11 @@ class Area extends Component {
     this.start();
   };
 
-  finish = result => {
+  finish = (result: boolean) => {
     this.removeListeners();
 
-    clearTimeout(this.timeouts.move);
-    clearTimeout(this.timeouts.addWord);
+    clearTimeout(this.timeouts!.move);
+    clearTimeout(this.timeouts!.addWord);
 
     this.setState({
       result,
@@ -229,7 +281,7 @@ class Area extends Component {
   };
 
   getFreeRandomSlot = () => {
-    const words = this.area.current.querySelectorAll(`.${styles.word}`);
+    const words = this.area.current!.querySelectorAll<HTMLElement>(`.${styles.word}`);
 
     const slots = _.range(0, this.slots);
 
@@ -248,7 +300,7 @@ class Area extends Component {
     return _.sample(slots);
   };
 
-  keyPressHandlerModified = (...args) => {
+  keyPressHandlerModified = (...args: Parameters<TypingHandlers['keyPressHandler']>) => {
     const {
       props: {
         keyPressHandler,
@@ -279,7 +331,7 @@ class Area extends Component {
             typed: (typed || '') + last[0],
             last: last.substring(1),
           },
-        };
+        } as AreaState;
 
         if (!state.wordToType.last) {
           state.wordToType.last = null;
@@ -323,7 +375,7 @@ class Area extends Component {
         addTouch(false, last[0]);
       }
 
-      if (differenceInSeconds(Date.now(), sessionStart) > 10) {
+      if (differenceInSeconds(Date.now(), sessionStart!) > 10) {
         processAddStatistic();
       }
     }
@@ -406,12 +458,12 @@ class Area extends Component {
         <p className={styles['type-word']}>
           <PureString
             className={styles.typed}
-            string={wordToType.typed}
+            string={wordToType.typed ?? undefined}
             hiddenChars
           />
           <span className="cursor" />
           <PureString
-            string={wordToType.last}
+            string={wordToType.last ?? undefined}
             hiddenChars
           />
         </p>

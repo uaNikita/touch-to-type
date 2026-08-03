@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { io } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import _ from 'lodash';
 
 import { useActions, useSelector } from 'store/react';
@@ -17,7 +18,9 @@ const base = '/race';
 // params, and a param sharing a segment with static text — and a plain `:raceId`
 // route would outrank the tabs and swallow /race/quick-start. Reading the id off the
 // pathname keeps the old shape of the url and leaves the routing below a plain choice
-const matchRaceId = pathname => _.get(pathname.match(/^\/race\/race-(.{16})$/), 1, null);
+const matchRaceId = (pathname: string): string | null => (
+  _.get(pathname.match(/^\/race\/race-(.{16})$/), 1, null)
+);
 
 const Block = () => {
   const { socket, activeRace } = useSelector(({ race }) => ({
@@ -28,25 +31,27 @@ const Block = () => {
   const { setRace, setSocket, getNewTokens } = useActions();
 
   const { pathname } = useLocation();
-  const socketRef = useRef(null);
+  const socketRef = useRef<Socket>(null);
 
   useEffect(() => {
     if (socket) {
-      socket.emit('get active race', id => setRace(id));
+      // the ack carries the race id, and nothing at all when the server knows of none —
+      // which its json encoding turns into the null the loading check below looks for
+      socket.emit('get active race', (id: string | null) => setRace(id));
 
       return;
     }
 
     const getData = () => {
-      setSocket(socketRef.current);
+      setSocket(socketRef.current!);
 
-      socketRef.current.emit('get active race', id => {
+      socketRef.current!.emit('get active race', (id: string | null) => {
         setRace(id);
       });
     };
 
     socketRef.current = io('/races')
-      .on('error', error => {
+      .on('error', (error: string) => {
         if (error === 'Token expired') {
           getNewTokens()
             .then(() => {

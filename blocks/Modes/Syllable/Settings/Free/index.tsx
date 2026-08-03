@@ -1,27 +1,33 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import _ from 'lodash';
 import classNames from 'classnames';
 
 import { useActions, useSelector } from 'store/react';
-import { getFingersSet } from 'utils';
+import type { FreeOptionsUpdate, LettersInstruction } from 'store/types';
 import Key from 'blocks/Key';
 import Slider from 'blocks/Slider';
+
+// named because the click is added after the object is built: the two data attributes are
+// what the stylesheet keys off, and only a letter is clickable
+interface KeyNodeProps {
+  'data-key': string;
+  'data-finger': string;
+  className?: string;
+  onClick?: () => void;
+}
 
 const Block = () => {
   const {
     keys,
-    fingersSet,
     example,
     options: {
       maxLettersInWord,
-      setSize,
+      letters,
     },
-  } = useSelector(({ main, syllable: { fingers } }) => ({
+  } = useSelector(({ main, syllable: { free } }) => ({
     keys: main.keys,
-    fingersSet: getFingersSet(main.keys),
-    example: fingers.example,
-    options: fingers.options,
+    example: free.example,
+    options: free.options,
   }));
 
   const {
@@ -31,16 +37,16 @@ const Block = () => {
     setCurrentLessonFromCurrentMode,
   } = useActions();
 
-  const updateOptions = options => {
-    processSetSyllableSettings({ fingers: { options } });
+  const updateOptions = (options: FreeOptionsUpdate) => {
+    processSetSyllableSettings({ free: { options } });
 
-    generateAndSetLessonForMode('fingers');
+    generateAndSetLessonForMode('free');
   };
 
   const start = () => {
     processSetUserSettings({ mode: 'syllable' });
 
-    processSetSyllableSettings({ mode: 'fingers' });
+    processSetSyllableSettings({ mode: 'free' });
 
     setCurrentLessonFromCurrentMode();
   };
@@ -54,10 +60,12 @@ const Block = () => {
     max: 10,
     marks: true,
     defaultValue: maxLettersInWord,
-    onChange: v => updateOptions({ maxLettersInWord: v }),
+    onChange: (value: number) => updateOptions({ maxLettersInWord: value }),
   }));
 
-  const handleChangeSetSize = newSetSize => updateOptions({ setSize: newSetSize });
+  const updateKey = (action: 'add' | 'remove', key: string) => updateOptions({
+    letters: [action, key] as LettersInstruction,
+  });
 
   const handleStart = () => {
     start();
@@ -65,35 +73,31 @@ const Block = () => {
     navigate('/syllable');
   };
 
-  let selectedLetters = _.clone(fingersSet);
-
-  selectedLetters.splice(setSize);
-
-  selectedLetters = _.concat(...selectedLetters);
-
   const keyNodes = keys.map(obj => {
     let className = 'keyboard__key';
 
+    const keyProps: KeyNodeProps = {
+      'data-key': obj.id,
+      'data-finger': obj.finger === 'index' ? `${obj.hand}-${obj.finger}` : obj.finger,
+    };
+
     if (obj.type === 'letter') {
-      if (selectedLetters.indexOf(obj.key) + 1) {
+      if (letters!.indexOf(obj.key) + 1) {
+        if (letters!.length > 1) {
+          keyProps.onClick = () => updateKey('remove', obj.key);
+        }
+
         className = classNames(className, 'keyboard__key_selected');
+      }
+      else {
+        keyProps.onClick = () => updateKey('add', obj.key);
       }
     }
     else {
       className = classNames(className, 'keyboard__key_disabled');
     }
 
-    let { finger } = obj;
-
-    if (finger === 'index') {
-      finger = `${obj.hand}-${finger}`;
-    }
-
-    const keyProps = {
-      className,
-      'data-key': obj.id,
-      'data-finger': finger,
-    };
+    keyProps.className = className;
 
     return (
       <Key
@@ -106,13 +110,13 @@ const Block = () => {
     );
   });
 
-  const setSizeSliderProps = {
-    min: 1,
-    max: fingersSet.length,
-    marks: true,
-    defaultValue: setSize,
-    onChange: handleChangeSetSize,
-  };
+  const keyboardClassName = classNames(
+    'keyboard',
+    'syllable__keyboard-free',
+    {
+      'syllable__keyboard-free_last': letters!.length === 1,
+    },
+  );
 
   return (
     <>
@@ -132,21 +136,12 @@ const Block = () => {
 
       <div className="syllable__item">
         <p className="syllable__label">Max word length:</p>
-
         <div className="syllable__item-ctrl syllable__item-ctrl-range">
           <Slider {...maxLettersInWordSliderProps} />
         </div>
       </div>
 
-      <div className="syllable__item">
-        <p className="syllable__label">Extend fingers set:</p>
-
-        <div className="syllable__item-ctrl syllable__item-ctrl-range">
-          <Slider {...setSizeSliderProps} />
-        </div>
-      </div>
-
-      <div className="keyboard">
+      <div className={keyboardClassName}>
         {keyNodes}
       </div>
     </>
