@@ -30,6 +30,24 @@ type AnySliceFactory = (api: SliceApi<keyof StoreData>) => Partial<Store>;
 
 type SetState = (partial: Partial<Store> | ((state: Store) => Partial<Store>)) => void;
 
+// actions being flat is what lets any of them reach any other, and the price is that a name
+// has to be unique across every slice — a later one would otherwise overwrite an earlier
+// one's and nothing would say so. this is what says so: the collision is deterministic, so
+// throwing here means it surfaces on the first store ever built rather than as an action
+// that quietly does the wrong thing
+const claim = (store: Store, slice: Partial<Store>, sliceKey: string): Store => {
+  Object.keys(slice).forEach(key => {
+    if (key in store) {
+      throw new Error(
+        `store: slice '${sliceKey}' redefines '${key}', which an earlier slice already owns. `
+        + 'action names are flat and have to be unique across all of them.',
+      );
+    }
+  });
+
+  return Object.assign(store, slice);
+};
+
 // a slice's data lives under its own key and its actions sit flat beside it, so any
 // action reaches any other through get() and no slice has to import another. only the
 // data survives JSON.stringify, which is what the page carries over to the browser
@@ -46,11 +64,11 @@ const composeSlices = (set: SetState, get: () => Store): Store => (
       },
     } as Partial<Store>));
 
-    return Object.assign(store, (create as AnySliceFactory)({
+    return claim(store, (create as AnySliceFactory)({
       patch,
       reset: value => set({ [sliceKey]: value } as Partial<Store>),
       get,
-    }));
+    }), sliceKey);
   }, {} as Store)
 );
 
