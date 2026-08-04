@@ -9,7 +9,6 @@ module.exports = {
     username: env.dbuser,
     password: env.dbpassword,
   },
-  secretKey: env.secretkey,
   port: Number(env.PORT),
   allowIndexing: env.ALLOW_INDEXING === '1',
   publicUrl: env.PUBLIC_URL || '',

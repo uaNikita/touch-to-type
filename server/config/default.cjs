@@ -1,13 +1,11 @@
+const { env } = process;
+
 module.exports = {
   database: {
     host: 'localhost',
     port: 5432,
     name: 'ttt',
   },
-  // secretKey signed the jwt pair and is read by nothing now that better-auth owns sessions
-  // and takes its own secret from BETTER_AUTH_SECRET. it is one of the repository's committed
-  // secrets and stays only until whatever else expects the key is checked
-  secretKey: 'white cat',
   port: 5550,
   // the site is closed to crawlers until it is finished. false everywhere by
   // default on purpose: a forgotten environment variable must not open it
@@ -15,11 +13,15 @@ module.exports = {
   // the origin canonical and og:url are built from. empty means both are omitted
   // rather than emitted wrong, which is what an unset PUBLIC_URL gives on heroku
   publicUrl: 'http://localhost:5550',
+  // this file is committed, so the three OAuth credentials are read from the environment for
+  // the same reason PGPASSWORD and BETTER_AUTH_SECRET are — see .env.example. they used to sit
+  // here in plain text, and they are in git history: whoever wires mail up again has to issue
+  // a new client rather than recover those. the address is not a secret and stays
   mail: {
     user: 'touchtotype@gmail.com',
-    clientId: '***REMOVED***',
-    clientSecret: '***REMOVED***',
-    refreshToken: '***REMOVED***',
     from: 'Touch to type <touchtotype@gmail.com>',
+    clientId: env.MAIL_CLIENT_ID || '',
+    clientSecret: env.MAIL_CLIENT_SECRET || '',
+    refreshToken: env.MAIL_REFRESH_TOKEN || '',
   },
 };

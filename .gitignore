@@ -1,5 +1,11 @@
 .idea
 node_modules
+
+# every secret the app needs is an environment variable, so this is where they land
+# locally. .env.example is the committed one, and carries names and no values
+.env
+.env.*
+!.env.example
 .DS_Store
 __pycache__
 package-lock.json

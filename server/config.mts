@@ -33,12 +33,13 @@ export interface MailConfig {
   from: string;
 }
 
-// what server/config/*.js must between them provide. default.js holds all of it, and
-// production.js overrides the deployment-specific half out of the environment
+// what server/config/*.cjs must between them provide. default.cjs holds all of it, and
+// production.cjs overrides the deployment-specific half out of the environment.
+// no secret is declared here: the database credentials come from PGUSER/PGPASSWORD, the
+// session secret from BETTER_AUTH_SECRET, and mail's OAuth trio from MAIL_* — see .env.example
 export interface AppConfig {
   database: DatabaseConfig;
   mail: MailConfig;
-  secretKey: string;
   port: number;
   allowIndexing: boolean;
   publicUrl: string;
