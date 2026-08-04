@@ -5,44 +5,57 @@ Guidance for working in this repository.
 ## What this is
 
 `touch-to-type` — a touch-typing tutor. Isomorphic (server-rendered + hydrated) React 19 +
-zustand app with an Express/PostgreSQL backend and a Socket.IO multiplayer "Race" mode.
-Supports English and Russian keyboard layouts (incl. a Russian typewriter layout).
+zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL backend and a
+Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
+Russian typewriter layout).
 
 ~12k lines, and **two test files**: `store/index.test.ts` (29 cases over the store's actions,
 the layer SSR never reaches and the browser is otherwise the only way to) and
-`blocks/StatisticPage/rows.test.ts` (14 over the chart arithmetic, which has to agree with
-what postgres answers). Both are pure — no dom, no server. Nothing else is covered: no
-component renders, no route, no socket. Verification outside them is still manual — run the
-app, or at minimum `npm run lint`.
+`blocks/StatisticPage/rows.test.ts` (17 over the chart arithmetic, which has to agree with
+what postgres answers, and over the filter's two directions, which have to agree with each
+other). Both are pure — no dom, no server. Nothing else is covered: no component renders, no
+route, no socket. Verification outside them is still manual — run the app, or at minimum
+`npm run lint`.
 
 Written in early 2021 and being modernized incrementally: the build moved from webpack to
 Vite, React went 17 → 19, `redux-form` gave way to `react-hook-form` and the airbnb/eslintrc
-lint setup to an ESLint 10 flat config, `react-router` went 5 → 7, the store went from
-redux + Immutable.js to zustand + plain objects, and MongoDB with mongoose 5 gave way to
-PostgreSQL with drizzle while a hand-rolled JWT stack gave way to better-auth sessions. See
-[Known issues](#known-issues) before assuming anything is finished.
+lint setup to an ESLint 10 flat config, `react-router` went 5 → 7 → 8 and then from declarative
+routes to framework mode, the store went from redux + Immutable.js to zustand + plain objects,
+and MongoDB with mongoose 5 gave way to PostgreSQL with drizzle while a hand-rolled JWT stack
+gave way to better-auth sessions. See [Known issues](#known-issues) before assuming anything is
+finished.
 
 ## Commands
 
 ```bash
 npm start            # development: node --watch-path=./server, vite as express middleware
-npm run build        # lint, typecheck, test, clean, then both production builds
+npm run build        # lint, typecheck, test, then react-router build
 npm run start-prod   # serve the built bundle locally (SERVE_BUILD=1)
 npm run lint         # eslint over the whole repo
 npm run eslint-fix   # the same, with --fix
-npm run typecheck    # tsc --noEmit
+npm run typecheck    # react-router typegen, then tsc --noEmit
 npm test             # vitest run
 npm run test-watch   # vitest, watching
 npm run parser       # regenerate syllable/noun corpora from Wikipedia (~10 min)
 ```
 
 **No build step in development.** A fresh clone runs on `yarn install` then `npm start` —
-`dist/` is not involved. Vite is created in middleware mode inside `server/index.mts`, serves
-the client modules, and loads `server/entry.tsx` through `ssrLoadModule` on every request, so
-an edit to any component shows up on the next reload with no restart and no rebuild.
+`build/` is not involved. Vite is created in middleware mode inside `server/index.mts`, serves
+the client modules, and loads `server/app.mts` — the express app, and the entry of the ssr
+build — through `ssrLoadModule` on every request, so an edit to any component *or to the app
+itself* shows up on the next reload with no restart and no rebuild.
 
-`node --watch` still restarts on `server/**`, since those files are the ones Node loads
-itself and Vite never sees.
+`node --watch` still restarts on `server/**`, which is now belt and braces: vite would pick up
+most of those edits on its own, but the socket.io half of the tree is on node's side of the
+split and only a restart re-attaches it.
+
+**`npm start` carries `--conditions development`, and without it every page is a 500.**
+`react-router`'s package exports name a `development` condition, vite's dev server resolves it,
+and node resolves `default` — so `server/app.mts`, which node's own resolution reaches, would
+build its `RouterContextProvider` from a *different copy of the library* than the request
+handler checks it against. The error says only *"Invalid `context` value provided to
+`handleRequest`"*, which points nowhere near the cause. `NODE_ENV=development` rides along with
+it for the same reason vite wants it.
 
 **The `--watch-path=./server` in `npm start` is load-bearing.** Bare `--watch` follows every
 file the process loads, which once Vite is in the graph means most of `node_modules` — and
@@ -51,8 +64,8 @@ restart makes the optimizer write again, and it never serves a request: measured
 and zero responses. `SERVE_BUILD=1`, which never constructs Vite, restarts zero times under
 the same bare `--watch`.
 
-**Two switches that look like one.** `SERVE_BUILD=1` makes the server use `dist/` — the built
-`compiledServer.js` plus `express.static` plus the manifest — instead of Vite. `NODE_ENV`
+**Two switches that look like one.** `SERVE_BUILD=1` makes the server use `build/` — the built
+`build/server/index.js` plus `express.static('build/client')` — instead of Vite. `NODE_ENV`
 separately drives which file the `config` package reads. Heroku sets `NODE_ENV=production`,
 which implies `SERVE_BUILD`; locally you want `SERVE_BUILD` alone, because `production.cjs`
 expects Heroku's env vars and dies without them. That is what `start-prod` does.
@@ -84,8 +97,9 @@ stripping runs `.ts` directly, unflagged and without a warning**, which is what 
 `server/**` be typescript at all — it is the one part of the tree no bundler touches. Heroku
 has no version pinned anywhere else, so this field is what keeps the dyno off an older one.
 
-Node runs the whole server without a build step of any kind: `npm start` and the `Procfile`
-both say `node server/index.mts`, and there is no transpile in front of it.
+Node runs `server/index.mts` with no transpile in front of it — `npm start` and the `Procfile`
+both point at that file. What it loads from there differs: vite's module graph in development,
+`build/server/index.js` under `SERVE_BUILD`.
 
 **`package.json` says `"type": "module"` and the whole tree is ESM.** `server/**` was
 CommonJS until it wasn't; the only `require` left in it is the one in `server/config.mts`,
@@ -94,36 +108,42 @@ extension table under [Conventions](#conventions) for what each extension is doi
 
 ## Build pipeline
 
-`vite.config.mjs` describes both bundles; which one you get depends on the `--ssr` flag, so
-**a full build is two vite runs** (`build-client` then `build-server`):
+**One command builds both halves.** `react-router build` runs vite twice, once per
+environment, and `vite.config.mjs` only has to say what is different about each:
 
-| Run | Entry | Output | Notes |
+| Environment | Entry | Output | Notes |
 |---|---|---|---|
-| `vite build` | `client/entry.tsx` | `dist/assets/{entry,vendor,rolldown-runtime}-<hash>.{js,css}` + manifest | `BROWSER: true`, copies `public/`, svgo pass over the copied images |
-| `vite build --ssr server/entry.tsx` | `server/entry.tsx` | `dist/compiledServer.js` (ESM) | `BROWSER: false`, deps stay external, CSS modules export class names but emit no file |
+| `client` | react-router's own `entry.client.tsx` | `build/client/assets/*-<hash>.{js,css}` + `public/` copied verbatim | one chunk per route, so a page loads what it needs; svgo pass over the copied images |
+| `ssr` | `server/app.mts` | `build/server/index.js`, which exports `app` | deps stay external except `react-day-picker` |
 
-Both write into the same `dist/`, so neither may empty it — `npm run build` cleans up front
-instead, and stale hashed files in a dev `dist/` are harmless because the manifest names the
-current ones.
+The ssr entry is **the express app**, not a react entry — that is the whole of why one module
+graph covers the request. The route modules reach it through
+`virtual:react-router/server-build`, which react-router's plugin resolves.
 
-There is no `index.html`. The client build emits `dist/.vite/manifest.json`, and
-`readAssetTags` in `server/index.mts` walks it from the `client/entry.tsx` key to build the
-`<link rel="stylesheet">`, `<link rel="modulepreload">` and `<script type="module">` tags for
-the SSR shell. Imports are walked before a chunk's own CSS so vendor stylesheets stay ahead
-of app ones in the cascade. In development none of that runs: the shell points straight at
-`/client/entry.tsx` and `vite.transformIndexHtml` adds the HMR client and the react-refresh
-preamble, which is why the shell spells out `<head>` and `<body>` — that is where they land.
+There is no `index.html` and no manifest to walk: `root.tsx` renders the document, and
+`<Links />` and `<Scripts />` emit the stylesheet, modulepreload and module tags that
+`readAssetTags` used to assemble by hand out of `dist/.vite/manifest.json`. In development
+the same components emit source urls instead, plus react-router's own hmr runtime — nothing
+injects a preamble into a string of html any more, and `splitHead` is gone with it.
 
-`dist/compiledServer.js` is only loaded when `SERVE_BUILD` is set, and `server/index.mts` is
+`build/server/index.js` is only loaded when `SERVE_BUILD` is set, and `server/index.mts` is
 the one file that needs it. It reaches it through `await import(bundlePath)` with the path in
 a *variable*: a literal specifier would pull the file into the `tsc` program, and typecheck
-would then fail on a clean clone that has never built. `server/models/user.mts` and
-`server/controllers/modes/race/socket.mts` read `constants/` from source instead — node loads
-those two modules itself, which is fine now that `package.json` declares the package ESM.
+would then fail on a clean clone that has never built.
 
-`BROWSER` is defined per Vite environment (`client` true, `ssr` false). Builds inline it;
-the dev client instead receives it as a global from `/@vite/env`, so it is never a literal in
-dev source. Its only use is the SSR URL rewrite in `store/slices/fetch.ts`.
+**`import.meta.dirname` no longer means what it used to in `server/**`.** Anything the ssr
+build reaches is bundled into `build/server/assets/`, so a path resolved from the module's own
+directory points at the bundle rather than at the source tree. Two places read files that way
+and both now resolve from `process.cwd()` instead: `server/config.mts` finding
+`server/config/`, and `server/email-templates/index.mts` reading the two html files. Every way
+the process starts runs from the project root — `npm start`, `start-prod`, the `Procfile`,
+drizzle-kit — so cwd is the reliable anchor. `server/index.mts` still uses
+`import.meta.dirname` and is right to: node runs that one itself.
+
+`import.meta.env.SSR` is what tells a render from the browser, in the two isomorphic guards in
+`store/slices/`. It replaced a `BROWSER` global defined per vite environment, which had to be
+declared in `types/globals.d.ts`, taught to eslint as a global, and defined a third time for
+vitest — none of which the framework's own flag needs.
 
 The client environment used to define `global` as `globalThis` as well, and that went out
 with `chartist`: its UMD wrapper ended in `this || global`, an unguarded read, and `this` is
@@ -137,7 +157,20 @@ pattern. Don't put the define back without checking the bundle for an unguarded 
 ESM and CommonJS side by side, and an externalized dep is reached through the CommonJS half,
 whose named exports Vite cannot see — `import { DayPicker }` then fails at request time with
 a 500. Bundling it into the SSR graph picks the ESM half instead, at the cost of ~135 kB in
-`dist/compiledServer.js`. Its own dependencies (`date-fns`, `@date-fns/tz`) stay external.
+the server bundle. Its own dependencies (`date-fns`, `@date-fns/tz`) stay external.
+
+### Routes and types
+
+`react-router.config.ts` sets `appDirectory: '.'`, so **the repo root is the app directory** and
+a route module is the component's own `index.tsx` — `routes.ts` names each one by the same path
+an import would. There is no parallel `app/routes/` tree of re-exports to keep in step with
+`blocks/`.
+
+`react-router typegen` (which `npm run typecheck` runs first) writes a mirror of the route tree
+into `.react-router/types`: one `+types/` directory per route module, plus the declaration for
+the virtual server build. `rootDirs` in `tsconfig.json` is what makes
+`import type { Route } from './+types/index'` resolve from beside the route it describes. The
+directory is generated, gitignored and eslint-ignored — regenerate it, never edit it.
 
 ### Path aliases
 
@@ -154,7 +187,8 @@ lowercase and identical to the directory they point at — `blocks/` · `constan
 Adding an alias is therefore one line, and nothing can drift out of step with anything else.
 `import-x/no-unresolved` is on because of that resolver: an import of a file that moved is a
 lint error now, not a build one — and the check is case-sensitive, so `Blocks/Loader` fails
-on Windows too.
+on Windows too. Its one exception is `virtual:react-router/*`, which the vite plugin resolves
+and no file on disk answers for.
 
 The bare form is listed only for `store` and `utils`, the two directories with an index;
 `from 'blocks'` resolves to nothing and is meant to. Nor is there a bare `constants`, which
@@ -164,79 +198,119 @@ would shadow the deprecated node builtin of that name.
 vite logs a notice asking you to drop it. It is **not** a `resolve.alias`, which would
 rewrite the prefix unconditionally, in a dependency's imports as much as in ours: the
 mapping applies only to importers the tsconfig's `include` covers. A scratch entry written
-into `dist/` therefore has to import relatively — `dist` is excluded.
+into `build/` therefore has to import relatively — `build` is excluded.
 
-Use aliases for cross-directory imports; relative paths for siblings. `server/**` can't use
-aliases — it runs un-bundled, and nothing rewrites the prefix for Node.
+Use aliases for cross-directory imports; relative paths for siblings.
+
+**`server/**` is split down the middle, and only one half may use an alias.** Everything the
+ssr build reaches through `server/app.mts` goes through vite, so `hydrateStore.mts` and
+`loadContext.mts` import `store`, `utils` and `constants` by alias like anything else.
+Everything node loads itself — `index.mts`, `server.mts`, `config.mts`, `database.mts`,
+`auth.mts`, `controllers/**`, `queries/**`, the race sockets — may not: nothing rewrites the
+prefix for node, and most of that half is reachable from the sockets, which node imports
+directly. When in doubt, use a relative path; it works on both sides.
+
+There is deliberately **no `server/*` alias**, for that reason: it would read better in the two
+or three route modules whose loader reaches the server, and it would be a trap everywhere else.
 
 ## SSR + state hydration flow
 
-This is the least obvious part of the codebase. `render` in `server/index.mts`, called from the
-`app.get('/{*splat}')` catch-all, does the following in order:
+This is the least obvious part of the codebase. **The store is the root route's loader data**,
+and the chain that gets it there has three links:
 
-0. `loadEntry()` — the built bundle under `SERVE_BUILD`, otherwise `vite.ssrLoadModule`. This
-   is awaited *per request* in development, which is what makes edits appear without a restart.
-1. Reads cookies: `tt_anonymous`, `tt_temp`, `tt_ls`, and asks `getSessionUser` (from
-   `controllers/api/authenticate.mts`) for the better-auth session behind the request's own
-   headers. There is no auth cookie of ours to read any more — the session cookie is
-   better-auth's, and httpOnly.
-2. Builds initial state with `mergeState` (`utils/index.ts`), merging `defaults` ← `tt_temp`
-   (LZString-compressed JSON of anonymous user state) ← `defaultsWhichCanBeOverwrittenByLS`
-   (only when `tt_ls` is absent). Arrays replace rather than merge. The leading `{}` in
-   `objectsToMerge` is what keeps the store from *being* `defaults` when nothing overrides it.
-3. `createAppStore(mergedState)` — a store of its own, per request. Never a module-level
-   one: two visitors rendering at the same moment must not see each other.
-4. With a session → `setData(await hydrationPayload(authUser))`, the same payload
-   `GET /api/user` answers with, built from the database rather than fetched. Otherwise mints
-   an anonymous token. **This used to be `getData()`, which made an HTTP request to
-   `http://localhost:5550/user` — the process asking itself who the visitor was.**
-5. `init()` — loads keys for the active keyboard and generates syllable lessons.
-6. `renderToString`, then `splitHead` peels the hoisted `<title>`/`<meta>`/`<link>` off the
-   front of the result into `<head>` (see below), and `serialize(store)` — the six data
-   slices, without the actions — goes into `window.PRELOADED_STATE`.
-7. `client/entry.tsx` reads `PRELOADED_STATE`, deletes it, and passes it to `createAppStore`
-   as written. It used to have to repair it first — `convertListsToSets` rebuilt three
-   `Immutable.Set` fields that JSON had flattened to arrays. Keep state JSON-round-trippable
-   and that stays unnecessary: no Sets, Maps, dates or class instances in the store.
+1. `getLoadContext` in `server/app.mts` puts a *thunk* into the router context under the
+   `preloadedState` key from `server/loadContext.mts`. A thunk because that function runs for
+   every request — including the data request a client-side navigation makes — while only the
+   root loader wants this, and building it costs a session lookup, the account's settings and
+   texts, and a generated lesson.
+2. `hydrateStore(req, res)` (`server/hydrateStore.mts`) is what the thunk calls, and it is the
+   old `render` prologue verbatim:
+   - reads cookies `tt_anonymous`, `tt_temp`, `tt_ls`, and asks `getSessionUser` for the
+     better-auth session behind the request's own headers. There is no auth cookie of ours —
+     the session cookie is better-auth's, and httpOnly;
+   - builds initial state with `mergeState` (`utils/index.ts`), merging `defaults` ← `tt_temp`
+     (LZString-compressed JSON of anonymous user state) ← `defaultsWhichCanBeOverwrittenByLS`
+     (only when `tt_ls` is absent). Arrays replace rather than merge. The leading `{}` in
+     `objectsToMerge` is what keeps the store from *being* `defaults` when nothing overrides it;
+   - with a session → `setData(await hydrationPayload(authUser))`, the same payload
+     `GET /api/user` answers with, built from the database rather than fetched. Otherwise mints
+     an anonymous token and sets `tt_anonymous` — through `res.cookie`, which is exactly the
+     kind of server-generated value `getLoadContext` exists to pass along;
+   - `init()` — loads keys for the active keyboard and generates syllable lessons;
+   - `serialize(store)` — the six data slices, without the actions.
+3. `root.tsx` builds the store the tree actually uses with
+   `useState(() => createAppStore(loaderData.state))`, and puts it in `StoreProvider`. The same
+   component runs on the server and in the browser, so there is one code path and nothing to
+   hand over: `window.PRELOADED_STATE`, its `<` escaping and the `delete` that followed it are
+   all gone, and so is the store the old `client/entry.tsx` built separately.
 
-Steps 3–5 are why `useSelector` passes `store.getState` as the *server* snapshot rather
-than using zustand's own `useStore` or `useStoreWithEqualityFn`. Both of those hand
-`getInitialState` to `useSyncExternalStore`, and that is frozen at the moment the store was
-built — before `setData` and `init` have run. Every selector then reads an empty store: the
-texts render a loader, and `/syllable/free` renders `null.indexOf` and answers 500. The
-markup was otherwise identical, so only a route-by-route SSR snapshot catches it.
+**`root.tsx` exports `shouldRevalidate = () => false`, and that is load-bearing.** Without it
+the root loader re-runs on every client-side navigation, which mints a second store's worth of
+state — including a freshly generated lesson — and hands it to a `useState` initialiser that
+will never look at it again. Nothing crashes; the state just silently stops matching the page.
+
+The store that `hydrateStore` builds exists only to be serialised — two stores per document
+request, and that is deliberate: `init()` is a store action, so there is no way to run it
+without one, and the second is a plain object copy away.
+
+`PreloadedState` in `store/types.ts` is `StoreData` without `race.socket`. The socket is a live
+socket.io client, only ever set in the browser, and typing it out of what the server hands over
+is what keeps react-router's serialisation from trying to describe it.
+
+Keep state JSON-round-trippable — no Sets, Maps, dates or class instances. It used to have to be
+repaired on arrival: `convertListsToSets` rebuilt three `Immutable.Set` fields that JSON had
+flattened to arrays.
+
+The store being seeded *before* the tree renders is why `useSelector` passes `store.getState` as
+the *server* snapshot rather than using zustand's own `useStore` or `useStoreWithEqualityFn`.
+Both of those hand `getInitialState` to `useSyncExternalStore`, and that is frozen at the moment
+the store was built. Every selector then reads an empty store: the texts render a loader, and
+`/syllable/free` renders `null.indexOf` and answers 500. The markup was otherwise identical, so
+only a route-by-route check catches it.
 
 Anonymous users persist state in a cookie (`utils/tempCookie.ts`) and localStorage
 (`utils/tempLocalStorage.ts`); authenticated users persist to postgres.
 `processAction(saveToClient, saveToServer)` in `store/slices/main.ts` is the fork — use it for
 anything persisted.
 
-**`processAction` and `fetchJSON` both do nothing when `!BROWSER`, and that is load-bearing.**
-`init()` runs during SSR and generates a lesson, which goes through `processAction` — and for a
-signed-in visitor `user.email` is set by then, so a render used to try to *persist* it. That
-only ever appeared to work because `fetch.ts` rewrote the relative url to
-`http://localhost:5550` and the unauthenticated request 401'd. With the rewrite gone, node's
+**`processAction` and `fetchJSON` both do nothing when `import.meta.env.SSR`, and that is
+load-bearing.** `init()` runs during SSR and generates a lesson, which goes through
+`processAction` — and for a signed-in visitor `user.email` is set by then, so a render used to
+try to *persist* it. That only ever appeared to work because `fetch.ts` rewrote the relative url
+to `http://localhost:5550` and the unauthenticated request 401'd. With the rewrite gone, node's
 `fetch` rejected the relative url and the unhandled rejection took the process down. A render
 must not write; those two guards are what says so.
 
 ## Directory map
 
 ```
-blocks/         React components. One directory per component, holding index.jsx —
-                so a component is imported by its directory. blocks/Form/ is the
-                react-hook-form plumbing shared by all of them.
-client/         Browser entry + store creation (hydrate).
-server/         Express app, controllers/api/ (routers), queries/ (drizzle), schema.mts +
-                authSchema.mts, auth.mts, migrations/, SSR entry. config.mts and
-                database.mts are the two bootstraps index.mts imports before anything.
-store/          The zustand store: index.js (factory), react.jsx (the react binding —
+root.tsx        The document: <html>, <Links/>, <Scripts/>, the root loader that builds
+                the store, and StoreProvider around the whole tree.
+routes.ts       The url surface, flat. The only place a path is written down.
+robotsTxt.ts    A resource route — a loader and no component.
+blocks/         React components, and the route modules among them. One directory per
+                component, holding index.tsx — so a component is imported by its
+                directory. blocks/Form/ is the react-hook-form plumbing.
+server/         index.mts (the node bootstrap) and app.mts (the express app, and the ssr
+                build's entry). controllers/api/ (routers), queries/ (drizzle),
+                schema.mts + authSchema.mts, auth.mts, migrations/, hydrateStore.mts,
+                loadContext.mts. config.mts and database.mts are the two bootstraps.
+store/          The zustand store: index.ts (factory), react.tsx (the react binding —
                 StoreProvider, useSelector, useActions), slices/ (data + actions per slice).
-constants/      defaultState.ts, meta.ts (per-route head metadata), per-language
-                keyboard/corpus data.
+constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
+                per-language keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
 static/         SCSS sources and the vendored fontawesome package — all bundled.
-public/         Copied to dist/ verbatim: images, media, favicon.
+public/         Copied to build/client/ verbatim: images, media, favicon.
 ```
+
+There is no `client/` any more: react-router's default `entry.client.tsx` does the hydrating,
+and the css imports and store creation that used to sit beside it are in `root.tsx`. Adding a
+custom client or server entry means `react-router reveal`, which writes the defaults out to be
+edited — don't hand-write one.
+
+The four root-level app files are there because `appDirectory` is `.`; see
+[Routes and types](#routes-and-types).
 
 The `static/` ↔ `public/` split is the rule for every asset: if something is reached through
 an `import` or a relative `url()` it belongs in `static/`; if it is fetched by a fixed
@@ -275,24 +349,47 @@ callers still import the directory like everywhere else.
 
 `connect` is gone, all 35 containers with it, and **there is no way to add one back**.
 
-**Routing** is react-router 7, and four things it dropped shape the code:
-- **No `withRouter`.** `useLocation` / `useNavigate` / `useParams` only, so a component that
-  reads the router is a function component. `history.push(x)` is `navigate(x)` and
-  `history.replace(x)` is `navigate(x, { replace: true })`.
-- **No pattern params.** v5 could write the constraint into the path; `:textId(\d+)` is now a
-  plain `:textId` plus a digits check in `Modes/Text` that redirects to `/404` — without it
-  `/text/abc` would answer 200. A param also can no longer share a segment with static text,
-  which is why `race-:raceId(.{16})` is gone and `Modes/Race` reads the id off `pathname`
-  with a regex instead. A bare `:raceId` route would have outranked the tabs and swallowed
-  `/race/quick-start`.
+**Routing** is react-router 8 in framework mode. `routes.ts` is the whole url surface and the
+only place a path is written down; there is no `<Routes>` or `<Route>` element anywhere.
+
+- **A route module is a component's `index.tsx` with framework exports beside it** — `loader`,
+  `meta`, `headers`, `ErrorBoundary`, and `default` for the component.
+  `import type { Route } from './+types/index'` types all of them.
+- **`layout()` adds a component, not a path segment.** Every path in `routes.ts` is absolute,
+  so a tabs component and the page it frames nest in the tree without the url nesting. The
+  thirteen nested `<Routes>` blocks this replaced are what forced the two workarounds below,
+  and both went with them.
+- **A loader is how a route says a url makes no sense.** `throw data(null, { status: 404 })`
+  in `Modes/Text/Text` (a `:textId` that is not digits) and in `Modes/Race/Race` (an id that is
+  not 16 characters) does what a v5 pattern param used to: `/text/abc` never renders anything.
+  `blocks/NotFound/boundary.tsx` is re-exported as `ErrorBoundary` by both, so the 404 page is
+  drawn in place with the header and the footer still around it.
+- **`route('*')` renders `NotFound` in place with a real 404.** Its loader *returns*
+  `data(null, { status: 404 })` rather than throwing — that url is a match, not an error. It is
+  not a redirect for the same reason it never was: a 301 onto an error page tells a crawler the
+  url permanently moved, and hides the mistyped address from the visitor.
+- **A redirect is a loader too.** `blocks/*/to*.ts` — `toSignIn`, `toKeyboard`, `toProfile`,
+  `toQuickStart` — are three-line modules that `return redirect(…)`.
+  `blocks/serverResponse.tsx`, which carried a 404 or a redirect back out to express through a
+  react context because v7's `StaticRouter` had no `context` prop, is gone; so is
+  `blocks/PrivateRoute`, whose job the `settings` layout's loader now does against the session
+  rather than against the store.
+- **A param still may not share a segment with static text**, but a flat tree makes that moot:
+  a static segment outranks a dynamic one, so `race/quick-start` and `race/laps` keep their own
+  urls beside `race/:raceId`, and the id no longer has to be read off `pathname` with a regex.
+  The url shape changed with it — `/race/race-<id>` is `/race/<id>`.
+- **No `withRouter`.** `useLocation` / `useNavigate` / `useParams` / `useSearchParams` only, so
+  a component that reads the router is a function component. `history.push(x)` is `navigate(x)`
+  and `history.replace(x)` is `navigate(x, { replace: true })`.
 - **No `activeClassName`.** react-router's own `NavLink` takes a `className` function that is
   handed `{ isActive }`. `blocks/NavLink.tsx` is a different component that happens to share
   the name — it renders a `<span>` for the current section rather than an anchor — and it
   keeps `activeClassName` as its own prop. Don't swap one for the other; the markup differs.
-- **No `Switch`, `Redirect`, `component=` or `render=`.** `Routes` picks by specificity rather
-  than source order, `element={<X />}` replaces both `component` and `render`, and a nested
-  `Routes` matches relative to what the parent splat left over — so child paths are written
-  without a leading slash.
+
+**Forms are deliberately not `action`s.** Sign-in, sign-up, restore-access, the settings pages
+and the text editor all stay on `react-hook-form` + `fetchJSON`. They are submits, not loads,
+and routing them through a route `action` would take the client-side validation — `mode:
+'onChange'`, a disabled submit driven by `formState.isValid` — away from the form that owns it.
 
 **Charts** are Recharts, in `blocks/StatisticPage/index.tsx` and nowhere else. Four bar
 charts; three of them share one session row each, since they all plot the same x axis. It
@@ -301,18 +398,24 @@ replaced chartist, which was last released in 2019 and was driven imperatively �
 `componentWillUnmount`, so the instances leaked. Recharts takes the data as a prop, which is
 why all of that is gone rather than ported.
 
-**There are two ways in to that data, and they must agree.** For a signed-in visitor the
-sums come from `GET /api/statistic`, so a filter change is a request — the response is held
-in component state beside the url it answered, which is what keeps a slow answer from being
-drawn against a newer axis. For a visitor without an account there is nothing to ask: their
-sessions only ever exist in `localStorage`, under `user.statistic`, and the browser sums them
-itself. Both paths meet in `blocks/StatisticPage/rows.ts`, which is a plain module precisely
-so the agreement can be tested — including the filter semantics, which are the ones
-`server/queries/statistic.mts` implements and are odd enough to be worth pinning: `from` is
-strictly greater and tests the session's start, `to` tests its end against the end of that
-day. `user.statistic` is **not** in the hydration payload; it used to be every session ever
-typed with every keystroke of each, sent on every render, and that is what `/api/statistic`
-was built to stop.
+**There are two ways in to that data, and they must agree.** For a signed-in visitor the sums
+come from the page's own **loader**, which calls `server/queries/statistic.mts` directly — the
+filter lives in the query string, so changing one is a navigation and the rows arrive with it.
+For a visitor without an account there is nothing to ask: their sessions only ever exist in
+`localStorage`, under `user.statistic`, and the browser sums them itself; the loader returns
+`null` and that is not a failure. Both paths meet in `blocks/StatisticPage/rows.ts`, which is a
+plain module precisely so the agreement can be tested — including the filter semantics, which
+are the ones the queries implement and are odd enough to be worth pinning: `from` is strictly
+greater and tests the session's start, `to` tests its end against the end of that day.
+`user.statistic` is **not** in the hydration payload; it used to be every session ever typed
+with every keystroke of each, sent on every render, and stopping that is why the summing is the
+database's job.
+
+`searchFrom` and `filterFrom` in that module are the two directions of the query string, and
+they are both there so a test can hold them to each other rather than trusting them to agree.
+This replaced a `useEffect` + `fetchJSON` against `GET /api/statistic` that had to keep the
+answer beside the url it came from, so that a slow response could not be drawn against a newer
+axis. A loader has no such race, and the endpoint is gone — `POST /api/statistic` stays.
 
 - **Colours live in the component**, not the stylesheet, because Recharts takes them as
   props. The stylesheet keeps only the height, which `ResponsiveContainer` needs from its
@@ -323,9 +426,8 @@ was built to stop.
   third series to those two charts without re-checking the separation.
 - Charts with one series deliberately have **no** legend: the heading names the series.
 - SSR renders the container and no marks, since there is nothing to measure server-side.
-  That is fine here — the page renders a loader until the rows arrive, and for a signed-in
-  visitor they arrive from a request the browser makes — but it does mean a chart is never
-  part of the server markup, so don't rely on one being there.
+  A chart is therefore never part of the server markup, so don't rely on one being there —
+  even now that a signed-in visitor's rows are in hand before the render starts.
 
 **Styling.** SCSS (`sass-embedded`), in two flavors distinguished by filename:
 - `*.module.scss` → CSS modules. `import styles from './x.module.scss'`, then
@@ -390,10 +492,12 @@ done on purpose:
 - **Nothing may mutate.** `initialState` is `_.cloneDeep(defaults.<slice>)` so live state
   never aliases `constants/defaultState`, and `mergeState` rebuilds every object it copies
   from — which matters because `setData` mutates the `/user` response object in place.
-- **State must survive `JSON.stringify` → `JSON.parse`**, because that is the whole of
-  hydration now. No Sets, Maps, dates or class instances. `pressedKeys`, `pressedWrongKeys`
-  and `syllable.free.options.letters` were `Immutable.Set` and are plain arrays kept unique
-  through `_.union` / `_.difference` / `_.without`.
+- **State must survive being serialised into the page**, because that is the whole of
+  hydration. No Sets, Maps or class instances. `pressedKeys`, `pressedWrongKeys` and
+  `syllable.free.options.letters` were `Immutable.Set` and are plain arrays kept unique
+  through `_.union` / `_.difference` / `_.without`. (React-router's own serialisation is
+  richer than JSON and would carry a `Date` — the store still holds none, and the two
+  timestamps a statistic row has stay in the loader's data rather than in the store.)
 
 The one thing already in the store that breaks that last rule is `race.socket`, a live
 Socket.IO client — it is only ever set in the browser, so it never reaches `renderToString`.
@@ -469,10 +573,12 @@ set (`purity`, `refs`, `immutability`, …). Two places disable a rule from it w
 explaining why: the live speed readout in `Modes/Actions/Statistic` and the ref-backed email
 in `Authorization/SignIn`.
 
-`npm run lint` is `eslint .` and covers the whole repo — `constants/`, `vite.config.mjs` and
-`server/config/` included, which the old `--ext .jsx --ext .js utils redux blocks client
-server` invocation missed. Ignores (vendored fontawesome, `dist/`, `task.js`) are in the
-config; `.eslintignore` is not read by flat config and is gone.
+`npm run lint` is `eslint .` and covers the whole repo — `constants/`, `vite.config.mjs`,
+`routes.ts` and `server/config/` included, which the old `--ext .jsx --ext .js utils redux
+blocks client server` invocation missed. Ignores (vendored fontawesome, `build/`,
+`.react-router/`, `task.js`) are in the config; `.eslintignore` is not read by flat config and
+is gone. **Keeping `build/` in that list matters** — the bundled output is one enormous line and
+every stylistic rule fires on it, thousands of errors deep.
 
 `npm run build` runs `npm run lint` and then `npm run typecheck`, stopping on either, so a
 broken build never reaches Heroku. `npm start` does **not** run them — do it yourself while
@@ -483,8 +589,8 @@ each one is load-bearing:
 
 | extension | where | why not plain `.ts` |
 |---|---|---|
-| `.ts` / `.tsx` | `blocks/` `client/` `constants/` `store/` `utils/` `server/entry.tsx` | — |
-| `.mts` | every other file in `server/**`, plus `utils/parser.mts` | node runs these itself, stripping the types; everything with a bare `.ts` goes through vite. `"type": "module"` would make `.ts` work too, but then nothing at the filename says which half of the tree a file is in |
+| `.ts` / `.tsx` | `blocks/` `constants/` `store/` `utils/`, and `root.tsx` / `routes.ts` / `robotsTxt.ts` / `react-router.config.ts` at the root | — |
+| `.mts` | every file in `server/**`, plus `utils/parser.mts` and `vitest.config.mts` | node runs `server/index.mts` itself, stripping the types, and the rest of `server/**` keeps the extension so nothing at the filename lies about which half of the tree a file is in — even though most of it goes through vite now, as the ssr build's graph |
 | `.cjs` | `server/config/default.cjs`, `server/config/production.cjs` | the only CommonJS left. The `config` package resolves these two by name and `require`s them, so they cannot be ESM. `allowJs` exists for them and for nothing else |
 
 `constants/languages/types.ts` holds the domain vocabulary below as real types — `Key`,
@@ -496,7 +602,10 @@ so those types are checked against the data rather than asserted over it.
   typed files — a bad trade for a codebase that has barely any.
 - `types/styles.d.ts` is what makes `import styles from './x.module.scss'` typecheck, as
   `Record<string, string>`; nothing narrower is knowable, since the keys come from sass.
-  `types/globals.d.ts` declares `BROWSER` and `window.PRELOADED_STATE`.
+  `types/vite.d.ts` is one triple-slash reference to `vite/client`, which is what types
+  `import.meta.env`. It cannot go in `compilerOptions.types` instead: that field is a
+  whitelist, and naming one entry would drop the eight `@types/*` packages.
+  `types/globals.d.ts` declared `BROWSER` and `window.PRELOADED_STATE` and is gone with both.
 - `erasableSyntaxOnly` bans enums, namespaces and parameter properties — anything that would
   still need a compiler after the types are stripped. `verbatimModuleSyntax` then forces
   `import type` where an import is only a type, so erasure can never drop a real one.
@@ -625,7 +734,12 @@ buttons and never updated on navigation, and a `switch` on it sat commented out 
 
 ## Modes
 
-Routed by `blocks/Modes/index.tsx`; the active mode also lives in `user.mode`.
+Listed in `routes.ts` like everything else — `blocks/Modes/index.tsx`, which used to route them
+through a nested `<Routes>`, is gone. The active mode also lives in `user.mode`.
+
+Each mode is a pair of sibling routes rather than a parent with children: the typing area at
+`/<mode>`, and its settings tabs as a `layout()` over `/<mode>/<tab>`. They are siblings because
+the area is not a frame around the tabs — it is the other thing you can be doing.
 
 - **`/syllable`** — generated lessons. Two sub-modes: *fingers* (progressive finger sets, sized
   by `setSize`) and *free* (a chosen letter set). `utils/generateLesson.ts` builds ~50-char
@@ -642,19 +756,58 @@ boolean `marks` that labels every step, since Radix has no marks of its own). A 
 slider gets no height from `static/styles/blocks/_slider.scss`; the consumer must set one.
 
 Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`, `/help`,
-`/settings` (behind `PrivateRoute`), `/404`.
+`/settings` (behind its layout's session loader), `/404`, and `/robots.txt`.
 
 ## Server
 
-`server/index.mts` wires **better-auth** → `express.json` → `express.urlencoded` →
-cookie-parser → favicon → `/robots.txt` → static `dist/` → `server/controllers` → SSR catch-all
-→ `server/errors.mts`. Express 5 ships body-parser as `express.json`/`express.urlencoded`, so the
+**Two files, and the split is the load-bearing part.**
+
+`server/index.mts` is the bootstrap, and the one file node still runs itself. It owns the http
+server (which the hmr websocket and socket.io both attach to), mounts the favicon and — under
+`SERVE_BUILD` — `express.static` over `build/client`, imports the race sockets, and then either
+creates vite in middleware mode or imports `build/server/index.js`. No app logic.
+
+`server/app.mts` is the express app *and the entry of the ssr build*, so everything a request
+touches is on vite's side of the line: **better-auth** → `express.json` → `express.urlencoded` →
+cookie-parser → `X-Robots-Tag` → `server/controllers` → the react-router request handler →
+`server/errors.mts`. Express 5 ships body-parser as `express.json`/`express.urlencoded`, so the
 standalone dependency is gone.
+
+That is what keeps one module graph over the request, which is what lets a route loader
+`import` from `server/queries/` and reach the same connection pool the api routers use. The
+sockets are the exception — they need the http server, so they stay on node's side, and
+`server/database.mts` caches its pool on `globalThis` because of it: the module is evaluated
+once per graph, and in development vite re-evaluates its half on every edit.
+
+**The react-router handler replaces `render`.** `createRequestHandler` takes the build (the
+virtual module in development, the bundle under `SERVE_BUILD`) and `getLoadContext`, which is
+where the express request meets the route loaders — see
+[SSR + state hydration flow](#ssr--state-hydration-flow). There is no `renderToString` call of
+ours left, no html shell in a template literal, and no `splitHead`.
+
+`/robots.txt` is a **resource route** — `robotsTxt.ts`, a loader and no component — rather than
+express middleware, because the route tree is what answers a url now. It follows the same
+`allowIndexing` config key, `false` in `default.cjs` and reading `ALLOW_INDEXING` in
+`production.cjs`; closed is the default in both, so a forgotten environment variable cannot open
+the site by accident. Nothing in `public/` shadows it.
+
+`X-Robots-Tag: noindex, nofollow` is set by one middleware in `app.mts`, whenever `allowIndexing`
+is off or the path is in the `neverIndexed` list (`/settings`, `/statistic`, `/options`,
+`/verify`, `/404`) — those stay closed even once the site opens, since they are personal pages or
+carry a token. `robots.txt` only asks a crawler not to fetch; the header is what keeps a page out
+of the index when someone links to it from outside. A 404 adds nothing on top: a crawler does not
+index an error response, and a route that also set the header would append a second copy of it.
+
+`controllers/index.mts` mounts `notFound` from `errors.mts` under `/api` after the api router,
+which it did not have to before: what follows now is the react-router handler, and without it an
+unmatched `/api` path would be answered with the 404 *page*.
 
 **better-auth being first is load-bearing.** It reads the request body itself, and an
 `express.json()` ahead of it leaves the auth client hanging — a silent stall, not an error, so
-nothing points at the cause. Its mount is `app.all('/api/auth/{*splat}', toNodeHandler(auth))`;
-the wildcard has to be named for the same path-to-regexp 8 reason as the catch-all below.
+nothing points at the cause. Its mount is `app.all('/api/auth/*splat', toNodeHandler(auth))`;
+the wildcard has to be named for the same path-to-regexp 8 reason as the catch-all below. In
+development it sits behind vite's middleware, which passes it through — nothing under
+`/api/auth` looks like a source file.
 
 Its instance is `server/auth.mts`, its four tables `server/authSchema.mts`, and it reads
 **`BETTER_AUTH_SECRET` from the environment** (deliberately not from `default.cjs`, which is
@@ -667,85 +820,61 @@ settings row with the account so that a plain page render never performs an inse
 a script driving the API has to set it, and a test server has to run with a `publicUrl` matching
 its own port or `baseURL` will not match what it sends.
 
-The catch-all is `app.get('/{*splat}')`, not `app.get('*')`: express 5 parses routes with
+The catch-all is `app.all('/{*splat}')`, not `app.all('*')`: express 5 parses routes with
 path-to-regexp 8, where a bare `*` is a syntax error and a wildcard must be named. The braces
 make the segment optional — `'/*splat'` alone matches every path **except** `/`.
 
-`/robots.txt` is generated, not a file, and it sits **before** the static and vite middleware
-on purpose — either of them would otherwise answer from `public/` and win. It follows the
-`allowIndexing` config key, which is `false` in `default.cjs` and reads `ALLOW_INDEXING` in
-`production.cjs`. Closed is the default in both, so a forgotten environment variable cannot
-open the site by accident.
+**Head metadata has no library, and no longer needs a trick either.** `root.tsx` renders the
+whole document, `<Meta />` and `<Links />` sit in its `<head>`, and every route module exports
+a `meta` function. `react-helmet` went before this and is not coming back; `splitHead`, which
+cut React 19's hoisted `<title>`/`<meta>`/`<link>` prefix off the front of a `renderToString`
+result and moved it into a hand-written `<head>`, went with the shell.
 
-The SSR catch-all sets `X-Robots-Tag: noindex, nofollow` whenever `allowIndexing` is off, the
-response is a 404, or the path is in the `neverIndexed` list (`/settings`, `/statistic`,
-`/options`, `/verify`, `/404`) — those stay closed even once the site opens, since they are
-personal pages or carry a token. `robots.txt` only asks a crawler not to fetch; the header is
-what keeps a page out of the index when someone links to it from outside.
+`constants/meta.ts` is the copy and the tag builder, not a route table any more: `copy` holds a
+title and a description per section, and `pageMeta(args, copy.x)` turns one into the seven or
+nine tags every page carries. **A route that exports no `meta` inherits its closest ancestor's**,
+which is what the old longest-prefix matching was for — `/syllable/fingers` and
+`/authorization/sign-out` say nothing of their own and get their section's.
 
-**Head metadata has no library.** React 19 hoists `<title>`, `<meta>` and `<link>` rendered
-anywhere in the tree — with `renderToString` they come back as a prefix of the returned
-string, ahead of the app's own markup. `splitHead` in `server/index.mts` cuts that prefix off
-and drops it into `<head>`, and the rest goes into `#root`. That is the whole of what
-`react-helmet` used to do here, so the dependency is gone; it had also stopped declaring
-React 19 support.
-
-Metadata is plain JSX, no wrapper — `<title>…</title>` inside a component is enough — but
-**exactly one component may render a `<title>`**, because React hoists every one it finds and
-does not deduplicate them. That component is `blocks/Meta/index.tsx`, rendered once from
-`App`. It looks the current pathname up in `constants/meta.ts`, whose table holds a title and
-a description per route, longest matching prefix wins, and no match means the 404 page — which
-is correct by construction, since `Modes` renders `NotFound` for every path the table omits.
-Adding a route means adding a row there.
-
-Three kinds of head content, three places, and the split is deliberate:
+Two kinds of head content, and the split is what it always was:
 
 | what | where | why |
 |---|---|---|
-| `charset`, `viewport`, the Google Fonts link | shell | never varies by route |
-| `canonical`, `og:url`, `og:site_name`, `og:type`, `twitter:card` | shell | absolute or invariant; the public origin (`publicUrl` in config) is a deployment fact the client bundle never needs, so hydration has nothing to disagree about |
-| `title`, `description`, `og:title`, `og:description` | `blocks/Meta` | per route, and must follow client-side navigation |
+| `charset`, `viewport`, the Google Fonts link | `root.tsx`'s `Layout` | never varies by route |
+| `title`, `description`, `og:*`, `twitter:card`, `canonical` | `pageMeta` | per route, and must follow client-side navigation |
 
-`publicUrl` is empty when `PUBLIC_URL` is unset in production, and then `canonical` and
-`og:url` are omitted rather than emitted with an `undefined` origin. There is no `og:image`
-yet — nothing in `public/images` is a suitable 1200×630 card.
+`canonical` and `og:url` are absolute, so `pageMeta` needs the public origin, and it reads it
+out of the **root loader's data** through `matches[0]` — `publicUrl` is a deployment fact, and
+that is how it reaches a function that also runs in the browser. It is empty when `PUBLIC_URL`
+is unset in production, and then both tags are left out rather than emitted with an `undefined`
+origin. There is no `og:image` yet — nothing in `public/images` is a suitable 1200×630 card.
 
-The prefix ordering React emits hoisted tags in is not a documented contract, so `scratchpad`
-keeps a `meta.js` harness: one `<title>` per route and in `<head>`, nothing hoistable left in
-`#root`, titles unique across routes, canonical matching the url, no duplication after
-hydration, and the title changing on client-side navigation.
-
-An unknown url renders `NotFound` in place with a real **404**. It used to `<Redirect
-to="/404">` instead, which answered 301 — telling a crawler the url had permanently moved to
-an error page, and hiding the mistyped address from the user.
-
-**`blocks/serverResponse.tsx` is how anything in the tree reaches the express response**, and
-it exists because react-router 7 deleted the channel that used to do it. v5 hung a mutable
-object off `StaticRouter`; `NotFound` wrote `statusCode` onto it and `<Redirect>` wrote `url`,
-and `render` in `server/index.mts` read both back after `renderToString`. v7's `StaticRouter`
-has no `context` prop at all, so the object now travels down as ordinary react context —
-`server/entry.tsx` provides it, and `render` reads exactly the same two fields it always did.
-Two components consume it and both are no-ops in the browser, where the context is `null`:
-`Status` sets the code, and `Redirect` — ours, not the router's, which has none — falls back
-to `<Navigate replace>` on the client. Writing during render is the mechanism, not a slip: the
-render is synchronous and there is no later moment. It is wrapped in a plain function because
-the react-compiler `immutability` rule fires on a direct assignment to a hook's return value.
+**A route-by-route check is the only thing that catches an SSR regression**, since nothing
+renders in the test suite. Worth scripting each time: walk every url and record its status, its
+`<title>`, whether anything hoistable leaked inside `#root`, and the `X-Robots-Tag` — then diff
+that before and after. Include `/text/abc`, `/race/nope` and an unknown path, which are the
+three the loaders decide, and run it against **both** `SERVE_BUILD=1` and the dev server: the
+two load different module graphs and have diverged before.
 
 REST routers, all under `/api` (`server/controllers/api/index.mts`):
 
 | Mount | Routes |
 |---|---|
-| `/api/auth` | better-auth's own, mounted separately in `index.mts` — sign up/in/out, verify, reset, change password, delete account |
+| `/api/auth` | better-auth's own, mounted separately in `app.mts` — sign up/in/out, verify, reset, change password, delete account |
 | `/api/user` | `GET` the hydration payload, `PATCH` the settings |
 | `/api/text` | text mode CRUD; `PATCH` takes `select`, `refresh`, `change-text`, `type` |
 | `/api/syllable` | syllable mode options |
-| `/api/statistic` | `GET` the two aggregated row sets for a filter, `POST` a session |
+| `/api/statistic` | `POST` a session. `GET` is gone — the statistic page's loader reads the rows out of `queries/statistic.mts` directly |
 
 **Every one of ours sits behind `controllers/api/authenticate.mts`**, which asks better-auth for
 the session behind the request and hangs the account on `req.authUser`. Sessions are rows in
 `session`, so authenticating is a lookup rather than a signature check and a logout is a delete.
 `fetchJSON` in `store/slices/fetch.ts` sends the cookie and clears all app data on a 401 —
 prefer it over raw `fetch`. There is nothing to retry: better-auth renews its own session.
+
+The same module exports the two ways in: `getSessionUser(headers)` for express's node headers,
+and `getSessionUserFromRequest(request)` for a loader, which is handed a web `Request` and so
+already has them in the shape better-auth wants. Both go through one lookup.
 
 The routers hold almost no logic. The queries live in `server/queries/` — `statistic.mts`,
 `texts.mts`, `settings.mts` — and each was written and checked against real rows before anything
@@ -820,6 +949,15 @@ Unfinished here: `'endend'` is the literal status string used throughout (a typo
 is placeholder markup with a hardcoded list. The debug `console.log`s are gone — `server/**` has
 none left, so a new one shows up in review rather than hiding among others.
 
+The sockets are the one part of `server/**` that stays on **node's** side of the vite split, and
+`index.mts` imports them rather than `app.mts`: they attach to the http server, which exists once
+and only in the bootstrap. That is also why `server/database.mts` caches its pool on `globalThis`
+— the sockets reach `auth.mts` and through it the pool, from the other graph.
+
+A race url is `/race/<id>` now, not `/race/race-<id>`: with a flat route table the id is an
+ordinary `:raceId` param, and `Race/Race`'s loader checks its length where the old
+`race-:raceId(.{16})` pattern did.
+
 ## Language corpora
 
 `constants/languages/<lang>/` holds `syllables.json` (frequency maps for lengths 2/3/4),
@@ -866,3 +1004,16 @@ can spell is equally likely. The `quantity` field is carried and never used.
   `/game/flying-words`, …). The header offers each mode's own page and nothing below it, so
   those pages are reachable only by typing the url. Adding that entry point is a UI decision
   rather than a stale-link fix, which is why it was left out of the router work.
+- **A text id nobody owns answers 200.** `/text/abc` is a real 404 — the loader decides that
+  from the url alone. `/text/9999` renders the same page but with a 200, because the texts are
+  in the store rather than in a loader: an anonymous visitor's only ever exist in the `tt_temp`
+  cookie and localStorage, so there is nothing to query. Fixing it means the loader owning the
+  lookup for a signed-in visitor and the store owning it for everyone else, and then two
+  sources of truth for the same list.
+- **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
+  through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
+  and the sessions are rows. It is visible as two low-entropy-secret warnings at startup, and
+  it is why `database.mts` caches the pool rather than leaving the same thing to happen to it.
+- The ssr build copies the vendored fontawesome fonts into `build/server/assets/` as well —
+  about 2 MB nothing serves, since `express.static` only points at `build/client`. Harmless,
+  and `build.ssrEmitAssets` is the knob if it ever stops being.

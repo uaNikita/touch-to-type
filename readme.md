@@ -4,9 +4,10 @@ A touch-typing tutor with English and Russian layouts (including the Russian typ
 layout). Four modes: generated syllable lessons, your own texts, a "flying words" game, and
 a Socket.IO multiplayer race (work in progress).
 
-Isomorphic React 19 + zustand on Express + PostgreSQL, built with Vite 8, styled with SCSS.
-Sessions and accounts are better-auth's; every other query goes through drizzle. The server
-renders the page and serializes the store into it; the browser hydrates and takes over.
+Isomorphic React 19 + zustand on react-router 8 in framework mode, over Express + PostgreSQL,
+built with Vite 8 and styled with SCSS. Sessions and accounts are better-auth's; every other
+query goes through drizzle. The server renders the page and the root route's loader carries the
+store into it; the browser hydrates and takes over.
 
 Two vitest suites (`npm test`) cover the store's actions and the statistic page's arithmetic.
 Nothing else is covered — no component render, no route, no socket — so verification of the
@@ -44,12 +45,15 @@ npm start
 Open **http://localhost:5550**. The first request is slow — the server opens the pool and
 generates lessons.
 
-There is no build step in development. Vite runs inside Express in middleware mode, so edits
-under `blocks/`, `store/`, `client/`, `constants/` and `utils/` appear on the next page load
-with no restart and no rebuild. `server/**` is TypeScript that node type-strips and runs
-itself, so `node --watch` restarts it — scoped to that directory on purpose, since watching
-everything the process loads picks up Vite's own cache writes and turns into an endless
-restart loop.
+There is no build step in development. Vite runs inside Express in middleware mode, and the
+express app itself is loaded through it, so edits under `blocks/`, `store/`, `constants/`,
+`utils/` and most of `server/` appear on the next page load with no restart and no rebuild.
+`node --watch` still restarts the bootstrap — scoped to `server/` on purpose, since watching
+everything the process loads picks up Vite's own cache writes and turns into an endless restart
+loop.
+
+`npm start` also passes `--conditions development`, which is not optional: vite and node would
+otherwise resolve two different copies of `react-router`, and every page would answer 500.
 
 ## Commands
 
@@ -58,10 +62,10 @@ restart loop.
 | `npm start` | development |
 | `npm run lint` | eslint; `npm start` does **not** run it, but `npm run build` stops on its errors |
 | `npm run eslint-fix` | the same, with `--fix` |
-| `npm run typecheck` | `tsc --noEmit` over the whole tree — `strict` and `checkJs` are both on |
+| `npm run typecheck` | route typegen, then `tsc --noEmit` over the whole tree — `strict` and `checkJs` are both on |
 | `npm test` | vitest over the store's actions and the statistic page's rows |
 | `npm run test-watch` | the same, watching |
-| `npm run build` | lint → typecheck → test → clean `dist/` → client and server bundles |
+| `npm run build` | lint → typecheck → test → `react-router build` (both bundles into `build/`) |
 | `npm run start-prod` | serve the built bundle on the same port |
 | `npm run db-generate` | write a migration into `server/migrations/` from the schema |
 | `npm run db-migrate` | apply the pending migrations |
@@ -71,15 +75,17 @@ restart loop.
 ## Layout
 
 ```
-blocks/      React components — index.tsx per directory, reaching the store itself
-client/      browser entry point and store hydration
-server/      Express, api/ routers, queries/ (drizzle), the schemas, migrations, SSR entry
+root.tsx     the document, the store's loader, and the providers around the whole tree
+routes.ts    every url the app answers, flat — the only place a path is written down
+blocks/      React components and the route modules among them — index.tsx per directory
+server/      the node bootstrap, the Express app (also the SSR build's entry), api/ routers,
+             queries/ (drizzle), the schemas, migrations
 store/       the zustand store: the factory, the react binding, one file per slice
-constants/   initial state, keyboard layouts, language corpora
+constants/   initial state, page copy and meta tags, keyboard layouts, language corpora
 utils/       isomorphic helpers + the Wikipedia parser
 static/      SCSS sources and vendored fontawesome — bundled
-public/      copied to dist/ verbatim — images, media, favicon
-types/       ambient declarations: stylesheets, BROWSER, window.PRELOADED_STATE
+public/      copied to build/client/ verbatim — images, media, favicon
+types/       ambient declarations: stylesheets, vite's client types
 ```
 
 Architecture and code conventions: [CLAUDE.md](CLAUDE.md).
@@ -99,7 +105,7 @@ from the environment, so a committed file never carries them.
 > treat them as compromised and reissue them. `secretKey` signed the retired JWT pair and is
 > read by nothing now; the mail credentials are dead, so signup mail cannot be sent locally.
 
-Two switches that look alike: `SERVE_BUILD=1` serves assets from `dist/` (that's
+Two switches that look alike: `SERVE_BUILD=1` serves the bundle from `build/` (that's
 `start-prod`), while `NODE_ENV=production` switches the config file. Locally you only want
 the first — `production.cjs` expects Heroku variables and crashes without them.
 
@@ -114,6 +120,9 @@ the first — `production.cjs` expects Heroku variables and crashes without them
 | `403 MISSING_OR_NULL_ORIGIN` | better-auth needs an `Origin` header; `curl` and bare `fetch` don't send one |
 | `npm run build` fails on working code | it starts with the linter — look further up the log |
 | `Configuration property "secretKey" is not defined` | `NODE_ENV=production` is set locally |
+| every page 500s with `Invalid context value provided to handleRequest` | `--conditions development` is missing — run through `npm start`, not bare `node` |
+| `unable to read .../manifest.json` or a missing `build/server/index.js` | `SERVE_BUILD=1` without a build; run `npm run build` |
+| `import type { Route } from './+types/…'` cannot be resolved | run `npm run typecheck`, which regenerates `.react-router/types` first |
 | page renders but typing does nothing | likely a hydration mismatch — check the browser console |
 
 ## Vocabulary
