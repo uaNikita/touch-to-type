@@ -112,8 +112,8 @@ export default [
       'no-console': 'warn',
       'no-underscore-dangle': ['error', { allow: ['_id', '__v'] }],
 
-      // immutable's default export legitimately carries fromJS, Map and Set
-      // importPlugin.flatConfigs, a few lines up in this file
+      // switched back off, because importPlugin.flatConfigs a few lines up turns it on. the
+      // Immutable.fromJS that originally tripped it went out with immutable
       'import-x/no-named-as-default-member': 'off',
 
       // the project has no propTypes

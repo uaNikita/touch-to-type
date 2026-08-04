@@ -4,20 +4,32 @@ A touch-typing tutor with English and Russian layouts (including the Russian typ
 layout). Four modes: generated syllable lessons, your own texts, a "flying words" game, and
 a Socket.IO multiplayer race (work in progress).
 
-Isomorphic React 19 + zustand on Express + MongoDB, built with Vite 8, styled with SCSS. The
-server renders the page and serializes the store into it; the browser hydrates and takes
-over.
+Isomorphic React 19 + zustand on Express + PostgreSQL, built with Vite 8, styled with SCSS.
+Sessions and accounts are better-auth's; every other query goes through drizzle. The server
+renders the page and serializes the store into it; the browser hydrates and takes over.
 
-The store has a vitest suite (`npm test`); nothing else does, so verification of the rest is
-manual. At minimum, run `npm run lint`.
+Two vitest suites (`npm test`) cover the store's actions and the statistic page's arithmetic.
+Nothing else is covered — no component render, no route, no socket — so verification of the
+rest is manual. At minimum, run `npm run lint`.
 
 ## Getting started
 
-You need **Node 24.8+** and **MongoDB on `localhost:27017`** (database `ttt`,
-created on first write — verified against MongoDB 8.3):
+You need **Node 24.8+** and **PostgreSQL on `localhost:5432`** with a database named `ttt`.
+Nothing creates the database for you — `createdb ttt` against a server you already run, or
+let a container do both:
 
 ```bash
-docker run -d --name ttt-mongo -p 27017:27017 mongo:8   # if you don't have one
+docker run -d --name ttt-pg -p 5432:5432 \
+  -e POSTGRES_DB=ttt -e POSTGRES_PASSWORD=postgres postgres:18
+```
+
+Credentials and the auth secret come from the environment, never from `server/config/`,
+which is committed. `pg` falls back to `PGUSER` and `PGPASSWORD` when the config names
+neither, and better-auth reads its own secret directly:
+
+```bash
+export PGUSER=postgres PGPASSWORD=postgres
+export BETTER_AUTH_SECRET="$(openssl rand -base64 32)"
 ```
 
 Yarn 4.18 ships with the repo, so enable corepack once instead of installing it:
@@ -25,11 +37,12 @@ Yarn 4.18 ships with the repo, so enable corepack once instead of installing it:
 ```bash
 corepack enable
 yarn install
+npm run db-migrate
 npm start
 ```
 
-Open **http://localhost:5550**. The first request is slow — the server connects to the
-database and generates lessons.
+Open **http://localhost:5550**. The first request is slow — the server opens the pool and
+generates lessons.
 
 There is no build step in development. Vite runs inside Express in middleware mode, so edits
 under `blocks/`, `store/`, `client/`, `constants/` and `utils/` appear on the next page load
@@ -46,23 +59,26 @@ restart loop.
 | `npm run lint` | eslint; `npm start` does **not** run it, but `npm run build` stops on its errors |
 | `npm run eslint-fix` | the same, with `--fix` |
 | `npm run typecheck` | `tsc --noEmit` over the whole tree — `strict` and `checkJs` are both on |
-| `npm test` | vitest over `store/index.test.ts` — the store's actions, and nothing else yet |
+| `npm test` | vitest over the store's actions and the statistic page's rows |
 | `npm run test-watch` | the same, watching |
 | `npm run build` | lint → typecheck → test → clean `dist/` → client and server bundles |
 | `npm run start-prod` | serve the built bundle on the same port |
+| `npm run db-generate` | write a migration into `server/migrations/` from the schema |
+| `npm run db-migrate` | apply the pending migrations |
+| `npm run db-studio` | drizzle's table browser |
 | `npm run parser` | rescrape the syllable and noun corpora — takes 10 minutes and **overwrites** them |
 
 ## Layout
 
 ```
-blocks/      React components — index.jsx per directory, reaching the store itself
+blocks/      React components — index.tsx per directory, reaching the store itself
 client/      browser entry point and store hydration
-server/      Express, controllers, mongoose models, passport, the SSR entry point (.mts)
+server/      Express, api/ routers, queries/ (drizzle), the schemas, migrations, SSR entry
 store/       the zustand store: the factory, the react binding, one file per slice
 constants/   initial state, keyboard layouts, language corpora
 utils/       isomorphic helpers + the Wikipedia parser
 static/      SCSS sources and vendored fontawesome — bundled
-public/      copied to dist/ verbatim — images, media, favicon, robots.txt
+public/      copied to dist/ verbatim — images, media, favicon
 types/       ambient declarations: stylesheets, BROWSER, window.PRELOADED_STATE
 ```
 
@@ -75,9 +91,13 @@ Architecture and code conventions: [CLAUDE.md](CLAUDE.md).
 `config` resolves them by name and `require`s them. Everything reads them through
 `server/config.mts`, which is where the expected shape is written down.
 
+Database credentials and `BETTER_AUTH_SECRET` are deliberately **not** in there — they come
+from the environment, so a committed file never carries them.
+
 > ⚠️ **`default.cjs` has real credentials committed** — a mail account, Google OAuth
-> id/secret and refresh token, and the JWT secret. They are in the git history, so treat
-> them as compromised and reissue them.
+> id/secret and refresh token, and `secretKey: 'white cat'`. They are in the git history, so
+> treat them as compromised and reissue them. `secretKey` signed the retired JWT pair and is
+> read by nothing now; the mail credentials are dead, so signup mail cannot be sent locally.
 
 Two switches that look alike: `SERVE_BUILD=1` serves assets from `dist/` (that's
 `start-prod`), while `NODE_ENV=production` switches the config file. Locally you only want
@@ -88,7 +108,10 @@ the first — `production.cjs` expects Heroku variables and crashes without them
 | Symptom | Cause |
 |---|---|
 | `EADDRINUSE :::5550` | an old process is still listening |
-| database connection error | MongoDB isn't running |
+| `ECONNREFUSED 127.0.0.1:5432` | PostgreSQL isn't running |
+| `client password must be a string` | `PGPASSWORD` isn't set, and `default.cjs` names no password |
+| `db-migrate` hangs on its spinner | the same thing — drizzle-kit doesn't report the failure |
+| `403 MISSING_OR_NULL_ORIGIN` | better-auth needs an `Origin` header; `curl` and bare `fetch` don't send one |
 | `npm run build` fails on working code | it starts with the linter — look further up the log |
 | `Configuration property "secretKey" is not defined` | `NODE_ENV=production` is set locally |
 | page renders but typing does nothing | likely a hydration mismatch — check the browser console |

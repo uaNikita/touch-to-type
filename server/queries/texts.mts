@@ -8,8 +8,6 @@
 //
 // in exchange, the two edits that were read-modify-write in the controller are single
 // statements here, so two saves racing can no longer lose one another's characters.
-//
-// nothing calls this yet: it lands before the controllers that will.
 
 import { and, asc, eq, sql } from 'drizzle-orm';
 

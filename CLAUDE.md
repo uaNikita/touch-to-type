@@ -539,9 +539,11 @@ What that leaves:
   expresses the ordering too, at the price of making most of `server/**` asynchronous. The same
   file declares `AppConfig` and wraps `config.get`, which is generic over a type it cannot
   infer — without the wrapper every call site would quietly read back `unknown`.
-- **`server/database.mts` opens the mongo connection as an import side effect.** The ordering
-  that used to be spelled out in the body of `index.mts` — connect, *then* require the
-  controllers — is now which line of index's import list it sits on. First.
+- **`server/database.mts` builds the pool as an import side effect**, and unlike the mongoose
+  connection it replaced, *when* it runs no longer matters: `pg`'s Pool connects lazily on the
+  first query, and drizzle carries the schema on the instance rather than registering models
+  globally. The ordering that used to be spelled out in the body of `index.mts` — connect,
+  *then* require the controllers — is nothing the import list has to preserve now.
 
 **`declare` on a class field emits nothing**, and `Race` and `Racer` both need that: their
 constructors are `_.defaults(this, options)`, and a real field declaration would be defined as
@@ -814,9 +816,9 @@ Server→client: `registered`, `move` (status + optional counter/users), `error`
 `server/utils/transports.mts`. Idle races self-destruct after 1 hour.
 
 Unfinished here: `'endend'` is the literal status string used throughout (a typo, but load-bearing
-— don't rename it in isolation); `Race.end()` has `// todo: save race to database`; several
-debug `console.log`s remain, including `console.log(11)` in the token-expiry path; the Laps tab
-is placeholder markup.
+— don't rename it in isolation); `Race.end()` has `// todo: save race to database`; the Laps tab
+is placeholder markup with a hardcoded list. The debug `console.log`s are gone — `server/**` has
+none left, so a new one shows up in review rather than hiding among others.
 
 ## Language corpora
 

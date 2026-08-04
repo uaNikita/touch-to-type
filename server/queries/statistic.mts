@@ -1,10 +1,7 @@
 // the statistic queries, and the reason the migration was worth doing: blocks/StatisticPage
-// currently receives every session a visitor has ever typed, with every keystroke of each,
-// and sums them in the browser on every filter change. these do the summing in postgres and
-// answer with the two row sets the page actually draws.
-//
-// nothing calls this yet — it lands before the controllers that will, so it can be checked
-// against real rows on its own.
+// used to receive every session a visitor had ever typed, with every keystroke of each, and
+// sum them in the browser on every filter change. these do the summing in postgres and answer
+// with the two row sets the page actually draws.
 
 import { and, eq, gt, lt, sql } from 'drizzle-orm';
 

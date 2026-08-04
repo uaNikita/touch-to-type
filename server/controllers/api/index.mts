@@ -1,9 +1,7 @@
-// the postgres half of the api, mounted at /api beside the mongo half at the bare paths.
+// the whole of our api, and every route in it sits behind authenticate.mts.
 //
-// both are live on purpose: /api/auth already belongs to better-auth, and these four sit next
-// to it so the browser can be moved over one call at a time. when it has been, the routers
-// under controllers/user, controllers/modes/text and controllers/modes/syllable go, and so does
-// passport with them.
+// /api/auth is better-auth's and is not mounted here — it goes on in server/index.mts, ahead
+// of express.json(), which is a constraint this router does not share.
 
 import express from 'express';
 

@@ -10,9 +10,9 @@ import LZString from 'lz-string';
 import { renderToString } from 'react-dom/server';
 import favicon from 'serve-favicon';
 
-// builds the postgres pool and opens the mongo connection as side effects. the mongo half
-// has to happen before anything compiles a model, which — imports being hoisted — is a
-// matter of sitting first here. auth.mts imports it too, so this line is belt and braces
+// builds the postgres pool. it no longer matters that this comes first — pg connects lazily
+// and drizzle carries the schema rather than registering it globally — and auth.mts imports it
+// anyway, so this line only says out loud that the process owns a pool
 import './database.mts';
 
 import { auth } from './auth.mts';
@@ -261,8 +261,9 @@ const render = async (req: Request, res: Response, loadEntry: LoadEntry) => {
   </head>
   <body>
     <script>
-      // WARNING: See the following for security issues around embedding JSON in HTML:
-      // http://redux.js.org/docs/recipes/ServerRendering.html#security-considerations
+      // the replace escapes every opening angle bracket, or a typed text holding a closing
+      // tag would end this block early and the rest of the state would be parsed as markup.
+      // note this comment cannot spell that tag out for the same reason
       window.PRELOADED_STATE = ${JSON.stringify(serialize(store)).replace(/</g, '\\u003c')}
     </script>
     ${scripts}

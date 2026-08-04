@@ -1,12 +1,10 @@
 // the settings row, and the whitelists that guard it.
 //
-// both controllers this replaces wrote whatever arrived: `user.set(body)` in user/controller
+// both controllers this replaced wrote whatever arrived: `user.set(body)` in user/controller
 // and `user.set({ modes: { syllable: body } })` in the syllable one. mongoose assigns every
 // schema path present in that object, so the request body reached fields no settings form
 // owns — `email` and `active` among them. the two `pick` lists below are the point of this
 // module as much as the queries are: a field is writable because it is named here.
-//
-// nothing calls this yet: it lands before the controllers that will.
 
 import { eq } from 'drizzle-orm';
 
