@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
@@ -11,6 +11,11 @@ import setServerErrors from 'blocks/Form/setServerErrors';
 import RenderField from 'blocks/RenderField';
 import Button from 'blocks/Button';
 import Logo from 'blocks/Logo';
+import { copy, pageMeta } from 'constants/meta';
+
+import type { Route } from './+types/index';
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.verify);
 
 import styles from './verify-page.module.scss';
 

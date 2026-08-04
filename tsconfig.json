@@ -34,6 +34,12 @@
     // and a type-only import has to say so, so erasure can never drop a real one
     "verbatimModuleSyntax": true,
 
+    // `react-router typegen` writes a mirror of the route tree under .react-router/types — one
+    // +types/ directory per route module, plus the declaration for the virtual server build.
+    // this is what makes `import type { Route } from './+types/index'` resolve from beside the
+    // route it describes rather than from where the generated file actually sits
+    "rootDirs": [".", "./.react-router/types"],
+
     // the only place the aliases are written down: vite reads them through
     // resolve.tsconfigPaths and eslint through the typescript resolver. the bare form is
     // listed only for the two directories that have an index — `from 'utils'` and
@@ -50,20 +56,22 @@
   },
 
   "include": [
+    ".react-router/types/**/*",
     "blocks",
-    "client",
     "constants",
     "store",
     "server",
     "types",
     "utils",
     "*.mjs",
-    "*.mts"
+    "*.mts",
+    "*.ts",
+    "*.tsx"
   ],
 
   "exclude": [
     "node_modules",
-    "dist",
+    "build",
     "static/plugins"
   ]
 }

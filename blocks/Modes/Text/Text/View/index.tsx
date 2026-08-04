@@ -1,17 +1,16 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext } from 'react-router';
 
 import { useActions } from 'store/react';
 import PureString from 'blocks/PureString';
 
+import type { TextEntity } from 'constants/defaultState';
+
 import styles from './text-view.module.scss';
 
-interface ViewProps {
-  typed: string;
-  last: string;
-  id: number;
-}
+const Block = () => {
+  // the parent route resolved the id and found the text; this is how a layout hands it down
+  const { typed, last, id } = useOutletContext<TextEntity>();
 
-const Block = ({ typed, last, id }: ViewProps) => {
   const {
     processSelectText,
     processSetUserSettings,

@@ -1,13 +1,10 @@
-import {
-  Routes,
-  Route,
-  Link,
-  useLocation,
-} from 'react-router-dom';
+import { Link, Outlet, redirect, useLocation } from 'react-router';
 
-import { Redirect } from 'blocks/serverResponse';
-import Profile from './Profile';
-import Account from './Account';
+import { copy, pageMeta } from 'constants/meta';
+
+import { getSessionUserFromRequest } from '../../server/controllers/api/authenticate.mts';
+
+import type { Route } from './+types/index';
 
 const base = '/settings';
 
@@ -26,6 +23,19 @@ const menuLinks: MenuLink[] = [
     text: 'Account',
   },
 ];
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.settings);
+
+// this was blocks/PrivateRoute, which read user.email out of the store and rendered a redirect.
+// asking the session directly is both earlier and truthier: nothing of the page is rendered for
+// a visitor without one, and the check does not depend on the store having been hydrated yet
+export const loader = async ({ request }: Route.LoaderArgs) => {
+  if (!await getSessionUserFromRequest(request)) {
+    throw redirect('/authorization/sign-in');
+  }
+
+  return null;
+};
 
 const Block = () => {
   const location = useLocation();
@@ -52,12 +62,7 @@ const Block = () => {
         {links}
       </nav>
       <div className="sub-layout__content">
-        <Routes>
-          <Route index element={<Redirect to={`${base}/profile`} />} />
-          <Route path="profile" element={<Profile />} />
-          <Route path="account" element={<Account />} />
-          <Route path="*" element={<Redirect to="/404" />} />
-        </Routes>
+        <Outlet />
       </div>
     </div>
   );

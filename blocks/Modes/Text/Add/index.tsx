@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
@@ -9,8 +9,13 @@ import Field from 'blocks/Form/Field';
 import useAppForm from 'blocks/Form/useAppForm';
 import RenderField from 'blocks/RenderField';
 import Button from 'blocks/Button';
+import { copy, pageMeta } from 'constants/meta';
+
+import type { Route } from './+types/index';
 
 import styles from './add-text.module.scss';
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.text);
 
 const validate = (values: TextUpdate): ValidationErrors => ({
   ...validateField('text', values.text),

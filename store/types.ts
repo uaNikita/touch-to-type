@@ -244,6 +244,11 @@ export interface RaceActions {
 // the six data slices. only these are serialized into the page
 export type StoreData = DefaultState & { main: MainState };
 
+// what the server hands the browser. the socket is a live socket.io client and the one thing in
+// the store that would not survive JSON — nothing sets it outside the browser, and leaving it out
+// of this type is what says so where the root loader's data is typed
+export type PreloadedState = Omit<StoreData, 'race'> & { race: Omit<RaceState, 'socket'> };
+
 export type StoreActions
   = & MainActions
     & UserActions

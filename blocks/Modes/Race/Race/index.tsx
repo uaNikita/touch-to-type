@@ -1,5 +1,5 @@
 import { Component } from 'react';
-import { Link } from 'react-router-dom';
+import { data, Link, useParams } from 'react-router';
 import _ from 'lodash';
 import type { Socket } from 'socket.io-client';
 
@@ -10,7 +10,14 @@ import Loader from 'blocks/Loader';
 
 import Keypad from '../../Keypad';
 
+import type { Route } from './+types/index';
+
 import styles from './race.module.scss';
+
+const base = '/race';
+
+// server/controllers/modes/race/Race.mts mints the id, and this is how long it is
+const ID_LENGTH = 16;
 
 // the statuses server/controllers/modes/race/Race.js moves a race through. `endend` is
 // the string it sets — a typo, but the one the protocol carries
@@ -362,12 +369,23 @@ class Track extends Component<TrackProps, TrackState> {
   }
 }
 
-interface RaceProps {
-  raceId: string;
-  parentUrl: string;
-}
+// the id used to be read off the pathname with a regex, because v5's `race-:raceId(.{16})` had
+// no v6 equivalent and a bare `:raceId` inside a nested <Routes> would have outranked the tabs.
+// in a flat route table a static segment wins over a dynamic one, so quick-start and laps keep
+// their own urls and this is an ordinary param — the length check the pattern used to do is here
+export const loader = ({ params }: Route.LoaderArgs) => {
+  if (params.raceId.length !== ID_LENGTH) {
+    throw data(null, { status: 404 });
+  }
 
-const Race = ({ raceId, parentUrl }: RaceProps) => {
+  return null;
+};
+
+export { default as ErrorBoundary } from 'blocks/NotFound/boundary';
+
+const Race = () => {
+  const { raceId } = useParams();
+
   const { id, anonymousToken, socket } = useSelector(({ user, fetch, race }) => ({
     id: user.id,
     anonymousToken: fetch.anonymousToken,
@@ -378,8 +396,8 @@ const Race = ({ raceId, parentUrl }: RaceProps) => {
 
   return (
     <Track
-      raceId={raceId}
-      parentUrl={parentUrl}
+      raceId={raceId!}
+      parentUrl={base}
       // a signed-in racer is known by their user id and everyone else by the token they
       // were handed, which is what the server registers them under either way
       userId={id || anonymousToken}

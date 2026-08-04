@@ -1,13 +1,18 @@
 import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import classNames from 'classnames';
 import _ from 'lodash';
 
+import { copy, pageMeta } from 'constants/meta';
 import { useActions, useSelector } from 'store/react';
 import Loader from 'blocks/Loader';
 import PureString from 'blocks/PureString';
 
+import type { Route } from './+types/index';
+
 import styles from './texts.module.scss';
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.text);
 
 const Block = () => {
   const { texts, selectedId } = useSelector(({ text: { entities, selectedId: selected } }) => ({

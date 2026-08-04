@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  dateFormatFor, localRows, queryFrom, serverRows, toSessionRows,
+  dateFormatFor, filterFrom, localRows, searchFrom, serverRows, toSessionRows,
 } from './rows';
 
 import type { Session } from 'constants/defaultState';
@@ -42,17 +42,50 @@ const statistic: Session[] = [
 
 const rows = (filter = {}) => localRows(statistic, filter, dateFormatFor(filter));
 
-describe('queryFrom', () => {
+describe('searchFrom', () => {
   it('asks for everything when nothing is filtered', () => {
-    expect(queryFrom({})).toBe('/api/statistic');
+    expect(String(searchFrom({}))).toBe('');
   });
 
-  it('sends the dates as epoch milliseconds', () => {
+  it('writes the dates as epoch milliseconds', () => {
     const from = new Date(2026, 0, 1);
 
-    expect(queryFrom({ mode: 'text', keyboard: 'russian', from })).toBe(
-      `/api/statistic?mode=text&keyboard=russian&from=${from.getTime()}`,
+    expect(String(searchFrom({ mode: 'text', keyboard: 'russian', from }))).toBe(
+      `mode=text&keyboard=russian&from=${from.getTime()}`,
     );
+  });
+});
+
+describe('filterFrom', () => {
+  it('reads back what searchFrom wrote', () => {
+    const filter = {
+      mode: 'game' as const,
+      keyboard: 'english',
+      from: new Date(2026, 0, 1),
+      to: new Date(2026, 1, 2),
+    };
+
+    expect(filterFrom(searchFrom(filter))).toEqual(filter);
+  });
+
+  it('is empty for an empty query string', () => {
+    expect(filterFrom(new URLSearchParams())).toEqual({
+      mode: undefined,
+      keyboard: undefined,
+      from: undefined,
+      to: undefined,
+    });
+  });
+
+  it('ignores a mode it does not know and a date that is not a number', () => {
+    const params = new URLSearchParams('mode=telepathy&from=yesterday');
+
+    expect(filterFrom(params)).toEqual({
+      mode: undefined,
+      keyboard: undefined,
+      from: undefined,
+      to: undefined,
+    });
   });
 });
 

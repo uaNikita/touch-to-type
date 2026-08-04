@@ -9,7 +9,6 @@ import _ from 'lodash';
 import { format } from 'date-fns';
 
 import type { Session, UserMode } from 'constants/defaultState';
-import type { StatisticResponse } from 'store/types';
 
 export interface CharacterRow {
   character: string;
@@ -48,10 +47,13 @@ export interface Filter {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-// the filter as GET /api/statistic reads it. the dates go as epoch milliseconds because the
-// day the visitor picked is a day in their own timezone, and a bare date would be read as
-// utc — the controller accepts either form
-export const queryFrom = (filter: Filter): string => {
+const MODES: readonly UserMode[] = ['syllable', 'text', 'game'];
+
+// the filter lives in the page's own query string, which is what lets the loader answer from it:
+// the url is the request, so a filter change is a navigation and the rows come back with it. the
+// dates go as epoch milliseconds because the day the visitor picked is a day in their own
+// timezone, and a bare date would be read as utc
+export const searchFrom = (filter: Filter): URLSearchParams => {
   const params = new URLSearchParams();
 
   if (filter.mode) {
@@ -70,10 +72,29 @@ export const queryFrom = (filter: Filter): string => {
     params.set('to', String(filter.to.getTime()));
   }
 
-  const search = params.toString();
-
-  return search ? `/api/statistic?${search}` : '/api/statistic';
+  return params;
 };
+
+// anything that is not a number is ignored rather than filtered on an Invalid Date, which
+// compares false against everything and would silently answer an empty chart
+const dateFrom = (raw: string | null) => {
+  if (!raw || !/^\d+$/.test(raw)) {
+    return undefined;
+  }
+
+  const date = new Date(Number(raw));
+
+  return Number.isNaN(date.getTime()) ? undefined : date;
+};
+
+// the other direction, and the whole reason both live here: the loader reads what the page
+// wrote, and a test can hold the two to each other rather than trusting them to agree
+export const filterFrom = (params: URLSearchParams): Filter => ({
+  mode: MODES.find(mode => mode === params.get('mode')),
+  keyboard: params.get('keyboard') || undefined,
+  from: dateFrom(params.get('from')),
+  to: dateFrom(params.get('to')),
+});
 
 // how much of the date a label has to spell out to stay unambiguous over the range asked
 // for. date-fns tokens, not the dayjs ones this used to carry: lowercase yyyy and dd
@@ -155,10 +176,18 @@ export const localRows = (
   return { characters, sessions: toSessionRows(totals, dateFormat) };
 };
 
-// the response, which arrives summed and filtered already — the two dates as iso strings,
-// because that is what json does with a timestamp
+// what the loader answers: summed and filtered already, straight out of postgres. the two dates
+// are Dates, which is what react-router's serialisation preserves them as — the string form is
+// still accepted, since json is what a timestamp used to arrive as
+export interface ServerSession {
+  startedAt: Date | string;
+  endedAt: Date | string;
+  hits: number;
+  typos: number;
+}
+
 export const serverRows = (
-  { characters, sessions }: StatisticResponse,
+  { characters, sessions }: { characters: CharacterRow[]; sessions: ServerSession[] },
   dateFormat: string,
 ): Rows => ({
   characters,

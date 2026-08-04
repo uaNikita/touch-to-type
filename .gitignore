@@ -4,8 +4,8 @@ node_modules
 __pycache__
 package-lock.json
 npm-debug.log
-dist
-dist-vite
+build
+.react-router
 yarn-error.log
 .yarn/*
 !.yarn/patches

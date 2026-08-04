@@ -91,7 +91,7 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     // through here — and for a signed-in visitor `user.email` is set by then, so this used
     // to try to persist it. it only ever appeared to work because fetch.ts rewrote the
     // relative url to the server's own origin and the unauthenticated request 401'd
-    if (!BROWSER) {
+    if (import.meta.env.SSR) {
       return Promise.resolve();
     }
 

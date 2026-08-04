@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';

@@ -3,12 +3,12 @@
 
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-// import.meta.dirname would read the same, and does under node — but drizzle-kit loads
-// drizzle.config.mts (and through it this module) via a commonjs transform, where only
-// import.meta.url survives. deriving the directory from it works under both
-process.env.NODE_CONFIG_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'config');
+// the project root, not this module's own directory. app.mts is the entry of the ssr build, so
+// this file is bundled into build/server/assets/ — and import.meta.url would then name a
+// directory with no config/ under it at all. every way the process is started runs from the
+// root: npm start, start-prod, the Procfile, and drizzle-kit loading drizzle.config.mts
+process.env.NODE_CONFIG_DIR = path.join(process.cwd(), 'server/config');
 
 // the assignment above has to happen before the config package is first evaluated,
 // and an import declaration is hoisted over every statement in its own module. a

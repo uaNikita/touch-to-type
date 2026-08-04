@@ -19,7 +19,9 @@ export default [
   {
     ignores: [
       '.yarn/**',
-      'dist/**',
+      'build/**',
+      // react-router's generated route types
+      '.react-router/**',
       // vendored fontawesome
       'static/plugins/**',
       // an unrelated algorithm scratch file, see CLAUDE.md
@@ -43,8 +45,6 @@ export default [
       globals: {
         ...globals.browser,
         ...globals.node,
-        // vite define, see the note about store/slices/fetch.js in CLAUDE.md
-        BROWSER: 'readonly',
       },
     },
     settings: {
@@ -90,6 +90,10 @@ export default [
 
   {
     rules: {
+      // react-router's vite plugin resolves this one — it is where the route modules and their
+      // manifest arrive from, and there is no file on disk for the resolver to find
+      'import-x/no-unresolved': ['error', { ignore: ['^virtual:react-router/'] }],
+
       '@stylistic/arrow-parens': ['error', 'as-needed', { requireForBlockBody: false }],
       '@stylistic/indent': ['error', 2, {
         SwitchCase: 1,

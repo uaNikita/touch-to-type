@@ -5,7 +5,9 @@ import APIError from './utils/APIError.mts';
 
 import type { Application, ErrorRequestHandler, RequestHandler } from 'express';
 
-const notFound: RequestHandler = (req, res, next) => {
+// mounted under /api by controllers/index.mts, where an unmatched path has to answer json
+// rather than fall through to the react-router handler and be given the 404 page
+export const notFound: RequestHandler = (req, res, next) => {
   const apiError = new APIError({
     message: 'API not found',
     status: httpStatus.NOT_FOUND,
@@ -53,7 +55,6 @@ const handleError: ErrorRequestHandler = (err, req, res, next) => {
 };
 
 const setupErrors = (app: Application) => {
-  app.use(notFound);
   app.use(handleError);
 };
 

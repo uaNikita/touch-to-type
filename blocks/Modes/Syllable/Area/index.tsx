@@ -1,13 +1,18 @@
 import { useEffect } from 'react';
 import classNames from 'classnames';
 
+import { copy, pageMeta } from 'constants/meta';
 import { useActions, useSelector } from 'store/react';
 import PureString from 'blocks/PureString';
 import useTypingLoop from '../../useTypingLoop';
 import Actions from '../../Actions';
 import Keypad from '../../Keypad';
 
+import type { Route } from './+types/index';
+
 import styles from './syllable-area.module.scss';
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.syllable);
 
 const SyllableArea = () => {
   const { hiddenChars, lesson: { typed, rest } } = useSelector(({ user, syllable }) => ({

@@ -17,8 +17,12 @@ import _ from 'lodash';
 
 import type { EmailTemplates } from '../types.mts';
 
+// read from the project root rather than from beside this module, for the same reason config.mts
+// does: this is bundled into build/server/assets/, where the two html files are not
+const directory = path.join(process.cwd(), 'server/email-templates');
+
 const compile = (name: string) => _.template(
-  fs.readFileSync(path.join(import.meta.dirname, `${name}.html`), 'utf8'),
+  fs.readFileSync(path.join(directory, `${name}.html`), 'utf8'),
 );
 
 const templates: EmailTemplates = {

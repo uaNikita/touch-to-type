@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
@@ -10,6 +10,11 @@ import useAppForm from 'blocks/Form/useAppForm';
 import setServerErrors from 'blocks/Form/setServerErrors';
 import RenderField from 'blocks/RenderField';
 import Button from 'blocks/Button';
+import { copy, pageMeta } from 'constants/meta';
+
+import type { Route } from './+types/index';
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.signUp);
 
 // the visitor picks their own password now. the old form asked for an address only, because
 // the server generated a password and mailed it in plain text

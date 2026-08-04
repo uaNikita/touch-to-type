@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions, useSelector } from 'store/react';
@@ -10,19 +10,18 @@ import useAppForm from 'blocks/Form/useAppForm';
 import RenderField from 'blocks/RenderField';
 import Button from 'blocks/Button';
 
-import styles from './edit-text.module.scss';
+import type { TextEntity } from 'constants/defaultState';
 
-interface EditProps {
-  id: number;
-  last: string;
-  typed: string;
-}
+import styles from './edit-text.module.scss';
 
 const validate = (values: TextUpdate): ValidationErrors => ({
   ...validateField('text', values.text),
 });
 
-const Block = ({ id, last, typed }: EditProps) => {
+const Block = () => {
+  // the parent route resolved the id and found the text; this is how a layout hands it down
+  const { id, last, typed } = useOutletContext<TextEntity>();
+
   const selectedId = useSelector(({ text }) => text.selectedId);
 
   const { processUpdateText: updateText } = useActions();

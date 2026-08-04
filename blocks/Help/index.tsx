@@ -1,8 +1,13 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
+import { copy, pageMeta } from 'constants/meta';
 import Email from '../Email';
 
+import type { Route } from './+types/index';
+
 import styles from './help.module.scss';
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.help);
 
 const Block = () => (
   /* eslint-disable @stylistic/max-len */

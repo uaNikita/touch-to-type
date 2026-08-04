@@ -30,7 +30,7 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
     // and node's fetch rejects a relative url outright, which takes the process down rather
     // than failing the one request. the old code papered over it by rewriting the url to
     // http://localhost:5550, which made the server talk to itself
-    if (!BROWSER) {
+    if (import.meta.env.SSR) {
       return Promise.resolve({ data: undefined as T, ok: false, status: 0 });
     }
 

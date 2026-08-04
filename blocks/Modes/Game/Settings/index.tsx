@@ -1,9 +1,10 @@
-import { Routes, Route, NavLink } from 'react-router-dom';
-import type { NavLinkRenderProps } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router';
+import type { NavLinkRenderProps } from 'react-router';
 import classNames from 'classnames';
 
-import { Redirect } from 'blocks/serverResponse';
-import FlyingWords from './FlyingWords';
+import { copy, pageMeta } from 'constants/meta';
+
+import type { Route } from './+types/index';
 
 const base = '/game';
 
@@ -14,10 +15,12 @@ const menuLinks = [
   },
 ];
 
-// v6 replaced activeClassName with a className that is handed the active state
+// react-router's own NavLink takes a className that is handed the active state
 const linkClassName = ({ isActive }: NavLinkRenderProps) => classNames('submenu-link', {
   'submenu-link_selected': isActive,
 });
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.game);
 
 const Block = () => {
   const links = menuLinks.map(({ url: linkUrl, text }) => (
@@ -36,10 +39,7 @@ const Block = () => {
         {links}
       </nav>
       <div className="sub-layout__content">
-        <Routes>
-          <Route path="flying-words" element={<FlyingWords />} />
-          <Route path="*" element={<Redirect to="/404" />} />
-        </Routes>
+        <Outlet />
       </div>
     </div>
   );

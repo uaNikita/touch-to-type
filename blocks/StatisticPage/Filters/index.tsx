@@ -25,6 +25,9 @@ type FilterValues = {
 // onChange a value of unknown while the page's handler declares the string it really is,
 // and a property would compare the two contravariantly and reject it
 interface FiltersProps {
+  // the filter is in the page's query string now, so a shared or reloaded url arrives with one
+  // and the four fields have to show it rather than start empty
+  defaultValues: FilterValues;
   onChangeMode(event: unknown, value: unknown): void;
   onChangeKeyboard(event: unknown, value: unknown): void;
   onChangeFrom(day?: Date): void;
@@ -53,18 +56,19 @@ const keyboardsOptions = withAll(_.map(keyboards, ({ name }) => (
   </option>
 )));
 
-// the filters are their own form and only report the four values upwards; the page holds
-// them in state and the charts re-derive from it. nothing here is submitted — validateDate
-// runs so a half-typed date shows its format hint
+// the filters are their own form and only report the four values upwards; the page writes them
+// into the url and the charts re-derive from it. nothing here is submitted — validateDate runs
+// so a half-typed date shows its format hint
 const Block = (props: FiltersProps) => {
   const {
+    defaultValues,
     onChangeMode,
     onChangeKeyboard,
     onChangeFrom,
     onChangeTo,
   } = props;
 
-  const methods = useAppForm<FilterValues>(validate);
+  const methods = useAppForm<FilterValues>(validate, { defaultValues });
 
   return (
     <FormProvider {...methods}>

@@ -1,20 +1,22 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 
-import Header from 'blocks/Header';
+import { copy, pageMeta } from 'constants/meta';
+
+import type { Route } from './+types/index';
 
 import styles from './home.module.scss';
 
-const Block = () => (
-  <>
-    <Header />
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.home);
 
-    <div className={styles.activities}>
-      <Link className={styles.activity} to="/syllable">Syllable</Link>
-      <Link className={styles.activity} to="/text">Text</Link>
-      <Link className={styles.activity} to="/game">Game</Link>
-      <Link className={styles.activity} to="/race">Race</Link>
-    </div>
-  </>
+// the header used to be rendered here, because / was the one route outside the branch that
+// carried it. it is a layout route now, and this is the index route under it
+const Block = () => (
+  <div className={styles.activities}>
+    <Link className={styles.activity} to="/syllable">Syllable</Link>
+    <Link className={styles.activity} to="/text">Text</Link>
+    <Link className={styles.activity} to="/game">Game</Link>
+    <Link className={styles.activity} to="/race">Race</Link>
+  </div>
 );
 
 export default Block;

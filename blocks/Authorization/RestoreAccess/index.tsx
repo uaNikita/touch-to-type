@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
@@ -9,6 +9,11 @@ import Field from 'blocks/Form/Field';
 import useAppForm from 'blocks/Form/useAppForm';
 import RenderField from 'blocks/RenderField';
 import Button from 'blocks/Button';
+import { copy, pageMeta } from 'constants/meta';
+
+import type { Route } from './+types/index';
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.restoreAccess);
 
 interface RestoreAccessValues {
   email: string;

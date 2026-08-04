@@ -1,14 +1,16 @@
-import { Routes, Route } from 'react-router-dom';
+import { Outlet } from 'react-router';
 
-import { Redirect } from 'blocks/serverResponse';
+import { copy, pageMeta } from 'constants/meta';
 import Logo from 'blocks/Logo';
-import SignOut from './SignOut';
-import RestoreAccess from './RestoreAccess';
-import SignIn from './SignIn';
-import SignUp from './SignUp';
+
+import type { Route } from './+types/index';
 
 import styles from './authorization.module.scss';
 import './auth.scss';
+
+// the section's own metadata. sign-in, sign-up and restore-access say something more specific
+// and export their own; sign-out has nothing to add and inherits this
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.authorization);
 
 const Block = () => (
   <>
@@ -16,14 +18,7 @@ const Block = () => (
       <Logo />
     </div>
 
-    <Routes>
-      <Route index element={<Redirect to="/authorization/sign-in" />} />
-      <Route path="sign-in" element={<SignIn />} />
-      <Route path="sign-up" element={<SignUp />} />
-      <Route path="sign-out" element={<SignOut />} />
-      <Route path="restore-access" element={<RestoreAccess />} />
-      <Route path="*" element={<Redirect to="/404" />} />
-    </Routes>
+    <Outlet />
   </>
 );
 

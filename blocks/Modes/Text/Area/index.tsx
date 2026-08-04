@@ -3,6 +3,7 @@ import _ from 'lodash';
 import classNames from 'classnames';
 import PerfectScrollbar from 'perfect-scrollbar';
 
+import { copy, pageMeta } from 'constants/meta';
 import { useActions, useSelector } from 'store/react';
 import Loader from 'blocks/Loader';
 import PureString from 'blocks/PureString';
@@ -10,7 +11,11 @@ import useTypingLoop from '../../useTypingLoop';
 import Actions from '../../Actions';
 import Keypad from '../../Keypad';
 
+import type { Route } from './+types/index';
+
 import styles from './text-area.module.scss';
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.text);
 
 // how far above the bottom of the view the cursor is kept
 const cursorMargin = 80;

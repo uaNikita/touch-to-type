@@ -1,26 +1,22 @@
 import { useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useParams } from 'react-router';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
 import _ from 'lodash';
 
+import { copy, pageMeta } from 'constants/meta';
 import { useActions, useSelector } from 'store/react';
-import { Redirect } from 'blocks/serverResponse';
 import Loader from 'blocks/Loader';
-import Tabs from './Tabs';
-import Race from './Race';
+
+import type { Route } from './+types/index';
 
 import styles from './races.module.scss';
 
 const base = '/race';
 
-// v5 matched this as `race-:raceId(.{16})`. v6 dropped both halves of that — pattern
-// params, and a param sharing a segment with static text — and a plain `:raceId`
-// route would outrank the tabs and swallow /race/quick-start. Reading the id off the
-// pathname keeps the old shape of the url and leaves the routing below a plain choice
-const matchRaceId = (pathname: string): string | null => (
-  _.get(pathname.match(/^\/race\/race-(.{16})$/), 1, null)
-);
+// the whole mode, tabs and race alike, sits under this — the socket is what decides which of
+// them a visitor may see, and it has to be open before either can render
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.race);
 
 const Block = () => {
   const { socket, activeRace } = useSelector(({ race }) => ({
@@ -30,7 +26,7 @@ const Block = () => {
 
   const { setRace, setSocket } = useActions();
 
-  const { pathname } = useLocation();
+  const { raceId } = useParams();
   const socketRef = useRef<Socket>(null);
 
   useEffect(() => {
@@ -69,19 +65,12 @@ const Block = () => {
     return <Loader className={styles.loader} size="30" />;
   }
 
-  const raceId = matchRaceId(pathname);
-
-  if (activeRace) {
-    return raceId === activeRace
-      ? <Race raceId={raceId} parentUrl={base} />
-      : <Redirect to={`${base}/race-${activeRace}`} />;
+  // already racing, and looking at something else — the tabs are not reachable until it ends
+  if (activeRace && raceId !== activeRace) {
+    return <Navigate to={`${base}/${activeRace}`} replace />;
   }
 
-  // null means the server knows of no race for this user, so the tabs are reachable;
-  // undefined is still loading and was handled above
-  return raceId
-    ? <Race raceId={raceId} parentUrl={base} />
-    : <Tabs />;
+  return <Outlet />;
 };
 
 export default Block;

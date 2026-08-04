@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { ReactElement } from 'react';
+import { useSearchParams } from 'react-router';
 import classNames from 'classnames';
 import { format } from 'date-fns';
 import {
@@ -13,17 +14,47 @@ import {
   YAxis,
 } from 'recharts';
 
-import { useActions, useSelector } from 'store/react';
+import { copy, pageMeta } from 'constants/meta';
+import { useSelector } from 'store/react';
 import Loader from 'blocks/Loader';
 import Filters from './Filters';
 import {
-  dateFormatFor, localRows, queryFrom, serverRows,
+  dateFormatFor, filterFrom, localRows, searchFrom, serverRows,
 } from './rows';
 
+import { getSessionUserFromRequest } from '../../server/controllers/api/authenticate.mts';
+import { getCharacterRows, getSessionRows } from '../../server/queries/statistic.mts';
+
 import type { Filter, Rows } from './rows';
-import type { StatisticResponse } from 'store/types';
+import type { Route } from './+types/index';
 
 import styles from './statistic.module.scss';
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.statistic);
+
+// the sums, straight out of postgres. this was a fetch in an effect against GET /api/statistic,
+// which had to hold the answer beside the url it came from so that a slow one could not be drawn
+// against a newer axis — a loader has no such race: the rows arrive with the navigation that
+// asked for them, and the endpoint they came from is gone.
+//
+// null for a visitor without an account, and that is not a failure: their sessions only ever
+// existed in this browser's localStorage, so there is nothing to ask and the browser sums them
+export const loader = async ({ request }: Route.LoaderArgs) => {
+  const authUser = await getSessionUserFromRequest(request);
+
+  if (!authUser) {
+    return null;
+  }
+
+  const filter = filterFrom(new URL(request.url).searchParams);
+
+  const [sessions, characters] = await Promise.all([
+    getSessionRows(authUser.id, filter),
+    getCharacterRows(authUser.id, filter),
+  ]);
+
+  return { sessions, characters };
+};
 
 // carried over from the chartist stylesheet this replaced. hits against typos separate by
 // only ΔE 7.3 under protanopia, which is allowed at that floor as long as something other
@@ -67,59 +98,30 @@ const Chart = ({ children }: { children: ReactElement }) => (
   </div>
 );
 
-const Block = () => {
-  // `id` is what decides where the sums come from. `statistic` is only ever populated for a
-  // visitor without an account — the hydration payload stopped carrying the history, which
-  // is the whole reason /api/statistic exists
-  const { id, statistic } = useSelector(({ user }) => ({
-    id: user.id,
-    statistic: user.statistic,
-  }));
+const Block = ({ loaderData }: Route.ComponentProps) => {
+  // only ever populated for a visitor without an account — the hydration payload stopped
+  // carrying the history, which is what moved the summing to the database in the first place
+  const statistic = useSelector(({ user }) => user.statistic);
 
-  const { fetchJSON } = useActions();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [filter, setFilter] = useState<Filter>({});
+  const filter = useMemo(() => filterFrom(searchParams), [searchParams]);
 
-  // the answer is kept beside the url it came from, so a filter change can never draw the
-  // previous rows against the new axis. clearing it as the request goes out would mean
-  // setting state during the effect; deriving from the url instead does not
-  const [answered, setAnswered] = useState<{ url: string; data: StatisticResponse } | null>(null);
-
-  const url = id ? queryFrom(filter) : null;
-
-  useEffect(() => {
-    if (!url) {
-      return undefined;
-    }
-
-    let current = true;
-
-    fetchJSON<StatisticResponse>(url, { method: 'GET' }).then(response => {
-      if (current && response.ok) {
-        setAnswered({ url, data: response.data });
-      }
-    });
-
-    // the filter changed while this one was in flight, so its rows answer a question
-    // nobody is asking any more
-    return () => {
-      current = false;
-    };
-  }, [url, fetchJSON]);
-
-  // null until there is something to draw, which is what shows the loader
+  // null until there is something to draw, which is what shows the loader. for a signed-in
+  // visitor the rows are already here — the navigation waited for them
   const rows = useMemo((): Rows | null => {
     const dateFormat = dateFormatFor(filter);
 
-    if (url) {
-      return answered?.url === url ? serverRows(answered.data, dateFormat) : null;
+    if (loaderData) {
+      return serverRows(loaderData, dateFormat);
     }
 
     return statistic && localRows(statistic, filter, dateFormat);
-  }, [url, answered, statistic, filter]);
+  }, [loaderData, statistic, filter]);
 
-  const set = (key: keyof Filter) => (value?: string | Date) => setFilter(
-    current => ({ ...current, [key]: value || undefined }),
+  // the filter is the url, so changing one is a navigation — which is what re-runs the loader
+  const set = (key: keyof Filter) => (value?: string | Date) => setSearchParams(
+    searchFrom({ ...filter, [key]: value || undefined } as Filter),
   );
 
   // RenderField reports (event, newValue); the day picker reports the day alone
@@ -136,6 +138,12 @@ const Block = () => {
   return (
     <>
       <Filters
+        defaultValues={{
+          mode: filter.mode ?? '',
+          keyboard: filter.keyboard ?? '',
+          from: filter.from ? format(filter.from, 'yyyy-MM-dd') : '',
+          to: filter.to ? format(filter.to, 'yyyy-MM-dd') : '',
+        }}
         onChangeMode={setFromEvent('mode')}
         onChangeKeyboard={setFromEvent('keyboard')}
         onChangeFrom={set('from')}

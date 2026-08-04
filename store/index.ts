@@ -8,7 +8,9 @@ import createText from './slices/modes/text';
 import createSyllable from './slices/modes/syllable';
 import createRace from './slices/modes/race';
 
-import type { AppStore, SliceApi, Store, StoreActions, StoreData } from './types';
+import type {
+  AppStore, PreloadedState, SliceApi, Store, StoreActions, StoreData,
+} from './types';
 
 const slices = {
   main: createMain,
@@ -76,6 +78,8 @@ export const createAppStore = (preloadedState?: Partial<StoreData>): AppStore =>
 
 // what the page carries over to the browser. JSON.stringify would drop the actions on
 // its own, but naming the data keys says so rather than leaving it to be noticed
-export const serialize = (store: AppStore): StoreData => (
-  _.pick(store.getState(), Object.keys(slices) as (keyof StoreData)[])
+// the cast is the one thing _.pick cannot know: race.socket is in the slice it picks, but this
+// only ever runs on the server and nothing sets a socket there. PreloadedState says so
+export const serialize = (store: AppStore): PreloadedState => (
+  _.pick(store.getState(), Object.keys(slices) as (keyof StoreData)[]) as PreloadedState
 );

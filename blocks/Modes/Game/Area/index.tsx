@@ -7,10 +7,15 @@ import type { StoreActions } from 'store/types';
 import { keyboards, languages } from 'constants/languages';
 import type { Nouns } from 'constants/languages/types';
 
+import { copy, pageMeta } from 'constants/meta';
 import PureString from 'blocks/PureString';
 import useTypingLoop from '../../useTypingLoop';
 
+import type { Route } from './+types/index';
+
 import styles from './game-area.module.scss';
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.game);
 
 const maxLevel = 20;
 

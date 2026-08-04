@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import _ from 'lodash';
 
 import { useActions, useSelector } from 'store/react';
@@ -6,7 +6,6 @@ import { keyboards } from 'constants/languages';
 
 import styles from './quick-start.module.scss';
 
-// v5 derived this by trimming the last segment off match.url ('/race/quick-start')
 const base = '/race';
 
 const Block = () => {
@@ -29,7 +28,9 @@ const Block = () => {
 
       setRace(data);
 
-      navigate(`${base}/race-${data}`);
+      // the id is a segment of its own now — it used to share one with a `race-` prefix,
+      // which a route param is not allowed to do
+      navigate(`${base}/${data}`);
     });
   };
 

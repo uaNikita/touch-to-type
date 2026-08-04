@@ -1,10 +1,10 @@
-import { Routes, Route, NavLink } from 'react-router-dom';
-import type { NavLinkRenderProps } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router';
+import type { NavLinkRenderProps } from 'react-router';
 import classNames from 'classnames';
 
-import { Redirect } from 'blocks/serverResponse';
-import Fingers from './Fingers';
-import Free from './Free';
+import { copy, pageMeta } from 'constants/meta';
+
+import type { Route } from './+types/index';
 
 import './syllable.scss';
 import styles from './syllable-mode.module.scss';
@@ -22,10 +22,12 @@ const menuLinks = [
   },
 ];
 
-// v6 replaced activeClassName with a className that is handed the active state
+// react-router's own NavLink takes a className that is handed the active state
 const linkClassName = ({ isActive }: NavLinkRenderProps) => classNames('submenu-link', {
   'submenu-link_selected': isActive,
 });
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.syllable);
 
 const Block = () => {
   const links = menuLinks.map(({ url: linkUrl, text }) => (
@@ -48,11 +50,7 @@ const Block = () => {
       </div>
 
       <div className={styles.content}>
-        <Routes>
-          <Route path="fingers" element={<Fingers />} />
-          <Route path="free" element={<Free />} />
-          <Route path="*" element={<Redirect to="/404" />} />
-        </Routes>
+        <Outlet />
       </div>
     </div>
   );

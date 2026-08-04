@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 import classNames from 'classnames';
 
@@ -11,6 +11,11 @@ import useAppForm from 'blocks/Form/useAppForm';
 import setServerErrors from 'blocks/Form/setServerErrors';
 import RenderField from 'blocks/RenderField';
 import Button from 'blocks/Button';
+import { copy, pageMeta } from 'constants/meta';
+
+import type { Route } from './+types/index';
+
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.signIn);
 
 interface SignInValues {
   email: string;

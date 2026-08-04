@@ -13,13 +13,21 @@ import APIError from '../../utils/APIError.mts';
 
 import type { SessionHandler, SessionUser } from '../../types.mts';
 
-// the session for a request, or null. exported because the ssr render needs exactly this and
-// has no middleware chain to hang it on
-export const getSessionUser = async (headers: NodeJS.Dict<string | string[]>) => {
-  const session = await auth.api.getSession({ headers: fromNodeHeaders(headers) });
+const sessionUser = async (headers: Headers) => {
+  const session = await auth.api.getSession({ headers });
 
   return (session?.user ?? null) as SessionUser | null;
 };
+
+// the session for a request, or null. exported because hydrateStore needs exactly this and
+// has no middleware chain to hang it on
+export const getSessionUser = (headers: NodeJS.Dict<string | string[]>) => (
+  sessionUser(fromNodeHeaders(headers))
+);
+
+// the same lookup for a route loader, which is handed a web Request and so already has the
+// headers in the shape better-auth wants
+export const getSessionUserFromRequest = ({ headers }: Request) => sessionUser(headers);
 
 const authenticate: SessionHandler = (req, res, next) => {
   getSessionUser(req.headers)
