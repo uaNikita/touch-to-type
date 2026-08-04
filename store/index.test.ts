@@ -2,11 +2,11 @@
 // the only way to. no network is touched: every action that persists goes through
 // processAction, which only calls the server for a signed-in visitor, and these stores
 // have no email
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'constants/defaultState';
 import type { Session, TextEntity } from 'constants/defaultState';
-import { mergeState } from 'utils';
+import { mergeState, tempCookie, tempLocalStorage } from 'utils';
 
 import { createAppStore, serialize } from './index';
 import type { AppStore, Store } from './types';
@@ -443,6 +443,76 @@ describe('subscriptions', () => {
 
     expect(store.getState().text).toBe(text);
     expect(store.getState().syllable).toBe(syllable);
+  });
+});
+
+// processAction is the fork between the two ways state is persisted, and it does nothing at
+// all when import.meta.env.SSR — which is true under a node environment, so these ran without
+// executing anything they claimed to cover until vitest.config.mts grew a jsdom project. the
+// first assertion is what pins that: it fails, rather than silently passing, if this file is
+// ever moved back to an ssr transform.
+describe('persisting an anonymous visitor', () => {
+  beforeEach(() => {
+    tempCookie.clear();
+    tempLocalStorage.clear();
+
+    vi.unstubAllGlobals();
+  });
+
+  it('runs the client half of processAction at all', () => {
+    expect(import.meta.env.SSR, 'these tests need a browser transform').toBe(false);
+  });
+
+  it('writes a setting to the cookie and nothing to the server', () => {
+    const store = makeStore();
+
+    store.getState().processSetUserSettings({ keyboard: 'russian' });
+
+    expect(document.cookie, 'the compressed cookie is set').toContain('tt_temp=');
+    expect(tempCookie.get()).toStrictEqual({ user: { keyboard: 'russian' } });
+  });
+
+  it('writes a typed session to localStorage', () => {
+    const store = makeStore();
+
+    store.getState().setStartTypingTime(1_000);
+    store.getState().addTouch(true, 'a');
+
+    store.getState().processAddStatistic();
+
+    const stored = tempLocalStorage.get() as { user: { statistic: Session[] } };
+
+    expect(stored.user.statistic, 'one session, with its keystroke').toMatchObject([
+      { start: 1_000, keyboard: 'english', presses: [{ character: 'a', hits: 1 }] },
+    ]);
+
+    // the flag the server reads in place of the localStorage it cannot see
+    expect(document.cookie).toContain('tt_ls=');
+  });
+
+  it('sends a setting to the server instead, for a signed-in visitor', async () => {
+    // stubbed because the saves are relative urls: the browser resolves those against its own
+    // origin and node's fetch — which is what jsdom leaves in place — rejects them outright
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    const store = makeStore();
+
+    // the fork is `user.email`, and a store that has one takes the server branch
+    store.getState().setUserState({ email: 'someone@example.com' });
+
+    await store.getState().processSetUserSettings({ keyboard: 'russian' });
+
+    expect(tempCookie.get(), 'nothing kept in the browser').toStrictEqual({});
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    const [url, params] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+
+    expect(url).toBe('/api/user');
+    expect(params.method).toBe('PATCH');
+    expect(JSON.parse(params.body as string)).toStrictEqual({ keyboard: 'russian' });
   });
 });
 
