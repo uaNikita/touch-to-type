@@ -1,7 +1,7 @@
 import { status as httpStatus } from 'http-status';
-import _ from 'lodash';
 
 import APIError from './utils/APIError.mts';
+import log, { errorFields } from './utils/log.mts';
 
 import type { Application, ErrorRequestHandler, RequestHandler } from 'express';
 
@@ -16,42 +16,59 @@ export const notFound: RequestHandler = (req, res, next) => {
   next(apiError);
 };
 
+// a status is trusted only if it is one, and in range. express's own body parser throws a
+// SyntaxError carrying `status: 400` on a malformed json body, which is worth honouring;
+// anything else is a 500 whatever it claims about itself
+const asStatus = (value: unknown): number | null => (
+  typeof value === 'number' && Number.isInteger(value) && value >= 400 && value < 600
+    ? value
+    : null
+);
+
 // four parameters is what marks this as express's error handler, and the shape has to
 // be declared rather than inferred — the overload express picks from an inline arrow
 // is the three-parameter one
 const handleError: ErrorRequestHandler = (err, req, res, next) => {
-  let error;
+  // once a response has begun there is no json left to send, and express's own handler is
+  // the only thing that can close the connection properly from here
+  if (res.headersSent) {
+    next(err);
 
-  // mongoose's ValidationError used to be normalised into a field-error APIError here.
-  // nothing produces one any more: the controllers validate what they accept and throw
-  // APIError themselves, and postgres refuses the rest with a constraint
+    return;
+  }
+
+  const requestId = res.locals.requestId as string | undefined;
+  const where = { requestId, method: req.method, path: req.originalUrl };
+
+  // an APIError is a decision a controller made, so its message was written for whoever asked
+  // and goes back verbatim. that is not a fault of ours, hence info rather than error
   if (err instanceof APIError) {
-    error = err;
-  }
-  else {
-    error = new APIError({
-      message: err.message,
-      status: err.status,
+    log.info('request refused', { ...where, status: err.status, reason: err.message });
+
+    res.status(err.status).json({
+      ...(err.message ? { message: err.message } : {}),
+      ...(err.errors ? { errors: err.errors } : {}),
     });
+
+    return;
   }
 
-  if (error) {
-    const {
-      message,
-      errors,
-      status,
-    } = error;
+  // everything else is ours and unexpected, and it used to be handled the wrong way round in
+  // both halves: `err.message` went to the client — so a failing query answered the browser in
+  // postgres's own wording — and nothing was logged, so there was no trace left to investigate
+  // it with. mongoose's ValidationError was normalised here too; nothing produces one now.
+  const status = asStatus((err as { status?: unknown }).status)
+    ?? asStatus((err as { statusCode?: unknown }).statusCode)
+    ?? httpStatus.INTERNAL_SERVER_ERROR;
 
-    res
-      .status(status)
-      .json(_.assign({},
-        message && { message },
-        errors && { errors }));
-  }
-  else {
-    // for eslint only
-    next();
-  }
+  log.error('request failed', { ...where, status, ...errorFields(err) });
+
+  // the id is the whole point of answering anything: it is in this body, in the X-Request-Id
+  // header and in the log line above, so a report of "it broke" can be found
+  res.status(status).json({
+    message: httpStatus[status as keyof typeof httpStatus] ?? 'Internal Server Error',
+    requestId,
+  });
 };
 
 const setupErrors = (app: Application) => {

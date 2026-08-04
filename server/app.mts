@@ -5,6 +5,8 @@
 // that split is what keeps one module graph: everything here goes through vite, so a loader can
 // import server/queries/ directly and reach the same connection pool the api routers use.
 
+import crypto from 'node:crypto';
+
 import { toNodeHandler } from 'better-auth/node';
 import cookieParser from 'cookie-parser';
 import express from 'express';
@@ -25,7 +27,27 @@ const allowIndexing = getConfig('allowIndexing');
 // verification token, and the error page itself
 const neverIndexed = /^\/(settings|statistic|options|verify|404)(\/|$)/;
 
+// a proxy or a client may bring its own, and honouring it is what lets one id span a whole
+// hop chain. anything unreasonable is replaced rather than logged and echoed, since this value
+// ends up in a response header
+const idFrom = (incoming?: string) => (
+  incoming && /^[\w.-]{1,128}$/.test(incoming) ? incoming : crypto.randomUUID()
+);
+
 const app = express();
+
+// first of everything, so that better-auth's own requests carry one too. the id ties the log
+// line an error wrote to the response the visitor actually saw — see server/errors.mts, which
+// puts it in the body of a 500 as well
+app.use((req, res, next) => {
+  const requestId = idFrom(req.get('X-Request-Id'));
+
+  res.locals.requestId = requestId;
+
+  res.set('X-Request-Id', requestId);
+
+  next();
+});
 
 // **before the body parsers, and that is load-bearing.** better-auth reads the request body
 // itself, and its own documentation is explicit that an express.json() ahead of it leaves the

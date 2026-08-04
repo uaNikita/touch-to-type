@@ -60,4 +60,20 @@ if (!globalThis.ttPool) {
 
 const db = drizzle(pool, { schema });
 
+// what the bootstrap calls on SIGTERM. the pool holds live sockets to postgres, and a process
+// that exits without ending it leaves the server counting connections that nobody is coming
+// back for. cleared off globalThis first, so a re-evaluation after this opens a fresh pool
+// rather than handing out the closed one
+export const closeDatabase = async () => {
+  const existing = globalThis.ttPool;
+
+  if (!existing) {
+    return;
+  }
+
+  globalThis.ttPool = undefined;
+
+  await existing.end();
+};
+
 export default db;
