@@ -1,0 +1,83 @@
+# The checks that used to run only inside a deploy: `npm run build` chains lint, typecheck and
+# test, and until now the first thing to run that chain was the host's build step — so a broken
+# branch was something the deploy told you about. This runs them per push and per pull request
+# instead, and it is deliberately host-agnostic: no deploy step, no credentials, nothing that
+# knows where the app ends up.
+#
+# No database either. Both test projects are pure — the store's actions and the chart
+# arithmetic — and neither the typecheck nor either vite build evaluates a module that connects
+# to postgres, so there is nothing to provision.
+
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+# read-only: nothing here comments, pushes or publishes
+permissions:
+  contents: read
+
+# a second push to the same branch makes the first run's answer irrelevant
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+
+    env:
+      # yarn's global cache lives outside the workspace and cannot be cached per repository,
+      # so CI puts it back in .yarn/cache where the step below can find it
+      YARN_ENABLE_GLOBAL_CACHE: 'false'
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # package.json's `engines` is the real floor (>=24.8, for unflagged type stripping in
+      # server/**, and for eslint 10). This only has to land above it
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.x
+
+      # yarn 4 comes from the committed .yarn/releases via yarnPath, and corepack is what
+      # honours the packageManager field that points at it
+      - run: corepack enable
+
+      - uses: actions/cache@v4
+        with:
+          path: .yarn/cache
+          key: yarn-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: yarn-${{ runner.os }}-
+
+      # --immutable fails the run if yarn.lock does not already agree with package.json,
+      # rather than quietly resolving something new
+      - run: yarn install --immutable
+
+      # --max-warnings=0 only here, not in the script: a console.log while debugging should
+      # not stop you locally, and should stop a merge
+      - run: yarn lint --max-warnings=0
+
+      - run: yarn typecheck
+
+      - run: yarn test
+
+      - run: yarn react-router build
+
+      # The one thing neither lint nor tsc can see. Route modules import server code at the
+      # top level — root.tsx reaches server/config.mts, the statistic page reaches
+      # server/queries/ — and what keeps that out of the browser is react-router stripping the
+      # loader and vite then tree-shaking what only it used. That holds until one value from a
+      # server module is read by a component, and then credentials ship silently.
+      #
+      # Only markers that could never legitimately appear in client code: better-auth is left
+      # out on purpose, since its own browser client is a plausible future import.
+      - name: no server code in the client bundle
+        run: |
+          if grep -rlE 'drizzle-orm|nodemailer|NODE_CONFIG_DIR|PGPASSWORD|MAIL_CLIENT_SECRET|BETTER_AUTH_SECRET' build/client; then
+            echo "::error::server-only code reached build/client — see the files above"
+            exit 1
+          fi
+          echo "build/client is clean"
