@@ -46,13 +46,11 @@ export default [
       route('syllable/free', 'blocks/Modes/Syllable/Settings/Free/index.tsx'),
     ]),
 
-    route('text', 'blocks/Modes/Text/Area/index.tsx'),
-    route('text/list', 'blocks/Modes/Text/Texts/index.tsx'),
-    route('text/add', 'blocks/Modes/Text/Add/index.tsx'),
-    layout('blocks/Modes/Text/Text/index.tsx', [
-      route('text/:textId', 'blocks/Modes/Text/Text/View/index.tsx'),
-      route('text/:textId/edit', 'blocks/Modes/Text/Text/Edit/index.tsx'),
-    ]),
+    // the practice mode has one page and no settings tabs: there is nothing to configure when
+    // the server picks the text. `practice/next` is a resource route beside it — a loader and no
+    // component — because the end of a run is not a navigation and the page fetches from it
+    route('practice', 'blocks/Modes/Practice/index.tsx'),
+    route('practice/next', 'blocks/Modes/Practice/next.ts'),
 
     route('game', 'blocks/Modes/Game/Area/index.tsx'),
     layout('blocks/Modes/Game/Settings/index.tsx', [

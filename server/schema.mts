@@ -1,5 +1,6 @@
 // our half of the database. better-auth owns `user`, `session`, `account` and `verification`
-// in server/authSchema.mts; everything here hangs off its `user`.
+// in server/authSchema.mts; everything here hangs off its `user` — except `texts`, which is
+// shipped content and belongs to no one.
 //
 // drizzle infers the row types from these tables, so nothing is asserted twice —
 // `typeof texts.$inferSelect` is the text row, and there is no hand-written interface for it
@@ -27,24 +28,35 @@ import { user } from './authSchema.mts';
 import { defaults } from '../constants/defaultState.ts';
 
 import type { SyllableMode, UserMode } from '../constants/defaultState.ts';
+import type { LanguageName } from '../constants/languages/types.ts';
+import type { TextSource } from '../constants/texts.ts';
 
 // better-auth generates string ids, so every reference to a user is text rather than uuid
 const userId = () => text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' });
 
 // ---------------------------------------------------------------- texts
 
-// one row per text, where mongo kept an array on the user document — so editing one text
-// is an update of one row rather than a rewrite of the whole array
+// the catalogue, and it belongs to nobody. this was one row per user-owned text with the
+// caret position in the row, so the table carried the content *and* the progress through
+// it. neither is ours to keep: no one owns a text now, no one edits one, and where the
+// caret sits lives in the browser for as long as the run lasts and nowhere after it
 export const texts = pgTable('texts', {
   id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
 
-  userId: userId(),
+  content: text('content').notNull(),
 
-  // the text split at the caret: what has been typed, and what is left. `last` is the
-  // name the client has always used for the remainder
-  typed: text('typed').notNull().default(''),
-  last: text('last').notNull(),
-});
+  source: text('source').$type<TextSource>().notNull(),
+
+  // which layout can type it: the keyboard's language tag, not its name — russian's two
+  // layouts type the same russian
+  language: text('language').$type<LanguageName>().notNull(),
+}, table => [
+  check('texts_source', sql`${table.source} in ('quotes', 'motivational', 'random-words')`),
+  check('texts_language', sql`${table.language} in ('english', 'russian')`),
+  // the bounds the mode is built around, kept here rather than in the seed's good
+  // intentions. constants/texts.ts names the same two numbers for the client
+  check('texts_content_length', sql`char_length(${table.content}) between 100 and 200`),
+]);
 
 // ---------------------------------------------------------------- settings
 
@@ -58,20 +70,15 @@ export const userSettings = pgTable('user_settings', {
 
   keyboard: text('keyboard').notNull().default(defaults.user.keyboard),
 
-  // which mode the visitor was last in. see CLAUDE.md before reaching for it to drive
-  // anything: the Start buttons are the only thing that writes it
-  mode: text('mode').$type<UserMode>().notNull().default(defaults.user.mode),
-
+  // there is no `mode` here any more. it held which mode the visitor was last in, written only
+  // by the Start buttons, and the one thing that ever read it was a highlight on the home page's
+  // nav. the page you are on says which mode you are in; a column saying it too could only ever
+  // disagree. `typing_sessions.mode` is a different thing and stays: a saved session's mode is
+  // not derivable from anything once the page is gone
   metronomeOn: boolean('metronome_on').notNull().default(defaults.user.metronome.on),
   metronomeInterval: integer('metronome_interval')
     .notNull()
     .default(defaults.user.metronome.interval),
-
-  // nulled rather than dangling when the selected text is deleted, which the array
-  // could not express
-  textSelectedId: integer('text_selected_id').references(() => texts.id, {
-    onDelete: 'set null',
-  }),
 
   syllableMode: text('syllable_mode')
     .$type<SyllableMode>()
@@ -89,7 +96,6 @@ export const userSettings = pgTable('user_settings', {
     .default(defaults.syllable.free.options.maxLettersInWord),
   freeLetters: text('free_letters').array(),
 }, table => [
-  check('user_settings_mode', sql`${table.mode} in ('syllable', 'text', 'game')`),
   check('user_settings_syllable_mode', sql`${table.syllableMode} in ('fingers', 'free')`),
 ]);
 
@@ -109,8 +115,14 @@ export const typingSessions = pgTable('typing_sessions', {
   keyboard: text('keyboard').notNull(),
   mode: text('mode').$type<UserMode>().notNull(),
 
-  // the client identifies a session by its start, which is what made the save an upsert.
-  // unique here so that upsert is one ON CONFLICT rather than a select and a branch
+  // which catalogue text was typed. null for every other mode, and null again if the text
+  // is ever retired — the session is still a fact about the visitor without it
+  textId: integer('text_id').references(() => texts.id, { onDelete: 'set null' }),
+
+  // the client identifies a session by its start, which is what makes the save an upsert.
+  // it used to save the run it was in over and over as it went, and the upsert was what
+  // kept that to one row; a session is written once at the end now, and the same ON
+  // CONFLICT is what makes a double submit idempotent instead of a duplicate
   startedAt: timestamp('started_at', { withTimezone: true, precision: 3 }).notNull(),
   endedAt: timestamp('ended_at', { withTimezone: true, precision: 3 }).notNull(),
 }, table => [
@@ -125,11 +137,37 @@ export const presses = pgTable('presses', {
     .notNull()
     .references(() => typingSessions.id, { onDelete: 'cascade' }),
 
+  // the character the lesson asked for, not the one that arrived. charging a typo to the
+  // key that was pressed leaves the key you cannot type looking clean and blames its
+  // neighbour — press_confusions below is where what arrived instead is recorded
   character: text('character').notNull(),
 
   // absent meant zero in the document; a column says zero
   hits: integer('hits').notNull().default(0),
   typos: integer('typos').notNull().default(0),
+
+  // summed time-to-press for this character over the session, so the average is
+  // total_ms / (hits + typos). a key typed correctly but slowly is invisible in hits and
+  // typos, and it is exactly the one worth drilling next
+  totalMs: integer('total_ms').notNull().default(0),
 }, table => [
   primaryKey({ columns: [table.sessionId, table.character] }),
+]);
+
+// ---------------------------------------------------------------- confusions
+
+// what arrived instead, per character the lesson asked for. `presses` can say 'm' was
+// missed twelve times; only this can say eleven of them were 'n', which is the difference
+// between a number on a chart and a drill worth generating
+export const pressConfusions = pgTable('press_confusions', {
+  sessionId: bigint('session_id', { mode: 'number' })
+    .notNull()
+    .references(() => typingSessions.id, { onDelete: 'cascade' }),
+
+  expected: text('expected').notNull(),
+  actual: text('actual').notNull(),
+
+  count: integer('count').notNull().default(0),
+}, table => [
+  primaryKey({ columns: [table.sessionId, table.expected, table.actual] }),
 ]);

@@ -3,9 +3,16 @@ import type { Socket } from 'socket.io-client';
 // the five slices seeded from here. `main` is the sixth and is not in this file: nothing
 // merges into it from outside, so the store is where it is described
 
-// which mode the visitor was last in. written only by the Start buttons, never on
-// navigation — see the note in CLAUDE.md before reaching for it to drive anything
-export type UserMode = 'syllable' | 'text' | 'game';
+// which mode a *saved session* was typed in, and nothing else. it used to double as a stored
+// preference — "the mode you were last in" — which no page needed and which could only ever
+// disagree with the url you were actually on; that is gone, column and all. this one has to be
+// recorded, because a session outlives its page and the statistic filter has no other way to
+// know what it was.
+//
+// `practice` was `text` while the texts were the visitor's own. it is a drill over shipped
+// content now, so the name changed everywhere at once — a mode meaning one thing in the database
+// and another in the store is a trap nobody finds until a filter quietly matches nothing
+export type UserMode = 'syllable' | 'practice' | 'game';
 
 // one entry per distinct character of a session. a count is absent rather than zero
 // until a touch of that kind happens
@@ -13,6 +20,17 @@ export interface Press {
   character: string;
   hits?: number;
   typos?: number;
+  // summed time-to-press, so the average is totalMs / (hits + typos). absent until the
+  // second keystroke of the session: the first has nothing to be measured from
+  totalMs?: number;
+}
+
+// what arrived instead of what the lesson asked for, counted per pair. `presses` can say a
+// character was missed; only this says what was hit in its place
+export interface Confusion {
+  expected: string;
+  actual: string;
+  count: number;
 }
 
 export interface Session {
@@ -21,6 +39,9 @@ export interface Session {
   start: number;
   end: number;
   presses: Press[];
+  confusions: Confusion[];
+  // which catalogue text was typed, when the session was a text-mode run
+  textId?: number | null;
 }
 
 export interface Metronome {
@@ -34,7 +55,6 @@ export interface UserState {
   name: string | null;
   bio: string | null;
   keyboard: string;
-  mode: UserMode;
   hiddenChars: boolean;
   metronome: Metronome;
   // null until the sessions arrive — from the server, the cookie or localStorage
@@ -51,16 +71,17 @@ export interface FetchState {
   anonymousToken: string | null;
 }
 
-export interface TextEntity {
-  id: number;
-  // the text is split at the caret: what has been typed, and what is left
+// the run in progress: which catalogue text is being typed, and that text split at the caret.
+// it is not the catalogue — those rows are shipped content and reach the page through a route
+// loader — and it deliberately outlives nothing: where the caret got to stops mattering the
+// moment the run ends, which is also when the session is written.
+//
+// `rest` rather than the old `last`, so both modes name the same thing the same way:
+// syllable.lesson has carried `typed`/`rest` all along
+export interface PracticeState {
+  id: number | null;
   typed: string;
-  last: string;
-}
-
-export interface TextState {
-  selectedId: number | null;
-  entities: TextEntity[] | null;
+  rest: string;
 }
 
 export type SyllableMode = 'fingers' | 'free';
@@ -106,7 +127,7 @@ export interface RaceState {
 export interface DefaultState {
   fetch: FetchState;
   user: UserState;
-  text: TextState;
+  practice: PracticeState;
   syllable: SyllableState;
   race: RaceState;
 }
@@ -127,9 +148,6 @@ export const defaults: DefaultState = {
 
     keyboard: 'english',
 
-    // text, syllable
-    mode: 'syllable',
-
     hiddenChars: true,
 
     metronome: {
@@ -139,10 +157,12 @@ export const defaults: DefaultState = {
 
     statistic: null,
   },
-  text: {
-    selectedId: null,
+  practice: {
+    id: null,
 
-    entities: null,
+    typed: '',
+
+    rest: '',
   },
   syllable: {
     // fingers, free,
@@ -177,26 +197,15 @@ export const defaults: DefaultState = {
 };
 
 // the branches localStorage is allowed to replace wholesale, applied only when the
-// `tt_ls` cookie says the browser has none of its own
+// `tt_ls` cookie says the browser has none of its own.
+//
+// `text` used to be here too, with two demo texts in it, because an anonymous visitor's texts
+// existed nowhere else. the catalogue is shipped content now and the same rows for everybody,
+// so there is nothing of the text mode left to seed a browser with
 export const defaultsWhichCanBeOverwrittenByLS: {
   user: Pick<UserState, 'statistic'>;
-  text: Pick<TextState, 'entities'>;
 } = {
   user: {
     statistic: [],
-  },
-  text: {
-    entities: [
-      {
-        id: 0,
-        typed: '',
-        last: 'Test text',
-      },
-      {
-        id: 1,
-        typed: '',
-        last: 'Dolphins are a widely distributed and diverse group of aquatic mammals. They are an informal grouping within the order Cetacea, excluding whales and porpoises, so to zoologists the grouping is paraphyletic. The dolphins comprise the extant families Delphinidae (the oceanic dolphins), Platanistidae (the Indian river dolphins), Iniidae (the new world river dolphins), and Pontoporiidae (the brackish dolphins), and the extinct Lipotidae (baiji or Chinese river dolphin). There are 40 extant species of dolphins. Dolphins, alongside other cetaceans, belong to the clade Cetartiodactyla with even-toed ungulates. Cetaceans\' closest living relatives are the hippopotamuses, having diverged about 40 million years ago. Dolphins range in size from the 1.7 m (5.6 ft) long and 50 kg (110 lb) Maui\'s dolphin to the 9.5 m (31 ft) and 10 t (11 short tons) killer whale. Several species exhibit sexual dimorphism, in that the males are larger than females. They have streamlined bodies and two limbs that are modified into flippers. Though not quite as flexible as seals, some dolphins can travel at 55.5 km/h (34.5 mph). Dolphins use their conical shaped teeth to capture fast moving prey. They have well-developed hearing which is adapted for both air and water and is so well developed that some can survive even if they are blind. Some species are well adapted for diving to great depths. They have a layer of fat, or blubber, under the skin to keep warm in the cold water. Although dolphins are widespread, most species prefer the warmer waters of the tropic zones, but some, like the right whale dolphin, prefer colder climates. Dolphins feed largely on fish and squid, but a few, like the killer whale, feed on large mammals, like seals. Male dolphins typically mate with multiple females every year, but females only mate every two to three years. Calves are typically born in the spring and summer months and females bear all the responsibility for raising them. Mothers of some species fast and nurse their young for a relatively long period of time. Dolphins produce a variety of vocalizations, usually in the form of clicks and whistles.  Dolphins are sometimes hunted in places like Japan, in an activity known as dolphin drive hunting. Besides drive hunting, they also face threats from bycatch, habitat loss, and marine pollution. Dolphins have been depicted in various cultures worldwide. Dolphins occasionally feature in literature and film, as in the film series Free Willy. Dolphins are sometimes kept in captivity and trained to perform tricks. The most common dolphin species kept is the bottlenose dolphin, while there are around 60 captive killer whales.',
-      },
-    ],
   },
 };

@@ -2,6 +2,10 @@
 // records: `key` is a physical key, `character` is a printable symbol one can type, and
 // `id` is what tells two keys carrying the same one apart
 
+// the two corpora, and the tag that links a layout to the syllables its lessons are drawn
+// from. a language is not a keyboard: russian has two layouts and both type the same russian
+export type LanguageName = 'english' | 'russian';
+
 export type Finger = 'index' | 'middle' | 'ring' | 'pinky' | 'thumb';
 
 export type Hand = 'left' | 'right';
@@ -32,7 +36,7 @@ export interface Keyboard {
 
 // what constants/languages/index adds to each layout as it aggregates them
 export interface TaggedKeyboard extends Keyboard {
-  language: string;
+  language: LanguageName;
 }
 
 // the scraped corpora. syllables are keyed by length — 2, 3 and 4 — then by the syllable
@@ -52,7 +56,7 @@ export interface LanguageCorpus {
 }
 
 export interface Language {
-  name: string;
+  name: LanguageName;
   nouns: Nouns;
   syllables: Syllables;
   racesTexts?: string[];

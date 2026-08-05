@@ -1,15 +1,9 @@
 import { useNavigate } from 'react-router';
 
-import { useActions } from 'store/react';
-
 const Block = () => {
-  const { processSetUserSettings } = useActions();
-
   const navigate = useNavigate();
 
   const handleStart = () => {
-    processSetUserSettings({ mode: 'game' });
-
     navigate('/game');
   };
 

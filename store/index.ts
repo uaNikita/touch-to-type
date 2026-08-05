@@ -4,7 +4,7 @@ import { createStore } from 'zustand/vanilla';
 import createMain from './slices/main';
 import createUser from './slices/user';
 import createFetch from './slices/fetch';
-import createText from './slices/modes/text';
+import createPractice from './slices/modes/practice';
 import createSyllable from './slices/modes/syllable';
 import createRace from './slices/modes/race';
 
@@ -18,7 +18,7 @@ const slices = {
   fetch: createFetch,
 
   // modes
-  text: createText,
+  practice: createPractice,
   syllable: createSyllable,
   race: createRace,
 };

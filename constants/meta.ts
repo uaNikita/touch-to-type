@@ -54,10 +54,10 @@ export const copy = {
       + 'pick the set of letters yourself.',
   },
 
-  text: {
-    title: `Your own texts — ${site}`,
-    description: 'Practise on any text you paste in. The tutor remembers where you stopped '
-      + 'in each one.',
+  practice: {
+    title: `Practice — ${site}`,
+    description: 'Real passages, one after another, drawn from quotes, motivational writing '
+      + 'and plain word drills. Finish one and the next arrives on its own.',
   },
 
   game: {

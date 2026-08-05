@@ -22,10 +22,11 @@ export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActi
     1000,
   );
 
-  const saveStatistic = _.throttle(
-    (body: Session) => get().fetchJSON('/api/statistic', { body }),
-    2000,
-  );
+  // no throttle in front of the statistic save any more, and its absence is the point. the
+  // client used to post the run it was in over and over as it went — every keystroke past the
+  // tenth second — and 2000ms of throttling was what kept that from being a request per
+  // character. a session is written once, when the run that produced it ends, and a throttle
+  // there would *drop* the second of two runs finishing close together rather than smooth it
 
   return {
     user: initialState(),
@@ -56,24 +57,38 @@ export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActi
       );
     },
 
-    processAddStatistic: () => {
+    // called by whichever mode has just finished a run, and it says which mode it is rather
+    // than leaving that to `user.mode` — only the Start buttons write that, so a visitor who
+    // navigated to another mode would have their session filed under the previous one.
+    //
+    // `lastAt` is dropped on the way out: it exists to turn keystrokes into per-character times
+    // and means nothing to anyone reading the session back
+    processAddStatistic: ({ mode, textId }) => {
       const { user, main } = get();
+      const { start, presses, confusions } = main.sessionStatistic;
+
+      // the clock is started by the first keystroke, so no keystroke means no run to save.
+      // Game reaches here from a timer — a word falling off the edge ends the round — and that
+      // can happen before anything has been typed
+      if (start === undefined) {
+        return Promise.resolve();
+      }
 
       const body: Session = {
         keyboard: user.keyboard,
-        mode: user.mode,
+        mode,
+        textId,
+        start,
         end: Date.now(),
-        ...main.sessionStatistic,
-        // the session clock is started by the first keystroke, and nothing reaches here
-        // before one has happened
-        start: main.sessionStatistic.start!,
+        presses,
+        confusions,
       };
 
       get().addStatistic(body);
 
       return get().processAction(
         () => tempLocalStorage.path('user.statistic', get().user.statistic),
-        () => saveStatistic(body),
+        () => get().fetchJSON('/api/statistic', { body }),
       );
     },
   };

@@ -2,6 +2,7 @@ import type { StoreApi } from 'zustand/vanilla';
 import type { Socket } from 'socket.io-client';
 
 import type {
+  Confusion,
   DefaultState,
   FetchState,
   FingersOptions,
@@ -12,11 +13,11 @@ import type {
   Session,
   SyllableMode,
   SyllableState,
-  TextState,
   UserMode,
   UserState,
 } from 'constants/defaultState';
 import type { Key } from 'constants/languages/types';
+import type { CatalogueText } from 'constants/texts';
 
 // mergeState is a deep merge, so anything handed to a set<Slice>State is partial all the
 // way down. an array is left whole rather than made partial, which is the other half of
@@ -33,8 +34,13 @@ export type DeepPartial<T> = {
 
 export interface SessionStatistic {
   presses: Press[];
+  confusions: Confusion[];
   // unset until the first keystroke of the session
   start: number | undefined;
+  // when the last keystroke landed, so the next one has something to be timed against. the
+  // only field here that is not saved: it exists to turn a stream of keystrokes into a
+  // per-character time and means nothing once the run is over
+  lastAt: number | undefined;
 }
 
 // the one slice absent from constants/defaultState: nothing merges into it from outside,
@@ -85,10 +91,8 @@ export interface UserResponse {
     name?: string;
     bio?: string | null;
     keyboard: string;
-    mode: UserMode;
     metronome: Metronome;
   };
-  text: TextState;
   syllable: {
     mode: SyllableMode;
     fingers: FingersOptions;
@@ -136,11 +140,15 @@ export interface SyllableSettingsUpdate extends DeepPartial<Omit<SyllableState, 
   free?: { options: FreeOptionsUpdate };
 }
 
-// ---------------------------------------------------------------- text
+// ---------------------------------------------------------------- statistic
 
-export interface TextUpdate {
-  text: string;
-  select?: boolean;
+// what a mode says about the run it has just finished. the mode is passed rather than read off
+// `user.mode`, which only the Start buttons write and no navigation updates — a session filed
+// under the wrong mode is invisible on the statistic page's mode filter and impossible to spot
+// afterwards. `textId` names the catalogue row a text-mode run was typed from
+export interface SessionRun {
+  mode: UserMode;
+  textId?: number | null;
 }
 
 // ---------------------------------------------------------------- actions
@@ -154,7 +162,11 @@ export interface MainActions {
   unPressWrongKeys: (ids: string[]) => void;
   setStartTypingTime: (time: number) => void;
   setIdsCharToType: (ids: string[]) => void;
-  addTouch: (hit: boolean, character: string) => void;
+  // both characters, because a miss is a fact about two of them: `expected` is what the
+  // lesson asked for and is what the typo is charged to, `actual` is what arrived and is
+  // only half of a confusion pair. passing one character and a boolean is what let a typo
+  // land on the key that was pressed, leaving the key that was missed looking clean
+  addTouch: (expected: string, actual: string) => void;
   zeroingStatic: () => void;
   setGlobalMessage: (message: string | false) => void;
   getKeysFromKeyboard: () => void;
@@ -178,7 +190,7 @@ export interface UserActions {
   setHiddenChars: (value: boolean) => void;
   addStatistic: (statistic: Session) => void;
   processSetUserSettings: (settings: DeepPartial<UserState>) => Promise<unknown>;
-  processAddStatistic: () => Promise<unknown>;
+  processAddStatistic: (run: SessionRun) => Promise<unknown>;
 }
 
 export interface FetchActions {
@@ -195,23 +207,16 @@ export interface FetchActions {
   logOut: () => Promise<void>;
 }
 
-export interface TextActions {
-  clearTextState: () => void;
-  setTextState: (data: DeepPartial<TextState>) => void;
-  addText: (last: string) => void;
-  removeText: (id: number) => void;
-  updateText: (id: number, last: string) => void;
-  selectText: (id: number | null) => void;
-  refreshText: (id: number) => void;
-  typeEntitie: (id: number) => void;
-  processAddText: (update: TextUpdate) => Promise<unknown>;
-  processRemoveText: (id: number) => Promise<unknown>;
-  processUpdateText: (id: number, update: TextUpdate) => Promise<unknown>;
-  processSelectText: (id: number | string) => Promise<unknown>;
-  processRefreshText: (id: number) => Promise<unknown>;
-  processTypeEntitiy: (id: number) => Promise<unknown>;
-  updateTextCharToType: () => void;
-  typeTextMode: (character: string) => void;
+// no set<Slice>State and no crud: the catalogue is not the store's to hold, and the run in
+// progress is only ever begun and advanced from inside the browser. nothing merges into this
+// slice from outside any more — /api/user stopped carrying `text` when the texts stopped
+// being anybody's
+export interface PracticeActions {
+  clearPracticeState: () => void;
+  // begins a run: the caret at the start of this text, and the session statistic zeroed
+  startPractice: (text: Pick<CatalogueText, 'id' | 'content'>) => void;
+  updatePracticeCharToType: () => void;
+  typePracticeMode: (character: string) => void;
 }
 
 export interface SyllableActions {
@@ -253,7 +258,7 @@ export type StoreActions
   = & MainActions
     & UserActions
     & FetchActions
-    & TextActions
+    & PracticeActions
     & SyllableActions
     & RaceActions;
 

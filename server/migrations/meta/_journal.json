@@ -8,6 +8,27 @@
       "when": 1785773020595,
       "tag": "0000_parched_imperial_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1785929928995,
+      "tag": "0001_dry_mulholland_black",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1785929948236,
+      "tag": "0002_tan_sasquatch",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1785958526337,
+      "tag": "0003_regular_captain_stacy",
+      "breakpoints": true
     }
   ]
 }

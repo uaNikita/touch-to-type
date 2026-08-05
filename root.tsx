@@ -22,15 +22,15 @@ import GlobalMessageTransitionGroup from 'blocks/GlobalMessageTransitionGroup';
 import Footer from 'blocks/Footer';
 
 import type { ReactNode } from 'react';
-import type { TextState, UserState } from 'constants/defaultState';
+import type { UserState } from 'constants/defaultState';
 import type { DeepPartial } from 'store/types';
 import type { Route } from './+types/root';
 
-// tempLocalStorage keeps the shape opaque — it stores whatever it is handed — so the two
-// branches an anonymous visitor's state can carry are named here
+// tempLocalStorage keeps the shape opaque — it stores whatever it is handed — so the one branch
+// an anonymous visitor's state can still carry is named here. `text` was the other, holding
+// their own texts; the catalogue replaced those and belongs to nobody
 interface TempState {
   user?: DeepPartial<UserState>;
-  text?: DeepPartial<TextState>;
 }
 
 // the whole store, built from the request. `preloadedState` is a thunk the express layer put in
@@ -69,7 +69,7 @@ export const Layout = ({ children }: { children: ReactNode }) => (
 // the cookie half the server already merged before it rendered. its own component because the
 // effect needs the store, and the provider below is what puts it in reach
 const FromLocalStorage = () => {
-  const { setUserState, setTextState } = useActions();
+  const { setUserState } = useActions();
 
   useEffect(() => {
     const state = tempLocalStorage.get() as TempState;
@@ -79,11 +79,13 @@ const FromLocalStorage = () => {
     }
 
     // spread rather than `_.assign`: the defaults are a module-level constant, and assigning
-    // into them would outlive the visit that did it
+    // into them would outlive the visit that did it.
+    //
+    // `user` is all that is left to restore. the text mode used to keep its texts here too,
+    // because an anonymous visitor's existed nowhere else; the catalogue is shipped content now
+    // and a run in progress is deliberately not worth surviving a reload
     setUserState({ ...defaultsFromLS.user, ...state.user });
-
-    setTextState({ ...defaultsFromLS.text, ...state.text });
-  }, [setUserState, setTextState]);
+  }, [setUserState]);
 
   return null;
 };

@@ -16,6 +16,7 @@
     "heroku-postbuild": "npm run build",
     "db-generate": "drizzle-kit generate --config=drizzle.config.mts",
     "db-migrate": "drizzle-kit migrate --config=drizzle.config.mts",
+    "db-seed": "node server/seed/catalogue.mts",
     "db-studio": "drizzle-kit studio --config=drizzle.config.mts",
     "parser": "node utils/parser.mts"
   },

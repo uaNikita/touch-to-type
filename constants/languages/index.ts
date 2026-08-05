@@ -22,11 +22,11 @@ export const languages: Language[] = [
 export const keyboards: TaggedKeyboard[] = [
   ...english.keyboards.map(o => ({
     ...o,
-    language: 'english',
+    language: 'english' as const,
   })),
   ...russian.keyboards.map(o => ({
     ...o,
-    language: 'russian',
+    language: 'russian' as const,
   })),
 ];
 

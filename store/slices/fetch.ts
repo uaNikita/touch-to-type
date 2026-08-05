@@ -101,7 +101,7 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
       get().clearMainState();
       get().clearUserState();
       get().clearSyllableState();
-      get().clearTextState();
+      get().clearPracticeState();
     },
 
     // there is nothing to retry any more. the old pair needed a refresh round trip on a 401

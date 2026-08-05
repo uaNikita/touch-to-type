@@ -47,7 +47,7 @@ export interface Filter {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-const MODES: readonly UserMode[] = ['syllable', 'text', 'game'];
+const MODES: readonly UserMode[] = ['syllable', 'practice', 'game'];
 
 // the filter lives in the page's own query string, which is what lets the loader answer from it:
 // the url is the request, so a filter change is a navigation and the rows come back with it. the

@@ -1,18 +1,14 @@
 import { useNavigate } from 'react-router';
 
-import { useActions } from 'store/react';
-
 import styles from './laps.module.scss';
 
 // placeholder markup — the list below is hardcoded and the tab is unfinished
 const Block = () => {
-  const { processSetUserSettings } = useActions();
-
   const navigate = useNavigate();
 
+  // this used to write `mode: 'game'` on the way out — on the *race* tab. the field it wrote is
+  // gone, and the wrong value with it
   const handleStart = () => {
-    processSetUserSettings({ mode: 'game' });
-
     navigate('/race');
   };
 

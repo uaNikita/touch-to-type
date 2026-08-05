@@ -31,7 +31,6 @@ const Block = () => {
   }));
 
   const {
-    processSetUserSettings,
     processSetSyllableSettings,
     generateAndSetLessonForMode,
     setCurrentLessonFromCurrentMode,
@@ -44,8 +43,6 @@ const Block = () => {
   };
 
   const start = () => {
-    processSetUserSettings({ mode: 'syllable' });
-
     processSetSyllableSettings({ mode: 'free' });
 
     setCurrentLessonFromCurrentMode();

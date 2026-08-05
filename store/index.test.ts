@@ -5,7 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'constants/defaultState';
-import type { Session, TextEntity } from 'constants/defaultState';
+import type { Session } from 'constants/defaultState';
 import { mergeState, tempCookie, tempLocalStorage } from 'utils';
 
 import { createAppStore, serialize } from './index';
@@ -22,12 +22,10 @@ const session = (start: number, end: number): Session => ({
   mode: 'syllable',
   keyboard: 'english',
   presses: [],
+  confusions: [],
 });
 
-// `entities` and `letters` are null until something fills them, and every test here runs
-// after the seed that does
-const entitiesOf = (store: AppStore): TextEntity[] => store.getState().text.entities!;
-
+// `letters` is null until something fills it, and every test here runs after the seed that does
 const lettersOf = (store: AppStore): string[] => (
   store.getState().syllable.free.options.letters!
 );
@@ -38,12 +36,12 @@ describe('store construction', () => {
     const state = store.getState();
 
     expect(Object.keys(serialize(store)).sort()).toStrictEqual(
-      ['fetch', 'main', 'race', 'syllable', 'text', 'user'],
+      ['fetch', 'main', 'practice', 'race', 'syllable', 'user'],
     );
 
     expect(state.user.keyboard).toBe('english');
     expect(state.syllable.mode).toBe('fingers');
-    expect(entitiesOf(store)).toHaveLength(2);
+    expect(state.practice.id, 'no run until one is begun').toBeNull();
     expect(state.fetch.anonymousToken).toBeNull();
     expect(state.main.keys.length).toBeGreaterThan(20);
   });
@@ -66,7 +64,7 @@ describe('store construction', () => {
 
     expect(Array.isArray(payload.main.pressedKeys)).toBe(true);
     expect(Array.isArray(payload.syllable.free.options.letters)).toBe(true);
-    expect(Array.isArray(payload.text.entities)).toBe(true);
+    expect(Array.isArray(payload.main.sessionStatistic.confusions)).toBe(true);
   });
 
   it('lets preloaded state replace the initial slices', () => {
@@ -91,8 +89,9 @@ describe('store construction', () => {
 
     expect(state.user).not.toBe(defaults.user);
     expect(state.user.metronome).not.toBe(defaults.user.metronome);
-    expect(state.text).not.toBe(defaults.text);
-    expect(entitiesOf(makeStore())).not.toBe(defaultsWhichCanBeOverwrittenByLS.text.entities);
+    expect(state.practice).not.toBe(defaults.practice);
+    expect(makeStore().getState().user.statistic)
+      .not.toBe(defaultsWhichCanBeOverwrittenByLS.user.statistic);
   });
 });
 
@@ -108,32 +107,55 @@ describe('the keypad', () => {
     expect(store.getState().main.pressedKeys).toStrictEqual(['Left Shift', 'KeyB']);
   });
 
-  it('tallies hits and typos per character', () => {
-    const store = makeStore();
-    const { addTouch } = store.getState();
+  // the touch is charged to the character that was *asked for*, which is the whole point of
+  // addTouch taking two of them: charging it to the key that was pressed left the key nobody
+  // can type looking clean and blamed whichever neighbour turned up instead
+  it('tallies hits and typos against the character asked for, and times each one', () => {
+    vi.useFakeTimers();
 
-    addTouch(true, 'a');
-    addTouch(true, 'a');
-    addTouch(false, 'a');
-    addTouch(false, 'b');
+    try {
+      const store = makeStore();
+      const { addTouch } = store.getState();
 
-    expect(store.getState().main.sessionStatistic.presses).toStrictEqual([
-      { character: 'a', hits: 2, typos: 1 },
-      { character: 'b', typos: 1 },
-    ]);
+      addTouch('a', 'a');
+      vi.advanceTimersByTime(100);
+      addTouch('a', 'a');
+      vi.advanceTimersByTime(150);
+      addTouch('a', 's');
+      vi.advanceTimersByTime(50);
+      addTouch('b', 'n');
+
+      const { presses, confusions } = store.getState().main.sessionStatistic;
+
+      // the first keystroke has nothing to be timed against and carries no time
+      expect(presses).toStrictEqual([
+        { character: 'a', hits: 2, typos: 1, totalMs: 250 },
+        { character: 'b', typos: 1, totalMs: 50 },
+      ]);
+
+      expect(confusions, 'what arrived instead, per pair').toStrictEqual([
+        { expected: 'a', actual: 's', count: 1 },
+        { expected: 'b', actual: 'n', count: 1 },
+      ]);
+    }
+    finally {
+      vi.useRealTimers();
+    }
   });
 
   it('does not carry a zeroed session into the next one', () => {
     const store = makeStore();
 
-    store.getState().addTouch(true, 'a');
+    store.getState().addTouch('a', 'a');
     store.getState().zeroingStatic();
     expect(store.getState().main.sessionStatistic).toStrictEqual({
       presses: [],
+      confusions: [],
       start: undefined,
+      lastAt: undefined,
     });
 
-    store.getState().addTouch(true, 'z');
+    store.getState().addTouch('z', 'z');
     expect(store.getState().main.sessionStatistic.presses).toHaveLength(1);
   });
 
@@ -186,7 +208,7 @@ describe('the syllable mode', () => {
 
     expect(state.syllable.lesson.typed).toBe(first);
     expect(state.main.sessionStatistic.presses).toStrictEqual([
-      { character: first, hits: 1 },
+      { character: first, hits: 1, totalMs: 0 },
     ]);
   });
 
@@ -204,8 +226,13 @@ describe('the syllable mode', () => {
 
     expect(state.syllable.lesson.typed).toBe('');
     expect(state.syllable.lesson.rest).toBe(rest);
+
+    // charged to the character the lesson asked for, not to the one that was pressed
     expect(state.main.sessionStatistic.presses).toStrictEqual([
-      { character: wrong, typos: 1 },
+      { character: rest[0], typos: 1, totalMs: 0 },
+    ]);
+    expect(state.main.sessionStatistic.confusions).toStrictEqual([
+      { expected: rest[0], actual: wrong, count: 1 },
     ]);
   });
 
@@ -274,77 +301,83 @@ describe('the syllable mode', () => {
   });
 });
 
-describe('the text mode', () => {
-  it('adds, types, refreshes, updates and removes', () => {
+describe('the practice mode', () => {
+  it('begins a run at the start of the text and zeroes what came before', () => {
     const store = makeStore();
 
-    store.getState().addText('hello');
-    expect(entitiesOf(store).at(-1)).toStrictEqual({ id: 2, typed: '', last: 'hello' });
+    store.getState().addTouch('a', 'a');
+    store.getState().startPractice({ id: 7, content: 'hello' });
 
-    store.getState().typeEntitie(2);
-    store.getState().typeEntitie(2);
-    expect(entitiesOf(store).at(-1)).toStrictEqual({ id: 2, typed: 'he', last: 'llo' });
+    const state = store.getState();
 
-    store.getState().refreshText(2);
-    expect(entitiesOf(store).at(-1)).toStrictEqual({ id: 2, typed: '', last: 'hello' });
-
-    store.getState().updateText(2, 'bye');
-    expect(entitiesOf(store).at(-1)).toStrictEqual({ id: 2, typed: '', last: 'bye' });
-
-    store.getState().removeText(2);
-    expect(entitiesOf(store)).toHaveLength(2);
-    expect(entitiesOf(store)[0].id, 'the other entities are untouched').toBe(0);
+    expect(state.practice).toStrictEqual({ id: 7, typed: '', rest: 'hello' });
+    expect(state.main.sessionStatistic.presses, 'the previous run does not follow this one in')
+      .toStrictEqual([]);
   });
 
-  it('moves the selection when the selected text is deleted', () => {
-    const store = makeStore();
-
-    store.getState().processSelectText(0);
-    expect(store.getState().text.selectedId).toBe(0);
-
-    store.getState().processRemoveText(0);
-
-    expect(entitiesOf(store)).toHaveLength(1);
-    expect(entitiesOf(store)[0].id).toBe(1);
-    expect(store.getState().text.selectedId, 'selection followed to the remaining text')
-      .toBe(1);
-  });
-
-  it('leaves the selection alone when another text is deleted', () => {
-    const store = makeStore();
-
-    store.getState().processSelectText(1);
-    store.getState().processRemoveText(0);
-
-    expect(store.getState().text.selectedId).toBe(1);
-  });
-
-  it('clears the selection rather than throwing on the last text', () => {
-    const store = makeStore();
-
-    store.getState().processSelectText(0);
-    store.getState().processRemoveText(1);
-    store.getState().processRemoveText(0);
-
-    expect(entitiesOf(store)).toStrictEqual([]);
-    expect(store.getState().text.selectedId).toBeNull();
-  });
-
-  it('advances the selected entity only', () => {
+  it('advances on a hit and stays put on a miss', () => {
     const store = makeStore();
 
     store.getState().init();
-    store.getState().processSelectText(0);
+    store.getState().startPractice({ id: 7, content: 'hello' });
 
-    const before = entitiesOf(store);
-    const first = before[0].last[0];
+    store.getState().typePracticeMode('h');
+    expect(store.getState().practice).toStrictEqual({ id: 7, typed: 'h', rest: 'ello' });
 
-    store.getState().typeTextMode(first);
+    store.getState().typePracticeMode('x');
+    expect(store.getState().practice, 'a miss moves the caret nowhere')
+      .toStrictEqual({ id: 7, typed: 'h', rest: 'ello' });
+  });
 
-    const after = entitiesOf(store);
+  it('charges a typo to the character the text asked for', () => {
+    const store = makeStore();
 
-    expect(after[0].typed).toBe(first);
-    expect(after[1], 'the other text keeps its reference').toBe(before[1]);
+    store.getState().init();
+    store.getState().startPractice({ id: 7, content: 'hello' });
+
+    store.getState().typePracticeMode('j');
+
+    const { presses, confusions } = store.getState().main.sessionStatistic;
+
+    expect(presses, 'h was missed; j is not the one to blame').toStrictEqual([
+      { character: 'h', typos: 1, totalMs: 0 },
+    ]);
+    expect(confusions).toStrictEqual([{ expected: 'h', actual: 'j', count: 1 }]);
+  });
+
+  // the run is the unit of work, and its end is the only thing that writes a session. it used
+  // to be written on every keystroke past the tenth second, throttled to one request per two
+  it('writes the session when the run ends and not before', () => {
+    const store = makeStore();
+
+    store.getState().init();
+    store.getState().startPractice({ id: 7, content: 'hi' });
+
+    // after startPractice, which zeroes the clock along with everything else
+    store.getState().setStartTypingTime(1_000);
+
+    store.getState().typePracticeMode('h');
+    expect(store.getState().user.statistic, 'nothing saved mid-run').toStrictEqual([]);
+
+    store.getState().typePracticeMode('i');
+
+    expect(store.getState().user.statistic).toMatchObject([
+      { mode: 'practice', textId: 7, start: 1_000 },
+    ]);
+  });
+
+  it('scores nothing once the run is over and the next text has not arrived', () => {
+    const store = makeStore();
+
+    store.getState().init();
+    store.getState().startPractice({ id: 7, content: 'h' });
+    store.getState().setStartTypingTime(1_000);
+
+    store.getState().typePracticeMode('h');
+    store.getState().typePracticeMode('x');
+
+    expect(store.getState().main.sessionStatistic.presses, 'one keystroke, not two')
+      .toHaveLength(1);
   });
 });
 
@@ -400,7 +433,7 @@ describe('the user slice', () => {
     store.getState().setHiddenChars(false);
     store.getState().setUserState({ email: 'a@b.c' });
     store.getState().setRace('abc');
-    store.getState().addTouch(true, 'a');
+    store.getState().addTouch('a', 'a');
 
     store.getState().clearAppData();
 
@@ -411,7 +444,8 @@ describe('the user slice', () => {
     expect(state.user.statistic).toStrictEqual([]);
     expect(state.main.sessionStatistic.presses).toStrictEqual([]);
     expect(state.fetch.anonymousToken).toBeNull();
-    expect(entitiesOf(store)).toHaveLength(2);
+    expect(state.practice, 'the run in progress goes with everything else')
+      .toStrictEqual({ id: null, typed: '', rest: '' });
   });
 });
 
@@ -437,11 +471,11 @@ describe('subscriptions', () => {
 
     store.getState().init();
 
-    const { text, syllable } = store.getState();
+    const { practice, syllable } = store.getState();
 
     store.getState().setHiddenChars(false);
 
-    expect(store.getState().text).toBe(text);
+    expect(store.getState().practice).toBe(practice);
     expect(store.getState().syllable).toBe(syllable);
   });
 });
@@ -476,9 +510,9 @@ describe('persisting an anonymous visitor', () => {
     const store = makeStore();
 
     store.getState().setStartTypingTime(1_000);
-    store.getState().addTouch(true, 'a');
+    store.getState().addTouch('a', 'a');
 
-    store.getState().processAddStatistic();
+    store.getState().processAddStatistic({ mode: 'practice' });
 
     const stored = tempLocalStorage.get() as { user: { statistic: Session[] } };
 

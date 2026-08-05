@@ -7,13 +7,14 @@ import express from 'express';
 
 import statisticRouter from './statistic.mts';
 import syllableRouter from './syllable.mts';
-import textsRouter from './texts.mts';
 import userRouter from './user.mts';
 
 const router = express.Router();
 
+// there is no /text router any more. it was the text mode's crud, and the mode has none: the
+// catalogue is read by the route loaders through queries/texts.mts, the way the statistic page
+// reads its rows
 router.use('/user', userRouter);
-router.use('/text', textsRouter);
 router.use('/syllable', syllableRouter);
 router.use('/statistic', statisticRouter);
 

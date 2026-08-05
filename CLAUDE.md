@@ -9,7 +9,7 @@ zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL 
 Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
 Russian typewriter layout).
 
-~12k lines, and **two test files**: `store/index.test.ts` (29 cases over the store's actions,
+~12k lines, and **two test files**: `store/index.test.ts` (33 cases over the store's actions,
 the layer SSR never reaches and the browser is otherwise the only way to) and
 `blocks/StatisticPage/rows.test.ts` (17 over the chart arithmetic, which has to agree with
 what postgres answers, and over the filter's two directions, which have to agree with each
@@ -22,8 +22,10 @@ Vite, React went 17 → 19, `redux-form` gave way to `react-hook-form` and the a
 lint setup to an ESLint 10 flat config, `react-router` went 5 → 7 → 8 and then from declarative
 routes to framework mode, the store went from redux + Immutable.js to zustand + plain objects,
 and MongoDB with mongoose 5 gave way to PostgreSQL with drizzle while a hand-rolled JWT stack
-gave way to better-auth sessions. See [Known issues](#known-issues) before assuming anything is
-finished.
+gave way to better-auth sessions. The text mode was the one product change among all the
+plumbing: it became **Practice**, a drill over a catalogue the app ships, and lost the crud that
+let a visitor keep texts of their own. See [Known issues](#known-issues) before assuming anything
+is finished.
 
 ## Commands
 
@@ -37,6 +39,7 @@ npm run typecheck    # react-router typegen, then tsc --noEmit
 npm test             # vitest run
 npm run test-watch   # vitest, watching
 npm run parser       # regenerate syllable/noun corpora from Wikipedia (~10 min)
+npm run db-seed      # fill the practice catalogue; refuses to run over a non-empty table
 ```
 
 **No build step in development.** A fresh clone runs on `yarn install` then `npm start` —
@@ -83,8 +86,16 @@ against a SCRAM server every query dies with *"client password must be a string"
 Migrations live in `server/migrations/` and are `drizzle-kit`'s: `npm run db-generate` writes
 one from the schema, `npm run db-migrate` applies it. Both need `--config=drizzle.config.mts`,
 which the scripts pass, because drizzle-kit only looks for `drizzle.config.{ts,js,json}` on its
-own. It also cannot generate without a TTY when a diff both drops and creates a table — it asks
-whether that is a rename — so a change of that shape has to be split into two generate steps.
+own. It also **cannot generate without a TTY when a diff both drops and creates** — it asks
+whether that is a rename, and the error names the prompt rather than the cause
+(`promptColumnsConflicts`, "Interactive prompts require a TTY terminal"). This is true of columns
+as much as of tables: reshaping `texts` from three columns into three others had to be split into
+two generate steps, one dropping and one adding. There is no flag for it.
+
+Editing a generated migration by hand is fine and sometimes necessary — `0002` carries a
+`DELETE FROM texts` that no diff would produce, because the three new columns are `NOT NULL` with
+no default and could not be added over the rows that were there. Say why in a comment; the
+snapshot stays valid as long as the *schema* has not changed.
 
 The app serves on **port 5550**, and in development the HMR websocket shares it.
 
@@ -206,7 +217,7 @@ Use aliases for cross-directory imports; relative paths for siblings.
 ssr build reaches through `server/app.mts` goes through vite, so `hydrateStore.mts` and
 `loadContext.mts` import `store`, `utils` and `constants` by alias like anything else.
 Everything node loads itself — `index.mts`, `server.mts`, `config.mts`, `database.mts`,
-`auth.mts`, `controllers/**`, `queries/**`, the race sockets — may not: nothing rewrites the
+`auth.mts`, `controllers/**`, `queries/**`, `seed/**`, the race sockets — may not: nothing rewrites the
 prefix for node, and most of that half is reachable from the sockets, which node imports
 directly. When in doubt, use a relative path; it works on both sides.
 
@@ -222,7 +233,7 @@ and the chain that gets it there has three links:
    `preloadedState` key from `server/loadContext.mts`. A thunk because that function runs for
    every request — including the data request a client-side navigation makes — while only the
    root loader wants this, and building it costs a session lookup, the account's settings and
-   texts, and a generated lesson.
+   a generated lesson.
 2. `hydrateStore(req, res)` (`server/hydrateStore.mts`) is what the thunk calls, and it is the
    old `render` prologue verbatim:
    - reads cookies `tt_anonymous`, `tt_temp`, `tt_ls`, and asks `getSessionUser` for the
@@ -293,11 +304,13 @@ blocks/         React components, and the route modules among them. One director
                 directory. blocks/Form/ is the react-hook-form plumbing.
 server/         index.mts (the node bootstrap) and app.mts (the express app, and the ssr
                 build's entry). controllers/api/ (routers), queries/ (drizzle),
-                schema.mts + authSchema.mts, auth.mts, migrations/, hydrateStore.mts,
-                loadContext.mts. config.mts and database.mts are the two bootstraps.
+                schema.mts + authSchema.mts, auth.mts, migrations/, seed/ (the practice
+                catalogue's contents), hydrateStore.mts, loadContext.mts. config.mts and
+                database.mts are the two bootstraps.
 store/          The zustand store: index.ts (factory), react.tsx (the react binding —
                 StoreProvider, useSelector, useActions), slices/ (data + actions per slice).
 constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
+                texts.ts (the catalogue's vocabulary and length bounds),
                 per-language keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
 static/         SCSS sources and the vendored fontawesome package — all bundled.
@@ -359,11 +372,12 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
   so a tabs component and the page it frames nest in the tree without the url nesting. The
   thirteen nested `<Routes>` blocks this replaced are what forced the two workarounds below,
   and both went with them.
-- **A loader is how a route says a url makes no sense.** `throw data(null, { status: 404 })`
-  in `Modes/Text/Text` (a `:textId` that is not digits) and in `Modes/Race/Race` (an id that is
-  not 16 characters) does what a v5 pattern param used to: `/text/abc` never renders anything.
-  `blocks/NotFound/boundary.tsx` is re-exported as `ErrorBoundary` by both, so the 404 page is
-  drawn in place with the header and the footer still around it.
+- **A loader is how a route says a url makes no sense.** `throw data(null, { status: 404 })` in
+  `Modes/Race/Race` (an id that is not 16 characters) does what a v5 pattern param used to:
+  `/race/nope` never renders anything. `blocks/NotFound/boundary.tsx` is re-exported as
+  `ErrorBoundary` there, so the 404 page is drawn in place with the header and the footer still
+  around it. `Modes/Text/Text` did the same for a `:textId` that was not digits; the practice mode
+  has no per-text url at all now, so `/practice` is the whole of it and nothing is left to reject.
 - **`route('*')` renders `NotFound` in place with a real 404.** Its loader *returns*
   `data(null, { status: 404 })` rather than throwing — that url is a match, not an error. It is
   not a redirect for the same reason it never was: a 301 onto an error page tells a crawler the
@@ -485,8 +499,8 @@ The store was Immutable.js until it wasn't, and three things it did for free now
 done on purpose:
 
 - **Deep merges go through `mergeState`** (`utils/index.ts`), which replaced `mergeDeep`.
-  An array in the source *replaces* the one it lands on — `statistic`, `letters` and
-  `entities` all arrive whole, and both other readings corrupt them: lodash merges arrays
+  An array in the source *replaces* the one it lands on — `statistic` and `letters` both
+  arrive whole, and both other readings corrupt them: lodash merges arrays
   index-wise, immutable concatenated them. A branch the source doesn't mention keeps its
   reference, which is what makes the shallow compare above work.
 - **Nothing may mutate.** `initialState` is `_.cloneDeep(defaults.<slice>)` so live state
@@ -517,18 +531,20 @@ once, at that boundary, where nothing but the wiring can be wrong.
 Actions being flat is what lets any of them call any other — `get().fetchJSON(...)`,
 `get().setUserState(...)` — with no slice importing another and no circular imports. It also
 means **an action name has to be unique across all six slices**, since a later slice would
-silently overwrite an earlier one's: hence `setUserState` / `setTextState`, and
-`updateTextCharToType` / `updateSyllableCharToType`. Only the data keys are serialized;
-`serialize(store)` in `store/index.ts` picks them by name.
+silently overwrite an earlier one's — `store/index.ts` throws on the collision rather than
+letting a name be quietly shadowed. Hence `updatePracticeCharToType` /
+`updateSyllableCharToType`. Only the data keys are serialized; `serialize(store)` in
+`store/index.ts` picks them by name.
 
-Every slice has a `clear<Slice>State`, and every slice but `main` a `set<Slice>State` —
-`main` is the one slice absent from `defaultState`, nothing merges into it from outside, and
-its `SET_STATE` used to sit unexported reading an `action.state` no action creator ever set.
+Every slice has a `clear<Slice>State`. `set<Slice>State` is not universal: `main` never had
+one (it is absent from `defaultState`, and nothing merges into it from outside), and `practice`
+lost its when the texts stopped being the visitor's — `/api/user` no longer carries a `practice`
+branch, so nothing merges into that slice from outside either.
 Anything throttled (`_.throttle` around a save) is built **inside** the factory, so it is per
 store rather than per module: at module level one signed-in visitor's save would swallow the
 next visitor's, since the server creates a store per request.
 
-Store shape: `main`, `user`, `fetch`, `text`, `syllable`, `race` — form state is not in the
+Store shape: `main`, `user`, `fetch`, `practice`, `syllable`, `race` — form state is not in the
 store at all since `redux-form` went.
 
 **ESLint** — flat config in `eslint.config.mjs`, ESLint 10. There is no preset: airbnb never
@@ -721,31 +737,50 @@ from `String.fromCharCode(e.which)` as `\r` while a line break inside a text is 
 resolves the character to key ids, calls `pressKeys` (plus `pressWrongKeys` when its
 second `wrong` argument is true) and unpresses both after 100 ms.
 
-**Which action owns the loop is the mode's decision, not `user.mode`'s.** Each mode hands
-its own to `useTypingLoop` — `typeSyllableMode`, `typeTextMode`, or the plain `typeChar`
-for Game and Race, which compare the character themselves. That action decides hit or
-miss, advances the lesson or the text, tallies
-through `addTouch`, calls `typeChar(char, !hit)` for the keypad, and after ten seconds of a
-session pushes `processAddStatistic`.
+**Which action owns the loop is the mode's own decision.** Each mode hands its own to
+`useTypingLoop` — `typeSyllableMode`, `typePracticeMode`, or the plain `typeChar` for Game and
+Race, which compare the character themselves. That action decides hit or miss, advances the
+lesson or the text, tallies through `addTouch`, and calls `typeChar(char, !hit)` for the keypad.
 
-`user.mode` looks like it should drive this and does not: it is written only by the Start
-buttons and never updated on navigation, and a `switch` on it sat commented out inside
-`typeChar` from 2019-12-27 (`bb3a16b`) until the loop was rewired. Don't reach for it here.
+There is no stored "current mode" to read this off. `user.mode` held one — written only by the
+Start buttons, never updated on navigation — and it is gone, column and all: the only thing that
+ever read it was a highlight on the home page's nav, and the url already says where you are. A
+`switch` on it also sat commented out inside `typeChar` from 2019-12-27 (`bb3a16b`) until the
+loop was rewired. `typing_sessions.mode` is a different thing and stays: see below.
+
+**`addTouch(expected, actual)` takes both characters**, and the order matters. `expected` is
+what the lesson asked for and is what a typo is charged to; `actual` is what arrived and is only
+half of a confusion pair. It used to take `(hit, character)` and be handed the character that was
+*pressed*, so a miss left the key nobody can type looking clean and blamed whichever neighbour
+turned up instead.
+
+**A session is written when a run ends, and only then.** Each mode says which mode it is:
+`processAddStatistic({ mode, textId })`. Practice writes at the last character of its text,
+Syllable at the end of each lesson (deliberately without zeroing, so a sitting stays one session
+that the upsert on `(user_id, started_at)` keeps bringing up to date), Game in `finish()`. This
+replaced a write on every keystroke past the tenth second of a session, throttled to one request
+every two seconds — and the throttle went with it, because with one write per run it would
+*drop* the second of two runs finishing close together rather than smooth anything.
 
 ## Modes
 
 Listed in `routes.ts` like everything else — `blocks/Modes/index.tsx`, which used to route them
-through a nested `<Routes>`, is gone. The active mode also lives in `user.mode`.
+through a nested `<Routes>`, is gone. Nothing stores which mode is active; the url is it.
 
-Each mode is a pair of sibling routes rather than a parent with children: the typing area at
+Most modes are a pair of sibling routes rather than a parent with children: the typing area at
 `/<mode>`, and its settings tabs as a `layout()` over `/<mode>/<tab>`. They are siblings because
-the area is not a frame around the tabs — it is the other thing you can be doing.
+the area is not a frame around the tabs — it is the other thing you can be doing. Practice is the
+exception and has no tabs at all: the server picks the text, so there is nothing to configure.
 
 - **`/syllable`** — generated lessons. Two sub-modes: *fingers* (progressive finger sets, sized
   by `setSize`) and *free* (a chosen letter set). `utils/generateLesson.ts` builds ~50-char
   lessons from the syllable corpus, preferring unused real syllables of length 2–4 and
   falling back to random letters.
-- **`/text`** — user-supplied texts, CRUD, per-text typed position.
+- **`/practice`** — real passages from a catalogue the app ships, one after another. It was
+  `/text`: the visitor's own texts, with CRUD and a per-text caret position saved to the server
+  on every keystroke. None of that is left. The rows in `texts` belong to nobody, cannot be
+  browsed, added to or chosen from, and **the catalogue never reaches the client** — the server
+  knows what has been typed and answers with one row. See [Practice mode](#practice-mode).
 - **`/game`** — "flying words" game (`blocks/Modes/Game/`).
 - **`/race`** — multiplayer, Socket.IO. Incomplete; see below.
 
@@ -757,6 +792,46 @@ slider gets no height from `static/styles/blocks/_slider.scss`; the consumer mus
 
 Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`, `/help`,
 `/settings` (behind its layout's session loader), `/404`, and `/robots.txt`.
+
+## Practice mode
+
+**The catalogue is content the app ships, and it belongs to nobody.** `texts` holds
+`content` / `source` / `language` and no owner: `user_id` and the caret position went with the
+crud, and `user_settings.text_selected_id` with them. Three check constraints on the table are
+the contract — `source` in `quotes | motivational | random-words`, `language` in
+`english | russian`, and `char_length(content) between 100 and 200`. The bounds are what make
+"save on completion" a sane rule, and `constants/texts.ts` names the same two numbers for the
+client.
+
+**The catalogue never reaches the browser.** It is not browsable, not choosable and has no list
+page, so shipping a few dozen rows to pick one from would be a list nobody is allowed to see.
+`pickText` (`server/queries/texts.mts`) answers with one row: right language, not the one just
+finished, and — via `NOT EXISTS` over `typing_sessions` — not one this account has already been
+through. Nothing unread left means the round starts over rather than the mode running out.
+
+**`blocks/Modes/Practice/next.ts` is a resource route** — a loader and no component, like
+`robotsTxt.ts` — and the page fetches it with `useFetcher`. It is a route of its own because the
+end of a run is *not a navigation*; the first text comes from there too, so there is one code
+path for "give me something to type" rather than a page loader for the first and a fetcher for
+the rest. Two query parameters, both load-bearing:
+
+- **`exclude`** is the id just finished. The session that records a run is saved in the
+  background at the same moment the next text is asked for, so at that moment the finished run
+  may not be in `typing_sessions` yet and `NOT EXISTS` would hand the same text straight back.
+  Naming it is what makes the two halves genuinely parallel rather than parallel-if-the-write-wins.
+- **`language`** comes from the client because an anonymous visitor's keyboard lives in their
+  browser and the server has no way to know it. An unrecognised value falls back to english
+  rather than answering 400.
+
+The area itself is shaped like `Modes/Syllable/Area` — a plain block that grows to hold the
+text. It was a fixed 200px box with `perfect-scrollbar` and a gradient mask top and bottom,
+because a visitor's own text could be thousands of characters; 200 is the ceiling now, so there
+is nothing to scroll.
+
+`npm run db-seed` fills the catalogue (`server/seed/catalogue.mts`) — quotes and motivational
+prose written out in the file, word drills generated from `nouns.json` per language. It is a
+script rather than a migration because prose does not belong in drizzle's journal, and it
+**refuses to run over a non-empty table**: `typing_sessions.text_id` points at these ids.
 
 ## Server
 
@@ -852,9 +927,9 @@ origin. There is no `og:image` yet — nothing in `public/images` is a suitable 
 **A route-by-route check is the only thing that catches an SSR regression**, since nothing
 renders in the test suite. Worth scripting each time: walk every url and record its status, its
 `<title>`, whether anything hoistable leaked inside `#root`, and the `X-Robots-Tag` — then diff
-that before and after. Include `/text/abc`, `/race/nope` and an unknown path, which are the
-three the loaders decide, and run it against **both** `SERVE_BUILD=1` and the dev server: the
-two load different module graphs and have diverged before.
+that before and after. Include `/race/nope`, `/practice/next?language=english` and an unknown
+path, and run it against **both** `SERVE_BUILD=1` and the dev server: the two load different
+module graphs and have diverged before.
 
 REST routers, all under `/api` (`server/controllers/api/index.mts`):
 
@@ -862,9 +937,13 @@ REST routers, all under `/api` (`server/controllers/api/index.mts`):
 |---|---|
 | `/api/auth` | better-auth's own, mounted separately in `app.mts` — sign up/in/out, verify, reset, change password, delete account |
 | `/api/user` | `GET` the hydration payload, `PATCH` the settings |
-| `/api/text` | text mode CRUD; `PATCH` takes `select`, `refresh`, `change-text`, `type` |
 | `/api/syllable` | syllable mode options |
 | `/api/statistic` | `POST` a session. `GET` is gone — the statistic page's loader reads the rows out of `queries/statistic.mts` directly |
+
+There is no `/api/text` any more. It was the text mode's crud, and the mode has none: the
+catalogue is read through `queries/texts.mts` by a resource route, the way the statistic page's
+loader reads its rows. `controllers/index.mts` still mounts `notFound` under `/api` after the
+api router, which is what keeps an unmatched `/api` path from being answered with the 404 *page*.
 
 **Every one of ours sits behind `controllers/api/authenticate.mts`**, which asks better-auth for
 the session behind the request and hangs the account on `req.authUser`. Sessions are rows in
@@ -890,8 +969,30 @@ controllers validate what they accept and postgres refuses the rest with a const
 Schema: two files, and the split is deliberate. `server/authSchema.mts` holds better-auth's four
 tables (`user`, `session`, `account`, `verification`) — its contract, regenerated when the
 library or its plugins change, so nothing of ours belongs in it. `server/schema.mts` holds ours
-(`user_settings`, `texts`, `typing_sessions`, `presses`), all hanging off its `user` by a `text`
-foreign key, because better-auth generates string ids rather than uuids.
+(`user_settings`, `texts`, `typing_sessions`, `presses`, `press_confusions`), which hang off its
+`user` by a `text` foreign key because better-auth generates string ids rather than uuids —
+except `texts`, which is shipped content and hangs off nobody.
+
+Three of those columns exist for the statistic and are worth knowing why:
+
+- **`presses.character` is the character the lesson *asked for*.** A typo charged to the key that
+  was pressed leaves the key nobody can type looking clean and blames its neighbour.
+- **`press_confusions`** is what arrived instead, counted per `(expected, actual)` pair. `presses`
+  can say a character was missed twelve times; only this says eleven of them were `n`, which is
+  the difference between a number on a chart and a drill worth generating.
+- **`presses.total_ms`** is summed time-to-press, so the average is `total_ms / (hits + typos)`.
+  A key typed correctly but slowly is invisible in hits and typos and is exactly the one worth
+  drilling next.
+
+Nothing draws any of these yet — they are recorded, not displayed.
+
+**`typing_sessions.mode` is not a preference.** It is which mode a *saved* session was typed in,
+and it has to be stored because the row outlives its page and the statistic filter has no other
+way to know. Per-character rows merge across modes safely (a weak key is a fact about the finger);
+per-session speed does not — syllable drills are generated nonsense, practice is real prose with
+punctuation and capitals, and Game is single falling words under a timer. A speed chart that mixes
+them moves when the mode changes rather than when the typing improves, which the page's mode
+filter defaulting to *all* modes currently does.
 
 Both are registered on the drizzle instance in `server/database.mts`, which is where the adapter
 looks its tables up — and **the adapter finds a column by the javascript property, not the SQL
@@ -961,7 +1062,7 @@ ordinary `:raceId` param, and `Race/Race`'s loader checks its length where the o
 ## Language corpora
 
 `constants/languages/<lang>/` holds `syllables.json` (frequency maps for lengths 2/3/4),
-`nouns.json`, and `racesTexts.json`, aggregated in `constants/languages/index.js` into
+`nouns.json`, and `racesTexts.json`, aggregated in `constants/languages/index.ts` into
 `languages` (corpora) and `keyboards` (layouts tagged with their language).
 
 `utils/parser.mts` (`npm run parser`) regenerates `syllables.json` and `nouns.json` by scraping
@@ -1000,16 +1101,14 @@ can spell is equally likely. The `quantity` field is carried and never used.
   helpers.
 - **Nothing links to the settings pages.** Every stale *target* is fixed — the links that
   still pointed at the pre-`/mode/` layout, and the Start buttons that pushed `/` — but no
-  menu entry points at `/text/list`, or at any mode's settings (`/syllable/fingers`,
-  `/game/flying-words`, …). The header offers each mode's own page and nothing below it, so
-  those pages are reachable only by typing the url. Adding that entry point is a UI decision
-  rather than a stale-link fix, which is why it was left out of the router work.
-- **A text id nobody owns answers 200.** `/text/abc` is a real 404 — the loader decides that
-  from the url alone. `/text/9999` renders the same page but with a 200, because the texts are
-  in the store rather than in a loader: an anonymous visitor's only ever exist in the `tt_temp`
-  cookie and localStorage, so there is nothing to query. Fixing it means the loader owning the
-  lookup for a signed-in visitor and the store owning it for everyone else, and then two
-  sources of truth for the same list.
+  menu entry points at any mode's settings (`/syllable/fingers`, `/game/flying-words`, …). The
+  header offers each mode's own page and nothing below it, so those pages are reachable only by
+  typing the url. Adding that entry point is a UI decision rather than a stale-link fix, which is
+  why it was left out of the router work.
+- **The statistic page's mode filter defaults to all modes**, and the per-session speed chart is
+  the one thing that cannot be summed across them — see the note under [Server](#server). The
+  per-character charts are right to merge; the sessions chart needs either a default mode or a
+  series per mode. Storage is already correct, so this is a UI decision.
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
   and the sessions are rows. It is visible as two low-entropy-secret warnings at startup, and

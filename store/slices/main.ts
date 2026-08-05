@@ -8,7 +8,9 @@ import type { MainActions, MainState, SessionStatistic, Slice, SliceApi } from '
 
 const emptySessionStatistic = (): SessionStatistic => ({
   presses: [],
+  confusions: [],
   start: undefined,
+  lastAt: undefined,
 });
 
 // this slice is not in constants/defaultState and never arrives from outside — the
@@ -52,22 +54,58 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
 
   setIdsCharToType: ids => patch({ idCharsToType: ids }),
 
-  addTouch: (hit, character) => patch(main => {
+  // the touch is charged to `expected`, the character the lesson asked for, because that is
+  // the one the visitor cannot type. it used to be charged to the character that arrived,
+  // which left the missed key looking clean and blamed whichever neighbour was hit instead.
+  //
+  // one keystroke records three things: the tally on the expected character, how long it took,
+  // and — on a miss — what turned up in its place
+  addTouch: (expected, actual) => patch(main => {
+    const { presses, confusions, lastAt } = main.sessionStatistic;
+
+    const hit = expected === actual;
     const type = hit ? 'hits' : 'typos';
-    const { presses } = main.sessionStatistic;
-    const index = presses.findIndex(press => press.character === character);
+    const now = Date.now();
+
+    // the first keystroke of a run has nothing to be timed against, so it carries no time
+    // rather than the whole gap since the page opened
+    const elapsed = lastAt === undefined ? 0 : now - lastAt;
+
+    const index = presses.findIndex(press => press.character === expected);
+
+    const nextPresses = index === -1
+      ? [...presses, { character: expected, [type]: 1, totalMs: elapsed }]
+      : presses.map((press, i) => (i === index
+        ? {
+          ...press,
+          [type]: (press[type] ?? 0) + 1,
+          totalMs: (press.totalMs ?? 0) + elapsed,
+        }
+        : press));
+
+    let nextConfusions = confusions;
+
+    if (!hit) {
+      const pairIndex = confusions.findIndex(
+        pair => pair.expected === expected && pair.actual === actual,
+      );
+
+      nextConfusions = pairIndex === -1
+        ? [...confusions, { expected, actual, count: 1 }]
+        : confusions.map((pair, i) => (
+          i === pairIndex ? { ...pair, count: pair.count + 1 } : pair
+        ));
+    }
 
     return {
       sessionStatistic: {
         ...main.sessionStatistic,
 
-        presses: index === -1
-          ? [...presses, { character, [type]: 1 }]
-          : presses.map((press, i) => (
-            i === index
-              ? { ...press, [type]: (press[type] || 0) + 1 }
-              : press
-          )),
+        lastAt: now,
+
+        presses: nextPresses,
+
+        confusions: nextConfusions,
       },
     };
   }),
@@ -139,10 +177,8 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
   // /api/user answers in slice shape, so each branch goes straight to its own setter. the
   // old /user returned a mongoose document with the modes nested a level shallower than the
   // store keeps them, and this bridged the two by mutating the response in place
-  setData: ({ user, text, syllable }) => {
+  setData: ({ user, syllable }) => {
     get().setUserState(user);
-
-    get().setTextState(text);
 
     get().setSyllableState({
       ...syllable,

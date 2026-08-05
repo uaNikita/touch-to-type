@@ -20,7 +20,7 @@ const session = (
   minutes: number,
   presses: Session['presses'],
 ): Session => ({
-  mode, keyboard, start, end: start + minutes * 60 * 1000, presses,
+  mode, keyboard, start, end: start + minutes * 60 * 1000, presses, confusions: [],
 });
 
 const january = at(2026, 1, 10);
@@ -32,7 +32,7 @@ const statistic: Session[] = [
     { character: 'a', hits: 10 },
     { character: 'b', hits: 3, typos: 2 },
   ]),
-  session('text', 'english', february, 1, [
+  session('practice', 'english', february, 1, [
     { character: 'a', hits: 5 },
   ]),
   session('syllable', 'russian', march, 3, [
@@ -50,8 +50,8 @@ describe('searchFrom', () => {
   it('writes the dates as epoch milliseconds', () => {
     const from = new Date(2026, 0, 1);
 
-    expect(String(searchFrom({ mode: 'text', keyboard: 'russian', from }))).toBe(
-      `mode=text&keyboard=russian&from=${from.getTime()}`,
+    expect(String(searchFrom({ mode: 'practice', keyboard: 'russian', from }))).toBe(
+      `mode=practice&keyboard=russian&from=${from.getTime()}`,
     );
   });
 });
@@ -162,7 +162,7 @@ describe('localRows', () => {
   });
 
   it('reads an absent count as zero', () => {
-    const partial = [session('text', 'english', january, 1, [{ character: 'a' }])];
+    const partial = [session('practice', 'english', january, 1, [{ character: 'a' }])];
 
     expect(localRows(partial, {}, 'HH:mm').characters)
       .toStrictEqual([{ character: 'a', hits: 0, typos: 0 }]);

@@ -1,8 +1,5 @@
-import { useLocation } from 'react-router';
-import classNames from 'classnames';
 import _ from 'lodash';
 
-import { useSelector } from 'store/react';
 import Logo from 'blocks/Logo';
 import NavLink from 'blocks/NavLink';
 import UserMenu from './UserMenu';
@@ -11,34 +8,26 @@ import styles from './header.module.scss';
 
 const modesNavigation = [
   'Syllable',
-  'Text',
+  'Practice',
   'Game',
   'Race',
 ];
 
 const Block = () => {
-  const mode = useSelector(({ user }) => user.mode);
-
-  const { pathname } = useLocation();
-
-  const modes = modesNavigation.map(item => {
-    const props = {
-      className: styles.item,
-      activeClassName: styles.item_selected,
-      to: `/${_.kebabCase(item)}`,
-    };
-
-    // only for home page
-    if (pathname === '/' && mode === item) {
-      props.className = classNames(props.className, styles.item_active);
-    }
-
-    return (
-      <NavLink key={item} {...props}>
-        {item}
-      </NavLink>
-    );
-  });
+  // which section you are in is NavLink's own business: it renders a span rather than an anchor
+  // for the current one. there was a second highlight here, on the home page only, marking the
+  // mode the visitor was last in — it was the only thing that ever read a stored `user.mode`,
+  // and it went when the column did
+  const modes = modesNavigation.map(item => (
+    <NavLink
+      key={item}
+      className={styles.item}
+      activeClassName={styles.item_selected}
+      to={`/${_.kebabCase(item)}`}
+    >
+      {item}
+    </NavLink>
+  ));
 
   return (
     <div className={styles.root}>

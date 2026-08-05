@@ -15,11 +15,17 @@ import authenticate from './authenticate.mts';
 import type { SessionHandler } from '../../types.mts';
 import type { UserMode } from '../../../constants/defaultState.ts';
 
-const MODES: readonly UserMode[] = ['syllable', 'text', 'game'];
+const MODES: readonly UserMode[] = ['syllable', 'practice', 'game'];
+
+// null and absent both mean "not a text-mode run"; anything else has to be a row id, because
+// it lands on a foreign key and a bad one would surface as a 500 rather than a bad request
+const textIdIsValid = (textId: unknown) => (
+  textId === undefined || textId === null || Number.isInteger(textId)
+);
 
 const save: SessionHandler = (req, res, next) => {
   const {
-    mode, keyboard, start, end, presses,
+    mode, keyboard, start, end, presses, confusions, textId,
   } = req.body ?? {};
 
   // the old route was `strict: false` all the way down and stored whatever arrived
@@ -29,9 +35,12 @@ const save: SessionHandler = (req, res, next) => {
     || !Number.isFinite(start)
     || !Number.isFinite(end)
     || !Array.isArray(presses)
+    || !Array.isArray(confusions)
+    || !textIdIsValid(textId)
   ) {
     next(new APIError({
-      message: 'A session needs a mode, a keyboard, a start, an end and its presses',
+      message: 'A session needs a mode, a keyboard, a start, an end, its presses and its '
+        + 'confusions',
       status: httpStatus.BAD_REQUEST,
     }));
 
@@ -39,7 +48,7 @@ const save: SessionHandler = (req, res, next) => {
   }
 
   saveTypingSession(req.authUser!.id, {
-    mode, keyboard, start, end, presses,
+    mode, keyboard, start, end, presses, confusions, textId: textId ?? null,
   })
     .then(() => res.json(httpStatus[200]))
     .catch(next);

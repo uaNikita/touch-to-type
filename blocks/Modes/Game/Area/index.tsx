@@ -1,6 +1,5 @@
 import React, { Component } from 'react';
 import _ from 'lodash';
-import { differenceInSeconds } from 'date-fns';
 
 import { useActions, useSelector } from 'store/react';
 import type { StoreActions } from 'store/types';
@@ -32,8 +31,6 @@ type TypingHandlers = ReturnType<typeof useTypingLoop>;
 
 interface AreaProps {
   keyboard: string;
-  // unset until the first keystroke of the session
-  sessionStart: number | undefined;
   setCharToType: StoreActions['setCharToType'];
   addTouch: StoreActions['addTouch'];
   processAddStatistic: StoreActions['processAddStatistic'];
@@ -275,10 +272,21 @@ class Area extends Component<AreaProps, AreaState> {
   };
 
   finish = (result: boolean) => {
+    const { props: { processAddStatistic } } = this;
+
     this.removeListeners();
 
     clearTimeout(this.timeouts!.move);
     clearTimeout(this.timeouts!.addWord);
+
+    // the end of the round writes the session, won or lost. it used to be written on every
+    // keystroke past the tenth second of it, throttled to one request every two seconds; the
+    // round is the unit of work and this is where it ends.
+    //
+    // this is also reached from a timer — a word falling off the left edge ends the round — so
+    // it can fire before anything has been typed. processAddStatistic answers immediately in
+    // that case rather than saving a session with no start
+    processAddStatistic({ mode: 'game' });
 
     this.setState({
       result,
@@ -310,9 +318,7 @@ class Area extends Component<AreaProps, AreaState> {
       props: {
         keyPressHandler,
         setCharToType,
-        sessionStart,
         addTouch,
-        processAddStatistic,
       },
       state: {
         words,
@@ -328,9 +334,17 @@ class Area extends Component<AreaProps, AreaState> {
     if (last) {
       const char = keyPressHandler(...args);
 
-      if (char === last[0]) {
-        addTouch(true, last[0]);
+      // the loop answers false for the events it ignores — space, and anything from inside a
+      // drop-down. those used to fall through to the else below and be counted as typos
+      if (char === false) {
+        return;
+      }
 
+      // expected first: a miss is charged to the character the word asked for, not to the one
+      // that arrived in its place
+      addTouch(last[0], char);
+
+      if (char === last[0]) {
         const state = {
           wordToType: {
             typed: (typed || '') + last[0],
@@ -375,13 +389,6 @@ class Area extends Component<AreaProps, AreaState> {
         setCharToType(charToType);
 
         this.setState(state);
-      }
-      else {
-        addTouch(false, last[0]);
-      }
-
-      if (differenceInSeconds(Date.now(), sessionStart!) > 10) {
-        processAddStatistic();
       }
     }
   };
@@ -479,9 +486,8 @@ class Area extends Component<AreaProps, AreaState> {
 }
 
 const GameArea = () => {
-  const { keyboard, sessionStart } = useSelector(({ user, main }) => ({
+  const { keyboard } = useSelector(({ user }) => ({
     keyboard: user.keyboard,
-    sessionStart: main.sessionStatistic.start,
   }));
 
   const {
@@ -499,7 +505,6 @@ const GameArea = () => {
   return (
     <Area
       keyboard={keyboard}
-      sessionStart={sessionStart}
       setCharToType={setCharToType}
       addTouch={addTouch}
       processAddStatistic={processAddStatistic}

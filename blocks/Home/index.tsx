@@ -13,7 +13,7 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.home);
 const Block = () => (
   <div className={styles.activities}>
     <Link className={styles.activity} to="/syllable">Syllable</Link>
-    <Link className={styles.activity} to="/text">Text</Link>
+    <Link className={styles.activity} to="/practice">Practice</Link>
     <Link className={styles.activity} to="/game">Game</Link>
     <Link className={styles.activity} to="/race">Race</Link>
   </div>

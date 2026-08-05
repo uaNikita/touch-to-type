@@ -1,5 +1,4 @@
 import _ from 'lodash';
-import { differenceInSeconds } from 'date-fns';
 
 import {
   tempCookie,
@@ -200,21 +199,27 @@ export default (
 
       get().typeChar(character, !hit);
 
-      get().addTouch(hit, character);
+      // the character the lesson asked for comes first, so a typo is charged to the key that
+      // was missed rather than to the one that turned up instead
+      get().addTouch(rest[0], character);
 
       if (hit) {
         get().typeOnLesson();
 
-        // if this is last character of line need to refresh it
+        // the end of the lesson is what writes the session and generates the next one. it used
+        // to be written on every keystroke past the tenth second of the sitting, throttled to
+        // one request every two seconds; a lesson is a unit of work and this is its end.
+        //
+        // the statistic is deliberately *not* zeroed here, so a sitting stays one session that
+        // each finished lesson brings up to date — the upsert on (user_id, started_at) is what
+        // makes that one row rather than one per lesson
         if (rest.length === 1) {
+          get().processAddStatistic({ mode: 'syllable' });
+
           get().setCurrentLesson(regenerate(get().syllable.mode));
         }
 
         get().updateSyllableCharToType();
-      }
-
-      if (differenceInSeconds(Date.now(), get().main.sessionStatistic.start!) > 10) {
-        get().processAddStatistic();
       }
     },
 

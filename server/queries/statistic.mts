@@ -6,7 +6,7 @@
 import { and, eq, gt, lt, sql } from 'drizzle-orm';
 
 import db from '../database.mts';
-import { presses, typingSessions } from '../schema.mts';
+import { pressConfusions, presses, typingSessions } from '../schema.mts';
 
 import type { Session, UserMode } from '../../constants/defaultState.ts';
 
@@ -85,9 +85,14 @@ export const getCharacterRows = (
   .groupBy(presses.character)
   .orderBy(presses.character);
 
-// the client saves the session it is in repeatedly as it goes, keyed by its start — which is
-// what the unique on (user_id, started_at) is for. one transaction, because a session and its
-// keystrokes must never land apart
+// the client identifies a session by its start, which is what the unique on
+// (user_id, started_at) is for. it used to save the run it was in over and over as it went and
+// the upsert was what kept that to one row; a session is written once, when the run ends, and
+// the same ON CONFLICT now makes a repeat submission idempotent instead of a duplicate — the
+// syllable mode still leans on it deliberately, writing the sitting again at each finished
+// lesson.
+//
+// one transaction, because a session and the keystrokes that made it must never land apart
 export const saveTypingSession = (userId: string, session: Session) => db.transaction(
   async tx => {
     const [row] = await tx
@@ -96,6 +101,7 @@ export const saveTypingSession = (userId: string, session: Session) => db.transa
         userId,
         keyboard: session.keyboard,
         mode: session.mode,
+        textId: session.textId ?? null,
         startedAt: new Date(session.start),
         endedAt: new Date(session.end),
       })
@@ -105,25 +111,47 @@ export const saveTypingSession = (userId: string, session: Session) => db.transa
       })
       .returning({ id: typingSessions.id });
 
-    if (!session.presses.length) {
-      return;
+    // absent meant zero in the document this replaced, and the columns say zero
+    if (session.presses.length) {
+      await tx
+        .insert(presses)
+        .values(session.presses.map(press => ({
+          sessionId: row.id,
+          character: press.character,
+          hits: press.hits ?? 0,
+          typos: press.typos ?? 0,
+          totalMs: press.totalMs ?? 0,
+        })))
+        .onConflictDoUpdate({
+          target: [presses.sessionId, presses.character],
+          set: {
+            hits: sql`excluded.hits`,
+            typos: sql`excluded.typos`,
+            totalMs: sql`excluded.total_ms`,
+          },
+        });
     }
 
-    // absent meant zero in the document this replaced, and the columns say zero
-    await tx
-      .insert(presses)
-      .values(session.presses.map(press => ({
-        sessionId: row.id,
-        character: press.character,
-        hits: press.hits ?? 0,
-        typos: press.typos ?? 0,
-      })))
-      .onConflictDoUpdate({
-        target: [presses.sessionId, presses.character],
-        set: {
-          hits: sql`excluded.hits`,
-          typos: sql`excluded.typos`,
-        },
-      });
+    // what was hit instead of what was asked for. every count the client sends is the whole
+    // count for that pair in that session, so `excluded` replaces rather than adds — the same
+    // rule the presses above follow, and what makes a re-sent session land on itself
+    if (session.confusions.length) {
+      await tx
+        .insert(pressConfusions)
+        .values(session.confusions.map(confusion => ({
+          sessionId: row.id,
+          expected: confusion.expected,
+          actual: confusion.actual,
+          count: confusion.count,
+        })))
+        .onConflictDoUpdate({
+          target: [
+            pressConfusions.sessionId,
+            pressConfusions.expected,
+            pressConfusions.actual,
+          ],
+          set: { count: sql`excluded.count` },
+        });
+    }
   },
 );

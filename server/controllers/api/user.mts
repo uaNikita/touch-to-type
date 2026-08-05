@@ -7,16 +7,20 @@
 // what it no longer carries is `statistic`. that used to be every session the visitor had ever
 // typed with every keystroke of each, sent on every page render; it lives at /api/statistic now,
 // aggregated and filtered there.
+//
+// `text` left for a different reason. the texts were the visitor's own, so they had to arrive
+// with the account; the catalogue belongs to nobody, so it is the same rows for every visitor
+// and a route loader reads them straight out of queries/texts.mts. what is left of the text
+// mode in the store — which text is being typed and how far in — is a run in progress, and a
+// run does not survive the page it happens on.
 
 import express from 'express';
 import { status as httpStatus } from 'http-status';
 
 import { createSettings, getSettings, updateSettings } from '../../queries/settings.mts';
-import { listTexts } from '../../queries/texts.mts';
 import authenticate from './authenticate.mts';
 
 import type { SessionHandler, SessionUser } from '../../types.mts';
-import type { TextEntity } from '../../../constants/defaultState.ts';
 
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 
@@ -29,7 +33,6 @@ const settingsFor = async (userId: string) => (
 const payload = (
   authUser: SessionUser,
   settings: NonNullable<Settings>,
-  entities: TextEntity[],
 ) => ({
   user: {
     id: authUser.id,
@@ -37,15 +40,10 @@ const payload = (
     name: authUser.name,
     bio: authUser.bio ?? null,
     keyboard: settings.keyboard,
-    mode: settings.mode,
     metronome: {
       on: settings.metronomeOn,
       interval: settings.metronomeInterval,
     },
-  },
-  text: {
-    selectedId: settings.textSelectedId,
-    entities,
   },
   syllable: {
     mode: settings.syllableMode,
@@ -62,14 +60,9 @@ const payload = (
 
 // exported because the ssr render needs exactly this and has no request to make it with:
 // server/index.mts calls it straight after reading the session
-export const hydrationPayload = async (authUser: SessionUser) => {
-  const [settings, entities] = await Promise.all([
-    settingsFor(authUser.id),
-    listTexts(authUser.id),
-  ]);
-
-  return payload(authUser, settings, entities);
-};
+export const hydrationPayload = async (authUser: SessionUser) => (
+  payload(authUser, await settingsFor(authUser.id))
+);
 
 const get: SessionHandler = (req, res, next) => {
   hydrationPayload(req.authUser!)
@@ -81,11 +74,10 @@ const get: SessionHandler = (req, res, next) => {
 // happens here. reading only these paths is the first of the two whitelists; queries/settings
 // picks again over the column names
 const patch: SessionHandler = (req, res, next) => {
-  const { keyboard, mode, metronome } = req.body ?? {};
+  const { keyboard, metronome } = req.body ?? {};
 
   updateSettings(req.authUser!.id, {
     keyboard,
-    mode,
     metronomeOn: metronome?.on,
     metronomeInterval: metronome?.interval,
   })
