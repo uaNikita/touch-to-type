@@ -16,14 +16,26 @@ export interface CharacterRow {
   typos: number;
 }
 
+// speed carries one key per mode rather than a single number, because the three modes are not
+// comparable: syllable drills are generated nonsense with an unnatural letter distribution,
+// practice is real prose with punctuation and capitals, and the game is single falling words
+// under a timer. One mixed series moves when the visitor changes mode rather than when their
+// typing improves — which is a chart that looks sensible and lies.
+//
+// exactly one key is set per row, since a session has exactly one mode, and recharts leaves a
+// gap for a key a row does not carry rather than drawing a zero. that is what a mode nobody
+// typed in during that session should look like
+export type SpeedByMode = Partial<Record<`speed_${UserMode}`, number>>;
+
 // one row per session; the three charts that share the session axis all read it
-export interface SessionRow {
+export type SessionRow = SpeedByMode & {
   date: string;
   hits: number;
   typos: number;
-  speed: number;
   durability: number;
-}
+};
+
+export const speedKey = (mode: UserMode) => `speed_${mode}` as const;
 
 // a session with its keystrokes already summed — the shape both sides meet in
 export interface Totals {
@@ -31,6 +43,7 @@ export interface Totals {
   end: number;
   hits: number;
   typos: number;
+  mode: UserMode;
 }
 
 export interface Rows {
@@ -47,7 +60,9 @@ export interface Filter {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-const MODES: readonly UserMode[] = ['syllable', 'practice', 'game'];
+// the order the speed chart assigns its series in, and it is fixed: a categorical colour follows
+// the mode, not its rank, so a filter that hides one must not repaint the others
+export const MODES: readonly UserMode[] = ['syllable', 'practice', 'game'];
 
 // the filter lives in the page's own query string, which is what lets the loader answer from it:
 // the url is the request, so a filter change is a navigation and the rows come back with it. the
@@ -121,13 +136,18 @@ export const dateFormatFor = ({ from, to }: Filter): string => {
 // speed and durability are arithmetic on the four fields above, which is why the server
 // answers those four and stops there
 export const toSessionRows = (totals: Totals[], dateFormat: string): SessionRow[] => totals.map(
-  ({ start, end, hits, typos }) => ({
-    date: format(start, dateFormat),
-    hits,
-    typos,
-    speed: hits / ((end - start) / (1000 * 60)),
-    durability: end - start,
-  }),
+  ({ start, end, hits, typos, mode }) => {
+    const row: SessionRow = {
+      date: format(start, dateFormat),
+      hits,
+      typos,
+      durability: end - start,
+    };
+
+    row[speedKey(mode)] = hits / ((end - start) / (1000 * 60));
+
+    return row;
+  },
 );
 
 // the same comparisons server/queries/statistic.mts makes, and they have to stay the same:
@@ -166,9 +186,10 @@ export const localRows = (
     .sortBy('character')
     .value();
 
-  const totals = filtered.map(({ start, end, presses }) => ({
+  const totals = filtered.map(({ start, end, presses, mode }) => ({
     start,
     end,
+    mode,
     hits: sum(presses, 'hits'),
     typos: sum(presses, 'typos'),
   }));
@@ -184,6 +205,7 @@ export interface ServerSession {
   endedAt: Date | string;
   hits: number;
   typos: number;
+  mode: UserMode;
 }
 
 export const serverRows = (
@@ -195,6 +217,7 @@ export const serverRows = (
     sessions.map(session => ({
       start: new Date(session.startedAt).getTime(),
       end: new Date(session.endedAt).getTime(),
+      mode: session.mode,
       hits: session.hits,
       typos: session.typos,
     })),

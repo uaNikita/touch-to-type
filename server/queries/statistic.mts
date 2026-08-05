@@ -26,6 +26,10 @@ export interface SessionRow {
   endedAt: Date;
   hits: number;
   typos: number;
+  // which mode produced the session. the speed chart draws one series per mode, because the
+  // three measure different things and a single mixed series moves when the visitor changes
+  // mode rather than when their typing improves
+  mode: UserMode;
 }
 
 export interface CharacterRow {
@@ -62,12 +66,18 @@ export const getSessionRows = (
   .select({
     startedAt: typingSessions.startedAt,
     endedAt: typingSessions.endedAt,
+    mode: typingSessions.mode,
     ...summed,
   })
   .from(typingSessions)
   .leftJoin(presses, eq(presses.sessionId, typingSessions.id))
   .where(where(userId, filter))
-  .groupBy(typingSessions.id, typingSessions.startedAt, typingSessions.endedAt)
+  .groupBy(
+    typingSessions.id,
+    typingSessions.startedAt,
+    typingSessions.endedAt,
+    typingSessions.mode,
+  )
   .orderBy(typingSessions.startedAt);
 
 // the one that used to be a per-character reduce over the whole history in the browser

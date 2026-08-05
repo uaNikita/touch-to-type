@@ -114,16 +114,18 @@ describe('localRows', () => {
     ]);
   });
 
+  // speed lands under the key of the session's own mode, which is what lets the chart draw a
+  // series per mode instead of one mixed line across three things that measure differently
   it('sums each session over its own characters', () => {
     expect(rows().sessions).toStrictEqual([
       {
-        date: '2026 Jan 10, 10:00', hits: 13, typos: 2, speed: 6.5, durability: 120000,
+        date: '2026 Jan 10, 10:00', hits: 13, typos: 2, speed_syllable: 6.5, durability: 120000,
       },
       {
-        date: '2026 Feb 15, 10:00', hits: 5, typos: 0, speed: 5, durability: 60000,
+        date: '2026 Feb 15, 10:00', hits: 5, typos: 0, speed_practice: 5, durability: 60000,
       },
       {
-        date: '2026 Mar 20, 10:00', hits: 7, typos: 1, speed: 7 / 3, durability: 180000,
+        date: '2026 Mar 20, 10:00', hits: 7, typos: 1, speed_syllable: 7 / 3, durability: 180000,
       },
     ]);
   });
@@ -183,13 +185,18 @@ describe('serverRows', () => {
           endedAt: new Date(january + 2 * 60 * 1000).toISOString(),
           hits: 13,
           typos: 2,
+          mode: 'syllable',
         },
       ],
     }, 'yyyy MMM dd, HH:mm');
 
     expect(answered.sessions).toStrictEqual([
       {
-        date: '2026 Jan 10, 10:00', hits: 13, typos: 2, speed: 6.5, durability: 120000,
+        date: '2026 Jan 10, 10:00',
+        hits: 13,
+        typos: 2,
+        speed_syllable: 6.5,
+        durability: 120000,
       },
     ]);
   });
@@ -198,11 +205,37 @@ describe('serverRows', () => {
 describe('toSessionRows', () => {
   it('reads speed in characters a minute and durability in milliseconds', () => {
     const [row] = toSessionRows(
-      [{ start: january, end: january + 30 * 1000, hits: 30, typos: 0 }],
+      [{
+        start: january, end: january + 30 * 1000, hits: 30, typos: 0, mode: 'syllable',
+      }],
       'HH:mm',
     );
 
-    expect(row.speed).toBe(60);
+    expect(row.speed_syllable).toBe(60);
     expect(row.durability).toBe(30000);
+  });
+
+  // the speed chart draws a series per mode, so a row carries the key of its own mode and none
+  // of the others — an absent key leaves a gap where a zero would claim the visitor typed that
+  // mode and scored nothing
+  it('puts speed under the key of the mode that produced it, and no other', () => {
+    const rows = toSessionRows(
+      [
+        {
+          start: january, end: january + 60 * 1000, hits: 100, typos: 0, mode: 'practice',
+        },
+        {
+          start: february, end: february + 60 * 1000, hits: 50, typos: 0, mode: 'game',
+        },
+      ],
+      'HH:mm',
+    );
+
+    expect(rows[0].speed_practice).toBe(100);
+    expect(rows[0].speed_syllable).toBeUndefined();
+    expect(rows[0].speed_game).toBeUndefined();
+
+    expect(rows[1].speed_game).toBe(50);
+    expect(rows[1].speed_practice).toBeUndefined();
   });
 });

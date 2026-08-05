@@ -438,7 +438,21 @@ axis. A loader has no such race, and the endpoint is gone — `POST /api/statist
   under protanopia** — allowed only when something besides colour also distinguishes them.
   The legend is that something; chartist rendered none. Don't drop it, and don't add a
   third series to those two charts without re-checking the separation.
-- Charts with one series deliberately have **no** legend: the heading names the series.
+- **The speed chart draws one series per mode**, because the three are not comparable and one
+  mixed series would move when the visitor switched mode rather than when their typing improved.
+  `SessionRow` therefore carries `speed_<mode>` keys rather than a flat `speed`, exactly one set
+  per row — recharts leaves a gap for an absent key, where a zero would claim the visitor typed
+  that mode and scored nothing. Duration is left mixed on purpose: it is a fact about the session
+  rather than a rate, so combining modes does not distort it.
+- **Its three fills were computed, not chosen** — blue `#0544d3`, amber `#d97706`, cyan
+  `#0891b2`, checked over *all three pairs* rather than adjacent ones, since grouped bars sit
+  side by side. Worst separation is ΔE 18.6 under deuteranopia against a target of 8, and every
+  fill clears 3:1 on the surface. Blue/amber/**purple** looks like the obvious alternative and
+  fails: purple sits ΔE 1.5 from that blue under protanopia — indistinguishable. Green and red
+  are absent because they already mean hits and typos above. Re-run the check before changing any
+  of the three; do not reason about it by eye.
+- Charts with one series deliberately have **no** legend: the heading names the series. The speed
+  chart has one now, because three fills cannot introduce themselves.
 - SSR renders the container and no marks, since there is nothing to measure server-side.
   A chart is therefore never part of the server markup, so don't rely on one being there —
   even now that a signed-in visitor's rows are in hand before the render starts.
@@ -1105,10 +1119,6 @@ can spell is equally likely. The `quantity` field is carried and never used.
   header offers each mode's own page and nothing below it, so those pages are reachable only by
   typing the url. Adding that entry point is a UI decision rather than a stale-link fix, which is
   why it was left out of the router work.
-- **The statistic page's mode filter defaults to all modes**, and the per-session speed chart is
-  the one thing that cannot be summed across them — see the note under [Server](#server). The
-  per-character charts are right to merge; the sessions chart needs either a default mode or a
-  series per mode. Storage is already correct, so this is a UI decision.
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
   and the sessions are rows. It is visible as two low-entropy-secret warnings at startup, and
