@@ -109,32 +109,3 @@
   text-align: center;
 }
 
-.animation {
-  &-enter, &-exit {
-    transition: opacity .15s linear;
-  }
-  &-enter {
-    opacity: 0;
-    &_active {
-      opacity: 1;
-    }
-  }
-  &-exit {
-    opacity: 1;
-    &_active {
-      opacity: 0;
-    }
-  }
-}
-
-.place {
-  margin: 0 50px;
-}
-
-.time {
-  margin: 0 50px;
-}
-
-.speed {
-  margin: 0 50px;
-}

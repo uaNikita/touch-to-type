@@ -28,27 +28,3 @@
   }
 }
 
-.enter {
-  top: 15px;
-  opacity: 0;
-  &.inputError {
-    top: 41px;
-  }
-  &-active {
-    top: -13px;
-    opacity: 1;
-    &.inputError {
-      top: 13px;
-    }
-  }
-}
-
-.exit {
-  &-active {
-    top: 15px;
-    opacity: 0;
-    &.inputError {
-      top: 41px;
-    }
-  }
-}

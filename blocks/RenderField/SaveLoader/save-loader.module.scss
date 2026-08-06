@@ -1,3 +1,8 @@
+// the spinner shown while a field's own save is in flight. the shape comes from the global
+// `.field__wrapper_async:after`; this only moves it into the field's top-right corner.
+//
+// the tick that used to follow it went with the CSSTransition that showed it — the `-exit`
+// class was what set `display: flex` on it, and nothing has applied that class for a while
 .root {
   width: 16px;
   height: 16px;
@@ -10,60 +15,5 @@
     right: 0 !important;
     margin-top: 0 !important;
     transition: opacity .3s linear;
-  }
-  &:before {
-    width: 16px;
-    height: 16px;
-    display: none;
-    opacity: 0;
-    justify-content: center;
-    align-items: center;
-    position: absolute;
-    font: normal normal 900 16px/1 'Font Awesome 5 Free';
-    content: '\F00C';
-    color: var(--tt-ok);
-    animation: check-mark 1s linear .3s;
-  }
-  &-enter {
-    &:after {
-      opacity: 0;
-    }
-    &-active {
-      &:after {
-        opacity: 1;
-      }
-    }
-  }
-  &-exit {
-    &:after {
-      opacity: 0;
-    }
-    &:before {
-      display: flex;
-    }
-  }
-}
-
-@keyframes loader {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes check-mark {
-  0% {
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
   }
 }
