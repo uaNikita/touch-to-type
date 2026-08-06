@@ -9,6 +9,7 @@ import Field from 'blocks/Form/Field';
 import useAppForm from 'blocks/Form/useAppForm';
 import RenderField from 'blocks/RenderField';
 import DayPickerField from '../DayPickerField';
+import { MODES } from '../rows';
 
 import styles from './filters.module.scss';
 
@@ -44,7 +45,10 @@ const withAll = (options: ReactElement[]) => [
   ...options,
 ];
 
-const modesOptions = withAll(['syllable', 'text', 'game'].map(name => (
+// the list the loader filters by, rather than a copy of it — this one still said `text` for
+// the mode that has been called `practice` since the catalogue arrived, so it offered a value
+// no session has ever carried and hid one that every practice run does
+const modesOptions = withAll(MODES.map(name => (
   <option key={name} value={name}>
     {name}
   </option>
