@@ -1,6 +1,11 @@
 .idea
 node_modules
 
+# the design package the interface is built to — a bundled html mock, its stylesheet and its
+# tokens. read it, don't ship it: it is reference material rather than source, and the parts
+# that matter are copied into static/styles/_tokens.scss and cited from the comments there
+design
+
 # every secret the app needs is an environment variable, so this is where they land
 # locally. .env.example is the committed one, and carries names and no values
 .env
