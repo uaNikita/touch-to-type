@@ -488,6 +488,50 @@ plain `@use` manifest; every other file is a `_`-prefixed partial, and the `@use
 the cascade order. Sass requires `@use` before any rule, which is why the element styles that
 used to sit in the middle of that list live in `_base.scss`.
 
+**`_tokens.scss` is the design system, and the only place a colour is written down.** It is
+first in the manifest, and a literal hex anywhere else is a bug: it can only be right in one
+of the two themes. The roles come from `design/touchtotype.css` — `--tt-bg` · `--tt-surface`
+· `--tt-ink` · `--tt-ahead` · `--tt-chrome` · `--tt-muted` · `--tt-gold` · `--tt-gold-text` ·
+`--tt-gold-tint` · `--tt-error` · `--tt-ok` · `--tt-track` · `--tt-rule` · `--tt-key`, plus
+the fonts, the radii, the column bounds and a six-step space scale. One set of names, two
+sets of values: light on `:root`, dark under `[data-theme='dark']`. `--tt-ok` is the one role
+that is ours rather than the design's — the hits/typos readout needs a green, and the design
+only specifies the four states a *character* can be in.
+
+**The type scale is the same rule for size.** Nine steps, `--tt-text-2xs` (11px) through
+`--tt-text-4xl` (56px), declared in **rem from the 16px browser root** — so a visitor who has
+set a larger default gets a larger interface, which a typing tutor of all things has no
+business overriding. Every interface size comes from there; a literal `font-size: 22px` is as
+much a bug as a literal hex.
+
+The typing line is the one exception and is deliberately px (26px): it is the visitor's own
+setting to make, and it is measured against the words in front of them rather than against the
+chrome around them. The three keyboards keep their px sizes for the same reason they keep their
+colours — they are outside the system by decision.
+
+Three rules the design turns on, and each of them is why a token exists rather than a colour:
+
+- **Gold is a line and a text colour, never a large fill.** The caret, a progress fill, an
+  active underline, a focused outline. A button filled with it would be the biggest patch of
+  colour on the page, which is why `.button` is drawn in ink.
+- **The typing surface sits on the ground.** No border, no panel, no card behind it — what
+  sets it apart is the column it is in and the size it is set at.
+- **What has been typed is the ink; what is coming is `--tt-ahead`.** It used to be the other
+  way round, the typed half at 20% opacity, so the line was faintest exactly where it was
+  being read. Learn, Practice, Game and Race all agree on this now.
+
+The two keyboards (`_keypad.scss`, `_keyboard.scss`) are **deliberately outside the system** —
+the finger colours are the app's own and were kept as drawn. Their key labels are therefore
+pinned to a literal ink rather than inheriting one, since the caps do not change with the
+theme and a `--tt-ink` label would go near-white on a light grey key.
+
+**The theme is `user.theme`, a stored preference like the keyboard.** That is what lets
+`root.tsx` put `data-theme` on `<html>` as it renders — no flash, and no blocking script in
+the head. The write goes through `processSetUserSettings`, so it lands in `tt_temp` for an
+anonymous visitor and in `user_settings.theme` for a signed-in one; `ThemeSync` in `root.tsx`
+is the dom write that keeps the attribute right after a toggle, because `<html>` is above the
+tree React re-renders. `blocks/Header/ThemeToggle` is the one control.
+
 **Dates.** `date-fns` only — `moment` and `dayjs` were both removed. Note its format tokens
 differ from the dayjs ones the code used to carry: `yyyy` and `dd`, not `YYYY` and `DD`.
 
@@ -1023,7 +1067,7 @@ Two kinds of head content, and the split is what it always was:
 
 | what | where | why |
 |---|---|---|
-| `charset`, `viewport`, the Google Fonts link | `root.tsx`'s `Layout` | never varies by route |
+| `charset`, `viewport`, the Google Fonts link, `data-theme` on `<html>` | `root.tsx`'s `Layout` | never varies by route |
 | `title`, `description`, `og:*`, `twitter:card`, `canonical` | `pageMeta` | per route, and must follow client-side navigation |
 
 `canonical` and `og:url` are absolute, so `pageMeta` needs the public origin, and it reads it
@@ -1221,6 +1265,11 @@ all — a word's weight there comes from the visitor's mastery, not from how com
   header offers each mode's own page and nothing below it, so those pages are reachable only by
   typing the url. Adding that entry point is a UI decision rather than a stale-link fix, which is
   why it was left out of the router work.
+- **The multiplayer race is not in the navigation.** `blocks/sections.tsx` is the one place the
+  four offered sections are written down — Learn · Practice · **Race** · Stats — and that Race
+  is the flying words at `/game`, relabelled. `/race` and everything under it still works and
+  is still routed; it is simply not offered while it is unfinished. Rename the mode properly
+  before adding it back, or there will be two Races in one menu.
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
   and the sessions are rows. It is visible as two low-entropy-secret warnings at startup, and
