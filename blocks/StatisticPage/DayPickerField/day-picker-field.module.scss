@@ -7,11 +7,15 @@
   position: absolute;
   left: 0;
   z-index: 1;
-  background: #fff;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, .15);
+  background: var(--tt-bg);
+  border: 1px solid var(--tt-rule);
+  border-radius: var(--tt-radius);
+  box-shadow: var(--tt-shadow);
+  // react-day-picker takes its accent as two variables of its own, so the theme reaches it
+  // by handing them ours rather than by restyling its internals
   :global(.rdp-root) {
-    --rdp-accent-color: #1c88d4;
-    --rdp-accent-background-color: #eaf4fc;
+    --rdp-accent-color: var(--tt-gold);
+    --rdp-accent-background-color: var(--tt-gold-tint);
   }
 }
 

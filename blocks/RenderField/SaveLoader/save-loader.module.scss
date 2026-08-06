@@ -21,7 +21,7 @@
     position: absolute;
     font: normal normal 900 16px/1 'Font Awesome 5 Free';
     content: '\F00C';
-    color: #008000;
+    color: var(--tt-ok);
     animation: check-mark 1s linear .3s;
   }
   &-enter {

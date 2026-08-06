@@ -1,13 +1,13 @@
 .help {
   h1 {
     margin-bottom: 35px;
-    font-size: 36px;
+    font-size: var(--tt-text-xl);
     font-weight: normal;
   }
   h2 {
     margin-top: 25px;
     margin-bottom: 15px;
-    font-size: 26px;
+    font-size: var(--tt-text-lg);
     font-weight: normal;
   }
   ul {

@@ -9,7 +9,7 @@
 
   &__ {
     &title {
-      font-size: 28px;
+      font-size: var(--tt-text-xl);
       margin-bottom: 30px;
     }
     &row {
@@ -23,27 +23,27 @@
     }
     &fp-wrap {
       margin: -15px 0 15px 93px;
-      font-size: 11px;
+      font-size: var(--tt-text-2xs);
       text-align: left;
     }
     &fp {
-      border-bottom: 1px dotted rgba(171, 171, 171, .3);
-      text-decoration: none;
-      color: #ababab;
+      text-decoration: underline dotted;
+      text-underline-offset: 3px;
+      color: var(--tt-chrome);
     }
     &cp {
       display: block;
       margin: -10px 0 10px;
-      font-size: 11px;
+      font-size: var(--tt-text-2xs);
       text-align: left;
-      color: #ababab;
+      color: var(--tt-chrome);
     }
     &cp-control {
       margin-right: 5px;
     }
     &hint {
       margin-top: 30px;
-      color: #706e70;
+      color: var(--tt-muted);
     }
   }
   .menu__item {

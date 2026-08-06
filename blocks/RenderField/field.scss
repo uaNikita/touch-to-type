@@ -1,39 +1,45 @@
+// only the colours moved onto tokens here — the layout of a field is what react-hook-form and
+// blocks/Form/Field expect and is left alone. what had to change is every literal: a white
+// input on a #1a1918 ground is not a field, it is a hole
 .field {
   display: flex;
   align-items: flex-start;
   position: relative;
   padding-bottom: 26px;
   &[disabled] {
-    background-color: #f4f4f4;
+    background-color: var(--tt-surface);
   }
   &::placeholder {
     font-style: italic;
+    color: var(--tt-muted);
   }
   &__ {
     &wrapper {
       position: relative;
-      color: #bdbdbd;
+      color: var(--tt-muted);
       &_ {
         &active {
-          color: #333;
+          color: var(--tt-ink);
           .field__ {
             &control {
-              border-color: #333;
+              border-color: var(--tt-ink);
             }
           }
         }
+        // gold rather than a second accent: it is the colour this design uses for "this is
+        // the state that matters"
         &valid {
           .field__ {
             &control {
-              border-color: #33C3F0;
+              border-color: var(--tt-gold);
             }
           }
         }
         &error {
-          color: red;
+          color: var(--tt-error);
           .field__ {
             &control {
-              border-color: red;
+              border-color: var(--tt-error);
             }
           }
         }
@@ -47,10 +53,11 @@
           box-sizing: border-box;
           border-radius: 50%;
           border: 2px solid transparent;
-          border-top-color: #000;
-          border-bottom-color: #000;
-          background-color: rgba(255, 255, 255, 0.85);
-          box-shadow: 0 0 6px 4px #fff;
+          border-top-color: var(--tt-ink);
+          border-bottom-color: var(--tt-ink);
+          // the spinner sits over the text it is checking, so it carries its own ground
+          background-color: var(--tt-bg);
+          box-shadow: 0 0 6px 4px var(--tt-bg);
           content: '';
           animation: field-async 1s infinite linear;
         }
@@ -60,11 +67,12 @@
       width: 100%;
       height: 2.5em;
       padding: 0 0.75em;
-      border-radius: 4px;
-      border: 1px solid #ddd;
-      background: #fff;
+      border-radius: var(--tt-radius);
+      border: 1px solid var(--tt-rule);
+      background: var(--tt-surface);
       outline: none;
       font: inherit;
+      color: var(--tt-ink);
       transition: border-color .15s linear;
       &_textarea {
         height: 100%;
@@ -86,7 +94,7 @@
       top: 10px;
       right: 10px;
       border-bottom: none;
-      color: #000 !important;
+      color: var(--tt-chrome) !important;
       font-size: 16px;
       line-height: 20px;
       text-align: center;
@@ -94,7 +102,7 @@
     &hint {
       position: absolute;
       top: 100%;
-      font-size: 10px;
+      font-size: var(--tt-text-2xs);
       transition: color .15s linear;
     }
   }

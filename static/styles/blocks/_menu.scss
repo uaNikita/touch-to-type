@@ -1,21 +1,29 @@
+// a vertical rail: the current entry is marked by a gold bar down its left edge and by the
+// ink it is set in. it was an orange gradient capsule with an inset shadow — the one piece of
+// 2016 chrome left in the tree
 .menu {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
+  gap: 2px;
   &__item {
-    border-bottom: none;
-    cursor: pointer;
-    display: inline-block;
-    padding: 4px 6px;
+    display: block;
+    padding: 8px 12px;
+    border-left: 2px solid transparent;
+    font-size: var(--tt-text-sm);
     text-decoration: none;
-    color: #000;
+    color: var(--tt-chrome);
+    cursor: pointer;
+    transition: color 0.15s linear, border-color 0.15s linear;
+    &:hover {
+      color: var(--tt-ink);
+    }
     &_selected {
-      background: linear-gradient(to bottom,#f7a700 0%,#ffe100 100%);
-      border-radius: 4px;
-      box-shadow: inset 0 1px 3px 1px rgba(0,0,0,.3);
+      border-left-color: var(--tt-gold);
+      color: var(--tt-ink);
       cursor: default;
       &:hover {
-        color: #000;
+        color: var(--tt-ink);
       }
     }
   }

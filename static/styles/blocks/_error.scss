@@ -1,4 +1,6 @@
+// the same red a mistyped character is set in — one error colour, and it has to hold in
+// both themes, which #ff4500 does not
 .error {
-  font-size: 10px;
-  color: #ff4500;
+  font-size: var(--tt-text-2xs);
+  color: var(--tt-error);
 }

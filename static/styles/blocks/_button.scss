@@ -1,16 +1,31 @@
+// outline, never fill. gold is a line and a text colour in this design, and a button filled
+// with it would be the largest patch of colour on any page it appeared on — so the button is
+// drawn in ink and the accent stays available for the things that mean something
 .button {
-  padding: 10px 20px;
-  border: none;
-  border-radius: 4px;
+  padding: 12px 17px;
+  border: 1px solid var(--tt-ink);
+  border-radius: 9px;
   outline: none;
-  background-color: #33c3f0;
-  font-size: 16px;
-  color: #fff;
+  background-color: transparent;
+  font-family: var(--tt-font-text);
+  font-size: var(--tt-text-sm);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--tt-ink);
   cursor: pointer;
+  transition: background-color 0.15s linear, border-color 0.15s linear, color 0.15s linear;
   &:hover {
-    color: #fff;
+    background-color: var(--tt-surface);
+    color: var(--tt-ink);
   }
+  // dashed rather than faded: half-opacity ink over the ground is a colour no token names,
+  // and it reads as "loading" as readily as "not yet"
   &[disabled] {
-    opacity: 0.5;
+    border-style: dashed;
+    border-color: var(--tt-rule);
+    background-color: transparent;
+    font-weight: 400;
+    color: var(--tt-muted);
+    cursor: default;
   }
 }

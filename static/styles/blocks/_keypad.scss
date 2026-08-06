@@ -12,6 +12,10 @@
     margin: 0 4px 10px;
     text-align: center;
     font: 18px / 50px Verdana, Geneva, sans-serif;
+    // the keycaps are deliberately not on the theme's tokens — this keyboard stays as it was
+    // drawn — so the label has to be pinned to ink rather than inherited. in the dark theme it
+    // would otherwise be near-white on a light grey key
+    color: #201f1d;
     border-bottom: 3px solid #b2b1b1;
     border-radius: 2px;
     border-bottom: 1px solid #7b7b7b;

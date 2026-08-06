@@ -1,54 +1,60 @@
+// one message carries one meaning — it announces, it does not report a failure — so it is set
+// in the inverse of the page rather than in a green that only ever meant "a banner". the ink
+// ground reads in both themes, which `green` with white text did not
 .root {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  background-color: green;
+  background-color: var(--tt-ink);
   z-index: 10;
 }
 
 .content {
-  max-width: 1200px;
+  max-width: 1440px;
   min-width: 770px;
   display: flex;
   align-items: center;
   position: relative;
   margin-left: auto;
   margin-right: auto;
-  padding: 15px 35px;
-  color: #fff;
+  padding: 14px 24px;
+  font-size: var(--tt-text-sm);
+  color: var(--tt-bg);
   opacity: 0;
   transition: opacity .3s linear;
 }
 
 .icon, .close {
-  width: 30px;
-  font-size: 30px;
-  line-height: 30px;
+  width: 22px;
+  font-size: 18px;
+  line-height: 22px;
   transition: transform .3s linear;
 }
 
 .icon {
-  margin-right: 15px;
+  margin-right: 14px;
   transform: scale(0);
 }
 
 .close {
   position: absolute;
-  top: 13px;
-  right: 35px;
+  top: 14px;
+  right: 24px;
   text-align: center;
   border-bottom: none;
-  color: #fff;
+  color: var(--tt-bg);
 }
 
+// the countdown to its own dismissal. gold, like every other progress in this design, and it
+// is the one thing on the bar that is neither text nor a control
 .progress {
   width: 0;
-  height: 4px;
+  height: 3px;
   position: absolute;
   bottom: 0;
   left: 0;
-  background: rgba(255, 255, 255, .5);
+  background: var(--tt-gold);
   transition: width 5s linear .1s;
   &.entered {
     width: 100%;

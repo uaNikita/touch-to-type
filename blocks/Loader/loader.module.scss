@@ -14,8 +14,8 @@
   height: 16px;
   border-radius: 50%;
   border: 2px solid transparent;
-  border-top-color: #000;
-  border-bottom-color: #000;
+  border-top-color: var(--tt-ink);
+  border-bottom-color: var(--tt-ink);
   animation: loader 1s infinite linear;
 }
 

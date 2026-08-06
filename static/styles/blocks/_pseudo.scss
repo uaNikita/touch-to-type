@@ -1,5 +1,7 @@
+// looks like a link, isn't one — the dotted underline is what says so
 .pseudo {
-  border-bottom: 1px dotted rgba(28,136,212,0.3);
-  text-decoration: none;
-  color: #1c88d4;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  color: var(--tt-gold-text);
 }

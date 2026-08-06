@@ -1,28 +1,23 @@
+// the same rail as .menu__item, one level in. it had a yellow gradient for the current entry
+// and a yellow border on hover — two accents where the design has one
 .submenu-link {
-  margin-top: 5px;
-  margin-bottom: 5px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  cursor: pointer;
   display: block;
-  padding: 5px;
+  padding: 8px 12px;
+  border-left: 2px solid transparent;
+  font-size: var(--tt-text-sm);
   text-decoration: none;
-  color: #000;
-  transition: border-color 0.15s linear;
-  &:first-child {
-    margin-top: 0;
-  }
-  &:last-child {
-    margin-bottom: 0;
-  }
+  color: var(--tt-chrome);
+  cursor: pointer;
+  transition: color 0.15s linear, border-color 0.15s linear;
   &:hover {
-    border-color: #ffe100;
-    color: #000;
+    color: var(--tt-ink);
   }
   &_selected {
-    padding: 6px;
-    border: transparent;
-    background: linear-gradient(to bottom, #f7a700 0%, #ffe100 100%);
+    border-left-color: var(--tt-gold);
+    color: var(--tt-ink);
     cursor: default;
+    &:hover {
+      color: var(--tt-ink);
+    }
   }
 }

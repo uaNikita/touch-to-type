@@ -1,38 +1,49 @@
 // sits where the other modes' hits/speed/typos readout does, in the same row as the
-// hidden-characters toggle and the metronome
+// hidden-characters toggle and the metronome. the design's stat block: a small uppercase
+// label over a large tabular figure, the label first because it is what you are looking for
 .root {
   display: flex;
+  align-items: flex-end;
+  gap: 44px;
 }
 
 .tile {
-  margin-right: 40px;
-  &:last-child {
-    margin-right: 0;
-  }
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-1);
 }
 
 .label {
-  font-size: 12px;
-  color: #666;
+  font-size: var(--tt-text-2xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tt-chrome);
 }
 
 .value {
   display: flex;
   align-items: baseline;
-  margin-top: 2px;
-  font-size: 22px;
-  line-height: 1.1;
+  gap: 8px;
+  font-family: var(--tt-font-display);
+  font-weight: 500;
+  font-size: var(--tt-text-2xl);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--tt-ink);
+  font-feature-settings: 'tnum';
 }
 
 .delta {
-  margin-left: 8px;
-  font-size: 12px;
+  font-size: var(--tt-text-xs);
+  font-feature-settings: 'tnum';
 }
 
+// the arrow carries the direction and the colour only agrees with it — which is what lets the
+// upward one stay the quiet chrome grey rather than adding a third accent to the page
 .delta_up {
-  color: #0f7b3f;
+  color: var(--tt-chrome);
 }
 
 .delta_down {
-  color: #b32020;
+  color: var(--tt-error);
 }

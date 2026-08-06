@@ -12,6 +12,9 @@
     margin: 0 2px 4px;
     text-align: center;
     font: 14px / 40px Verdana, Geneva, sans-serif;
+    // pinned for the same reason as .keypad__key: the caps keep their own colours, so the
+    // label cannot inherit a theme's ink
+    color: #201f1d;
     background: #eee;
     border-bottom: 3px solid #b2b1b1;
     border-radius: 2px;

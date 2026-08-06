@@ -1,11 +1,22 @@
+// the design's frame: above 1440 the margins grow rather than the layout. below its own
+// minimum there is no mobile layout yet, which is what min-width says
 .layout {
-  max-width: 1200px;
+  max-width: 1440px;
   min-width: 770px;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   margin-left: auto;
   margin-right: auto;
-  padding-left: 35px;
-  padding-right: 35px;
+  padding-left: 24px;
+  padding-right: 24px;
   &__content {
     will-change: filter;
   }
+}
+
+// the footer's hairline belongs at the bottom of the window even on a short page, which is
+// what the column above and this are between them
+.layout > footer:last-child {
+  margin-top: auto;
 }

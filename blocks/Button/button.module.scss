@@ -14,10 +14,12 @@
   display: inline;
 }
 
+// the spinner used to be white, because the button was a filled blue block. it stands on the
+// ground now, so it takes the ink like the label it replaces
 .loader {
   display: none;
   [class^="loader-module__loader"] {
-    border-top-color: #fff;
-    border-bottom-color: #fff;
+    border-top-color: var(--tt-ink);
+    border-bottom-color: var(--tt-ink);
   }
 }
