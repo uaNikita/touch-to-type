@@ -9,6 +9,8 @@
   margin-bottom: 20px;
 }
 
+// the one gradient in the tree, and it survives the redesign because it is a scale rather
+// than decoration: the level runs from calm to urgent and the colour is what says so
 .level-line {
   width: 500px;
   height: 10px;
@@ -21,58 +23,67 @@
 
 .level-pointer {
   height: 10px;
-  border-right: 1px solid #000;
+  border-right: 1px solid var(--tt-ink);
 }
 
 .area {
   width: 900px;
   height: 156px;
-  border-left: 1px dashed #000;
+  border-left: 1px dashed var(--tt-rule);
   position: relative;
   overflow: hidden;
   display: flex;
   justify-content: center;
   align-items: center;
   margin: 0 auto 20px;
+  // a word crossing the right edge fades out rather than being cut. it was a white ramp, so
+  // in the dark theme it would have been a white bar sitting on the ground
   &:after {
     width: 20px;
     position: absolute;
     top: 0;
     right: 0;
     bottom: 0;
-    background-image: linear-gradient(to right, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6) 30%, #fff);
+    background-image: linear-gradient(to right, transparent, var(--tt-bg));
     content: '';
   }
 }
 
 .word {
   position: absolute;
-  font-size: 20px;
+  font-family: var(--tt-font-line);
+  font-size: var(--tt-text-lg);
+  color: var(--tt-ahead);
 }
 
 .type-word {
-  font-size: 30px;
+  font-family: var(--tt-font-line);
+  font-size: 26px;
   text-align: center;
+  color: var(--tt-ahead);
 }
 
 .space {
-  color: #d9d9d9;
+  color: var(--tt-key);
 }
 
+// the ink is what has been typed and the grey what is still coming, the same way round as
+// in Learn and Practice
 .typed {
-  opacity: 0.2;
+  color: var(--tt-ink);
 }
 
 .message {
   margin-top: 20px;
   margin-bottom: 20px;
-  font-size: 38px;
+  font-family: var(--tt-font-display);
+  font-size: var(--tt-text-3xl);
   text-align: center;
   &_good {
-    color: #008000;
+    color: var(--tt-ok);
   }
   &_bad {
-    color: #f00;
+    color: var(--tt-error);
   }
 }
 

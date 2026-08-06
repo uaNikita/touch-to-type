@@ -1,14 +1,23 @@
-// the same shape as Modes/Learn: the text is laid out in full and the page grows to hold
-// it. this used to be a fixed 200px box with perfect-scrollbar inside and a gradient mask top and
-// bottom, because a text mode text could be thousands of characters long — a catalogue text is at
-// most 200, so there is nothing to scroll and nothing to fade out
+// the same block as Modes/Learn, value for value — `.tt-field` + `.tt-line` from the design.
+// this used to be a fixed 200px box with perfect-scrollbar inside and a gradient mask top and
+// bottom, because a text mode text could be thousands of characters long — a catalogue text is
+// at most 200, so there is nothing to scroll and nothing to fade out
 .area {
-  margin-top: 60px;
-  margin-bottom: 80px;
-  font-size: 30px;
-  text-align: center;
+  width: 100%;
+  max-width: var(--tt-col-max);
+  min-width: var(--tt-col-min);
+  margin: 30px auto 40px;
+  padding: 2px 0 4px;
+  font-family: var(--tt-font-line);
+  font-size: 26px;
+  line-height: 1.62;
+  letter-spacing: -0.005em;
+  text-align: left;
+  color: var(--tt-ahead);
 }
 
+// the ink is what has been typed, the grey what is still coming — see Modes/Learn for why
+// round that way
 .typed {
-  opacity: 0.2;
+  color: var(--tt-ink);
 }

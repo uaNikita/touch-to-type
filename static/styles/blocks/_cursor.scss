@@ -1,7 +1,13 @@
+// the design's caret, value for value: a 2.4px gold bar with 2px before it and 3px after, so
+// the character it is waiting on is not sitting against it. gold is what this accent is for —
+// the position the line is waiting at is the one thing that has to be seen at a glance.
+//
+// the blink is ours and has no counterpart in the design, which is a still: a caret that does
+// not move is hard to find again after looking away from the screen
 .cursor {
-  border-left: 1px solid #000;
-  margin-right: -1px;
-  background: #000;
+  border-left: 2.4px solid var(--tt-gold);
+  margin-left: 2px;
+  padding-left: 3px;
   animation: cursor 1s infinite linear;
 }
 

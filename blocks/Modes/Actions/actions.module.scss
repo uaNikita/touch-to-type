@@ -1,23 +1,36 @@
+// the readout on the left, the two controls on the right, over the same column the typing
+// surface uses — so the figures line up with the first character rather than with the page
 .root {
   position: relative;
+  width: 100%;
+  max-width: var(--tt-col-max);
+  min-width: var(--tt-col-min);
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   z-index: 2;
-  margin: 20px 40px 10px;
+  margin: 24px auto 0;
 }
 
 .actions {
   display: flex;
   align-items: center;
+  gap: 4px;
 }
 
 .menu {
   margin-right: 5px;
 }
 
+// the controls recede: they are settings for the thing being done, not part of doing it
 .eye {
-  width: 50px;
-  height: 50px;
-  font-size: 24px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--tt-radius);
+  font-size: 16px;
+  color: var(--tt-chrome);
+  &:hover {
+    color: var(--tt-ink);
+    background-color: var(--tt-surface);
+  }
 }
