@@ -811,7 +811,8 @@ letters in the other, so in neither is there anything left to configure.
 - **`/race`** — multiplayer, Socket.IO. Incomplete; see below.
 
 Shared UI: `Modes/Keypad` (on-screen keyboard highlighting pressed/wrong/next keys),
-`Modes/Actions` (metronome + live statistic), `blocks/Slider` (a Radix Slider behind an
+`Modes/Actions` (the hidden-characters toggle, the metronome, and whatever reads out on the
+left — its `statistic` prop, defaulting to the live hits/speed/typos trio), `blocks/Slider` (a Radix Slider behind an
 rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`, plus a
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
 slider gets no height from `static/styles/blocks/_slider.scss`; the consumer must set one.
@@ -872,6 +873,23 @@ lesson comes back empty and the page says so rather than drilling letters that s
 Adding a language means a word list and a letter order for it, and nothing else. Level one has
 only ~15 words to draw on (`e t a o i` spells very little), and that is the floor of the design
 rather than a gap in the list.
+
+**The metrics panel reports the last finished lesson, not a live reading** — speed in wpm,
+accuracy, and a score, each with the delta against the lesson before it. A lesson is the unit of
+work in this mode, so it is the unit worth comparing; a live score would climb through the lesson
+and its delta would say nothing until the end. Both readings are kept in the slice (`metrics` and
+`previous`) and neither is persisted: "how did that go compared to the last one" is a question
+about this sitting. `scoreOf` cubes the accuracy, so 90% is worth ~73% of the score — typing fast
+and wrong is not an achievement in a tutor.
+
+The mode's own `run` counter is what those figures come from, and it exists because the session
+statistic cannot answer for one lesson: `main.sessionStatistic.start` spans the whole sitting on
+purpose, since that is what one `typing_sessions` row is. `run` counts every keystroke including
+spaces, where the mastery tally is letters only.
+
+`Modes/Actions` takes an optional `statistic` node for this, defaulting to the hits/speed/typos
+trio the other three modes read out. Learn does not show those two counters: the accuracy above
+is what they were being read for.
 
 **The progress reaches the page through hydration, not a fetch.** `hydrationPayload` carries
 `learn` beside the settings, so the level and every letter's score are in hand before the render

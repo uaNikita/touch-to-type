@@ -7,6 +7,7 @@ import PureString from 'blocks/PureString';
 import useTypingLoop from '../useTypingLoop';
 import Actions from '../Actions';
 import Keypad from '../Keypad';
+import Metrics from './Metrics';
 import Progress from './Progress';
 
 import type { Route } from './+types/index';
@@ -81,7 +82,7 @@ const Learn = () => {
 
   return (
     <>
-      <Actions />
+      <Actions statistic={<Metrics />} />
 
       <div className={classNames(className, styles.area)}>
         {body}

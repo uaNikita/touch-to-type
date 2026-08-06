@@ -1,0 +1,38 @@
+// sits where the other modes' hits/speed/typos readout does, in the same row as the
+// hidden-characters toggle and the metronome
+.root {
+  display: flex;
+}
+
+.tile {
+  margin-right: 40px;
+  &:last-child {
+    margin-right: 0;
+  }
+}
+
+.label {
+  font-size: 12px;
+  color: #666;
+}
+
+.value {
+  display: flex;
+  align-items: baseline;
+  margin-top: 2px;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.delta {
+  margin-left: 8px;
+  font-size: 12px;
+}
+
+.delta_up {
+  color: #0f7b3f;
+}
+
+.delta_down {
+  color: #b32020;
+}

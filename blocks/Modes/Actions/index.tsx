@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import classNames from 'classnames';
 
 import { useActions, useSelector } from 'store/react';
@@ -6,14 +7,21 @@ import Metronome from './Metronome';
 
 import styles from './actions.module.scss';
 
-const Actions = () => {
+interface ActionsProps {
+  // what the left of the bar reads out. the hits/speed/typos trio is the default because it is
+  // what three of the four modes want; Learn passes its own, since a lesson's speed, accuracy
+  // and score say what those counters were being read for and say it per lesson
+  statistic?: ReactNode;
+}
+
+const Actions = ({ statistic }: ActionsProps) => {
   const hiddenChars = useSelector(({ user }) => user.hiddenChars);
 
   const { setHiddenChars } = useActions();
 
   return (
     <div className={styles.root}>
-      <Statistic />
+      {statistic ?? <Statistic />}
 
       <div className={styles.actions}>
         <button

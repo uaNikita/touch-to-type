@@ -53,6 +53,46 @@ export interface LetterTally {
   mistakes: number;
 }
 
+// how a finished lesson went, which is what the page reports back. these are not progress —
+// nothing here unlocks anything, and mastery is worked out from the tally above. they exist so
+// the visitor can see one lesson against the last one
+export interface LessonMetrics {
+  // words per minute, a word being five characters — the convention every typing test uses,
+  // and why this is not the `cpm` the other modes read out
+  wpm: number;
+  accuracy: number;
+  score: number;
+}
+
+// what one lesson counted, spaces included: the metrics are about the keystrokes, where the
+// mastery tally is about the letters
+export interface LessonRun {
+  typed: number;
+  mistakes: number;
+  ms: number;
+}
+
+// accuracy is cubed, so 90% is worth ~73% of the score and 80% barely half. that is the whole
+// editorial position of the number: in a tutor, typing fast and wrong is not an achievement.
+// the `words` factor is what makes a longer lesson worth more than a short one
+export const scoreOf = (words: number, wpm: number, accuracy: number): number => (
+  Math.round(words * wpm * (accuracy / 100) ** 3)
+);
+
+export const metricsOf = ({ typed, mistakes, ms }: LessonRun): LessonMetrics => {
+  const words = typed / 5;
+
+  // a run with no elapsed time is not infinitely fast: it is a run nobody typed
+  const wpm = ms > 0 ? words / (ms / 60_000) : 0;
+  const accuracy = typed > 0 ? ((typed - mistakes) / typed) * 100 : 100;
+
+  return {
+    wpm,
+    accuracy,
+    score: scoreOf(words, wpm, accuracy),
+  };
+};
+
 export interface LearnProgress {
   level: number;
   letters: LetterMastery[];

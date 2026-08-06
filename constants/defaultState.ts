@@ -1,6 +1,6 @@
 import type { Socket } from 'socket.io-client';
 
-import type { LetterMastery, LetterTally } from './learn';
+import type { LessonMetrics, LetterMastery, LetterTally } from './learn';
 
 // the five slices seeded from here. `main` is the sixth and is not in this file: nothing
 // merges into it from outside, so the store is where it is described
@@ -104,6 +104,19 @@ export interface LearnState {
     rest: string;
   };
   tally: LetterTally[];
+  // every keystroke of the lesson in progress, spaces included, and when the first of them
+  // landed. the session statistic cannot answer this: it spans the whole sitting on purpose,
+  // because that is what one `typing_sessions` row is
+  run: {
+    startedAt: number | null;
+    typed: number;
+    mistakes: number;
+  };
+  // the last finished lesson and the one before it, which is the only reason two are kept: a
+  // number on its own does not say whether it is going the right way. they are not persisted —
+  // "how did that go compared to the last one" is a question about this sitting
+  metrics: LessonMetrics | null;
+  previous: LessonMetrics | null;
 }
 
 export interface RaceState {
@@ -167,6 +180,16 @@ export const defaults: DefaultState = {
     },
 
     tally: [],
+
+    run: {
+      startedAt: null,
+      typed: 0,
+      mistakes: 0,
+    },
+
+    metrics: null,
+
+    previous: null,
   },
   race: {
     active: undefined,

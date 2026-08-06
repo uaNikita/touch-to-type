@@ -16,7 +16,7 @@ import _ from 'lodash';
 import { tempCookie, generateLearnLesson } from 'utils';
 import { defaults } from 'constants/defaultState';
 import type { LearnState } from 'constants/defaultState';
-import { applyLesson, lettersForLevel } from 'constants/learn';
+import { applyLesson, lettersForLevel, metricsOf } from 'constants/learn';
 import type { LetterTally } from 'constants/learn';
 import { keyboards } from 'constants/languages';
 
@@ -51,7 +51,13 @@ export default (
 
   setLearnProgress: ({ level, letters }) => patch({ level, letters }),
 
-  setCurrentLesson: lesson => patch({ lesson: { typed: '', rest: lesson }, tally: [] }),
+  // a new lesson zeroes what the last one counted, but not `metrics` and `previous`: those are
+  // the reading the visitor is looking at while typing this one
+  setCurrentLesson: lesson => patch({
+    lesson: { typed: '', rest: lesson },
+    tally: [],
+    run: { startedAt: null, typed: 0, mistakes: 0 },
+  }),
 
   // the keyboard's language rather than its name, the same way practice asks for a text:
   // russian's two layouts type the same russian. a layout with no word list answers with an
@@ -83,7 +89,7 @@ export default (
   },
 
   typeLearnMode: character => {
-    const { lesson: { rest }, tally } = get().learn;
+    const { lesson: { rest }, tally, run } = get().learn;
 
     const charToType = rest[0];
 
@@ -107,7 +113,16 @@ export default (
     // and counted in the session statistic but never carries mastery of its own
     const next = charToType === ' ' ? tally : addToTally(tally, charToType, hit);
 
-    patch({ tally: next });
+    // the metrics count every keystroke, spaces included, and the clock starts on the first
+    // one of *this lesson* — the session's own clock spans the whole sitting
+    patch({
+      tally: next,
+      run: {
+        startedAt: run.startedAt ?? Date.now(),
+        typed: run.typed + 1,
+        mistakes: run.mistakes + (hit ? 0 : 1),
+      },
+    });
 
     if (!hit) {
       return;
@@ -127,7 +142,20 @@ export default (
   // syllable mode wrote one at the end of each lesson — deliberately without zeroing the
   // statistic, so a sitting stays one row that the upsert on (user_id, started_at) updates
   processFinishLearnLesson: tally => {
-    const { level, letters } = get().learn;
+    const { level, letters, metrics, run } = get().learn;
+
+    // the reading rolls one along: what was current becomes what the next lesson is measured
+    // against. a run nobody typed leaves both alone — nothing happened to report
+    if (run.startedAt !== null && run.typed > 0) {
+      patch({
+        previous: metrics,
+        metrics: metricsOf({
+          typed: run.typed,
+          mistakes: run.mistakes,
+          ms: Date.now() - run.startedAt,
+        }),
+      });
+    }
 
     // applied here as well as on the server so the bar moves with the keystroke that finished
     // the lesson. the server's answer replaces this a moment later, and for a visitor without

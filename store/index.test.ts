@@ -268,6 +268,47 @@ describe('the learn mode', () => {
     expect(letters.some(letter => letter.character === ' ')).toBe(false);
   });
 
+  it('reports the finished lesson and keeps the one before it to compare against', () => {
+    vi.useFakeTimers();
+
+    try {
+      const store = makeStore();
+
+      store.getState().init();
+
+      const typeWholeLesson = () => {
+        const { rest } = store.getState().learn.lesson;
+
+        rest.split('').forEach(character => {
+          vi.advanceTimersByTime(200);
+
+          store.getState().typeLearnMode(character);
+        });
+      };
+
+      typeWholeLesson();
+
+      const first = store.getState().learn;
+
+      expect(first.metrics!.accuracy, 'typed clean').toBe(100);
+      expect(first.metrics!.wpm).toBeGreaterThan(0);
+      expect(first.previous, 'nothing to compare a first lesson against').toBeNull();
+      expect(first.run, 'the next lesson counts from zero').toStrictEqual({
+        startedAt: null, typed: 0, mistakes: 0,
+      });
+
+      typeWholeLesson();
+
+      const second = store.getState().learn;
+
+      expect(second.previous, 'the reading rolls one along').toStrictEqual(first.metrics);
+      expect(second.metrics).not.toBeNull();
+    }
+    finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('unlocks the next level once every letter is over the threshold', () => {
     const store = makeStore();
 
