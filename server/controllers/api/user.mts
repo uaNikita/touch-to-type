@@ -43,6 +43,7 @@ const payload = (
     name: authUser.name,
     bio: authUser.bio ?? null,
     keyboard: settings.keyboard,
+    theme: settings.theme,
     metronome: {
       on: settings.metronomeOn,
       interval: settings.metronomeInterval,
@@ -76,10 +77,11 @@ const get: SessionHandler = (req, res, next) => {
 // happens here. reading only these paths is the first of the two whitelists; queries/settings
 // picks again over the column names
 const patch: SessionHandler = (req, res, next) => {
-  const { keyboard, metronome } = req.body ?? {};
+  const { keyboard, theme, metronome } = req.body ?? {};
 
   updateSettings(req.authUser!.id, {
     keyboard,
+    theme,
     metronomeOn: metronome?.on,
     metronomeInterval: metronome?.interval,
   })

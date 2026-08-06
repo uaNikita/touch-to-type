@@ -28,7 +28,7 @@ import { user } from './authSchema.mts';
 
 import { defaults } from '../constants/defaultState.ts';
 
-import type { UserMode } from '../constants/defaultState.ts';
+import type { Theme, UserMode } from '../constants/defaultState.ts';
 import type { LanguageName } from '../constants/languages/types.ts';
 import type { TextSource } from '../constants/texts.ts';
 
@@ -71,6 +71,10 @@ export const userSettings = pgTable('user_settings', {
 
   keyboard: text('keyboard').notNull().default(defaults.user.keyboard),
 
+  // light or dark, and it belongs here rather than in the browser: the server puts it on
+  // <html> as it renders, so a signed-in visitor never gets one frame of the other theme
+  theme: text('theme').$type<Theme>().notNull().default(defaults.user.theme),
+
   // there is no `mode` here any more. it held which mode the visitor was last in, written only
   // by the Start buttons, and the one thing that ever read it was a highlight on the home page's
   // nav. the page you are on says which mode you are in; a column saying it too could only ever
@@ -83,7 +87,11 @@ export const userSettings = pgTable('user_settings', {
   metronomeInterval: integer('metronome_interval')
     .notNull()
     .default(defaults.user.metronome.interval),
-});
+}, table => [
+  // the union in constants/defaultState has exactly two members and the stylesheet answers
+  // for both. a third value would paint nothing, so the database refuses it
+  check('user_settings_theme', sql`${table.theme} in ('light', 'dark')`),
+]);
 
 // ---------------------------------------------------------------- learn
 

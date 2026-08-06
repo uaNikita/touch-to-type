@@ -14,12 +14,15 @@ import { eq } from 'drizzle-orm';
 import db from '../database.mts';
 import { userSettings } from '../schema.mts';
 
+import type { Theme } from '../../constants/defaultState.ts';
+
 type Settings = typeof userSettings.$inferSelect;
 
 // what /user/settings may change. `mode` was here and is not a setting: the url says which mode
 // you are in, and the column that mirrored it is gone
 export interface SettingsPatch {
   keyboard?: string;
+  theme?: Theme;
   metronomeOn?: boolean;
   metronomeInterval?: number;
 }
@@ -37,7 +40,7 @@ const pick = <T extends object>(source: T, keys: readonly (keyof T)[]) => {
 };
 
 const SETTINGS_KEYS = [
-  'keyboard', 'metronomeOn', 'metronomeInterval',
+  'keyboard', 'theme', 'metronomeOn', 'metronomeInterval',
 ] as const satisfies readonly (keyof SettingsPatch)[];
 
 export const getSettings = async (userId: string): Promise<Settings | undefined> => {

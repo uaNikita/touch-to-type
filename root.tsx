@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from 'react-router';
 import _ from 'lodash';
 
 import 'static/plugins/fontawesome-free-5.4.1-web/css/all.min.css';
@@ -15,7 +15,7 @@ import preloadedState from './server/loadContext.mts';
 
 import { defaultsWhichCanBeOverwrittenByLS as defaultsFromLS } from 'constants/defaultState';
 import { createAppStore } from 'store';
-import { StoreProvider, useActions } from 'store/react';
+import { StoreProvider, useActions, useSelector } from 'store/react';
 import { tempLocalStorage } from 'utils';
 
 import GlobalMessageTransitionGroup from 'blocks/GlobalMessageTransitionGroup';
@@ -46,24 +46,54 @@ export const loader = async ({ context }: Route.LoaderArgs) => ({
 // navigation would hand the tree a second store — and a freshly generated lesson with it
 export const shouldRevalidate = () => false;
 
-export const Layout = ({ children }: { children: ReactNode }) => (
-  <html lang="en">
-    <head>
-      <meta charSet="utf-8" />
-      <meta name="viewport" content="width=device-width,initial-scale=1" />
-      <link href="//fonts.googleapis.com/css?family=Open+Sans:400,400i,700,700i&amp;subset=latin-ext" rel="stylesheet" />
-      <Meta />
-      <Links />
-    </head>
-    <body>
-      <div id="root" className="layout">
-        {children}
-      </div>
-      <ScrollRestoration />
-      <Scripts />
-    </body>
-  </html>
-);
+// the theme is a stored preference, so the document can be painted with the right one from the
+// first byte — no flash and no blocking script in the head. it is read off the root loader
+// rather than out of the store because this component sits above StoreProvider; the store is
+// what carries it afterwards, and ThemeSync below is the bridge.
+//
+// the data may be absent: an error thrown before the loader ran still renders this shell
+export const Layout = ({ children }: { children: ReactNode }) => {
+  const data = useRouteLoaderData<typeof loader>('root');
+
+  return (
+    <html lang="en" data-theme={data?.state.user.theme ?? 'light'}>
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        {/* Inter for the interface, Source Serif 4 for the typing line's serif mode. the
+            design's stylesheet pulls both with an @import, which would block the render
+            behind our own css rather than beside it */}
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+        />
+        <Meta />
+        <Links />
+      </head>
+      <body>
+        <div id="root" className="layout">
+          {children}
+        </div>
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+};
+
+// <html> is above the tree react re-renders here, so switching the theme is a dom write rather
+// than a prop. the attribute the server wrote is already right on the first paint; this is what
+// keeps it right after the toggle
+const ThemeSync = () => {
+  const theme = useSelector(({ user }) => user.theme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  return null;
+};
 
 // localStorage is the browser's half of how an anonymous visitor's state survives a reload —
 // the cookie half the server already merged before it rendered. its own component because the
@@ -98,6 +128,8 @@ const Root = ({ loaderData }: Route.ComponentProps) => {
   return (
     <StoreProvider store={store}>
       <FromLocalStorage />
+
+      <ThemeSync />
 
       <GlobalMessageTransitionGroup />
 

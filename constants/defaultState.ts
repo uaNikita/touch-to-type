@@ -56,12 +56,18 @@ export interface Metronome {
   interval: number;
 }
 
+// which set of tokens the document is painted with. it is a preference rather than a fact
+// about the browser, so it is stored the same way the keyboard is — which is also what lets
+// the server put it on <html> before the first byte and never flash the wrong ground
+export type Theme = 'light' | 'dark';
+
 export interface UserState {
   id: string | null;
   email: string | null;
   name: string | null;
   bio: string | null;
   keyboard: string;
+  theme: Theme;
   hiddenChars: boolean;
   metronome: Metronome;
   // null until the sessions arrive — from the server, the cookie or localStorage
@@ -150,6 +156,8 @@ export const defaults: DefaultState = {
     bio: null,
 
     keyboard: 'english',
+
+    theme: 'light',
 
     hiddenChars: true,
 

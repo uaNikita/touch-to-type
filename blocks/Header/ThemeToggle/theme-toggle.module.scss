@@ -1,0 +1,14 @@
+// the same 36px square as the gear beside it, so the two read as one pair of controls
+.root {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--tt-radius);
+  color: var(--tt-chrome);
+  &:hover {
+    color: var(--tt-ink);
+    background-color: var(--tt-surface);
+  }
+}

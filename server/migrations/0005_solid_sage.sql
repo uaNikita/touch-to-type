@@ -1,0 +1,2 @@
+ALTER TABLE "user_settings" ADD COLUMN "theme" text DEFAULT 'light' NOT NULL;--> statement-breakpoint
+ALTER TABLE "user_settings" ADD CONSTRAINT "user_settings_theme" CHECK ("user_settings"."theme" in ('light', 'dark'));
