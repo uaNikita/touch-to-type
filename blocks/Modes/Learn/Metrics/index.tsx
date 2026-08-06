@@ -37,7 +37,7 @@ const Delta = ({ value, format }: { value: number; format: (value: number) => st
   const up = value > 0;
 
   return (
-    <span className={classNames(styles.delta, up ? styles.delta_up : styles.delta_down)}>
+    <span className={classNames(styles.delta, up ? styles.up : styles.down)}>
       {up ? '↑' : '↓'}
       {' '}
       {rounded}

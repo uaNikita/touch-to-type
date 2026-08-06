@@ -111,7 +111,7 @@ const Metronome = () => {
       />
 
       {isSettingOpen && (
-        <div className={`drop-down__dd ${styles['range-wrap']}`}>
+        <div className={`drop-down__dd ${styles.rangeWrap}`}>
           <Slider
             className={styles.slider}
             vertical

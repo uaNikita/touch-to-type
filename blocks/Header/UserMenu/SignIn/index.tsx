@@ -65,7 +65,7 @@ class Block extends Component<object, BlockState> {
           onClick={this.hanldeClickMenu}
           aria-label="Drop down"
         />
-        {menuOpened && <SignIn className={`drop-down__dd ${styles['drop-down']}`} />}
+        {menuOpened && <SignIn className={`drop-down__dd ${styles.dropDown}`} />}
       </div>
     );
   }

@@ -26,7 +26,7 @@ const Statistic = () => {
   }
 
   return (
-    <div className={styles['typing-info']}>
+    <div className={styles.typingInfo}>
       <p title="Hits">
         <i className={`fas fa-thumbs-up ${styles.hits}`} />
         {hits}

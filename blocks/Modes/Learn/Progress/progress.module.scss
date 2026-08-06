@@ -37,30 +37,30 @@
 //
 // only the fill carries the step — the outline stays the quiet key colour it starts as, the
 // way the keyboard heat map's own four levels do
-.letter_lv1 {
+.letter.lv1 {
   border-color: transparent;
   background-color: color-mix(in srgb, var(--tt-error) 22%, transparent);
 }
 
-.letter_lv2 {
+.letter.lv2 {
   border-color: transparent;
   background-color: color-mix(in srgb, var(--tt-gold) 20%, transparent);
 }
 
-.letter_lv3 {
+.letter.lv3 {
   border-color: transparent;
   background-color: color-mix(in srgb, var(--tt-gold) 48%, transparent);
 }
 
 // mastered: the letter is no longer what holds the level back
-.letter_lv4 {
+.letter.lv4 {
   border-color: transparent;
   background-color: var(--tt-gold);
   color: var(--tt-bg);
 }
 
 // not yet introduced. shown rather than hidden, so the curriculum is visible from level one
-.letter_locked {
+.letter.locked {
   border-style: dashed;
   border-color: var(--tt-rule);
   color: var(--tt-muted);

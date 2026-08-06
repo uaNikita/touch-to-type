@@ -16,18 +16,18 @@ interface ProgressProps {
 // told which of the two a colour meant
 const step = (mastery: number) => {
   if (mastery >= MASTERY_THRESHOLD) {
-    return styles.letter_lv4;
+    return styles.lv4;
   }
 
   if (mastery >= 60) {
-    return styles.letter_lv3;
+    return styles.lv3;
   }
 
   if (mastery >= 40) {
-    return styles.letter_lv2;
+    return styles.lv2;
   }
 
-  return styles.letter_lv1;
+  return styles.lv1;
 };
 
 // the curriculum as a row of keycaps, filled by how well each letter is typed. that fill is the
@@ -45,7 +45,7 @@ const Progress = ({ level, letters }: ProgressProps) => {
       return (
         <li
           key={character}
-          className={classNames(styles.letter, styles.letter_locked)}
+          className={classNames(styles.letter, styles.locked)}
           title={`${character.toUpperCase()} — locked`}
         >
           {character}

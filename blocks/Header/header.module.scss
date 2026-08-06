@@ -33,7 +33,7 @@
   &:hover {
     color: var(--tt-ink);
   }
-  &_selected {
+  &.selected {
     border-bottom-color: var(--tt-gold);
     color: var(--tt-ink);
     cursor: default;
@@ -53,7 +53,7 @@
     color: var(--tt-ink);
     background-color: var(--tt-surface);
   }
-  &_selected {
+  &.selected {
     color: var(--tt-ink);
     background-color: var(--tt-surface);
     cursor: default;

@@ -15,7 +15,7 @@ const Block = () => {
     <NavLink
       key={to}
       className={styles.item}
-      activeClassName={styles.item_selected}
+      activeClassName={styles.selected}
       to={to}
     >
       <Icon />
@@ -38,7 +38,7 @@ const Block = () => {
 
       {/* the gear is the same square as the toggle beside it, and carries no label in the
           row — its name is there for a screen reader alone */}
-      <NavLink className={styles.gear} activeClassName={styles.gear_selected} to={options.to}>
+      <NavLink className={styles.gear} activeClassName={styles.selected} to={options.to}>
         <options.Icon />
 
         <span className={styles.assistive}>{options.label}</span>

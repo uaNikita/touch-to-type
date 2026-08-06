@@ -23,7 +23,7 @@
   position: relative;
   top: -13px;
   transition: opacity linear .15s, top linear .15s;
-  &_input-error {
+  &.inputError {
     top: 13px;
   }
 }
@@ -31,13 +31,13 @@
 .enter {
   top: 15px;
   opacity: 0;
-  &.overlay_input-error {
+  &.inputError {
     top: 41px;
   }
   &-active {
     top: -13px;
     opacity: 1;
-    &.overlay_input-error {
+    &.inputError {
       top: 13px;
     }
   }
@@ -47,7 +47,7 @@
   &-active {
     top: 15px;
     opacity: 0;
-    &.overlay_input-error {
+    &.inputError {
       top: 41px;
     }
   }

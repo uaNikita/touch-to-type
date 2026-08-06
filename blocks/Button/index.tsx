@@ -18,7 +18,7 @@ const Button = ({
   <button
     type="button"
     className={classNames('button', className, styles.button, {
-      [styles.button_loader]: isLoader,
+      [styles.loading]: isLoader,
     })}
     {...rest}
   >

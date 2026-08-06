@@ -169,7 +169,7 @@ const Block = ({ loaderData }: Route.ComponentProps) => {
         onChangeTo={set('to')}
       />
 
-      {rows && empty && <p className={styles['no-data']}>No data</p>}
+      {rows && empty && <p className={styles.noData}>No data</p>}
 
       <div className={chartsClassName}>
         <h3 className={styles.title}>Hits and typos depend on characters</h3>

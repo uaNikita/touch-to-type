@@ -121,7 +121,7 @@ class Block extends Component<DayPickerFieldProps, DayPickerFieldState> {
     } = this;
 
     const overlayClassName = classNames(styles.overlay, {
-      [styles['overlay_input-error']]: error,
+      [styles.inputError]: error,
     });
 
     return (

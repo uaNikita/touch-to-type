@@ -40,10 +40,10 @@
 
 // the arrow carries the direction and the colour only agrees with it — which is what lets the
 // upward one stay the quiet chrome grey rather than adding a third accent to the page
-.delta_up {
+.delta.up {
   color: var(--tt-chrome);
 }
 
-.delta_down {
+.delta.down {
   color: var(--tt-error);
 }
