@@ -7,15 +7,15 @@ import russian from './russian/index';
 
 // the corpora, flat and named. the keyboards come out of the same modules but as their
 // own list, tagged with the language they belong to — that tag is the only link between
-// a layout and the syllables a lesson for it is drawn from
+// a layout and the words a lesson for it is drawn from
 export const languages: Language[] = [
   {
     name: 'english',
-    ..._.pick(english, ['nouns', 'syllables', 'racesTexts']),
+    ..._.pick(english, ['nouns', 'learnWords', 'racesTexts']),
   },
   {
     name: 'russian',
-    ..._.pick(russian, ['nouns', 'syllables']),
+    ..._.pick(russian, ['nouns']),
   },
 ];
 

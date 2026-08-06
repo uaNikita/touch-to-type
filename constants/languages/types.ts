@@ -39,17 +39,19 @@ export interface TaggedKeyboard extends Keyboard {
   language: LanguageName;
 }
 
-// the scraped corpora. syllables are keyed by length — 2, 3 and 4 — then by the syllable
-// itself, and the value is how often the parser saw it. nothing reads the frequency: see
-// the note in CLAUDE.md
-export type Syllables = Record<string, Record<string, number>>;
-
+// the scraped noun corpus, keyed by the noun and holding how often the parser saw it.
+// nothing reads the frequency — Game draws from the keys alone.
+//
+// `syllables.json` sits beside it on disk and utils/parser.mts still writes it, but nothing
+// imports it any more: the syllable mode is what read it, and the learn mode types real words
 export type Nouns = Record<string, number>;
 
 export interface LanguageCorpus {
   keyboards: Keyboard[];
   nouns: Nouns;
-  syllables: Syllables;
+  // the learn mode's vocabulary. only english ships one, which is what makes that mode
+  // english-only for now: a language with no list has nothing to build a lesson from
+  learnWords?: string[];
   // only english has any, and nothing reads them off here — the race socket requires
   // the json directly
   racesTexts?: string[];
@@ -58,6 +60,6 @@ export interface LanguageCorpus {
 export interface Language {
   name: LanguageName;
   nouns: Nouns;
-  syllables: Syllables;
+  learnWords?: string[];
   racesTexts?: string[];
 }

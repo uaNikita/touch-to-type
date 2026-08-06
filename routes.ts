@@ -40,11 +40,10 @@ export default [
       route('settings/account', 'blocks/SettingsPages/Account/index.tsx'),
     ]),
 
-    route('syllable', 'blocks/Modes/Syllable/Area/index.tsx'),
-    layout('blocks/Modes/Syllable/Settings/index.tsx', [
-      route('syllable/fingers', 'blocks/Modes/Syllable/Settings/Fingers/index.tsx'),
-      route('syllable/free', 'blocks/Modes/Syllable/Settings/Free/index.tsx'),
-    ]),
+    // the learn mode has one page and no settings tabs, for the same reason practice has
+    // none: what a lesson contains follows from the level and the letter scores, and both of
+    // those are earned rather than chosen. the syllable mode's two tabs went with it
+    route('learn', 'blocks/Modes/Learn/index.tsx'),
 
     // the practice mode has one page and no settings tabs: there is nothing to configure when
     // the server picks the text. `practice/next` is a resource route beside it — a loader and no

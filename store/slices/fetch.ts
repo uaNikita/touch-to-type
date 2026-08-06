@@ -100,7 +100,7 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
       get().clearFetchState();
       get().clearMainState();
       get().clearUserState();
-      get().clearSyllableState();
+      get().clearLearnState();
       get().clearPracticeState();
     },
 

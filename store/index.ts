@@ -5,7 +5,7 @@ import createMain from './slices/main';
 import createUser from './slices/user';
 import createFetch from './slices/fetch';
 import createPractice from './slices/modes/practice';
-import createSyllable from './slices/modes/syllable';
+import createLearn from './slices/modes/learn';
 import createRace from './slices/modes/race';
 
 import type {
@@ -19,7 +19,7 @@ const slices = {
 
   // modes
   practice: createPractice,
-  syllable: createSyllable,
+  learn: createLearn,
   race: createRace,
 };
 

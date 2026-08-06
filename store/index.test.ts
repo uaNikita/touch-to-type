@@ -2,10 +2,12 @@
 // the only way to. no network is touched: every action that persists goes through
 // processAction, which only calls the server for a signed-in visitor, and these stores
 // have no email
+import _ from 'lodash';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'constants/defaultState';
 import type { Session } from 'constants/defaultState';
+import { MASTERY_SAMPLES, MASTERY_THRESHOLD, lettersForLevel } from 'constants/learn';
 import { mergeState, tempCookie, tempLocalStorage } from 'utils';
 
 import { createAppStore, serialize } from './index';
@@ -19,16 +21,11 @@ const makeStore = (): AppStore => createAppStore(
 const session = (start: number, end: number): Session => ({
   start,
   end,
-  mode: 'syllable',
+  mode: 'learn',
   keyboard: 'english',
   presses: [],
   confusions: [],
 });
-
-// `letters` is null until something fills it, and every test here runs after the seed that does
-const lettersOf = (store: AppStore): string[] => (
-  store.getState().syllable.free.options.letters!
-);
 
 describe('store construction', () => {
   it('gives every slice its data', () => {
@@ -36,11 +33,11 @@ describe('store construction', () => {
     const state = store.getState();
 
     expect(Object.keys(serialize(store)).sort()).toStrictEqual(
-      ['fetch', 'main', 'practice', 'race', 'syllable', 'user'],
+      ['fetch', 'learn', 'main', 'practice', 'race', 'user'],
     );
 
     expect(state.user.keyboard).toBe('english');
-    expect(state.syllable.mode).toBe('fingers');
+    expect(state.learn.level).toBe(1);
     expect(state.practice.id, 'no run until one is begun').toBeNull();
     expect(state.fetch.anonymousToken).toBeNull();
     expect(state.main.keys.length).toBeGreaterThan(20);
@@ -63,7 +60,7 @@ describe('store construction', () => {
       .toStrictEqual(withoutUndefined(payload));
 
     expect(Array.isArray(payload.main.pressedKeys)).toBe(true);
-    expect(Array.isArray(payload.syllable.free.options.letters)).toBe(true);
+    expect(Array.isArray(payload.learn.letters)).toBe(true);
     expect(Array.isArray(payload.main.sessionStatistic.confusions)).toBe(true);
   });
 
@@ -177,7 +174,7 @@ describe('the keypad', () => {
   });
 });
 
-describe('the syllable mode', () => {
+describe('the learn mode', () => {
   it('loads the keyboard and generates a lesson on init', () => {
     const store = makeStore();
 
@@ -186,13 +183,20 @@ describe('the syllable mode', () => {
     const state = store.getState();
 
     expect(state.main.keys.length, 'keys loaded').toBeGreaterThan(20);
-    expect(state.syllable.lesson.rest.length, 'lesson generated').toBeGreaterThan(10);
-    expect(state.syllable.lesson.typed).toBe('');
-    expect(lettersOf(store).length, 'free letters seeded').toBeGreaterThan(5);
-    expect(state.syllable.fingers.options.setSize, 'fingers set size seeded')
-      .toBeGreaterThan(0);
-    expect(state.syllable.fingers.example.length).toBeGreaterThan(10);
-    expect(state.syllable.free.example.length).toBeGreaterThan(10);
+    expect(state.learn.lesson.rest.length, 'lesson generated').toBeGreaterThan(10);
+    expect(state.learn.lesson.typed).toBe('');
+    expect(state.learn.level, 'a first-time visitor starts at the beginning').toBe(1);
+  });
+
+  it('only ever asks for letters the level has unlocked', () => {
+    const store = makeStore();
+
+    store.getState().init();
+
+    const allowed = new Set([...lettersForLevel(1), ' ']);
+    const asked = [...store.getState().learn.lesson.rest];
+
+    expect(asked.filter(character => !allowed.has(character))).toStrictEqual([]);
   });
 
   it('advances the lesson and scores the touch', () => {
@@ -200,15 +204,18 @@ describe('the syllable mode', () => {
 
     store.getState().init();
 
-    const first = store.getState().syllable.lesson.rest[0];
+    const first = store.getState().learn.lesson.rest[0];
 
-    store.getState().typeSyllableMode(first);
+    store.getState().typeLearnMode(first);
 
     const state = store.getState();
 
-    expect(state.syllable.lesson.typed).toBe(first);
+    expect(state.learn.lesson.typed).toBe(first);
     expect(state.main.sessionStatistic.presses).toStrictEqual([
       { character: first, hits: 1, totalMs: 0 },
+    ]);
+    expect(state.learn.tally, 'the lesson counts the letter for itself too').toStrictEqual([
+      { character: first, typed: 1, mistakes: 0 },
     ]);
   });
 
@@ -217,15 +224,15 @@ describe('the syllable mode', () => {
 
     store.getState().init();
 
-    const { rest } = store.getState().syllable.lesson;
+    const { rest } = store.getState().learn.lesson;
     const wrong = rest[0] === 'q' ? 'w' : 'q';
 
-    store.getState().typeSyllableMode(wrong);
+    store.getState().typeLearnMode(wrong);
 
     const state = store.getState();
 
-    expect(state.syllable.lesson.typed).toBe('');
-    expect(state.syllable.lesson.rest).toBe(rest);
+    expect(state.learn.lesson.typed).toBe('');
+    expect(state.learn.lesson.rest).toBe(rest);
 
     // charged to the character the lesson asked for, not to the one that was pressed
     expect(state.main.sessionStatistic.presses).toStrictEqual([
@@ -234,70 +241,82 @@ describe('the syllable mode', () => {
     expect(state.main.sessionStatistic.confusions).toStrictEqual([
       { expected: rest[0], actual: wrong, count: 1 },
     ]);
+    expect(state.learn.tally).toStrictEqual([
+      { character: rest[0], typed: 1, mistakes: 1 },
+    ]);
   });
 
-  it('generates the next lesson when one is finished', () => {
+  it('generates the next lesson when one is finished, and scores the one that ended', () => {
     const store = makeStore();
 
     store.getState().init();
 
-    const { rest } = store.getState().syllable.lesson;
+    const { rest } = store.getState().learn.lesson;
 
-    rest.split('').forEach(character => store.getState().typeSyllableMode(character));
+    rest.split('').forEach(character => store.getState().typeLearnMode(character));
 
-    const { lesson } = store.getState().syllable;
+    const { lesson, letters, tally } = store.getState().learn;
 
     expect(lesson.typed, 'a fresh lesson, not the finished one').toBe('');
     expect(lesson.rest.length, 'a new lesson was generated').toBeGreaterThan(10);
+    expect(tally, 'the tally starts again with the lesson').toStrictEqual([]);
+
+    // a clean lesson, so every letter it asked for scored — and the space between the words
+    // is not a letter and carries no mastery of its own
+    expect(letters.length).toBeGreaterThan(0);
+    expect(letters.every(letter => letter.mistakes === 0 && letter.accuracy === 1)).toBe(true);
+    expect(letters.some(letter => letter.character === ' ')).toBe(false);
   });
 
-  it('adds, removes and sets free letters', () => {
-    const store = makeStore();
-
-    store.getState().updateFreeOptions({ letters: ['set', ['a', 'b', 'c']] });
-    expect(lettersOf(store)).toStrictEqual(['a', 'b', 'c']);
-
-    store.getState().updateFreeOptions({ letters: ['add', 'd'] });
-    store.getState().updateFreeOptions({ letters: ['add', 'a'] });
-    expect(lettersOf(store)).toStrictEqual(['a', 'b', 'c', 'd']);
-
-    store.getState().updateFreeOptions({ letters: ['remove', 'b'] });
-    expect(lettersOf(store)).toStrictEqual(['a', 'c', 'd']);
-  });
-
-  it('leaves the fingers branch alone when free options change', () => {
-    const store = makeStore();
-    const before = store.getState().syllable.fingers;
-
-    store.getState().updateFreeOptions({ maxLettersInWord: 7 });
-
-    expect(store.getState().syllable.fingers, 'untouched branch keeps its reference')
-      .toBe(before);
-    expect(store.getState().syllable.free.options.maxLettersInWord).toBe(7);
-  });
-
-  it('keeps the store shape and the api payload apart', () => {
+  it('unlocks the next level once every letter is over the threshold', () => {
     const store = makeStore();
 
     store.getState().init();
-    store.getState().processSetSyllableSettings({ free: { options: { maxLettersInWord: 8 } } });
 
-    const { free } = store.getState().syllable;
+    const mastered = lettersForLevel(1).map(character => ({
+      character,
+      typed: MASTERY_SAMPLES,
+      mistakes: 0,
+    }));
 
-    expect(free.options.maxLettersInWord).toBe(8);
-    expect(Object.keys(free).sort(), 'no payload keys leaked in')
-      .toStrictEqual(['example', 'options']);
+    store.getState().processFinishLearnLesson(mastered);
+
+    const { level, letters } = store.getState().learn;
+
+    expect(letters.every(letter => letter.mastery >= MASTERY_THRESHOLD)).toBe(true);
+    expect(level, 'one letter further into the alphabet').toBe(2);
+    expect(lettersForLevel(level).length).toBe(lettersForLevel(1).length + 1);
   });
 
-  it('repoints the current lesson at the example of the mode switched to', () => {
+  it('leans the next lesson towards the letter that is going badly', () => {
     const store = makeStore();
 
     store.getState().init();
-    store.getState().processSetSyllableSettings({ mode: 'free' });
-    store.getState().setCurrentLessonFromCurrentMode();
 
-    expect(store.getState().syllable.lesson.rest)
-      .toBe(store.getState().syllable.free.example);
+    const [weak, ...rest] = lettersForLevel(1);
+
+    const share = (lesson: string) => (
+      [...lesson].filter(character => character === weak).length / lesson.length
+    );
+
+    // one lesson is a sample, so both figures are the average of several: the weighting is a
+    // preference between words, not a guarantee about any single draw
+    const averageShare = () => _.mean(
+      _.times(40, () => share(store.getState().generateLearnLessonForLevel())),
+    );
+
+    // the letters are not evenly spread through english, so the comparison is against this
+    // same letter's share when nothing is weighted rather than against 1/n
+    const flat = averageShare();
+
+    // everything mastered but one, which has been missed every time it was asked for
+    store.getState().processFinishLearnLesson([
+      { character: weak, typed: MASTERY_SAMPLES, mistakes: MASTERY_SAMPLES },
+      ...rest.map(character => ({ character, typed: MASTERY_SAMPLES, mistakes: 0 })),
+    ]);
+
+    expect(averageShare(), 'the weak letter turns up more often than it did')
+      .toBeGreaterThan(flat);
   });
 });
 
@@ -471,12 +490,12 @@ describe('subscriptions', () => {
 
     store.getState().init();
 
-    const { practice, syllable } = store.getState();
+    const { practice, learn } = store.getState();
 
     store.getState().setHiddenChars(false);
 
     expect(store.getState().practice).toBe(practice);
-    expect(store.getState().syllable).toBe(syllable);
+    expect(store.getState().learn).toBe(learn);
   });
 });
 
@@ -522,6 +541,49 @@ describe('persisting an anonymous visitor', () => {
 
     // the flag the server reads in place of the localStorage it cannot see
     expect(document.cookie).toContain('tt_ls=');
+  });
+
+  it('keeps learn progress in the cookie, and only the progress', () => {
+    const store = makeStore();
+
+    store.getState().init();
+    store.getState().processFinishLearnLesson([{ character: 'e', typed: 8, mistakes: 1 }]);
+
+    const stored = tempCookie.get() as { learn: Record<string, unknown> };
+
+    // the lesson being typed and the tally behind it are the run in progress, and a run does
+    // not survive the page. what has to outlive it is the level and the scores
+    expect(Object.keys(stored.learn).sort()).toStrictEqual(['letters', 'level']);
+    expect(stored.learn.level).toBe(1);
+    expect(stored.learn.letters).toMatchObject([{ character: 'e', typed: 8, mistakes: 1 }]);
+  });
+
+  it('sends a finished lesson to the server instead, for a signed-in visitor', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(
+      JSON.stringify({ level: 3, letters: [{ character: 'e', typed: 40, mistakes: 0, accuracy: 1, mastery: 100 }] }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    )));
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    const store = makeStore();
+
+    store.getState().init();
+    store.getState().setUserState({ email: 'someone@example.com' });
+
+    await store.getState().processFinishLearnLesson([{ character: 'e', typed: 8, mistakes: 1 }]);
+
+    // two requests: the session and the lesson. the tally is what goes up, never a score
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    const learnCall = calls.find(([url]) => url === '/api/learn')!;
+
+    expect(JSON.parse(learnCall[1].body as string)).toStrictEqual({
+      letters: [{ character: 'e', typed: 8, mistakes: 1 }],
+    });
+
+    // and the server's answer replaces what the browser worked out for itself
+    expect(store.getState().learn.level).toBe(3);
+    expect(store.getState().learn.letters[0].mastery).toBe(100);
   });
 
   it('sends a setting to the server instead, for a signed-in visitor', async () => {

@@ -147,7 +147,7 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
   ),
 
   // lights the on-screen keypad and nothing else. advancing a lesson belongs to the
-  // mode, so `typeSyllableMode` and `typeTextMode` call this one and are themselves what
+  // mode, so `typeLearnMode` and `typePracticeMode` call this one and are themselves what
   // their mode hands to `useTypingLoop`
   typeChar: (character, wrong) => {
     const characterIds = getIdsFromCharacter(get().main.keys, character);
@@ -177,14 +177,10 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
   // /api/user answers in slice shape, so each branch goes straight to its own setter. the
   // old /user returned a mongoose document with the modes nested a level shallower than the
   // store keeps them, and this bridged the two by mutating the response in place
-  setData: ({ user, syllable }) => {
+  setData: ({ user, learn }) => {
     get().setUserState(user);
 
-    get().setSyllableState({
-      ...syllable,
-      fingers: { options: syllable.fingers },
-      free: { options: syllable.free },
-    });
+    get().setLearnProgress(learn);
   },
 
   // the browser's own hydration, on a reload after signing in. the server does not come

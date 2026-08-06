@@ -1,5 +1,7 @@
 import type { Socket } from 'socket.io-client';
 
+import type { LetterMastery, LetterTally } from './learn';
+
 // the five slices seeded from here. `main` is the sixth and is not in this file: nothing
 // merges into it from outside, so the store is where it is described
 
@@ -11,8 +13,13 @@ import type { Socket } from 'socket.io-client';
 //
 // `practice` was `text` while the texts were the visitor's own. it is a drill over shipped
 // content now, so the name changed everywhere at once — a mode meaning one thing in the database
-// and another in the store is a trap nobody finds until a filter quietly matches nothing
-export type UserMode = 'syllable' | 'practice' | 'game';
+// and another in the store is a trap nobody finds until a filter quietly matches nothing.
+//
+// `learn` was `syllable` for the same reason: the mode that generated nonsense out of scraped
+// syllables became the one that walks the alphabet a letter at a time, and the sessions it has
+// already written are its own history. the migration renames them rather than leaving rows
+// filed under a mode no page offers
+export type UserMode = 'learn' | 'practice' | 'game';
 
 // one entry per distinct character of a session. a count is absent rather than zero
 // until a touch of that kind happens
@@ -84,36 +91,19 @@ export interface PracticeState {
   rest: string;
 }
 
-export type SyllableMode = 'fingers' | 'free';
-
-export interface FingersOptions {
-  maxLettersInWord: number;
-  // how many finger groups of getFingersSet the lesson draws on. null until init()
-  setSize: number | null;
-}
-
-export interface FreeOptions {
-  maxLettersInWord: number;
-  // null until init()
-  letters: string[] | null;
-}
-
-// `example` is the mode's own generated lesson, kept so that switching modes does not
-// have to generate a new one; `lesson` is the one actually being typed
-export interface SyllableState {
-  mode: SyllableMode;
+// what the learn mode has to remember between lessons. `level` and `letters` are the
+// visitor's progress — the server owns them, and this is a copy that the browser keeps up to
+// date so the bar can move before the request lands. `lesson` is what is being typed right
+// now, and `tally` is what this one lesson has scored so far: it is the delta the server is
+// sent at the end, which is why it is counted separately from the session statistic
+export interface LearnState {
+  level: number;
+  letters: LetterMastery[];
   lesson: {
     typed: string;
     rest: string;
   };
-  fingers: {
-    options: FingersOptions;
-    example: string;
-  };
-  free: {
-    options: FreeOptions;
-    example: string;
-  };
+  tally: LetterTally[];
 }
 
 export interface RaceState {
@@ -128,7 +118,7 @@ export interface DefaultState {
   fetch: FetchState;
   user: UserState;
   practice: PracticeState;
-  syllable: SyllableState;
+  learn: LearnState;
   race: RaceState;
 }
 
@@ -164,32 +154,19 @@ export const defaults: DefaultState = {
 
     rest: '',
   },
-  syllable: {
-    // fingers, free,
-    mode: 'fingers',
+  learn: {
+    // the first level, with nothing typed yet. a signed-in visitor's own progress replaces
+    // both the moment /api/user answers; an anonymous one's comes out of the temp cookie
+    level: 1,
+
+    letters: [],
 
     lesson: {
       typed: '',
       rest: '',
     },
 
-    fingers: {
-      options: {
-        maxLettersInWord: 5,
-        // will be updated after init()
-        setSize: null,
-      },
-      example: '',
-    },
-
-    free: {
-      options: {
-        maxLettersInWord: 5,
-        // will be updated after init()
-        letters: null,
-      },
-      example: '',
-    },
+    tally: [],
   },
   race: {
     active: undefined,

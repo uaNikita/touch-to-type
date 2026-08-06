@@ -24,10 +24,10 @@ interface TypingEvent {
 // function components now.
 //
 // `typeChar` is an argument rather than something read from the store, because which
-// action owns the loop is the mode's own decision — `typeSyllableMode`, `typeTextMode`,
+// action owns the loop is the mode's own decision — `typeLearnMode`, `typePracticeMode`,
 // or the plain `typeChar` for Game and Race, which compare the character themselves.
 //
-// `attach` says who owns the listeners. Syllable and Text listen for as long as they are
+// `attach` says who owns the listeners. Learn and Practice listen for as long as they are
 // mounted, so the hook does it; Game listens only between Start and game over, and puts a
 // wrapper of its own in front of the keypress, so it attaches the handlers itself
 const useTypingLoop = (typeChar: TypeChar, { attach = true }: TypingLoopOptions = {}) => {

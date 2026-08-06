@@ -1,17 +1,18 @@
-// the settings row, and the whitelists that guard it.
+// the settings row, and the whitelist that guards it.
 //
-// both controllers this replaced wrote whatever arrived: `user.set(body)` in user/controller
-// and `user.set({ modes: { syllable: body } })` in the syllable one. mongoose assigns every
+// the controller this replaced wrote whatever arrived: `user.set(body)`. mongoose assigns every
 // schema path present in that object, so the request body reached fields no settings form
-// owns — `email` and `active` among them. the two `pick` lists below are the point of this
-// module as much as the queries are: a field is writable because it is named here.
+// owns — `email` and `active` among them. the `pick` list below is the point of this module as
+// much as the queries are: a field is writable because it is named here.
+//
+// there was a second list beside it, for the syllable mode's options, and it went with the
+// mode: the learn mode has nothing to configure, and what it does have — the level and the
+// letter scores — is progress, in server/queries/learn.mts, written by finishing a lesson
 
 import { eq } from 'drizzle-orm';
 
 import db from '../database.mts';
 import { userSettings } from '../schema.mts';
-
-import type { SyllableMode } from '../../constants/defaultState.ts';
 
 type Settings = typeof userSettings.$inferSelect;
 
@@ -21,15 +22,6 @@ export interface SettingsPatch {
   keyboard?: string;
   metronomeOn?: boolean;
   metronomeInterval?: number;
-}
-
-// what /syllable may change
-export interface SyllablePatch {
-  syllableMode?: SyllableMode;
-  fingersMaxLettersInWord?: number;
-  fingersSetSize?: number | null;
-  freeMaxLettersInWord?: number;
-  freeLetters?: string[] | null;
 }
 
 const pick = <T extends object>(source: T, keys: readonly (keyof T)[]) => {
@@ -47,14 +39,6 @@ const pick = <T extends object>(source: T, keys: readonly (keyof T)[]) => {
 const SETTINGS_KEYS = [
   'keyboard', 'metronomeOn', 'metronomeInterval',
 ] as const satisfies readonly (keyof SettingsPatch)[];
-
-const SYLLABLE_KEYS = [
-  'syllableMode',
-  'fingersMaxLettersInWord',
-  'fingersSetSize',
-  'freeMaxLettersInWord',
-  'freeLetters',
-] as const satisfies readonly (keyof SyllablePatch)[];
 
 export const getSettings = async (userId: string): Promise<Settings | undefined> => {
   const [row] = await db.select().from(userSettings).where(eq(userSettings.userId, userId));
@@ -91,8 +75,4 @@ const update = async (userId: string, patch: object) => {
 
 export const updateSettings = (userId: string, patch: SettingsPatch) => (
   update(userId, pick(patch, SETTINGS_KEYS))
-);
-
-export const updateSyllableOptions = (userId: string, patch: SyllablePatch) => (
-  update(userId, pick(patch, SYLLABLE_KEYS))
 );

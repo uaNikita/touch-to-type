@@ -18,6 +18,7 @@ import {
   integer,
   pgTable,
   primaryKey,
+  real,
   text,
   timestamp,
   unique,
@@ -27,7 +28,7 @@ import { user } from './authSchema.mts';
 
 import { defaults } from '../constants/defaultState.ts';
 
-import type { SyllableMode, UserMode } from '../constants/defaultState.ts';
+import type { UserMode } from '../constants/defaultState.ts';
 import type { LanguageName } from '../constants/languages/types.ts';
 import type { TextSource } from '../constants/texts.ts';
 
@@ -75,28 +76,49 @@ export const userSettings = pgTable('user_settings', {
   // nav. the page you are on says which mode you are in; a column saying it too could only ever
   // disagree. `typing_sessions.mode` is a different thing and stays: a saved session's mode is
   // not derivable from anything once the page is gone
+  // the five syllable columns went with the mode. they were the two sub-modes' sliders and
+  // letter sets, and the learn mode has neither: what a lesson contains follows from the
+  // level and the letter scores below, which are progress rather than preference
   metronomeOn: boolean('metronome_on').notNull().default(defaults.user.metronome.on),
   metronomeInterval: integer('metronome_interval')
     .notNull()
     .default(defaults.user.metronome.interval),
+});
 
-  syllableMode: text('syllable_mode')
-    .$type<SyllableMode>()
-    .notNull()
-    .default(defaults.syllable.mode),
+// ---------------------------------------------------------------- learn
 
-  fingersMaxLettersInWord: integer('fingers_max_letters_in_word')
-    .notNull()
-    .default(defaults.syllable.fingers.options.maxLettersInWord),
-  // both of these are null until init() has run for the active keyboard
-  fingersSetSize: integer('fingers_set_size'),
+// how far through the curriculum an account is. one column, and it is deliberately not
+// derived: mastery moves in both directions, so a level worked out from the scores each time
+// would take a letter back off a visitor having a bad day. a level once reached is kept
+export const learnProgress = pgTable('learn_progress', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
 
-  freeMaxLettersInWord: integer('free_max_letters_in_word')
-    .notNull()
-    .default(defaults.syllable.free.options.maxLettersInWord),
-  freeLetters: text('free_letters').array(),
+  level: integer('level').notNull().default(1),
 }, table => [
-  check('user_settings_syllable_mode', sql`${table.syllableMode} in ('fingers', 'free')`),
+  check('learn_progress_level', sql`${table.level} >= 1`),
+]);
+
+// one row per letter the account has met. `typed` and `mistakes` are the running totals and
+// `accuracy` is the recency-weighted share of touches that landed — the three of them are
+// what `mastery` is computed from, and it is stored rather than derived on read so a chart
+// or a query can order by it without knowing the arithmetic.
+//
+// constants/learn.ts owns that arithmetic and both halves of the app run it: the server
+// applies it here, the browser applies it optimistically. this table is the truth
+export const learnLetters = pgTable('learn_letters', {
+  userId: userId(),
+
+  character: text('character').notNull(),
+
+  typed: integer('typed').notNull().default(0),
+  mistakes: integer('mistakes').notNull().default(0),
+
+  accuracy: real('accuracy').notNull().default(1),
+  mastery: integer('mastery').notNull().default(0),
+}, table => [
+  primaryKey({ columns: [table.userId, table.character] }),
 ]);
 
 // ---------------------------------------------------------------- statistic

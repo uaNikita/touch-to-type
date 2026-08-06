@@ -1,15 +1,15 @@
 import _ from 'lodash';
 
-import type { Finger, Hand, Key, Row } from 'constants/languages/types';
+import type { Key } from 'constants/languages/types';
 
 import tempCookie from './tempCookie';
 import tempLocalStorage from './tempLocalStorage';
-import generateLesson from './generateLesson';
+import generateLearnLesson from './generateLearnLesson';
 
 export {
   tempCookie,
   tempLocalStorage,
-  generateLesson,
+  generateLearnLesson,
 };
 
 // a character can need two keys: the one that carries it and, when it is the shifted
@@ -40,58 +40,7 @@ export const getIdsFromCharacter = (keys: Key[], character: string | null | unde
   return ids;
 };
 
-// the letter keys grouped by row, finger and hand. the order is the one the fingers mode
-// walks with its `setSize`: home row first, and the index fingers before the pinkies
-export const getFingersSet = (keys: Key[]): string[][] => {
-  const fingers: Finger[] = ['index', 'middle', 'ring', 'pinky'];
-  const rows: Row[] = ['middle', 'top', 'bottom'];
-  const hands: Hand[] = ['left', 'right'];
-
-  const lettersSet: string[][] = [];
-
-  rows.forEach(row => {
-    fingers.forEach(finger => {
-      hands.forEach(hand => {
-        const keysArr = _.filter(keys, {
-          row,
-          finger,
-          hand,
-          type: 'letter',
-        }).map(({ key }) => key);
-
-        if (keysArr.length) {
-          lettersSet.push(keysArr);
-        }
-      });
-    });
-  });
-
-  return lettersSet;
-};
-
 export const normalizeString = (text: string): string => text.replace(/\r/g, '\n');
-
-// the home row, which is where both syllable sub-modes start
-const defaultKeysType: Partial<Key> = {
-  row: 'middle',
-  type: 'letter',
-};
-
-export const getDefaultFingersSetSize = (keys: Key[]): number => (
-  _(keys)
-    .filter(defaultKeysType)
-    .map(({ finger, hand }) => ({ finger, hand }))
-    .uniqWith(_.isEqual)
-    .value()
-    .length
-);
-
-export const getDefaultFreeLetters = (keys: Key[]): string[] => (
-  _(keys)
-    .filter(defaultKeysType)
-    .map(({ key }) => key)
-    .value()
-);
 
 type PlainObject = Record<string, unknown>;
 

@@ -12,7 +12,7 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.home);
 // carried it. it is a layout route now, and this is the index route under it
 const Block = () => (
   <div className={styles.activities}>
-    <Link className={styles.activity} to="/syllable">Syllable</Link>
+    <Link className={styles.activity} to="/learn">Learn</Link>
     <Link className={styles.activity} to="/practice">Practice</Link>
     <Link className={styles.activity} to="/game">Game</Link>
     <Link className={styles.activity} to="/race">Race</Link>

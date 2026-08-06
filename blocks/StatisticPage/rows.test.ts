@@ -28,14 +28,14 @@ const february = at(2026, 2, 15);
 const march = at(2026, 3, 20);
 
 const statistic: Session[] = [
-  session('syllable', 'english', january, 2, [
+  session('learn', 'english', january, 2, [
     { character: 'a', hits: 10 },
     { character: 'b', hits: 3, typos: 2 },
   ]),
   session('practice', 'english', february, 1, [
     { character: 'a', hits: 5 },
   ]),
-  session('syllable', 'russian', march, 3, [
+  session('learn', 'russian', march, 3, [
     { character: 'c', hits: 7, typos: 1 },
   ]),
 ];
@@ -119,19 +119,19 @@ describe('localRows', () => {
   it('sums each session over its own characters', () => {
     expect(rows().sessions).toStrictEqual([
       {
-        date: '2026 Jan 10, 10:00', hits: 13, typos: 2, speed_syllable: 6.5, durability: 120000,
+        date: '2026 Jan 10, 10:00', hits: 13, typos: 2, speed_learn: 6.5, durability: 120000,
       },
       {
         date: '2026 Feb 15, 10:00', hits: 5, typos: 0, speed_practice: 5, durability: 60000,
       },
       {
-        date: '2026 Mar 20, 10:00', hits: 7, typos: 1, speed_syllable: 7 / 3, durability: 180000,
+        date: '2026 Mar 20, 10:00', hits: 7, typos: 1, speed_learn: 7 / 3, durability: 180000,
       },
     ]);
   });
 
   it('filters by mode', () => {
-    const { characters, sessions } = rows({ mode: 'syllable' });
+    const { characters, sessions } = rows({ mode: 'learn' });
 
     expect(sessions).toHaveLength(2);
     expect(characters).toStrictEqual([
@@ -185,7 +185,7 @@ describe('serverRows', () => {
           endedAt: new Date(january + 2 * 60 * 1000).toISOString(),
           hits: 13,
           typos: 2,
-          mode: 'syllable',
+          mode: 'learn',
         },
       ],
     }, 'yyyy MMM dd, HH:mm');
@@ -195,7 +195,7 @@ describe('serverRows', () => {
         date: '2026 Jan 10, 10:00',
         hits: 13,
         typos: 2,
-        speed_syllable: 6.5,
+        speed_learn: 6.5,
         durability: 120000,
       },
     ]);
@@ -206,12 +206,12 @@ describe('toSessionRows', () => {
   it('reads speed in characters a minute and durability in milliseconds', () => {
     const [row] = toSessionRows(
       [{
-        start: january, end: january + 30 * 1000, hits: 30, typos: 0, mode: 'syllable',
+        start: january, end: january + 30 * 1000, hits: 30, typos: 0, mode: 'learn',
       }],
       'HH:mm',
     );
 
-    expect(row.speed_syllable).toBe(60);
+    expect(row.speed_learn).toBe(60);
     expect(row.durability).toBe(30000);
   });
 
@@ -232,7 +232,7 @@ describe('toSessionRows', () => {
     );
 
     expect(rows[0].speed_practice).toBe(100);
-    expect(rows[0].speed_syllable).toBeUndefined();
+    expect(rows[0].speed_learn).toBeUndefined();
     expect(rows[0].speed_game).toBeUndefined();
 
     expect(rows[1].speed_game).toBe(50);

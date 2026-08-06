@@ -74,11 +74,11 @@ const SINGLE = '#0544d3';
 // blue/amber/purple — purple sits ΔE 1.5 from this blue under protanopia, indistinguishable.
 // green and red are absent on purpose: they already mean hits and typos on the charts above.
 //
-// re-run the check before touching any of these values, and note the syllable slot is the same
+// re-run the check before touching any of these values, and note the learn slot is the same
 // blue the durability chart uses — the two never share a legend, so it cannot be read as one
 // meaning, but the value has one source here
 const MODE_SERIES: Record<UserMode, { label: string; fill: string }> = {
-  syllable: { label: 'Syllable', fill: SINGLE },
+  learn: { label: 'Learn', fill: SINGLE },
   practice: { label: 'Practice', fill: '#d97706' },
   game: { label: 'Game', fill: '#0891b2' },
 };

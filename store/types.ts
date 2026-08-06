@@ -5,17 +5,14 @@ import type {
   Confusion,
   DefaultState,
   FetchState,
-  FingersOptions,
-  FreeOptions,
   Metronome,
   Press,
   RaceState,
   Session,
-  SyllableMode,
-  SyllableState,
   UserMode,
   UserState,
 } from 'constants/defaultState';
+import type { LearnProgress, LetterTally } from 'constants/learn';
 import type { Key } from 'constants/languages/types';
 import type { CatalogueText } from 'constants/texts';
 
@@ -93,11 +90,9 @@ export interface UserResponse {
     keyboard: string;
     metronome: Metronome;
   };
-  syllable: {
-    mode: SyllableMode;
-    fingers: FingersOptions;
-    free: FreeOptions;
-  };
+  // the learn mode's progress, which the server owns: the level it has reached and a score
+  // per letter it has seen. a letter nobody has typed yet has no row and no entry here
+  learn: LearnProgress;
 }
 
 // the two row sets blocks/StatisticPage draws, summed and filtered by the server
@@ -113,31 +108,6 @@ export interface StatisticResponse {
     hits: number;
     typos: number;
   }[];
-}
-
-// ---------------------------------------------------------------- syllable
-
-// the free keyboard reports one key at a time, so `letters` arrives as an instruction
-// rather than a value — the whole set only on `set`
-export type LettersInstruction
-  = | ['set', string[]]
-    | ['add', string]
-    | ['remove', string];
-
-export interface FreeOptionsUpdate {
-  maxLettersInWord?: number;
-  letters?: LettersInstruction;
-}
-
-// the api keeps a mode's options directly under its name while the store nests them one
-// deeper. which options are legal depends on the mode, which is what the union says
-export type SyllableOptionsUpdate
-  = | { mode: 'fingers'; options: Partial<FingersOptions> }
-    | { mode: 'free'; options: FreeOptionsUpdate };
-
-export interface SyllableSettingsUpdate extends DeepPartial<Omit<SyllableState, 'fingers' | 'free'>> {
-  fingers?: { options: Partial<FingersOptions> };
-  free?: { options: FreeOptionsUpdate };
 }
 
 // ---------------------------------------------------------------- statistic
@@ -219,22 +189,24 @@ export interface PracticeActions {
   typePracticeMode: (character: string) => void;
 }
 
-export interface SyllableActions {
-  clearSyllableState: () => void;
-  setSyllableState: (data: DeepPartial<SyllableState>) => void;
-  setSyllableMode: (mode: SyllableMode) => void;
+// no settings and no options: what a lesson contains follows from the level and the scores,
+// both of which are earned rather than chosen. that is the mode — there is nothing to configure
+export interface LearnActions {
+  clearLearnState: () => void;
+  // there is no setLearnState: nothing merges a partial into this slice. the level and the
+  // scores arrive whole, from the server or the cookie, and a deep merge over an array of
+  // letters is exactly what mergeState's array rule exists to prevent
+  //
+  // the progress the server has just recomputed, replacing the browser's optimistic copy
+  setLearnProgress: (progress: LearnProgress) => void;
   setCurrentLesson: (lesson: string) => void;
-  setFingersExample: (example: string) => void;
-  setFreeExample: (example: string) => void;
-  updateFingersOptions: (options: Partial<FingersOptions>) => void;
-  updateFreeOptions: (options: FreeOptionsUpdate) => void;
+  // builds one from the letters the level has unlocked, weighted by where the visitor is weak
+  generateLearnLessonForLevel: () => string;
   typeOnLesson: () => void;
-  processSetSyllableSettings: (settings: SyllableSettingsUpdate) => Promise<unknown>;
-  processSetSyllableOptions: (update: SyllableOptionsUpdate) => Promise<unknown>;
-  setCurrentLessonFromCurrentMode: () => void;
-  generateAndSetLessonForMode: (mode: SyllableMode) => void;
-  updateSyllableCharToType: () => void;
-  typeSyllableMode: (character: string) => void;
+  updateLearnCharToType: () => void;
+  typeLearnMode: (character: string) => void;
+  // folds the finished lesson's tally into the scores, persists it, and starts the next one
+  processFinishLearnLesson: (tally: LetterTally[]) => Promise<unknown>;
   initLessons: () => void;
 }
 
@@ -259,7 +231,7 @@ export type StoreActions
     & UserActions
     & FetchActions
     & PracticeActions
-    & SyllableActions
+    & LearnActions
     & RaceActions;
 
 // a slice's data lives under its own key and its actions sit flat beside it, which is

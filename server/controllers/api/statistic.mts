@@ -15,7 +15,7 @@ import authenticate from './authenticate.mts';
 import type { SessionHandler } from '../../types.mts';
 import type { UserMode } from '../../../constants/defaultState.ts';
 
-const MODES: readonly UserMode[] = ['syllable', 'practice', 'game'];
+const MODES: readonly UserMode[] = ['learn', 'practice', 'game'];
 
 // null and absent both mean "not a text-mode run"; anything else has to be a row id, because
 // it lands on a foreign key and a bad one would surface as a 500 rather than a bad request

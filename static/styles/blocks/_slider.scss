@@ -42,7 +42,7 @@
         box-shadow: 0 0 5px #57c5f7;
       }
     }
-    // sits below the track, which is why .syllable__item reserves padding there
+    // sits below the track, so a consumer has to reserve room under the slider for it
     &marks {
       position: absolute;
       top: 18px;

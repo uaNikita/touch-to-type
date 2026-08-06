@@ -1,0 +1,160 @@
+// the learn mode: the alphabet a letter at a time, drilled where the visitor is weakest.
+//
+// this replaces the syllable slice, and almost everything that was in it went rather than
+// moved. the two sub-modes, their options, the two `example` lessons kept side by side, the
+// PATCH that saved a slider position — none of it survives a mode with nothing to configure.
+// what a lesson contains follows from the level and the scores, and both of those are earned.
+//
+// the progress here is a copy. the server owns it: it recomputes the scores from the tally the
+// end of a lesson sends and answers with what it stored, and that answer replaces what this
+// worked out optimistically. both sides run constants/learn.ts, so they agree by construction
+// rather than by luck — and an anonymous visitor, who has no server to ask, gets the same
+// arithmetic against their cookie.
+
+import _ from 'lodash';
+
+import { tempCookie, generateLearnLesson } from 'utils';
+import { defaults } from 'constants/defaultState';
+import type { LearnState } from 'constants/defaultState';
+import { applyLesson, lettersForLevel } from 'constants/learn';
+import type { LetterTally } from 'constants/learn';
+import { keyboards } from 'constants/languages';
+
+import type { LearnActions, Slice, SliceApi } from '../../types';
+
+// cloned so that live state and constants/defaultState never share a nested object
+const initialState = (): LearnState => _.cloneDeep(defaults.learn);
+
+const addToTally = (tally: LetterTally[], character: string, hit: boolean): LetterTally[] => {
+  const index = tally.findIndex(entry => entry.character === character);
+  const scored = { typed: 1, mistakes: hit ? 0 : 1 };
+
+  if (index === -1) {
+    return [...tally, { character, ...scored }];
+  }
+
+  return tally.map((entry, i) => (i === index
+    ? {
+      ...entry,
+      typed: entry.typed + scored.typed,
+      mistakes: entry.mistakes + scored.mistakes,
+    }
+    : entry));
+};
+
+export default (
+  { patch, reset, get }: SliceApi<'learn'>,
+): Slice<'learn', LearnActions> => ({
+  learn: initialState(),
+
+  clearLearnState: () => reset(initialState()),
+
+  setLearnProgress: ({ level, letters }) => patch({ level, letters }),
+
+  setCurrentLesson: lesson => patch({ lesson: { typed: '', rest: lesson }, tally: [] }),
+
+  // the keyboard's language rather than its name, the same way practice asks for a text:
+  // russian's two layouts type the same russian. a layout with no word list answers with an
+  // empty lesson, and the page says so rather than drilling letters that spell nothing
+  generateLearnLessonForLevel: () => {
+    const { user, learn } = get();
+
+    const language = _.find(keyboards, { name: user.keyboard })?.language;
+
+    if (!language) {
+      return '';
+    }
+
+    return generateLearnLesson({
+      language,
+      letters: lettersForLevel(learn.level),
+      mastery: learn.letters,
+    });
+  },
+
+  typeOnLesson: () => patch(({ lesson: { typed, rest } }) => ({
+    lesson: { typed: typed + rest[0], rest: rest.substring(1) },
+  })),
+
+  updateLearnCharToType: () => {
+    const { rest } = get().learn.lesson;
+
+    get().setCharToType(rest ? rest[0] : null);
+  },
+
+  typeLearnMode: character => {
+    const { lesson: { rest }, tally } = get().learn;
+
+    const charToType = rest[0];
+
+    // between lessons: the tally has gone to the server and the next lesson has not been
+    // built yet. the keypad still answers, but there is nothing left to score
+    if (!charToType) {
+      get().typeChar(character);
+
+      return;
+    }
+
+    const hit = charToType === character;
+
+    get().typeChar(character, !hit);
+
+    // the character the lesson asked for comes first, so a typo is charged to the key that
+    // was missed rather than to whichever neighbour turned up instead
+    get().addTouch(charToType, character);
+
+    // a space is a separator between words rather than a letter with a score, so it is typed
+    // and counted in the session statistic but never carries mastery of its own
+    const next = charToType === ' ' ? tally : addToTally(tally, charToType, hit);
+
+    patch({ tally: next });
+
+    if (!hit) {
+      return;
+    }
+
+    get().typeOnLesson();
+
+    if (rest.length === 1) {
+      get().processFinishLearnLesson(next);
+    }
+
+    get().updateLearnCharToType();
+  },
+
+  // the whole loop's turning point: the scores move, the level may unlock, and the next
+  // lesson is built from what that leaves. the session is written here too, exactly as the
+  // syllable mode wrote one at the end of each lesson — deliberately without zeroing the
+  // statistic, so a sitting stays one row that the upsert on (user_id, started_at) updates
+  processFinishLearnLesson: tally => {
+    const { level, letters } = get().learn;
+
+    // applied here as well as on the server so the bar moves with the keystroke that finished
+    // the lesson. the server's answer replaces this a moment later, and for a visitor without
+    // an account it is the only place the arithmetic happens at all
+    get().setLearnProgress(applyLesson({ level, letters }, tally));
+
+    get().processAddStatistic({ mode: 'learn' });
+
+    const saved = get().processAction(
+      () => tempCookie.path('learn', _.pick(get().learn, ['level', 'letters'])),
+      () => get().fetchJSON('/api/learn', { body: { letters: tally } })
+        .then(response => {
+          if (response.ok) {
+            get().setLearnProgress(response.data);
+          }
+
+          return response;
+        }),
+    );
+
+    // the next lesson is built from the progress in hand rather than from what the server is
+    // about to confirm: waiting on a request would leave the visitor with nothing to type,
+    // and the two answers differ only if something else wrote in between
+    get().setCurrentLesson(get().generateLearnLessonForLevel());
+
+    return saved;
+  },
+
+  initLessons: () => get().setCurrentLesson(get().generateLearnLessonForLevel()),
+});

@@ -1,15 +1,17 @@
 # touch-to-type
 
 A touch-typing tutor with English and Russian layouts (including the Russian typewriter
-layout). Four modes: generated syllable lessons, your own texts, a "flying words" game, and
-a Socket.IO multiplayer race (work in progress).
+layout). Four modes: a Learn mode that walks the alphabet a letter at a time and drills where
+you are weakest, real passages to practise on, a "flying words" game, and a Socket.IO
+multiplayer race (work in progress).
 
 Isomorphic React 19 + zustand on react-router 8 in framework mode, over Express + PostgreSQL,
 built with Vite 8 and styled with SCSS. Sessions and accounts are better-auth's; every other
 query goes through drizzle. The server renders the page and the root route's loader carries the
 store into it; the browser hydrates and takes over.
 
-Two vitest suites (`npm test`) cover the store's actions and the statistic page's arithmetic.
+Three vitest suites (`npm test`) cover the store's actions, the learn mode's progression rules
+and the statistic page's arithmetic.
 Nothing else is covered — no component render, no route, no socket — so verification of the
 rest is manual. At minimum, run `npm run lint`.
 
@@ -63,14 +65,14 @@ otherwise resolve two different copies of `react-router`, and every page would a
 | `npm run lint` | eslint; `npm start` does **not** run it, but `npm run build` stops on its errors |
 | `npm run eslint-fix` | the same, with `--fix` |
 | `npm run typecheck` | route typegen, then `tsc --noEmit` over the whole tree — `strict` and `checkJs` are both on |
-| `npm test` | vitest over the store's actions and the statistic page's rows |
+| `npm test` | vitest over the store's actions, the learn mode's rules and the statistic page's rows |
 | `npm run test-watch` | the same, watching |
 | `npm run build` | lint → typecheck → test → `react-router build` (both bundles into `build/`) |
 | `npm run start-prod` | serve the built bundle on the same port |
 | `npm run db-generate` | write a migration into `server/migrations/` from the schema |
 | `npm run db-migrate` | apply the pending migrations |
 | `npm run db-studio` | drizzle's table browser |
-| `npm run parser` | rescrape the syllable and noun corpora — takes 10 minutes and **overwrites** them |
+| `npm run parser` | rescrape the noun corpus (and the unused syllable one) — takes 10 minutes and **overwrites** them |
 
 ## Layout
 

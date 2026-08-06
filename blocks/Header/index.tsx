@@ -7,7 +7,7 @@ import UserMenu from './UserMenu';
 import styles from './header.module.scss';
 
 const modesNavigation = [
-  'Syllable',
+  'Learn',
   'Practice',
   'Game',
   'Race',

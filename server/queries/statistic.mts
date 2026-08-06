@@ -99,7 +99,7 @@ export const getCharacterRows = (
 // (user_id, started_at) is for. it used to save the run it was in over and over as it went and
 // the upsert was what kept that to one row; a session is written once, when the run ends, and
 // the same ON CONFLICT now makes a repeat submission idempotent instead of a duplicate — the
-// syllable mode still leans on it deliberately, writing the sitting again at each finished
+// learn mode still leans on it deliberately, writing the sitting again at each finished
 // lesson.
 //
 // one transaction, because a session and the keystrokes that made it must never land apart

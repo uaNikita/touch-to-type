@@ -1,0 +1,98 @@
+// the accent is the one the buttons already use. nothing here is told apart by colour alone:
+// every unlocked letter prints its score, and a mastered one is marked by weight as well as fill
+.root {
+  width: 840px;
+  margin: 20px auto 0;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.level {
+  font-size: 18px;
+}
+
+.percent {
+  font-size: 18px;
+  color: #666;
+}
+
+.bar {
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 5px;
+  background-color: #e6e6e6;
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  background-color: #33c3f0;
+  transition: width .2s linear;
+}
+
+.hint {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #666;
+}
+
+.letters {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  list-style: none;
+}
+
+.letter {
+  width: 34px;
+  margin: 0 6px 10px 0;
+  text-align: center;
+}
+
+.character {
+  display: block;
+  font-size: 18px;
+  text-transform: uppercase;
+}
+
+.score {
+  display: block;
+  font-size: 11px;
+  color: #666;
+}
+
+.meter {
+  display: block;
+  height: 3px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background-color: #e6e6e6;
+  overflow: hidden;
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  background-color: #33c3f0;
+}
+
+// past the threshold: the letter is no longer what holds the level back
+.letter_mastered {
+  .character {
+    font-weight: bold;
+  }
+  .meterFill {
+    background-color: #1a7fa3;
+  }
+}
+
+// not yet introduced. shown rather than hidden, so the curriculum is visible from level one
+.letter_locked {
+  .character {
+    color: #c4c4c4;
+  }
+}

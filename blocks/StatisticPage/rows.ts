@@ -17,7 +17,7 @@ export interface CharacterRow {
 }
 
 // speed carries one key per mode rather than a single number, because the three modes are not
-// comparable: syllable drills are generated nonsense with an unnatural letter distribution,
+// comparable: learn lessons are short words drawn from a handful of unlocked letters,
 // practice is real prose with punctuation and capitals, and the game is single falling words
 // under a timer. One mixed series moves when the visitor changes mode rather than when their
 // typing improves — which is a chart that looks sensible and lies.
@@ -62,7 +62,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 // the order the speed chart assigns its series in, and it is fixed: a categorical colour follows
 // the mode, not its rank, so a filter that hides one must not repaint the others
-export const MODES: readonly UserMode[] = ['syllable', 'practice', 'game'];
+export const MODES: readonly UserMode[] = ['learn', 'practice', 'game'];
 
 // the filter lives in the page's own query string, which is what lets the loader answer from it:
 // the url is the request, so a filter change is a navigation and the rows come back with it. the

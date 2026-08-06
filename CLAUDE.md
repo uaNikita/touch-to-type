@@ -9,12 +9,14 @@ zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL 
 Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
 Russian typewriter layout).
 
-~12k lines, and **two test files**: `store/index.test.ts` (33 cases over the store's actions,
-the layer SSR never reaches and the browser is otherwise the only way to) and
+~12k lines, and **three test files**: `store/index.test.ts` (33 cases over the store's actions,
+the layer SSR never reaches and the browser is otherwise the only way to),
+`constants/learn.test.ts` (10 over the learn mode's progression rules, which the browser and
+the server both run and so must not be able to disagree about) and
 `blocks/StatisticPage/rows.test.ts` (17 over the chart arithmetic, which has to agree with
 what postgres answers, and over the filter's two directions, which have to agree with each
-other). Both are pure — no dom, no server. Nothing else is covered: no component renders, no
-route, no socket. Verification outside them is still manual — run the app, or at minimum
+other). All three are pure — no dom, no server. Nothing else is covered: no component renders,
+no route, no socket. Verification outside them is still manual — run the app, or at minimum
 `npm run lint`.
 
 Written in early 2021 and being modernized incrementally: the build moved from webpack to
@@ -22,10 +24,13 @@ Vite, React went 17 → 19, `redux-form` gave way to `react-hook-form` and the a
 lint setup to an ESLint 10 flat config, `react-router` went 5 → 7 → 8 and then from declarative
 routes to framework mode, the store went from redux + Immutable.js to zustand + plain objects,
 and MongoDB with mongoose 5 gave way to PostgreSQL with drizzle while a hand-rolled JWT stack
-gave way to better-auth sessions. The text mode was the one product change among all the
-plumbing: it became **Practice**, a drill over a catalogue the app ships, and lost the crud that
-let a visitor keep texts of their own. See [Known issues](#known-issues) before assuming anything
-is finished.
+gave way to better-auth sessions. Two product changes sit among all that plumbing. The text
+mode became **Practice**, a drill over a catalogue the app ships, and lost the crud that let a
+visitor keep texts of their own. The syllable mode became **Learn**, which walks the alphabet a
+letter at a time and builds each lesson out of real words weighted towards the letters the
+visitor is weakest on — it lost both its sub-modes and every option they had, because what a
+lesson contains is now a consequence rather than a choice. See [Known
+issues](#known-issues) before assuming anything is finished.
 
 ## Commands
 
@@ -38,7 +43,7 @@ npm run eslint-fix   # the same, with --fix
 npm run typecheck    # react-router typegen, then tsc --noEmit
 npm test             # vitest run
 npm run test-watch   # vitest, watching
-npm run parser       # regenerate syllable/noun corpora from Wikipedia (~10 min)
+npm run parser       # regenerate the noun corpus (and the unread syllable one) from Wikipedia (~10 min)
 npm run db-seed      # fill the practice catalogue; refuses to run over a non-empty table
 ```
 
@@ -247,7 +252,7 @@ and the chain that gets it there has three links:
      `GET /api/user` answers with, built from the database rather than fetched. Otherwise mints
      an anonymous token and sets `tt_anonymous` — through `res.cookie`, which is exactly the
      kind of server-generated value `getLoadContext` exists to pass along;
-   - `init()` — loads keys for the active keyboard and generates syllable lessons;
+   - `init()` — loads keys for the active keyboard and generates the learn mode's first lesson;
    - `serialize(store)` — the six data slices, without the actions.
 3. `root.tsx` builds the store the tree actually uses with
    `useState(() => createAppStore(loaderData.state))`, and puts it in `StoreProvider`. The same
@@ -276,8 +281,8 @@ The store being seeded *before* the tree renders is why `useSelector` passes `st
 the *server* snapshot rather than using zustand's own `useStore` or `useStoreWithEqualityFn`.
 Both of those hand `getInitialState` to `useSyncExternalStore`, and that is frozen at the moment
 the store was built. Every selector then reads an empty store: the texts render a loader, and
-`/syllable/free` renders `null.indexOf` and answers 500. The markup was otherwise identical, so
-only a route-by-route check catches it.
+the syllable mode's free page rendered `null.indexOf` and answered 500. The markup was
+otherwise identical, so only a route-by-route check catches it.
 
 Anonymous users persist state in a cookie (`utils/tempCookie.ts`) and localStorage
 (`utils/tempLocalStorage.ts`); authenticated users persist to postgres.
@@ -310,6 +315,7 @@ server/         index.mts (the node bootstrap) and app.mts (the express app, and
 store/          The zustand store: index.ts (factory), react.tsx (the react binding —
                 StoreProvider, useSelector, useActions), slices/ (data + actions per slice).
 constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
+                learn.ts (the learn mode's thresholds and its progression rules),
                 texts.ts (the catalogue's vocabulary and length bounds),
                 per-language keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
@@ -466,7 +472,7 @@ axis. A loader has no such race, and the endpoint is gone — `POST /api/statist
   `Race` had one too, for the 30 transport icons; it now sets `backgroundImage`
   inline instead, since the url is fixed and served from `public/`.
 - plain `*.scss` (and `static/styles/**`) → global. Use `className` for these, `classnames`
-  when conditional. Both appear on one element in places (see `Modes/Syllable/Index`).
+  when conditional. Both appear on one element in places (see `Modes/Learn`).
 
 Stylus was the original preprocessor and none of what it offers over sass was ever used —
 no variables, mixins, loops or colour functions, only nesting and `&`-concatenation. The
@@ -522,7 +528,7 @@ done on purpose:
   from — which matters because `setData` mutates the `/user` response object in place.
 - **State must survive being serialised into the page**, because that is the whole of
   hydration. No Sets, Maps or class instances. `pressedKeys`, `pressedWrongKeys` and
-  `syllable.free.options.letters` were `Immutable.Set` and are plain arrays kept unique
+  the syllable mode's chosen letter set were `Immutable.Set` and are plain arrays kept unique
   through `_.union` / `_.difference` / `_.without`. (React-router's own serialisation is
   richer than JSON and would carry a `Date` — the store still holds none, and the two
   timestamps a statistic row has stay in the loader's data rather than in the store.)
@@ -547,18 +553,21 @@ Actions being flat is what lets any of them call any other — `get().fetchJSON(
 means **an action name has to be unique across all six slices**, since a later slice would
 silently overwrite an earlier one's — `store/index.ts` throws on the collision rather than
 letting a name be quietly shadowed. Hence `updatePracticeCharToType` /
-`updateSyllableCharToType`. Only the data keys are serialized; `serialize(store)` in
+`updateLearnCharToType`. Only the data keys are serialized; `serialize(store)` in
 `store/index.ts` picks them by name.
 
 Every slice has a `clear<Slice>State`. `set<Slice>State` is not universal: `main` never had
 one (it is absent from `defaultState`, and nothing merges into it from outside), and `practice`
 lost its when the texts stopped being the visitor's — `/api/user` no longer carries a `practice`
-branch, so nothing merges into that slice from outside either.
+branch, so nothing merges into that slice from outside either. `learn` has none for the same
+reason and a `setLearnProgress` instead, which takes the level and the letter scores whole:
+they arrive whole, from the server or the cookie, and a deep merge over an array of letters is
+exactly the corruption `mergeState`'s array rule exists to prevent.
 Anything throttled (`_.throttle` around a save) is built **inside** the factory, so it is per
 store rather than per module: at module level one signed-in visitor's save would swallow the
 next visitor's, since the server creates a store per request.
 
-Store shape: `main`, `user`, `fetch`, `practice`, `syllable`, `race` — form state is not in the
+Store shape: `main`, `user`, `fetch`, `practice`, `learn`, `race` — form state is not in the
 store at all since `redux-form` went.
 
 **ESLint** — flat config in `eslint.config.mjs`, ESLint 10. There is no preset: airbnb never
@@ -730,17 +739,18 @@ first keystroke of a mount and no later one. It zeroes the session statistic whe
 unmounts, so a finished session's hits and typos don't follow the visitor into the next one.
 
 `attach` defaults to true, which attaches both handlers to `document` for as long as the
-component is mounted — what Syllable and Text want. Game passes `false`: its listeners
+component is mounted — what Learn and Practice want. Game passes `false`: its listeners
 exist only between Start and game over, and its keypress goes through a wrapper that knows
 which word is falling.
 
 This was `Modes/ContentArea`, a base class each mode's typing area extended. Retiring it
 is what let those modes become function components.
 
-Those areas live in `Modes/<Mode>/Area/`, and the directory may not be called `Index`
-again: it sits beside its parent's own `index.tsx`, and Windows resolves `./Index` to that
-file instead — the mode then imports itself and answers 500. Nothing catches it but a
-request, since both Vite builds succeed.
+Game's area lives in `Modes/Game/Area/`, and such a directory may not be called `Index` again:
+it sits beside its parent's own `index.tsx`, and Windows resolves `./Index` to that file
+instead — the mode then imports itself and answers 500. Nothing catches it but a request, since
+both Vite builds succeed. Learn and Practice have no `Area/` at all: with no settings tabs
+beside them, the mode's `index.tsx` *is* the typing area.
 
 `keyPressHandler` returns the character, which is what `Game` compares against the word it
 is showing. The character is passed through `normalizeString` first, because Enter arrives
@@ -752,7 +762,7 @@ resolves the character to key ids, calls `pressKeys` (plus `pressWrongKeys` when
 second `wrong` argument is true) and unpresses both after 100 ms.
 
 **Which action owns the loop is the mode's own decision.** Each mode hands its own to
-`useTypingLoop` — `typeSyllableMode`, `typePracticeMode`, or the plain `typeChar` for Game and
+`useTypingLoop` — `typeLearnMode`, `typePracticeMode`, or the plain `typeChar` for Game and
 Race, which compare the character themselves. That action decides hit or miss, advances the
 lesson or the text, tallies through `addTouch`, and calls `typeChar(char, !hit)` for the keypad.
 
@@ -770,7 +780,7 @@ turned up instead.
 
 **A session is written when a run ends, and only then.** Each mode says which mode it is:
 `processAddStatistic({ mode, textId })`. Practice writes at the last character of its text,
-Syllable at the end of each lesson (deliberately without zeroing, so a sitting stays one session
+Learn at the end of each lesson (deliberately without zeroing, so a sitting stays one session
 that the upsert on `(user_id, started_at)` keeps bringing up to date), Game in `finish()`. This
 replaced a write on every keystroke past the tenth second of a session, throttled to one request
 every two seconds — and the throttle went with it, because with one write per run it would
@@ -781,15 +791,17 @@ every two seconds — and the throttle went with it, because with one write per 
 Listed in `routes.ts` like everything else — `blocks/Modes/index.tsx`, which used to route them
 through a nested `<Routes>`, is gone. Nothing stores which mode is active; the url is it.
 
-Most modes are a pair of sibling routes rather than a parent with children: the typing area at
+Game and Race are a pair of sibling routes rather than a parent with children: the typing area at
 `/<mode>`, and its settings tabs as a `layout()` over `/<mode>/<tab>`. They are siblings because
-the area is not a frame around the tabs — it is the other thing you can be doing. Practice is the
-exception and has no tabs at all: the server picks the text, so there is nothing to configure.
+the area is not a frame around the tabs — it is the other thing you can be doing. Learn and
+Practice have no tabs at all: the server picks the text in one and the progress picks the
+letters in the other, so in neither is there anything left to configure.
 
-- **`/syllable`** — generated lessons. Two sub-modes: *fingers* (progressive finger sets, sized
-  by `setSize`) and *free* (a chosen letter set). `utils/generateLesson.ts` builds ~50-char
-  lessons from the syllable corpus, preferring unused real syllables of length 2–4 and
-  falling back to random letters.
+- **`/learn`** — the alphabet a letter at a time, drilled where the visitor is weakest. It was
+  `/syllable`, with two sub-modes (*fingers*, walking finger groups by a `setSize` slider, and
+  *free*, a hand-picked letter set) and lessons spelled out of the scraped syllable corpus —
+  nonsense that read like a language rather than words of one. Both tabs, every option and
+  `utils/generateLesson.ts` are gone. See [Learn mode](#learn-mode).
 - **`/practice`** — real passages from a catalogue the app ships, one after another. It was
   `/text`: the visitor's own texts, with CRUD and a per-text caret position saved to the server
   on every keystroke. None of that is left. The rows in `texts` belong to nobody, cannot be
@@ -806,6 +818,70 @@ slider gets no height from `static/styles/blocks/_slider.scss`; the consumer mus
 
 Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`, `/help`,
 `/settings` (behind its layout's session loader), `/404`, and `/robots.txt`.
+
+## Learn mode
+
+**`constants/learn.ts` is the whole of the progression, and both halves of the app run it.** The
+letter order, the initial group, the threshold, the recency weight, the confidence samples, the
+weakness boost — and the four pure functions over them: `lettersForLevel`, `levelProgress`,
+`masteryOf` and `applyLesson`. Nothing else decides what a level unlocks or what a score means.
+That is deliberate: the server persists what `applyLesson` returns and the browser applies the
+same call optimistically so the bar moves with the keystroke that finished the lesson, and an
+anonymous visitor — who has no server to ask — gets the same arithmetic against their cookie.
+Two implementations of these rules would be two implementations to keep in step. It is also why
+`constants/learn.test.ts` exists: the rules are the one thing here worth pinning.
+
+**A level is complete when every letter it has unlocked reaches `MASTERY_THRESHOLD`, and that is
+all.** No keystroke quota, and nothing keyed off speed — a visitor types at the speed they type,
+and the same words per minute mean different things at level 3 and level 20. Accuracy and recent
+consistency are what mastery is.
+
+Three numbers shape how a score behaves, and each is there for a reason:
+
+- **`RECENCY_WEIGHT` (0.4)** — how much of a new lesson's accuracy replaces what came before.
+  High enough that a bad run is visible at once, low enough that one shaky lesson does not undo
+  a week. This is what lets a visitor recover, rather than dragging a first-week average around
+  forever.
+- **`MASTERY_SAMPLES` (20)** — the confidence factor. `mastery` is the accuracy scaled by
+  `min(1, typed / MASTERY_SAMPLES)`, so a letter typed correctly twice reads 10 rather than 100
+  and cannot unlock the next level on the spot. It is not a quota: 20 touches is a lesson or two.
+- **`WEAKNESS_BOOST` (4)** — how much more often a word carrying a weak letter is drawn.
+
+**A level is never taken back.** Mastery moves in both directions, which is the point of
+weighting recent lessons; a letter slipping under the threshold should mean the next lessons
+drill it, not that the letter it unlocked disappears from under the visitor. `applyLesson` only
+ever raises the level.
+
+**Lessons are generated in the browser, and progress is decided on the server.** That split is
+the architecture: a lesson is a rendering decision and needs no round trip, while what a lesson
+was *worth* is a conclusion, and a conclusion the client draws is a conclusion the client can
+invent. So `POST /api/learn` accepts only what the browser counted — one entry per letter, how
+often it was asked for and how often it was missed — and answers with the progress that
+produced. It will not accept a level or a score.
+
+**`utils/generateLearnLesson.ts` weights whole words by their weakest letter**, not by an
+average: averaging would bury a single bad letter under the four good ones beside it, which is
+the opposite of the point. It draws without replacement while anything is left in the pool,
+which is what keeps level one — fifteen words in it — from reading as the same three over and
+over, and it never cuts the last word to fit.
+
+**The vocabulary is `constants/languages/english/learnWords.json`**, ~630 common words, letters
+only. It hangs off the language the way `racesTexts.json` does, and **only english has one** —
+which is what makes the mode english-only for now: a russian layout has no word list, so the
+lesson comes back empty and the page says so rather than drilling letters that spell nothing.
+Adding a language means a word list and a letter order for it, and nothing else. Level one has
+only ~15 words to draw on (`e t a o i` spells very little), and that is the floor of the design
+rather than a gap in the list.
+
+**The progress reaches the page through hydration, not a fetch.** `hydrationPayload` carries
+`learn` beside the settings, so the level and every letter's score are in hand before the render
+starts — the panel under the keypad is part of the server markup. A page render never asks for it
+and never writes: the only write is a finished lesson.
+
+`typing_sessions` rows still say `learn` for what used to say `syllable`; migration `0004`
+renames them by hand, because no schema diff would. Sessions are written the same way the
+syllable mode wrote them — one at the end of each lesson, without zeroing the statistic, so a
+sitting stays one row that the upsert on `(user_id, started_at)` keeps updating.
 
 ## Practice mode
 
@@ -837,7 +913,7 @@ the rest. Two query parameters, both load-bearing:
   browser and the server has no way to know it. An unrecognised value falls back to english
   rather than answering 400.
 
-The area itself is shaped like `Modes/Syllable/Area` — a plain block that grows to hold the
+The area itself is shaped like `Modes/Learn` — a plain block that grows to hold the
 text. It was a fixed 200px box with `perfect-scrollbar` and a gradient mask top and bottom,
 because a visitor's own text could be thousands of characters; 200 is the ceiling now, so there
 is nothing to scroll.
@@ -922,7 +998,7 @@ result and moved it into a hand-written `<head>`, went with the shell.
 `constants/meta.ts` is the copy and the tag builder, not a route table any more: `copy` holds a
 title and a description per section, and `pageMeta(args, copy.x)` turns one into the seven or
 nine tags every page carries. **A route that exports no `meta` inherits its closest ancestor's**,
-which is what the old longest-prefix matching was for — `/syllable/fingers` and
+which is what the old longest-prefix matching was for — `/race/laps` and
 `/authorization/sign-out` say nothing of their own and get their section's.
 
 Two kinds of head content, and the split is what it always was:
@@ -951,7 +1027,7 @@ REST routers, all under `/api` (`server/controllers/api/index.mts`):
 |---|---|
 | `/api/auth` | better-auth's own, mounted separately in `app.mts` — sign up/in/out, verify, reset, change password, delete account |
 | `/api/user` | `GET` the hydration payload, `PATCH` the settings |
-| `/api/syllable` | syllable mode options |
+| `/api/learn` | `POST` one finished lesson's per-letter tally; answers with the recomputed progress. There is no `GET` — the progress rides down with the hydration payload |
 | `/api/statistic` | `POST` a session. `GET` is gone — the statistic page's loader reads the rows out of `queries/statistic.mts` directly |
 
 There is no `/api/text` any more. It was the text mode's crud, and the mode has none: the
@@ -983,7 +1059,8 @@ controllers validate what they accept and postgres refuses the rest with a const
 Schema: two files, and the split is deliberate. `server/authSchema.mts` holds better-auth's four
 tables (`user`, `session`, `account`, `verification`) — its contract, regenerated when the
 library or its plugins change, so nothing of ours belongs in it. `server/schema.mts` holds ours
-(`user_settings`, `texts`, `typing_sessions`, `presses`, `press_confusions`), which hang off its
+(`user_settings`, `texts`, `typing_sessions`, `presses`, `press_confusions`, `learn_progress`,
+`learn_letters`), which hang off its
 `user` by a `text` foreign key because better-auth generates string ids rather than uuids —
 except `texts`, which is shipped content and hangs off nobody.
 
@@ -1003,7 +1080,7 @@ Nothing draws any of these yet — they are recorded, not displayed.
 **`typing_sessions.mode` is not a preference.** It is which mode a *saved* session was typed in,
 and it has to be stored because the row outlives its page and the statistic filter has no other
 way to know. Per-character rows merge across modes safely (a weak key is a fact about the finger);
-per-session speed does not — syllable drills are generated nonsense, practice is real prose with
+per-session speed does not — learn lessons are short words over a handful of letters, practice is real prose with
 punctuation and capitals, and Game is single falling words under a timer. A speed chart that mixes
 them moves when the mode changes rather than when the typing improves, which the page's mode
 filter defaulting to *all* modes currently does.
@@ -1075,9 +1152,16 @@ ordinary `:raceId` param, and `Race/Race`'s loader checks its length where the o
 
 ## Language corpora
 
-`constants/languages/<lang>/` holds `syllables.json` (frequency maps for lengths 2/3/4),
-`nouns.json`, and `racesTexts.json`, aggregated in `constants/languages/index.ts` into
-`languages` (corpora) and `keyboards` (layouts tagged with their language).
+`constants/languages/<lang>/` holds `nouns.json`, `syllables.json` (frequency maps for lengths
+2/3/4), and — english only — `learnWords.json` and `racesTexts.json`, aggregated in
+`constants/languages/index.ts` into `languages` (corpora) and `keyboards` (layouts tagged with
+their language).
+
+**`syllables.json` is no longer imported by anything.** It was the syllable mode's material, and
+that mode is now Learn, which types real words; the aggregation in `index.ts` stopped picking it
+up, which takes ~470 kB of literal keys out of the client bundle. The files stay on disk because
+`utils/parser.mts` still writes them, and rescraping them is a separate decision from dropping
+them.
 
 `utils/parser.mts` (`npm run parser`) regenerates `syllables.json` and `nouns.json` by scraping
 `Special:Random` from en/ru Wikipedia for 10 minutes, keeping syllables seen >2 times and nouns
@@ -1087,9 +1171,9 @@ earn a `429` with a `Retry-After` of ~17 minutes in half a minute of testing; th
 then wasted. `server/getSyllables.js` used to sit beside it as an older, syllable-only copy
 writing to a stale path (`constants/syllables.json`); nothing required it and it is gone.
 
-The corpus is a frequency map, but nothing reads the frequency: `generateLesson` turns each
-length into a flat list and draws from it with `_.sample`, so every syllable the chosen letters
-can spell is equally likely. The `quantity` field is carried and never used.
+Both corpora are frequency maps, and nothing reads the frequency: `Game` draws from the keys of
+`nouns.json` with `_.sample`, and the learn mode's word list is a flat array with no counts at
+all — a word's weight there comes from the visitor's mastery, not from how common the word is.
 
 ## Known issues
 
@@ -1115,7 +1199,7 @@ can spell is equally likely. The `quantity` field is carried and never used.
   helpers.
 - **Nothing links to the settings pages.** Every stale *target* is fixed — the links that
   still pointed at the pre-`/mode/` layout, and the Start buttons that pushed `/` — but no
-  menu entry points at any mode's settings (`/syllable/fingers`, `/game/flying-words`, …). The
+  menu entry points at any mode's settings (`/game/flying-words`, `/race/laps`, …). The
   header offers each mode's own page and nothing below it, so those pages are reachable only by
   typing the url. Adding that entry point is a UI decision rather than a stale-link fix, which is
   why it was left out of the router work.

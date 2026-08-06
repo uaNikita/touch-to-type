@@ -14,8 +14,8 @@ export interface PageCopy {
 export const copy = {
   home: {
     title: `${site} — free touch-typing tutor`,
-    description: 'Learn the keyboard by touch: generated syllable drills, your own texts, '
-      + 'a word game and multiplayer races. English and Russian layouts.',
+    description: 'Learn the keyboard by touch: the alphabet a letter at a time, real '
+      + 'passages, a word game and multiplayer races. English and Russian layouts.',
   },
 
   help: {
@@ -48,10 +48,10 @@ export const copy = {
       + 'new one will be sent to it.',
   },
 
-  syllable: {
-    title: `Syllable drills — ${site}`,
-    description: 'Lessons built from real syllable frequencies. Train finger by finger, or '
-      + 'pick the set of letters yourself.',
+  learn: {
+    title: `Learn the keyboard — ${site}`,
+    description: 'Learn the alphabet one letter at a time. Each level adds a letter, and '
+      + 'every lesson is built out of the ones you are weakest on.',
   },
 
   practice: {

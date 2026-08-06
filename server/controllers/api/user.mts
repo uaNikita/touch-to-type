@@ -17,10 +17,12 @@
 import express from 'express';
 import { status as httpStatus } from 'http-status';
 
+import { getLearnProgress } from '../../queries/learn.mts';
 import { createSettings, getSettings, updateSettings } from '../../queries/settings.mts';
 import authenticate from './authenticate.mts';
 
 import type { SessionHandler, SessionUser } from '../../types.mts';
+import type { LearnProgress } from '../../../constants/learn.ts';
 
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 
@@ -33,6 +35,7 @@ const settingsFor = async (userId: string) => (
 const payload = (
   authUser: SessionUser,
   settings: NonNullable<Settings>,
+  learn: LearnProgress,
 ) => ({
   user: {
     id: authUser.id,
@@ -45,24 +48,23 @@ const payload = (
       interval: settings.metronomeInterval,
     },
   },
-  syllable: {
-    mode: settings.syllableMode,
-    fingers: {
-      maxLettersInWord: settings.fingersMaxLettersInWord,
-      setSize: settings.fingersSetSize,
-    },
-    free: {
-      maxLettersInWord: settings.freeMaxLettersInWord,
-      letters: settings.freeLetters,
-    },
-  },
+  learn,
 });
 
 // exported because the ssr render needs exactly this and has no request to make it with:
-// server/index.mts calls it straight after reading the session
-export const hydrationPayload = async (authUser: SessionUser) => (
-  payload(authUser, await settingsFor(authUser.id))
-);
+// server/hydrateStore.mts calls it straight after reading the session.
+//
+// the learn progress rides down with the settings rather than being asked for separately: the
+// page draws the level and every letter's score above the lesson, so a render that did not
+// have it would draw an empty curriculum and then jump
+export const hydrationPayload = async (authUser: SessionUser) => {
+  const [settings, learn] = await Promise.all([
+    settingsFor(authUser.id),
+    getLearnProgress(authUser.id),
+  ]);
+
+  return payload(authUser, settings, learn);
+};
 
 const get: SessionHandler = (req, res, next) => {
   hydrationPayload(req.authUser!)
