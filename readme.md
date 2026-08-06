@@ -44,8 +44,11 @@ npm run db-migrate
 npm start
 ```
 
-Open **http://localhost:5550**. The first request is slow — the server opens the pool and
-generates lessons.
+Open **http://localhost:5550**. The first request is slow — Vite transforms the whole tree for
+SSR, and the server opens the pool and generates a lesson on top of that. Measured at ~45
+seconds warm and **up to two minutes** when Vite also has to re-optimise dependencies, which it
+does whenever the config or the imported corpora change. Every request after it is ~30 ms. It
+looks exactly like a hang; it isn't.
 
 There is no build step in development. Vite runs inside Express in middleware mode, and the
 express app itself is loaded through it, so edits under `blocks/`, `store/`, `constants/`,
@@ -126,6 +129,8 @@ the first — `production.cjs` expects Heroku variables and crashes without them
 | `unable to read .../manifest.json` or a missing `build/server/index.js` | `SERVE_BUILD=1` without a build; run `npm run build` |
 | `import type { Route } from './+types/…'` cannot be resolved | run `npm run typecheck`, which regenerates `.react-router/types` first |
 | page renders but typing does nothing | likely a hydration mismatch — check the browser console |
+| the first request seems to hang | it doesn't; see above. Give it two minutes before concluding anything |
+| `EPERM: rmdir '.react-router/types/…'` and endless `[react-router] Config saved` | typegen could not clear its old tree, usually right after a route was renamed or removed and something still had the old `.d.ts` open. Stop the server, delete `.react-router`, start again |
 
 ## Vocabulary
 
