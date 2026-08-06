@@ -1,8 +1,13 @@
 import { PureComponent } from 'react';
+import classNames from 'classnames';
 
 import styles from './email.module.scss';
 
-class Block extends PureComponent {
+interface BlockProps {
+  className?: string;
+}
+
+class Block extends PureComponent<BlockProps> {
   name = 'info';
 
   domain = 'touchtotype';
@@ -12,10 +17,12 @@ class Block extends PureComponent {
   handleClick = () => window.location.assign(`mailto:${this.name}@${this.domain}.${this.tld}`);
 
   render() {
+    const { props: { className } } = this;
+
     return (
       <button
         type="button"
-        className={`link ${styles.email}`}
+        className={classNames('link', styles.email, className)}
         data-name="info"
         data-domain="touchtotype"
         data-tld="com"

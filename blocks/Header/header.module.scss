@@ -1,32 +1,71 @@
+// one row, one hairline under it, and nothing else drawn. the design runs that hairline edge
+// to edge; here it stops at the column, because #root carries `.layout` and everything on the
+// page sits inside those margins
 .root {
-  height: 60px;
-  margin-bottom: 20px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 26px;
+  margin-bottom: 32px;
+  border-bottom: 1px solid var(--tt-rule);
 }
 
-.child {
+.sections {
   display: flex;
   align-items: center;
+  gap: 22px;
 }
 
-.modes-title {
-  margin-right: 5px;
-  margin-left: 50px;
+.spacer {
+  flex: 1;
 }
 
+// the active section is marked by a gold underline and by the ink it is set in — and by being
+// a span rather than a link, which is the part a pointer feels
 .item {
-  margin-right: 5px;
-  margin-left: 5px;
-  padding: 4px 6px;
-  border-bottom: none;
-  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 18px 2px 16px;
+  border-bottom: 2px solid transparent;
+  font-size: var(--tt-text-sm);
+  text-decoration: none;
+  color: var(--tt-chrome);
+  &:hover {
+    color: var(--tt-ink);
+  }
   &_selected {
-    background-color: #1c88d4;
-    color: #fff;
+    border-bottom-color: var(--tt-gold);
+    color: var(--tt-ink);
+    cursor: default;
   }
-  &:last-child {
-    margin-right: 0;
+}
+
+.gear {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--tt-radius);
+  text-decoration: none;
+  color: var(--tt-chrome);
+  &:hover {
+    color: var(--tt-ink);
+    background-color: var(--tt-surface);
   }
+  &_selected {
+    color: var(--tt-ink);
+    background-color: var(--tt-surface);
+    cursor: default;
+  }
+}
+
+// the gear has no visible label, so its name is here for a screen reader alone
+.assistive {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

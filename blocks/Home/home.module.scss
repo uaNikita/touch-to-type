@@ -1,21 +1,37 @@
+// four ways in, as a hairline grid. it was four blue-outlined 200px boxes that went pink on
+// hover — the accent used as decoration, which is the one thing the design asks gold not to be
 .activities {
-  width: 800px;
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0 auto;
+  width: 100%;
+  max-width: var(--tt-col-max);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: var(--tt-space-6) auto;
 }
 
 .activity {
-  width: calc(50% - 30px);
-  height: 200px;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  margin: 15px;
-  border: 1px solid #1c88d4;
-  border-radius: 5px;
-  transition: color 0.15s linear, border-color 0.15s linear;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 132px;
+  padding: 16px;
+  border: 1px solid var(--tt-rule);
+  border-radius: var(--tt-radius);
+  font-family: var(--tt-font-display);
+  font-weight: 500;
+  font-size: var(--tt-text-lg);
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  color: var(--tt-ink);
+  transition: border-color 0.15s linear;
   &:hover {
-    border-color: rgba(255,86,101,0.3);
+    border-color: var(--tt-gold);
+    color: var(--tt-ink);
+  }
+  // the icon is chrome and the label is the tile — one is 17px of hairline, the other 20px
+  // of ink, so they are never mistaken for one another
+  svg {
+    color: var(--tt-chrome);
   }
 }

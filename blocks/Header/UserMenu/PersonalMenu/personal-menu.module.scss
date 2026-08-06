@@ -1,33 +1,36 @@
 .menu {
   position: relative;
-  &_expanded {
-    .button {
-      background-color: #f7a700;
-      color: #fff;
-    }
-  }
 }
 
+// no square of chrome around the avatar: the circle is the button
 .button {
-  width: 60px;
-  height: 60px;
-  font-size: 32px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .avatar {
-  width: 32px;
-  height: 32px;
-  display: inline-block;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 50%;
-  border: 1px solid #1c88d4;
-  font-size: 18px;
-  line-height: 32px;
+  border: 1px solid var(--tt-key);
+  font-family: var(--tt-font-display);
+  font-size: var(--tt-text-2xs);
   text-transform: uppercase;
-  text-align: center;
-  color: #1c88d4;
+  color: var(--tt-chrome);
+  transition: border-color 0.15s linear, color 0.15s linear;
+  .button:hover & {
+    border-color: var(--tt-gold);
+    color: var(--tt-ink);
+  }
 }
 
 .item {
-  margin-top: 5px;
-  margin-bottom: 5px;
+  padding: 6px 0;
+  font-size: var(--tt-text-sm);
 }

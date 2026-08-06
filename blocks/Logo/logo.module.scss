@@ -1,8 +1,22 @@
 .logo {
-  border-bottom: none;
-  font-size: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--tt-ink);
+  &:hover {
+    color: var(--tt-ink);
+  }
 }
 
-span.logo {
-  color: #c5c5c5;
+.mark {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.word {
+  font-family: var(--tt-font-display);
+  font-weight: 600;
+  font-size: var(--tt-text-lg);
+  letter-spacing: -0.02em;
 }

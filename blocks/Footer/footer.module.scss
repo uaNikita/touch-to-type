@@ -1,6 +1,22 @@
 .footer {
-  margin-top: 90px;
-  margin-bottom: 50px;
-  color: #7d848c;
-  text-align: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-top: var(--tt-space-6);
+  padding: 22px 24px 24px;
+  font-size: var(--tt-text-xs);
+  color: var(--tt-chrome);
+  font-feature-settings: 'tnum';
+}
+
+// quieter than a link in the body, and not underlined: the footer is where you look when you
+// already know what you are looking for, so nothing here has to catch an eye
+.link {
+  font-size: inherit;
+  text-decoration: none;
+  color: var(--tt-chrome);
+  &:hover {
+    color: var(--tt-ink);
+  }
 }

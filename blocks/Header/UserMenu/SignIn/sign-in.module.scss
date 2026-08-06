@@ -6,8 +6,18 @@
   }
 }
 
+// the same 36px square as the gear and the theme toggle, so the right of the row is one
+// evenly spaced set of controls rather than three sizes of icon
 .button {
-  font-size: 32px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--tt-radius);
+  font-size: 18px;
+  color: var(--tt-chrome);
+  &:hover {
+    color: var(--tt-ink);
+    background-color: var(--tt-surface);
+  }
 }
 
 .field {

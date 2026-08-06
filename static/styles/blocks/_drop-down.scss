@@ -1,23 +1,25 @@
 .drop-down {
   position: relative;
   &__ {
+    // the size is the consumer's: the header's three controls are 36px squares, and a
+    // drop-down opened from somewhere else has no reason to inherit that
     &button {
-      width: 60px;
-      height: 60px;
       display: flex;
       justify-content: center;
       align-items: center;
     }
     &dd {
       position: absolute;
-      top: 60px;
+      top: calc(100% + 8px);
       right: 0;
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      background-color: #fff;
-      box-shadow: 0 0 10px #1c88d4;
-      padding: 20px 25px;
+      border: 1px solid var(--tt-rule);
+      border-radius: var(--tt-radius);
+      background-color: var(--tt-bg);
+      box-shadow: var(--tt-shadow);
+      padding: 16px 20px;
       white-space: nowrap;
       z-index: 10;
     }
