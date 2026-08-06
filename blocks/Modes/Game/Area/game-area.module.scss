@@ -11,7 +11,7 @@
 
 // the one gradient in the tree, and it survives the redesign because it is a scale rather
 // than decoration: the level runs from calm to urgent and the colour is what says so
-.level-line {
+.levelLine {
   width: 500px;
   height: 10px;
   overflow: hidden;
@@ -21,7 +21,7 @@
   margin-right: 10px;
 }
 
-.level-pointer {
+.levelPointer {
   height: 10px;
   border-right: 1px solid var(--tt-ink);
 }
@@ -56,22 +56,9 @@
   color: var(--tt-ahead);
 }
 
-.type-word {
-  font-family: var(--tt-font-line);
-  font-size: 26px;
-  text-align: center;
-  color: var(--tt-ahead);
-}
-
-.space {
-  color: var(--tt-key);
-}
-
-// the ink is what has been typed and the grey what is still coming, the same way round as
-// in Learn and Practice
-.typed {
-  color: var(--tt-ink);
-}
+// the word being typed is Modes/TypingText, the same block the other three modes use — it
+// only asks to be centred, since one short word left-aligned in an 880px column reads as a
+// mistake. what was here was that block written out a fourth time
 
 .message {
   margin-top: 20px;
@@ -79,10 +66,10 @@
   font-family: var(--tt-font-display);
   font-size: var(--tt-text-3xl);
   text-align: center;
-  &_good {
+  &.good {
     color: var(--tt-ok);
   }
-  &_bad {
+  &.bad {
     color: var(--tt-error);
   }
 }

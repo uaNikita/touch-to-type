@@ -69,11 +69,3 @@ const mergeTwo = (target: PlainObject, source: PlainObject): PlainObject => (
 export const mergeState = <T extends object>(...sources: [T, ...object[]]): T => (
   sources.reduce((target, source) => mergeTwo(target as PlainObject, source as PlainObject)) as T
 );
-
-export const getHiddenCharacters = (text: string): string => (
-  text
-    .replace(/ /g, '<span class="space">&middot;</span><span class="separator"></span>')
-    .replace(/\n/g, '<span class="enter">↵</span><br />')
-);
-
-export const convertTextToHtml = (text: string): string => text.replace(/\n/g, '<br />');

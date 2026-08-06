@@ -1,5 +1,6 @@
 import React, { Component } from 'react';
 import _ from 'lodash';
+import classNames from 'classnames';
 
 import { useActions, useSelector } from 'store/react';
 import type { StoreActions } from 'store/types';
@@ -7,8 +8,8 @@ import { keyboards, languages } from 'constants/languages';
 import type { Nouns } from 'constants/languages/types';
 
 import { copy, pageMeta } from 'constants/meta';
-import PureString from 'blocks/PureString';
 import useTypingLoop from '../../useTypingLoop';
+import TypingText from '../../TypingText';
 
 import type { Route } from './+types/index';
 
@@ -419,7 +420,7 @@ class Area extends Component<AreaProps, AreaState> {
       }
 
       message = (
-        <p className={`${styles.message} ${styles[`message_${dataMessage.ending}`]}`}>
+        <p className={classNames(styles.message, styles[dataMessage.ending])}>
           {dataMessage.text}
           <button
             type="button"
@@ -435,8 +436,8 @@ class Area extends Component<AreaProps, AreaState> {
       <>
         <div className={styles.level}>
           Level: {level}/{this.maxLevel}
-          <div className={styles['level-line']}>
-            <div className={styles['level-pointer']} style={{ width: '0%' }} />
+          <div className={styles.levelLine}>
+            <div className={styles.levelPointer} style={{ width: '0%' }} />
           </div>
           {score}/{levelLimit}
         </div>
@@ -467,18 +468,11 @@ class Area extends Component<AreaProps, AreaState> {
           }
         </p>
 
-        <p className={styles['type-word']}>
-          <PureString
-            className={styles.typed}
-            string={wordToType.typed ?? undefined}
-            hiddenChars
-          />
-          <span className="cursor" />
-          <PureString
-            string={wordToType.last ?? undefined}
-            hiddenChars
-          />
-        </p>
+        <TypingText
+          typed={wordToType.typed ?? ''}
+          rest={wordToType.last ?? ''}
+          centred
+        />
 
       </>
     );

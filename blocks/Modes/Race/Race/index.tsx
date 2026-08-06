@@ -9,6 +9,7 @@ import type { StoreActions } from 'store/types';
 import Loader from 'blocks/Loader';
 
 import Keypad from '../../Keypad';
+import TypingText from '../../TypingText';
 
 import type { Route } from './+types/index';
 
@@ -327,11 +328,13 @@ class Track extends Component<TrackProps, TrackState> {
         <>
           {statusContent}
 
-          <p className={styles.text}>
-            <span className={styles.typed}>{typed}</span>
-            {status === 'ongoing' && <span className="cursor" />}
-            <span>{rest}</span>
-          </p>
+          {/* the caret only while the race is on: between the countdown and the finish there
+              is a text on screen but nobody is typing it */}
+          <TypingText
+            typed={typed ?? ''}
+            rest={rest ?? ''}
+            caret={status === 'ongoing'}
+          />
 
           {/* Keypad takes no props, so the spacing this page wants goes around it */}
           <div className={styles.keypad}>

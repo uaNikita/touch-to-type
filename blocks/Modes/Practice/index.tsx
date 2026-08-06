@@ -2,32 +2,28 @@ import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFetcher } from 'react-router';
 import _ from 'lodash';
-import classNames from 'classnames';
 
 import { copy, pageMeta } from 'constants/meta';
 import { keyboards } from 'constants/languages';
 import { useActions, useSelector } from 'store/react';
 import Loader from 'blocks/Loader';
-import PureString from 'blocks/PureString';
 import useTypingLoop from '../useTypingLoop';
 import Actions from '../Actions';
 import Keypad from '../Keypad';
+import TypingText from '../TypingText';
 
 import type { PracticeText } from '../../../server/queries/texts.mts';
 import type { Route } from './+types/index';
-
-import styles from './practice.module.scss';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.practice);
 
 const Practice = () => {
   const {
-    id, typed, rest, hiddenChars, keyboard,
+    id, typed, rest, keyboard,
   } = useSelector(({ practice, user }) => ({
     id: practice.id,
     typed: practice.typed,
     rest: practice.rest,
-    hiddenChars: user.hiddenChars,
     keyboard: user.keyboard,
   }));
 
@@ -82,42 +78,19 @@ const Practice = () => {
     updatePracticeCharToType();
   }, [typed, rest, updatePracticeCharToType]);
 
-  const className = classNames('hidden-characters', {
-    'hidden-characters_show': hiddenChars,
-  });
-
-  let body: ReactNode = <Loader size="30" />;
-
-  if (rest || typed) {
-    body = (
-      <>
-        <PureString
-          className={styles.typed}
-          string={typed}
-          hiddenChars
-        />
-
-        <span className="cursor" />
-
-        <PureString
-          string={rest}
-          hiddenChars
-        />
-      </>
-    );
-  }
-  else if (fetcher.state === 'idle' && fetcher.data === null) {
-    // the catalogue answered, and it had nothing for this layout. not a failure and not a wait
-    body = 'There is nothing in the catalogue for this keyboard yet.';
-  }
+  // nothing to type yet: either the catalogue is still answering, or it has answered and had
+  // nothing for this layout — which is not a failure and not a wait
+  const waiting: ReactNode = (fetcher.state === 'idle' && fetcher.data === null)
+    ? 'There is nothing in the catalogue for this keyboard yet.'
+    : <Loader size="30" />;
 
   return (
     <>
       <Actions />
 
-      <div className={classNames(className, styles.area)}>
-        {body}
-      </div>
+      <TypingText typed={typed} rest={rest}>
+        {waiting}
+      </TypingText>
 
       <Keypad />
     </>

@@ -3,7 +3,9 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  margin: 20px auto 10px;
+  // no top margin: whatever is above the keyboard carries the gap, and every mode uses the
+  // same one — see blocks/Modes/TypingText
+  margin: 0 auto;
   &__key {
     position: relative;
     float: left;

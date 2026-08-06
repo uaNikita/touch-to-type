@@ -1,30 +1,26 @@
 import { useEffect, useRef } from 'react';
-import classNames from 'classnames';
 
 import { copy, pageMeta } from 'constants/meta';
 import { useActions, useSelector } from 'store/react';
-import PureString from 'blocks/PureString';
 import useTypingLoop from '../useTypingLoop';
 import Actions from '../Actions';
 import Keypad from '../Keypad';
+import TypingText from '../TypingText';
 import Metrics from './Metrics';
 import Progress from './Progress';
 
 import type { Route } from './+types/index';
 
-import styles from './learn.module.scss';
-
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.learn);
 
 const Learn = () => {
   const {
-    level, letters, typed, rest, hiddenChars, keyboard,
+    level, letters, typed, rest, keyboard,
   } = useSelector(({ learn, user }) => ({
     level: learn.level,
     letters: learn.letters,
     typed: learn.lesson.typed,
     rest: learn.lesson.rest,
-    hiddenChars: user.hiddenChars,
     keyboard: user.keyboard,
   }));
 
@@ -55,31 +51,6 @@ const Learn = () => {
     updateLearnCharToType();
   }, [typed, rest, updateLearnCharToType]);
 
-  const className = classNames('hidden-characters', {
-    'hidden-characters_show': hiddenChars,
-  });
-
-  // only english ships a word list, so a russian layout has nothing real to type. saying so is
-  // better than drilling letters that spell nothing in the language the visitor is typing
-  const body = (typed || rest)
-    ? (
-      <>
-        <PureString
-          className={styles.typed}
-          string={typed}
-          hiddenChars
-        />
-
-        <span className="cursor" />
-
-        <PureString
-          string={rest}
-          hiddenChars
-        />
-      </>
-    )
-    : 'The learn mode is English only for now — switch the layout in Options to use it.';
-
   return (
     <>
       <Actions statistic={<Metrics />} />
@@ -90,9 +61,11 @@ const Learn = () => {
           screenfuls away from the lesson that had just moved it */}
       <Progress level={level} letters={letters} />
 
-      <div className={classNames(className, styles.area)}>
-        {body}
-      </div>
+      {/* only english ships a word list, so a russian layout has nothing real to type. saying
+          so is better than drilling letters that spell nothing in the language being typed */}
+      <TypingText typed={typed} rest={rest}>
+        The learn mode is English only for now — switch the layout in Options to use it.
+      </TypingText>
 
       <Keypad />
     </>

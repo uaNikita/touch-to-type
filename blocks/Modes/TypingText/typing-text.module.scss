@@ -1,0 +1,70 @@
+// the design's typing surface, and the idea is that there isn't one: no border, no panel,
+// nothing behind the words. what sets it apart from the page is the column and the size.
+//
+// 34px rather than the 26px `.tt-line` carries: every screen in the mock overrides that value
+// inline from the slider, so the rule is the fallback and 34 is what it renders at. it is also
+// the one px size in the tree that is not a bug — the type scale is for the interface, and the
+// line is the visitor's own setting to make.
+//
+// the vertical margin is here rather than on each mode: the design stacks a screen with a
+// single `gap: 30px` and no exceptions
+.root {
+  width: 100%;
+  max-width: var(--tt-col-max);
+  min-width: var(--tt-col-min);
+  margin: 30px auto;
+  font-family: var(--tt-font-line);
+  font-size: 34px;
+  letter-spacing: 0.01em;
+  // it used to be centred, which moved every character on the line each time a word ended
+  text-align: left;
+  color: var(--tt-ahead);
+}
+
+// Game is one short word under a play area, and a single word at the left of an 880px column
+// reads as a mistake
+.root.centred {
+  text-align: center;
+}
+
+// the ink is what has been typed and the grey what is coming. it was the other way round — the
+// typed half at 20% opacity — so the line was faintest exactly where it was being read
+.typed {
+  color: var(--tt-ink);
+}
+
+// gold marks the position the line is waiting at, the one thing that has to be seen at a
+// glance. the blink is ours: the design is a still, and a caret that does not move is hard to
+// find again after looking away from the screen
+.caret {
+  outline: 1px solid var(--tt-gold);
+  animation: caret 1s infinite linear;
+}
+
+@keyframes caret {
+  40% {
+    visibility: hidden;
+  }
+  to {
+    visibility: hidden;
+  }
+}
+
+// the marks are always in the markup and only ever hidden, so switching the setting does not
+// reflow the line
+.space, .enter {
+  visibility: hidden;
+  color: var(--tt-key);
+}
+
+.space {
+  display: inline-block;
+  width: 0.34em;
+  text-align: center;
+}
+
+.root.marks {
+  .space, .enter {
+    visibility: visible;
+  }
+}
