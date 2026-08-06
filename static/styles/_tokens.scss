@@ -1,0 +1,90 @@
+// the design system, and the only place a colour is written down. every rule below this
+// file in main.scss reaches for a var from here — a literal hex anywhere else is a bug,
+// because it can only be right in one of the two themes.
+//
+// the roles are the design's: one set of names, two sets of values. gold is line and text
+// and never a large fill; the typing surface sits on the ground with nothing behind it.
+//
+// the light values are the defaults and sit on :root rather than on [data-theme="light"] as
+// well, so a document that never got the attribute — an error page rendered before the
+// loader ran — still has a full set
+
+:root {
+  --tt-bg: #f3f2f2;          // ground
+  --tt-surface: #eae9e9;     // cards, tables — not the field
+  --tt-ink: #201f1d;         // typed text, headings
+  --tt-ahead: #7d7979;       // text not yet typed
+  --tt-chrome: #605d5d;      // nav links, secondary chrome
+  --tt-muted: #7d7979;       // captions, kickers
+  --tt-gold: #b68235;        // caret, progress, outlines
+  --tt-gold-text: #7d5411;   // gold at text size, where the outline weight is too light
+  --tt-gold-tint: #fff3e4;   // hover wash
+  --tt-error: #9e4a32;       // mistyped character
+  --tt-ok: #3f6b4a;          // the one green: a delta going the right way
+  --tt-track: #d7d3d3;       // progress track
+  --tt-rule: rgba(32, 31, 29, 0.16);
+  --tt-key: rgba(32, 31, 29, 0.22);
+  --tt-shadow: 0 14px 30px rgba(32, 31, 29, 0.07);
+  --tt-raise: #fbfafa;       // the selected capsule on a track
+
+  --tt-font-display: 'Inter', system-ui, sans-serif;
+  --tt-font-text: 'Inter', system-ui, sans-serif;
+  --tt-font-line: 'Inter', system-ui, sans-serif;          // the typing line, sans mode
+  --tt-font-line-serif: 'Source Serif 4', Georgia, serif;  // …and its serif mode
+
+  // the type scale: rem from the 16px browser root, ~1.2 between steps. **every interface size
+  // comes from here** — a literal px font-size is as much a bug as a literal hex. rem rather
+  // than px is the whole point: a visitor who has set a larger default in their browser gets a
+  // larger interface, which a tutor of all things has no business overriding.
+  //
+  // the one exception is the typing line, which is a px size because it is the visitor's own
+  // setting to make and is measured against the words, not against the chrome
+  --tt-text-2xs: 0.688rem;   // 11px — labels, kickers
+  --tt-text-xs: 0.813rem;    // 13px — hints, captions
+  --tt-text-sm: 0.938rem;    // 15px — controls, rows, nav
+  --tt-text-md: 1rem;        // 16px — body
+  --tt-text-lg: 1.25rem;     // 20px — card and group heads
+  --tt-text-xl: 1.5rem;      // 24px — screen titles
+  --tt-text-2xl: 1.875rem;   // 30px — live figures
+  --tt-text-3xl: 2.25rem;    // 36px — large figures
+  --tt-text-4xl: 3.5rem;     // 56px — result figure
+
+  --tt-radius: 4px;
+  --tt-radius-key: 5px;
+
+  --tt-col-min: 640px;
+  --tt-col-max: 880px;
+
+  --tt-space-1: 4px;
+  --tt-space-2: 8px;
+  --tt-space-3: 14px;
+  --tt-space-4: 22px;
+  --tt-space-5: 32px;
+  --tt-space-6: 48px;
+}
+
+[data-theme='dark'] {
+  --tt-bg: #1a1918;
+  --tt-surface: #232120;
+  --tt-ink: #f3f2f2;
+  --tt-ahead: #9b9797;
+  --tt-chrome: #bab6b6;
+  --tt-muted: #9b9797;
+  --tt-gold: #e1ad66;
+  --tt-gold-text: #e1ad66;
+  --tt-gold-tint: rgba(225, 173, 102, 0.14);
+  --tt-error: #c97a5f;
+  --tt-ok: #7fae8b;
+  --tt-track: #444141;
+  --tt-rule: rgba(243, 242, 242, 0.14);
+  --tt-key: rgba(243, 242, 242, 0.2);
+  --tt-shadow: 0 14px 30px rgba(0, 0, 0, 0.36);
+  --tt-raise: #35322f;
+}
+
+// the serif reading mode of the typing line. nothing sets this attribute yet — the setting
+// it belongs to does not exist — but the line already asks for --tt-font-line, so adding
+// the control later is one checkbox and no stylesheet change
+[data-line-font='serif'] {
+  --tt-font-line: var(--tt-font-line-serif);
+}

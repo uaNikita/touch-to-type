@@ -1,15 +1,36 @@
-body {
-  font: 16px / 1.3 'Open Sans', sans-serif;
+// the ground and the two colours on it. everything here reads a token from _tokens.scss;
+// a literal colour in this file could only ever be right in one of the two themes
+html {
+  background-color: var(--tt-bg);
 }
 
+body {
+  background-color: var(--tt-bg);
+  color: var(--tt-ink);
+  font: var(--tt-text-md) / 1.6 var(--tt-font-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--tt-gold-tint);
+  color: var(--tt-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--tt-gold);
+  outline-offset: 2px;
+}
+
+// a link is gold at text size and underlined, not a second blue. the underline is what
+// carries it — colour alone would leave it indistinguishable to a protanope from the ink
 a, .link {
-  text-decoration: none;
-  border-bottom: 1px solid rgba(28, 136, 212, .3);
-  transition: color 0.15s linear, border-bottom-color 0.15s linear;
-  color: #1c88d4;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 0.15s linear;
+  color: var(--tt-gold-text);
   &:hover {
-    border-bottom-color: rgba(255, 86, 101, 0.3);
-    color: #ff5665;
+    color: var(--tt-gold);
   }
 }
 
@@ -21,10 +42,8 @@ a, .link {
 button {
   border: none;
   background: none;
-  color: #1c88d4;
+  color: inherit;
+  font-family: inherit;
   cursor: pointer;
   transition: color 0.15s linear;
-  &:hover {
-    color: #ff5665;
-  }
 }
