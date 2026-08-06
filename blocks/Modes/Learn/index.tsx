@@ -84,13 +84,17 @@ const Learn = () => {
     <>
       <Actions statistic={<Metrics />} />
 
+      {/* the design's order, and it is the order the page is read in: how the last lesson
+          went, which letters that leaves you working on, then the line those letters spell.
+          the block used to sit under the keyboard, where the progress it reports was two
+          screenfuls away from the lesson that had just moved it */}
+      <Progress level={level} letters={letters} />
+
       <div className={classNames(className, styles.area)}>
         {body}
       </div>
 
       <Keypad />
-
-      <Progress level={level} letters={letters} />
     </>
   );
 };

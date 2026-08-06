@@ -1,98 +1,67 @@
-// the accent is the one the buttons already use. nothing here is told apart by colour alone:
-// every unlocked letter prints its score, and a mastered one is marked by weight as well as fill
-.root {
-  width: 840px;
-  margin: 20px auto 0;
-}
-
-.head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.level {
-  font-size: 18px;
-}
-
-.percent {
-  font-size: 18px;
-  color: #666;
-}
-
-.bar {
-  height: 10px;
-  margin-top: 8px;
-  border-radius: 5px;
-  background-color: #e6e6e6;
-  overflow: hidden;
-}
-
-.barFill {
-  height: 100%;
-  background-color: #33c3f0;
-  transition: width .2s linear;
-}
-
-.hint {
-  margin-top: 6px;
-  font-size: 13px;
-  color: #666;
-}
-
+// the design's letter block: one keycap per letter of the curriculum, filled by how well it is
+// typed, sitting under the lesson's figures and above the line being typed. gold is the
+// progress colour throughout — the caret, the caps and the metronome's slider are the same
+// accent, and it is the only one on the page.
+//
+// what a colour means is on every cap as a `title`, and the two ends of the scale are told
+// apart by more than hue: the weakest letters carry the error tint, a locked one is dashed.
+// the three gold steps between them differ by fill alone, which is what the design specifies —
+// don't add a fourth without re-checking that they still separate
 .letters {
+  width: 100%;
+  max-width: var(--tt-col-max);
+  min-width: var(--tt-col-min);
   display: flex;
   flex-wrap: wrap;
-  margin-top: 16px;
+  gap: 5px;
+  margin: 30px auto 0;
   list-style: none;
 }
 
 .letter {
-  width: 34px;
-  margin: 0 6px 10px 0;
+  min-width: 26px;
+  padding: 4px 8px;
+  border: 1px solid var(--tt-key);
+  border-radius: var(--tt-radius-key);
+  font-size: var(--tt-text-xs);
+  line-height: 1.4;
   text-align: center;
-}
-
-.character {
-  display: block;
-  font-size: 18px;
   text-transform: uppercase;
+  color: var(--tt-ink);
+  font-feature-settings: 'tnum';
+  transition: background-color .2s linear, border-color .2s linear;
 }
 
-.score {
-  display: block;
-  font-size: 11px;
-  color: #666;
+// the four steps. `color-mix` over `transparent` rather than over the ground, so a cap sits on
+// whatever is behind it and the scale holds in both themes without a second set of values.
+//
+// only the fill carries the step — the outline stays the quiet key colour it starts as, the
+// way the keyboard heat map's own four levels do
+.letter_lv1 {
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--tt-error) 22%, transparent);
 }
 
-.meter {
-  display: block;
-  height: 3px;
-  margin-top: 2px;
-  border-radius: 2px;
-  background-color: #e6e6e6;
-  overflow: hidden;
+.letter_lv2 {
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--tt-gold) 20%, transparent);
 }
 
-.meterFill {
-  display: block;
-  height: 100%;
-  background-color: #33c3f0;
+.letter_lv3 {
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--tt-gold) 48%, transparent);
 }
 
-// past the threshold: the letter is no longer what holds the level back
-.letter_mastered {
-  .character {
-    font-weight: bold;
-  }
-  .meterFill {
-    background-color: #1a7fa3;
-  }
+// mastered: the letter is no longer what holds the level back
+.letter_lv4 {
+  border-color: transparent;
+  background-color: var(--tt-gold);
+  color: var(--tt-bg);
 }
 
 // not yet introduced. shown rather than hidden, so the curriculum is visible from level one
 .letter_locked {
-  .character {
-    color: #c4c4c4;
-  }
+  border-style: dashed;
+  border-color: var(--tt-rule);
+  color: var(--tt-muted);
 }

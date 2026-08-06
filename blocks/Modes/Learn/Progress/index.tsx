@@ -1,13 +1,6 @@
 import classNames from 'classnames';
 
-import {
-  LETTER_ORDER,
-  MASTERY_THRESHOLD,
-  lettersForLevel,
-  levelProgress,
-  masteryOf,
-  nextLetter,
-} from 'constants/learn';
+import { LETTER_ORDER, MASTERY_THRESHOLD, lettersForLevel, masteryOf } from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
 
 import styles from './progress.module.scss';
@@ -17,66 +10,67 @@ interface ProgressProps {
   letters: LetterMastery[];
 }
 
-// what the visitor is told about where they are: the level, how far through it they are, and
-// a score per letter — so "why am I still here" always has an answer on screen. the locked
-// letters are shown too, greyed and in curriculum order, because seeing what is coming is
-// half of what makes a progression feel like one.
+// the design's four steps, which the keyboard heat map uses for the same quantity. the top one
+// is `MASTERY_THRESHOLD` rather than a round number, so a letter reaching solid gold and a
+// letter no longer holding the level back are the same event — the visitor never has to be
+// told which of the two a colour meant
+const step = (mastery: number) => {
+  if (mastery >= MASTERY_THRESHOLD) {
+    return styles.letter_lv4;
+  }
+
+  if (mastery >= 60) {
+    return styles.letter_lv3;
+  }
+
+  if (mastery >= 40) {
+    return styles.letter_lv2;
+  }
+
+  return styles.letter_lv1;
+};
+
+// the curriculum as a row of keycaps, filled by how well each letter is typed. that fill is the
+// whole of what this says now: the level number, the percentage and the bar under them are
+// gone, because the caps already carry both answers — how far along you are is how much gold
+// there is, and which level you are on is how many caps are not dashed.
 //
-// the mastery number is printed beside every bar rather than left to the fill alone: a length
-// is a comparison, and the visitor is asking an absolute question — is this one done yet
+// the locked letters stay, dashed and in order, because seeing what is coming is half of what
+// makes a progression feel like one. the exact score is on every cap as a `title`
 const Progress = ({ level, letters }: ProgressProps) => {
   const unlocked = lettersForLevel(level);
-  const percent = levelProgress({ level, letters });
-  const coming = nextLetter(level);
 
   const letterNodes = LETTER_ORDER.map(character => {
-    const isUnlocked = unlocked.includes(character);
-    const mastery = masteryOf(letters, character);
-
-    if (!isUnlocked) {
+    if (!unlocked.includes(character)) {
       return (
-        <li key={character} className={classNames(styles.letter, styles.letter_locked)}>
-          <span className={styles.character}>{character}</span>
+        <li
+          key={character}
+          className={classNames(styles.letter, styles.letter_locked)}
+          title={`${character.toUpperCase()} — locked`}
+        >
+          {character}
         </li>
       );
     }
 
+    // unlocked but never typed: an empty cap rather than the weakest step. a letter with no
+    // touches behind it scores zero, and colouring that as a problem would meet every new
+    // visitor with a row of red for letters they have not been asked for yet
+    const touched = letters.find(letter => letter.character === character)?.typed;
+    const mastery = masteryOf(letters, character);
+
     return (
       <li
         key={character}
-        className={classNames(styles.letter, {
-          [styles.letter_mastered]: mastery >= MASTERY_THRESHOLD,
-        })}
+        className={classNames(styles.letter, touched ? step(mastery) : null)}
+        title={touched ? `${character.toUpperCase()} — ${mastery}` : `${character.toUpperCase()} — not typed yet`}
       >
-        <span className={styles.character}>{character}</span>
-        <span className={styles.score}>{mastery}</span>
-        <span className={styles.meter}>
-          <span className={styles.meterFill} style={{ width: `${mastery}%` }} />
-        </span>
+        {character}
       </li>
     );
   });
 
-  return (
-    <section className={styles.root}>
-      <header className={styles.head}>
-        <h3 className={styles.level}>{`Level ${level}`}</h3>
-        <span className={styles.percent}>{`${percent}%`}</span>
-      </header>
-
-      <div className={styles.bar}>
-        <div className={styles.barFill} style={{ width: `${percent}%` }} />
-      </div>
-
-      <p className={styles.hint}>
-        {coming
-          ? `Every letter to ${MASTERY_THRESHOLD} unlocks ${coming.toUpperCase()}`
-          : `Every letter is unlocked — keep them all above ${MASTERY_THRESHOLD}`}
-      </p>
-
-      <ul className={styles.letters}>{letterNodes}</ul>
-    </section>
-  );
+  return <ul className={styles.letters}>{letterNodes}</ul>;
 };
 
 export default Progress;
