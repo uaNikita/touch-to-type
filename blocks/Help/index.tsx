@@ -18,23 +18,23 @@ const Block = () => (
     registration <Link to="/authorization/sign-up">page</Link>.
 
     <h2>Modes</h2>
-    <p>The app has two modes:</p>
 
     <ul>
       <li>
-        <strong>Syllable</strong>. Where you can train various most common letter combinations. The app scans Wikipedia searchs on the most frequently encountered combinations of letters and on their basis generates a
-        string for training. This mode has two different submodes:
-        <ul>
-          <li>
-            <em>Fingers</em>. Where you can choose the length of characters set and width of the typing words.
-          </li>
-          <li>
-            <em>Free</em>. Where you can specify which characters you want to train and set width of the typing words.
-          </li>
-        </ul>
+        <p>
+          <strong>Learn</strong>. The alphabet a letter at a time, in the order the letters appear in English. Level one starts with five of them and every level after that adds one more, so a lesson only ever asks for
+          letters you have already met. Each letter carries a mastery score out of 100, recalculated after every lesson and weighted towards how you have typed recently — so a bad day fades rather than following you around.
+          Lessons are built out of real words, and the words you are given lean towards the letters you are weakest on. When every unlocked letter is above the threshold, the next letter unlocks.
+        </p>
       </li>
       <li>
-        <p><strong>Text</strong>. This mode allow to type free text. You can use already existed texts or add you own one. Maximum amount of texsts is 10.</p>
+        <p><strong>Practice</strong>. Real passages, one after another, out of a catalogue the app ships. Finish one and the next one arrives on its own.</p>
+      </li>
+      <li>
+        <p><strong>Game</strong>. Type the words before they cross the screen.</p>
+      </li>
+      <li>
+        <p><strong>Race</strong>. Type the same text against other people, in real time.</p>
       </li>
     </ul>
 
@@ -42,7 +42,7 @@ const Block = () => (
     <p>Here you can change your <i>Keyboard layout</i> if needed.</p>
 
     <h2>Statistic</h2>
-    <p>App starts to save statitic after 10 seconds from start typing of any of modes. You can see your statistic in different charts on the corresponding page.</p>
+    <p>A session is saved when a run ends — a finished lesson, a finished text, a finished game. You can see your statistic in different charts on the corresponding page.</p>
 
     <h2>Other</h2>
     Right now <em>Touch to type</em> is free app. Only one person works on it - me. In this case I can lose sight of some user expirience limitations or some critical bugs. I will be very apprisiate if you
