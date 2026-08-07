@@ -21,7 +21,10 @@ interface LessonOptions {
   maxChars?: number;
 }
 
-const MAX_CHARS = 45;
+// the floor of the practice catalogue's range, so a lesson is a comparable piece of work. an
+// early level has fewer words than that many characters, so the pool below refills and words
+// repeat — which is the drilling, not a flaw in it
+const MAX_CHARS = 100;
 
 // 0 for a letter at or past the threshold, 1 for one never typed. a letter that is done
 // weighs nothing extra — it still turns up inside the words the weak ones live in
@@ -76,7 +79,8 @@ const generateLearnLesson = ({
   const weights = pool.map(word => weigh(word, mastery));
 
   // a word is not drawn twice while anything else is left, which is what keeps a level with
-  // fifteen words in it from reading as the same three over and over
+  // fifteen words in it from reading as the same three over and over. an early level runs the
+  // pool dry inside one lesson and starts it over, so the repeats are spread rather than clumped
   const unused = new Set(pool.keys());
 
   const words: string[] = [];
