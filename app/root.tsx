@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from 'react-router';
 import _ from 'lodash';
 
-import 'static/plugins/fontawesome-free-5.4.1-web/css/all.min.css';
 import 'perfect-scrollbar/css/perfect-scrollbar.css';
 import 'react-day-picker/style.css';
 

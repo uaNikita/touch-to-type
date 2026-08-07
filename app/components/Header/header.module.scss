@@ -33,6 +33,11 @@
   &:hover {
     color: var(--tt-ink);
   }
+  // sized here rather than in em: these sit in a row of their own rather than in a line of text
+  svg {
+    width: 17px;
+    height: 17px;
+  }
   &.selected {
     border-bottom-color: var(--tt-gold);
     color: var(--tt-ink);
@@ -52,6 +57,10 @@
   &:hover {
     color: var(--tt-ink);
     background-color: var(--tt-surface);
+  }
+  svg {
+    width: 17px;
+    height: 17px;
   }
   &.selected {
     color: var(--tt-ink);

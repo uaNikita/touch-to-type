@@ -1,5 +1,5 @@
 import { useActions, useSelector } from 'store/react';
-import { Moon, Sun } from '../icons';
+import { Moon, Sun } from 'lucide-react';
 
 import styles from './theme-toggle.module.scss';
 
@@ -25,7 +25,7 @@ const ThemeToggle = () => {
       title={`Switch to the ${next} theme`}
       aria-label={`Switch to the ${next} theme`}
     >
-      {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+      {theme === 'dark' ? <Sun /> : <Moon />}
     </button>
   );
 };

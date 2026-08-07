@@ -92,7 +92,7 @@ server/      the node bootstrap, the Express app (also the SSR build's entry), a
 store/       the zustand store: the factory, the react binding, one file per slice
 constants/   initial state, page copy and meta tags, keyboard layouts, language corpora
 utils/       isomorphic helpers + the Wikipedia parser
-static/      SCSS sources and vendored fontawesome — bundled
+static/      SCSS sources — the global sheet and the per-component partials
 public/      copied to build/client/ verbatim — images, media, favicon
 types/       ambient declarations: stylesheets, vite's client types
 ```

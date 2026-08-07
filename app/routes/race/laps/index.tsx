@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router';
 
+import { Flag } from 'lucide-react';
+
 import styles from './laps.module.scss';
 
 // placeholder markup — the list below is hardcoded and the tab is unfinished
@@ -20,7 +22,9 @@ const Block = () => {
         <li className={styles.item}>
           test test test test test
 
-          <button type="button" className="fas fa-flag-checkered" aria-label="Some text" />
+          <button type="button" aria-label="Some text">
+            <Flag />
+          </button>
         </li>
       </ul>
 

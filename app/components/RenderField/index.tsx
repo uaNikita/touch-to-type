@@ -3,6 +3,7 @@ import type { InputHTMLAttributes, MouseEvent, ReactNode } from 'react';
 import classNames from 'classnames';
 
 import type { FieldInput, FieldMeta } from 'components/Form/types';
+import { Eye, EyeOff } from 'lucide-react';
 
 import SaveLoader from './SaveLoader';
 
@@ -124,12 +125,8 @@ class RenderField extends Component<RenderFieldProps, RenderFieldState> {
         controlProps.className = classNames(controlProps.className, 'field__control_input');
 
         if (type === 'password') {
-          let eyeClassName = 'field__eye fas fa-eye';
-
           if (showPassword) {
             controlProps.type = 'text';
-
-            eyeClassName += '-slash';
           }
 
           control = (
@@ -137,10 +134,12 @@ class RenderField extends Component<RenderFieldProps, RenderFieldState> {
               <input {...controlProps} />
               <button
                 type="button"
-                className={eyeClassName}
+                className="field__eye"
                 onClick={this.passwordHandleClick}
                 aria-label="Show/hide password"
-              />
+              >
+                {showPassword ? <EyeOff /> : <Eye />}
+              </button>
             </>
           );
         }

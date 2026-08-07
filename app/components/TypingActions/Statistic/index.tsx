@@ -1,6 +1,7 @@
 import _ from 'lodash';
 
 import { useSelector } from 'store/react';
+import { Gauge, ThumbsDown, ThumbsUp } from 'lucide-react';
 
 import styles from './statistic.module.scss';
 
@@ -28,19 +29,19 @@ const Statistic = () => {
   return (
     <div className={styles.typingInfo}>
       <p title="Hits">
-        <i className={`fas fa-thumbs-up ${styles.hits}`} />
+        <ThumbsUp className={styles.hits} />
         {hits}
       </p>
 
       <p title="Characters per minute">
-        <i className={`fas fa-tachometer-alt ${styles.speed}`} />
+        <Gauge className={styles.speed} />
         {speed}
         {' '}
         cpm
       </p>
 
       <p title="Typos">
-        <i className={`fas fa-thumbs-down ${styles.errors}`} />
+        <ThumbsDown className={styles.errors} />
         {typos}
       </p>
     </div>

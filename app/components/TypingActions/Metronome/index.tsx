@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import classNames from 'classnames';
 
 import { useActions, useSelector } from 'store/react';
 import type { Metronome as MetronomeSettings } from 'constants/defaultState';
 import Slider from 'components/Slider';
+import { Pause, Play } from 'lucide-react';
 
 import styles from './metronome.module.scss';
 
@@ -104,11 +104,13 @@ const Metronome = () => {
     >
       <button
         type="button"
-        className={classNames('drop-down__button fas', on ? 'fa-pause' : 'fa-play', styles.btn)}
+        className={`drop-down__button ${styles.btn}`}
         onClick={handleClick}
         title="Metronome"
         aria-label="Metronome"
-      />
+      >
+        {on ? <Pause /> : <Play />}
+      </button>
 
       {isSettingOpen && (
         <div className={`drop-down__dd ${styles.rangeWrap}`}>

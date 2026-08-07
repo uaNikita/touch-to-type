@@ -47,3 +47,21 @@ button {
   cursor: pointer;
   transition: color 0.15s linear;
 }
+
+// every icon in the app is lucide's, and this is where the design's own hand is put on them:
+// 1.6 of hairline rather than lucide's default 2, which is what lets one drawing read in both
+// themes and take the gold on hover without a second file.
+//
+// **sized in em**, because these replaced a webfont and a dozen stylesheets set their size
+// through `font-size`. an svg sized in em obeys the same rules, so nothing had to move out of
+// the stylesheet and into a prop — and the nudge is because an svg's box sits *on* the baseline
+// where a glyph sat a little below it.
+//
+// the class is lucide's own, so nothing has to be passed at the call site. anything wanting a
+// fixed size says so beside itself — see the header and the home page
+.lucide {
+  width: 1em;
+  height: 1em;
+  stroke-width: 1.6;
+  vertical-align: -0.15em;
+}

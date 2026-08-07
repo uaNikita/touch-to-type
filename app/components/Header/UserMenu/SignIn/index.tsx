@@ -1,6 +1,7 @@
 import { Component } from 'react';
 
 import SignIn from 'components/SignInForm';
+import { CircleUserRound } from 'lucide-react';
 
 import styles from './sign-in.module.scss';
 
@@ -61,10 +62,12 @@ class Block extends Component<object, BlockState> {
       <div className={`drop-down ${styles.root}`}>
         <button
           type="button"
-          className={`far fa-user-circle drop-down__button ${styles.button}`}
+          className={`drop-down__button ${styles.button}`}
           onClick={this.hanldeClickMenu}
           aria-label="Drop down"
-        />
+        >
+          <CircleUserRound />
+        </button>
         {menuOpened && <SignIn className={`drop-down__dd ${styles.dropDown}`} />}
       </div>
     );

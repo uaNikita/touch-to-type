@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import classNames from 'classnames';
 
 import { useActions } from 'store/react';
+import { Megaphone, X } from 'lucide-react';
 
 import styles from './global-message.module.scss';
 
@@ -28,14 +29,16 @@ const GlobalMessage = ({ message }: { message: string }) => {
   return (
     <div className={styles.root}>
       <div className={classNames(styles.content, { [styles.entered]: entered })}>
-        <i className={`fas fa-bullhorn ${styles.icon}`} />
+        <Megaphone className={styles.icon} />
         {message}
         <button
           type="button"
           onClick={close}
-          className={`fas fa-times ${styles.close}`}
+          className={styles.close}
           aria-label="Close"
-        />
+        >
+          <X />
+        </button>
       </div>
       <div className={classNames(styles.progress, { [styles.entered]: entered })} />
     </div>

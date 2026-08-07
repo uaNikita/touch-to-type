@@ -10,6 +10,7 @@ import type { Nouns } from 'constants/languages/types';
 import { copy, pageMeta } from 'constants/meta';
 import useTypingLoop from 'components/useTypingLoop';
 import TypingText from 'components/TypingText';
+import { RotateCw } from 'lucide-react';
 
 import type { Route } from './+types/index';
 
@@ -424,10 +425,12 @@ class Area extends Component<AreaProps, AreaState> {
           {dataMessage.text}
           <button
             type="button"
-            className={`fas fa-redo-alt ${styles.refresh}`}
+            className={styles.refresh}
             onClick={this.restart}
             aria-label="Restart"
-          />
+          >
+            <RotateCw />
+          </button>
         </p>
       );
     }

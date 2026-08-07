@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import classNames from 'classnames';
 
 import { useActions, useSelector } from 'store/react';
+import { Eye, EyeOff } from 'lucide-react';
 import Statistic from './Statistic';
 import Metronome from './Metronome';
 
@@ -26,11 +26,13 @@ const Actions = ({ statistic }: ActionsProps) => {
       <div className={styles.actions}>
         <button
           type="button"
-          className={classNames('fas', hiddenChars ? 'fa-eye-slash' : 'fa-eye', styles.eye)}
+          className={styles.eye}
           onClick={() => setHiddenChars(!hiddenChars)}
           title="Hidden characters"
           aria-label="Hidden characters"
-        />
+        >
+          {hiddenChars ? <EyeOff /> : <Eye />}
+        </button>
 
         <Metronome />
       </div>

@@ -22,8 +22,6 @@ export default [
       'build/**',
       // react-router's generated route types
       '.react-router/**',
-      // vendored fontawesome
-      'static/plugins/**',
       // an unrelated algorithm scratch file, see CLAUDE.md
       'task.js',
     ],

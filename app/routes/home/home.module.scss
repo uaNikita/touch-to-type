@@ -32,6 +32,8 @@
   // the icon is chrome and the label is the tile — one is 17px of hairline, the other 20px
   // of ink, so they are never mistaken for one another
   svg {
+    width: 17px;
+    height: 17px;
     color: var(--tt-chrome);
   }
 }

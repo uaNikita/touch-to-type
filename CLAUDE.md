@@ -344,7 +344,8 @@ constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
                 texts.ts (the catalogue's vocabulary and length bounds),
                 per-language keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
-static/         SCSS sources and the vendored fontawesome package — all bundled.
+static/         SCSS sources, and nothing else — the vendored fontawesome package went
+                with the webfont it was.
 public/         Copied to build/client/ verbatim: images, media, favicon.
 ```
 
@@ -491,6 +492,30 @@ axis. A loader has no such race, and the endpoint is gone — `POST /api/statist
 - SSR renders the container and no marks, since there is nothing to measure server-side.
   A chart is therefore never part of the server markup, so don't rely on one being there —
   even now that a signed-in visitor's rows are in hand before the render starts.
+
+**Icons are lucide, imported straight from `lucide-react` where they are drawn, and styled in
+one rule.** There is no wrapper component and deliberately no `icons.tsx`: everything such a
+file would carry is a drawing decision, and drawing decisions live in the stylesheet here.
+`.lucide` in `_base.scss` — the class lucide puts on every icon itself — is the whole of it:
+
+- **`stroke-width: 1.6`** rather than lucide's default 2. The design draws its chrome as open
+  hairlines on `currentColor`, which is what lets one drawing read in both themes and take the
+  gold on hover without a second file.
+- **`width` and `height` of `1em`.** These replaced fontawesome, a webfont, and a dozen
+  stylesheets were written to size it through `font-size`. An svg sized in em obeys the same
+  rules, so nothing had to move out of the stylesheet and into a prop.
+- **`vertical-align: -0.15em`.** An svg's box sits *on* the baseline where a glyph sat a little
+  below it, and without this every icon rides high against the text beside it.
+
+A css presentation attribute loses to any rule, which is why four lines can override what the
+component renders. Anything wanting a fixed size says so beside itself rather than at the call
+site — `svg { width: 17px }` in the header, the home page's tiles and the theme toggle, all
+three because those icons sit in a row of their own rather than in a line of text.
+
+fontawesome is gone — the package, the `@font-face` and the class names. It was three families
+in five formats, and every url a stylesheet names is a file the bundler emits, so the client
+build carried 2.6 MB of webfonts to draw twelve icons. Lucide is tree-shaken: what ships is the
+seventeen drawings and nothing else. Don't reintroduce an icon font.
 
 **Styling.** SCSS (`sass-embedded`), in two flavors distinguished by filename:
 - `*.module.scss` → CSS modules. `import styles from './x.module.scss'`, then
@@ -687,7 +712,7 @@ in `Authorization/SignIn`.
 
 `npm run lint` is `eslint .` and covers the whole repo — `constants/`, `vite.config.mjs`,
 `app/routes.ts` and `server/config/` included, which the old `--ext .jsx --ext .js utils redux
-blocks client server` invocation missed. Ignores (vendored fontawesome, `build/`,
+blocks client server` invocation missed. Ignores (`build/`,
 `.react-router/`, `task.js`) are in the config; `.eslintignore` is not read by flat config and
 is gone. **Keeping `build/` in that list matters** — the bundled output is one enormous line and
 every stylistic rule fires on it, thousands of errors deep.
@@ -1305,6 +1330,3 @@ all — a word's weight there comes from the visitor's mastery, not from how com
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
   and the sessions are rows. It is visible as two low-entropy-secret warnings at startup, and
   it is why `database.mts` caches the pool rather than leaving the same thing to happen to it.
-- The ssr build copies the vendored fontawesome fonts into `build/server/assets/` as well —
-  about 2 MB nothing serves, since `express.static` only points at `build/client`. Harmless,
-  and `build.ssrEmitAssets` is the knob if it ever stops being.

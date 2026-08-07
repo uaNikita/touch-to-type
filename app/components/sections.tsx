@@ -1,4 +1,4 @@
-import { Gear, Learn, Practice, Race, Stats } from './Header/icons';
+import { ChartNoAxesColumn, Flag, GraduationCap, Keyboard, Settings } from 'lucide-react';
 
 import type { ComponentType } from 'react';
 
@@ -14,12 +14,12 @@ export interface Section {
 // `Race` is the flying words at /game. the socket.io multiplayer keeps its own url and is
 // deliberately not offered anywhere while it is unfinished
 export const sections: Section[] = [
-  { to: '/learn', label: 'Learn', Icon: Learn },
-  { to: '/practice', label: 'Practice', Icon: Practice },
-  { to: '/game', label: 'Race', Icon: Race },
-  { to: '/statistic', label: 'Stats', Icon: Stats },
+  { to: '/learn', label: 'Learn', Icon: GraduationCap },
+  { to: '/practice', label: 'Practice', Icon: Keyboard },
+  { to: '/game', label: 'Race', Icon: Flag },
+  { to: '/statistic', label: 'Stats', Icon: ChartNoAxesColumn },
 ];
 
 // not one of them: the options page is chrome, which is what a gear says and a labelled tab
 // would not
-export const options: Section = { to: '/options', label: 'Options', Icon: Gear };
+export const options: Section = { to: '/options', label: 'Options', Icon: Settings };
