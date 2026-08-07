@@ -1,28 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useActions, useSelector } from 'store/react';
-import type { Metronome as MetronomeSettings } from 'constants/defaultState';
-import Slider from 'components/Slider';
-import { Pause, Play } from 'lucide-react';
+import { useSelector } from 'store/react';
 
-import styles from './metronome.module.scss';
-
+// the beat, and nothing else: the metronome's two controls are a settings row now, beside the
+// caret and the whitespace mark in `components/LineSettings`. what is left here is the part
+// that has to be mounted whether or not that panel is open — a metronome that stopped when the
+// settings were closed would be no metronome at all.
+//
+// it renders null on purpose. the alternative was to hang the audio off the panel and keep it
+// alive some other way, which is a second lifetime to reason about for no gain
 const Metronome = () => {
   const { on, interval } = useSelector(({ user }) => user.metronome);
 
-  const { processSetUserSettings } = useActions();
-
-  const setMetronomeOptions = (metronome: Partial<MetronomeSettings>) => (
-    processSetUserSettings({ metronome })
-  );
-
   // `on` is the setting; this is whether a beat is actually running. the two part company
-  // while the tab is in the background, and a metronome that is already on when the page
-  // loads stays quiet until the button is clicked or the tab is left and come back to —
-  // a sound cannot start before there has been an interaction anyway
+  // while the tab is in the background, and until the visitor has touched the page at all:
+  // a browser will not play a sound before there has been an interaction, and in a typing
+  // mode the first keystroke is never far off
   const [beating, setBeating] = useState(false);
-
-  const [isSettingOpen, setIsSettingOpen] = useState(false);
+  const [interacted, setInteracted] = useState(false);
 
   const audio = useRef<HTMLAudioElement | null>(null);
 
@@ -39,8 +34,22 @@ const Metronome = () => {
   }, []);
 
   useEffect(() => {
+    const start = () => setInteracted(true);
+
+    window.addEventListener('keydown', start, { once: true });
+    window.addEventListener('pointerdown', start, { once: true });
+
+    return () => {
+      window.removeEventListener('keydown', start);
+      window.removeEventListener('pointerdown', start);
+    };
+  }, []);
+
+  useEffect(() => {
     const stop = () => setBeating(false);
-    const resume = () => setBeating(on);
+    const resume = () => setBeating(on && interacted);
+
+    resume();
 
     window.addEventListener('blur', stop);
     window.addEventListener('focus', resume);
@@ -49,7 +58,7 @@ const Metronome = () => {
       window.removeEventListener('blur', stop);
       window.removeEventListener('focus', resume);
     };
-  }, [on]);
+  }, [on, interacted]);
 
   useEffect(() => {
     if (!beating) {
@@ -74,58 +83,7 @@ const Metronome = () => {
     };
   }, [beating]);
 
-  // the settings only open for a cursor that stays. this was an `_.debounce` and a flag
-  // saying whether the cursor was still there, which is the timer below written twice
-  const opening = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => () => clearTimeout(opening.current), []);
-
-  const handleMouseEnter = () => {
-    opening.current = setTimeout(() => setIsSettingOpen(true), 500);
-  };
-
-  const handleMouseLeave = () => {
-    clearTimeout(opening.current);
-
-    setIsSettingOpen(false);
-  };
-
-  const handleClick = () => {
-    setBeating(!on);
-
-    setMetronomeOptions({ on: !on });
-  };
-
-  return (
-    <div
-      className={`drop-down ${styles.metronome}`}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-    >
-      <button
-        type="button"
-        className={`drop-down__button ${styles.btn}`}
-        onClick={handleClick}
-        title="Metronome"
-        aria-label="Metronome"
-      >
-        {on ? <Pause /> : <Play />}
-      </button>
-
-      {isSettingOpen && (
-        <div className={`drop-down__dd ${styles.rangeWrap}`}>
-          <Slider
-            className={styles.slider}
-            vertical
-            min={0}
-            max={1700}
-            defaultValue={2000 - interval}
-            onChange={value => setMetronomeOptions({ interval: 2000 - value })}
-          />
-        </div>
-      )}
-    </div>
-  );
+  return null;
 };
 
 export default Metronome;

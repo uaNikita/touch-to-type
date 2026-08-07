@@ -61,6 +61,38 @@ export interface Metronome {
 // the server put it on <html> before the first byte and never flash the wrong ground
 export type Theme = 'light' | 'dark';
 
+// how the typing line is drawn. the interface stays on Inter whatever this says — the line is
+// the one thing on the page the visitor reads for minutes at a time, and it is theirs to set.
+//
+// `whitespace` is what `hiddenChars` was, under a name that says which way round it goes: true
+// shows the marks. the mark itself is kept beside it rather than folded into a three-value
+// setting, so the toggle in the typing bar can put a chosen bar back rather than a default
+// bullet
+export interface LineSettings {
+  font: 'sans' | 'serif';
+  weight: 400 | 600;
+  whitespace: boolean;
+  whitespaceMark: 'bar' | 'bullet';
+  // the bigger the shape, the louder the current position reads
+  caret: 'line' | 'block' | 'box' | 'underline';
+  // smooth is calmer; jumping keeps the beat of each keystroke
+  caretMovement: 'jump' | 'smooth';
+}
+
+// how the on-screen keyboard is drawn, and what it is allowed to give away. `classic` is the
+// keyboard this app has always had — a 3D keycap with its own finger colours, deliberately
+// outside the token system. the other three are the design's, and they paint the same keys:
+// `plain` stands each letter on its finger's rule with no key around it, `wash` gives each
+// finger one hue mirrored across both hands, `temperature` makes the left hand warm and the
+// right cool with saturation falling off towards the pinky
+export interface KeypadSettings {
+  design: 'classic' | 'plain' | 'wash' | 'temperature';
+  labels: boolean;
+  fingerColours: boolean;
+  nextKey: boolean;
+  sound: boolean;
+}
+
 export interface UserState {
   id: string | null;
   email: string | null;
@@ -68,7 +100,8 @@ export interface UserState {
   bio: string | null;
   keyboard: string;
   theme: Theme;
-  hiddenChars: boolean;
+  line: LineSettings;
+  keypad: KeypadSettings;
   metronome: Metronome;
   // null until the sessions arrive — from the server, the cookie or localStorage
   statistic: Session[] | null;
@@ -159,7 +192,24 @@ export const defaults: DefaultState = {
 
     theme: 'light',
 
-    hiddenChars: true,
+    line: {
+      font: 'sans',
+      weight: 400,
+      whitespace: true,
+      whitespaceMark: 'bullet',
+      caret: 'line',
+      caretMovement: 'jump',
+    },
+
+    keypad: {
+      // the keyboard the app already had. the three from the design are offered beside it
+      // rather than in place of it — this one is what every screenshot of the app shows
+      design: 'classic',
+      labels: true,
+      fingerColours: true,
+      nextKey: true,
+      sound: false,
+    },
 
     metronome: {
       on: false,

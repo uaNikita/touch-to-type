@@ -34,7 +34,8 @@ export default [
 
     layout('routes/options/layout.tsx', [
       route('options', 'routes/options/index.ts'),
-      route('options/keyboard', 'routes/options/keyboard/index.tsx'),
+      route('options/keypad', 'routes/options/keypad/index.tsx'),
+      route('options/text', 'routes/options/text/index.tsx'),
     ]),
 
     // the redirect sits inside the layout so that the guard on it runs first: a visitor without

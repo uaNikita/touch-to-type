@@ -1,6 +1,6 @@
 import _ from 'lodash';
 
-import { getIdsFromCharacter } from 'utils';
+import { getIdsFromCharacter, playKeySound } from 'utils';
 import { keyboards } from 'constants/languages';
 import type { Key } from 'constants/languages/types';
 
@@ -151,6 +151,12 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
   // their mode hands to `useTypingLoop`
   typeChar: (character, wrong) => {
     const characterIds = getIdsFromCharacter(get().main.keys, character);
+
+    // only a correct keystroke clicks. a sound on a typo would be a second thing to notice at
+    // the moment the visitor already has one — the key going red
+    if (!wrong && get().user.keypad.sound) {
+      playKeySound();
+    }
 
     get().pressKeys(characterIds);
 

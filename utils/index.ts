@@ -5,11 +5,13 @@ import type { Key } from 'constants/languages/types';
 import tempCookie from './tempCookie';
 import tempLocalStorage from './tempLocalStorage';
 import generateLearnLesson from './generateLearnLesson';
+import playKeySound from './keySound';
 
 export {
   tempCookie,
   tempLocalStorage,
   generateLearnLesson,
+  playKeySound,
 };
 
 // a character can need two keys: the one that carries it and, when it is the shifted

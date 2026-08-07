@@ -1,3 +1,23 @@
+// the on-screen keyboard, in four treatments over one geometry. the board itself — which key
+// is where and how wide it is — is the same in all four, because it is the layout the visitor
+// is actually typing on; what changes is how a key is painted and how much it gives away.
+//
+// `classic` is the keyboard this app has always drawn, and it is deliberately outside the
+// token system: the finger colours are the app's own and are kept as drawn. the other three
+// come from the design and are drawn in tokens, which is why they follow the theme and it
+// does not.
+//
+// the states rank the same way everywhere: what was pressed beats what was expected. a key
+// lit gold and then hit should read as hit
+// the board's column, and what the gear beside it is positioned against. the width is the
+// board's own, so the icon sits at the edge of the keyboard rather than at the edge of the
+// page — see components/ContextualSettings
+.keypad-column {
+  position: relative;
+  width: 840px;
+  margin: 0 auto;
+}
+
 .keypad {
   width: 840px;
   display: flex;
@@ -14,11 +34,41 @@
     margin: 0 4px 10px;
     text-align: center;
     font: 18px / 50px Verdana, Geneva, sans-serif;
+    &[data-key="Backspace"] {
+      width: 66px;
+    }
+    &[data-key="Tab"] {
+      width: 66px;
+    }
+    &[data-key="Caps"] {
+      width: 83px;
+    }
+    &[data-key="Enter"] {
+      width: 91px;
+    }
+    &[data-key="Left Shift"], &[data-key="Right Shift"] {
+      width: 116px;
+    }
+    &[data-key="Space"] {
+      width: 340px;
+    }
+  }
+  &__shift {
+    display: block;
+    margin-top: 5px;
+    margin-bottom: -13px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+}
+
+// ---------------------------------------------------------------- classic
+.keypad_classic {
+  .keypad__key {
     // the keycaps are deliberately not on the theme's tokens — this keyboard stays as it was
     // drawn — so the label has to be pinned to ink rather than inherited. in the dark theme it
     // would otherwise be near-white on a light grey key
     color: #201f1d;
-    border-bottom: 3px solid #b2b1b1;
     border-radius: 2px;
     border-bottom: 1px solid #7b7b7b;
     background-color: #eee;
@@ -52,24 +102,17 @@
         box-shadow: none;
       }
     }
-    &[data-key="Backspace"] {
-      width: 66px;
+    &.keypad__wrong {
+      background-image: linear-gradient(to bottom, #ffa5a5, #FF4D4D);
     }
-    &[data-key="Tab"] {
-      width: 66px;
+    &.keypad__to-type {
+      background-image: linear-gradient(to bottom, #cfb5ff, #b286ff);
     }
-    &[data-key="Caps"] {
-      width: 83px;
-    }
-    &[data-key="Enter"] {
-      width: 91px;
-    }
-    &[data-key="Left Shift"], &[data-key="Right Shift"] {
-      width: 116px;
-    }
-    &[data-key="Space"] {
-      width: 340px;
-    }
+  }
+}
+
+.keypad_classic:not(.keypad_no-fingers) {
+  .keypad__key {
     &[data-finger="left-index"] {
       background-image: linear-gradient(to bottom, #ffd9b2, #ffc07e);
     }
@@ -85,20 +128,162 @@
     &[data-finger="pinky"] {
       background-image: linear-gradient(to bottom, #aeeecc, #78e2aa);
     }
+    // the state colours are the same paint as a finger's, so they have to be said again here
+    // or the finger would win on specificity and a wrong key would stay green
     &.keypad__wrong {
-      background-image: #ffa5a5;
       background-image: linear-gradient(to bottom, #ffa5a5, #FF4D4D);
     }
     &.keypad__to-type {
-      background-image: #b286ff;
       background-image: linear-gradient(to bottom, #cfb5ff, #b286ff);
     }
   }
-  &__shift {
-    display: block;
-    margin-top: 5px;
-    margin-bottom: -13px;
-    font-size: 12px;
-    line-height: 16px;
+}
+
+// ---------------------------------------------------------------- plain
+// no key at all: the letter stands on its finger's rule, and under the typing line there is
+// almost nothing but air. the map has to be built by eye, which is the trade
+.keypad_plain {
+  .keypad__key {
+    line-height: 44px;
+    color: var(--tt-chrome);
+    border-bottom: 2px solid var(--tt-key);
+    &.keypad__to-type {
+      color: var(--tt-gold-text);
+      border-bottom: 4px solid var(--tt-gold);
+    }
+    &.keypad__pressed {
+      color: var(--tt-ink);
+      border-bottom-width: 4px;
+    }
+    &.keypad__wrong {
+      color: var(--tt-error);
+      border-bottom: 4px solid var(--tt-error);
+    }
   }
+}
+
+.keypad_plain:not(.keypad_no-fingers) {
+  .keypad__key {
+    &[data-finger$="index"], &[data-finger="thumb"] {
+      border-bottom-color: var(--tt-fing-1-line);
+    }
+    &[data-finger="middle"] {
+      border-bottom-color: var(--tt-fing-2-line);
+    }
+    &[data-finger="ring"] {
+      border-bottom-color: var(--tt-fing-3-line);
+    }
+    &[data-finger="pinky"] {
+      border-bottom-color: var(--tt-fing-4-line);
+    }
+    &.keypad__to-type {
+      border-bottom-color: var(--tt-gold);
+    }
+    &.keypad__wrong {
+      border-bottom-color: var(--tt-error);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- wash and temperature
+// both are flat keys with a wash behind the letter, so the box they share is written once
+.keypad_wash, .keypad_temperature {
+  .keypad__key {
+    color: var(--tt-ink);
+    border: 1px solid var(--tt-key);
+    border-radius: var(--tt-radius-key);
+    line-height: 48px;
+    &.keypad__to-type {
+      color: var(--tt-gold-text);
+      border-color: var(--tt-gold);
+      background: var(--tt-gold-tint);
+    }
+    // the two live states are the one place these treatments leave the wash: a colour the
+    // board does not otherwise use is what makes a keystroke readable at speed
+    &.keypad__pressed {
+      color: var(--tt-bg);
+      border-color: transparent;
+      background: var(--tt-ink);
+    }
+    &.keypad__wrong {
+      color: var(--tt-bg);
+      border-color: transparent;
+      background: var(--tt-error);
+    }
+  }
+}
+
+// one hue per finger, mirrored across the hands: the same colour left and right, so the
+// symmetry of the two hands reads before anything else does
+.keypad_wash:not(.keypad_no-fingers) {
+  .keypad__key {
+    &[data-finger$="index"], &[data-finger="thumb"] {
+      background: var(--tt-fing-1);
+    }
+    &[data-finger="middle"] {
+      background: var(--tt-fing-2);
+    }
+    &[data-finger="ring"] {
+      background: var(--tt-fing-3);
+    }
+    &[data-finger="pinky"] {
+      background: var(--tt-fing-4);
+    }
+  }
+}
+
+// left hand warm, right hand cool, and the strength of the finger is saturation. which hand
+// to move is legible before the letter has been read. Space has no hand and stays on the
+// ground rather than being given one
+.keypad_temperature:not(.keypad_no-fingers) {
+  .keypad__key {
+    &[data-hand="left"][data-finger$="index"] {
+      background: var(--tt-warm-1);
+    }
+    &[data-hand="left"][data-finger="middle"] {
+      background: var(--tt-warm-2);
+    }
+    &[data-hand="left"][data-finger="ring"] {
+      background: var(--tt-warm-3);
+    }
+    &[data-hand="left"][data-finger="pinky"] {
+      background: var(--tt-warm-4);
+    }
+    &[data-hand="right"][data-finger$="index"] {
+      background: var(--tt-cool-1);
+    }
+    &[data-hand="right"][data-finger="middle"] {
+      background: var(--tt-cool-2);
+    }
+    &[data-hand="right"][data-finger="ring"] {
+      background: var(--tt-cool-3);
+    }
+    &[data-hand="right"][data-finger="pinky"] {
+      background: var(--tt-cool-4);
+    }
+  }
+}
+
+// the three token treatments say their states again after the wash, for the same reason
+// classic does: a background set by the finger would otherwise outrank one set by a state
+.keypad_wash:not(.keypad_no-fingers), .keypad_temperature:not(.keypad_no-fingers) {
+  .keypad__key {
+    &.keypad__to-type {
+      background: var(--tt-gold-tint);
+    }
+    &.keypad__pressed {
+      background: var(--tt-ink);
+    }
+    &.keypad__wrong {
+      background: var(--tt-error);
+    }
+  }
+}
+
+// last in the file on purpose, and matched on [data-key] to carry the weight of a state rule:
+// the label colour is set by every treatment above, the gold of the next key included, and a
+// keyboard with the letters off must not read out the one letter it is waiting for. the key
+// keeps its width, so the board does not move when the setting changes
+.keypad_unlabelled .keypad__key[data-key] {
+  color: transparent;
 }

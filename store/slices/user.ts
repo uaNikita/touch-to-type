@@ -35,8 +35,6 @@ export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActi
 
     setUserState: data => patch(user => mergeState(user, data)),
 
-    setHiddenChars: value => patch({ hiddenChars: value }),
-
     addStatistic: statistic => patch(user => {
       const sessions = user.statistic ?? [];
       const index = sessions.findIndex(({ start }) => start === statistic.start);

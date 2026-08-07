@@ -44,6 +44,24 @@ const payload = (
     bio: authUser.bio ?? null,
     keyboard: settings.keyboard,
     theme: settings.theme,
+    // the columns are flat and the store is not, so the two nested branches are built back up
+    // here. it is the one place that mapping is written down in this direction — `patch` below
+    // is the other way round
+    line: {
+      font: settings.lineFont,
+      weight: settings.lineWeight,
+      whitespace: settings.lineWhitespace,
+      whitespaceMark: settings.lineWhitespaceMark,
+      caret: settings.lineCaret,
+      caretMovement: settings.lineCaretMovement,
+    },
+    keypad: {
+      design: settings.keypadDesign,
+      labels: settings.keypadLabels,
+      fingerColours: settings.keypadFingerColours,
+      nextKey: settings.keypadNextKey,
+      sound: settings.keypadSound,
+    },
     metronome: {
       on: settings.metronomeOn,
       interval: settings.metronomeInterval,
@@ -77,13 +95,26 @@ const get: SessionHandler = (req, res, next) => {
 // happens here. reading only these paths is the first of the two whitelists; queries/settings
 // picks again over the column names
 const patch: SessionHandler = (req, res, next) => {
-  const { keyboard, theme, metronome } = req.body ?? {};
+  const {
+    keyboard, theme, metronome, line, keypad,
+  } = req.body ?? {};
 
   updateSettings(req.authUser!.id, {
     keyboard,
     theme,
     metronomeOn: metronome?.on,
     metronomeInterval: metronome?.interval,
+    lineFont: line?.font,
+    lineWeight: line?.weight,
+    lineWhitespace: line?.whitespace,
+    lineWhitespaceMark: line?.whitespaceMark,
+    lineCaret: line?.caret,
+    lineCaretMovement: line?.caretMovement,
+    keypadDesign: keypad?.design,
+    keypadLabels: keypad?.labels,
+    keypadFingerColours: keypad?.fingerColours,
+    keypadNextKey: keypad?.nextKey,
+    keypadSound: keypad?.sound,
   })
     .then(() => res.json(httpStatus[200]))
     .catch(next);

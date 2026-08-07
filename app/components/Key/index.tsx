@@ -19,15 +19,9 @@ const Key = (props: KeyProps) => {
   } = props;
 
   if (type === 'number' || type === 'non-alphanumeric') {
-    let className = 'keyboard__shift-key';
-
-    if (classNameShift) {
-      className = classNameShift;
-    }
-
     return (
       <span {...rest}>
-        <span className={className}>
+        <span className={classNameShift}>
           {shiftChar}
         </span>
         {char}

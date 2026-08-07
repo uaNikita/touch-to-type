@@ -1,5 +1,7 @@
-// the readout on the left, the two controls on the right, over the same column the typing
-// surface uses — so the figures line up with the first character rather than with the page
+// the readout, over the same column the typing surface uses — so the figures line up with the
+// first character rather than with the page. it was a two-sided bar until the eye and the
+// metronome's button became settings rows; what sat on the right is the gear now, and that
+// belongs to the line rather than to this
 .root {
   position: relative;
   width: 100%;
@@ -12,25 +14,3 @@
   margin: 30px auto 0;
 }
 
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.menu {
-  margin-right: 5px;
-}
-
-// the controls recede: they are settings for the thing being done, not part of doing it
-.eye {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--tt-radius);
-  font-size: 16px;
-  color: var(--tt-chrome);
-  &:hover {
-    color: var(--tt-ink);
-    background-color: var(--tt-surface);
-  }
-}

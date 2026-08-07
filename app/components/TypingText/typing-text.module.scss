@@ -6,13 +6,25 @@
 // the one px size in the tree that is not a bug — the type scale is for the interface, and the
 // line is the visitor's own setting to make.
 //
-// the vertical margin is here rather than on each mode: the design stacks a screen with a
-// single `gap: 30px` and no exceptions
-.root {
+// the vertical margin is here rather than on each mode: the design stacks a screen with one
+// gap and no exceptions.
+
+// the column, and what the gear beside it is positioned against. it carries the width and the
+// air, so that the settings panel opens *inside* the column rather than pushing the line out
+// of it
+.wrap {
+  position: relative;
   width: 100%;
   max-width: var(--tt-col-max);
   min-width: var(--tt-col-min);
-  margin: 30px auto;
+  margin: 5rem auto;
+}
+
+// `position: relative` is what the sliding caret is measured against — this is the
+// offsetParent of every character on the line
+.root {
+  position: relative;
+  width: 100%;
   font-family: var(--tt-font-line);
   font-size: 34px;
   letter-spacing: 0.01em;
@@ -27,6 +39,10 @@
   text-align: center;
 }
 
+.root.bold {
+  font-weight: 600;
+}
+
 // the ink is what has been typed and the grey what is coming. it was the other way round — the
 // typed half at 20% opacity — so the line was faintest exactly where it was being read
 .typed {
@@ -34,20 +50,69 @@
 }
 
 // gold marks the position the line is waiting at, the one thing that has to be seen at a
-// glance. the blink is ours: the design is a still, and a caret that does not move is hard to
-// find again after looking away from the screen
+// glance. the caret is the character itself, painted one of four ways: everything below draws
+// on the box the letter already occupies, so switching shape never moves a single character.
+//
+// box-shadow rather than a border or a padding — those are what the design's own rules use,
+// and they would push the rest of the line along by two pixels on every keystroke
 .caret {
-  outline: 1px solid var(--tt-gold);
+  color: var(--tt-ink);
+}
+
+.caretLine {
+  box-shadow: inset 2.4px 0 0 var(--tt-gold);
   animation: caret 1s infinite linear;
 }
 
+.caretBlock {
+  background: var(--tt-gold);
+  color: var(--tt-bg);
+}
+
+.caretBox {
+  box-shadow: inset 0 0 0 2px var(--tt-gold);
+}
+
+.caretUnderline {
+  box-shadow: inset 0 -3px 0 var(--tt-gold);
+}
+
+// the blink is ours and only the hairline gets it: the design is a still, and a 2px rule is
+// hard to find again after looking away from the screen. the other three shapes carry the
+// character on a patch of gold, which needs no help being found — and blinking one would
+// flash the letter the visitor is trying to read
 @keyframes caret {
   40% {
-    visibility: hidden;
+    box-shadow: inset 2.4px 0 0 transparent;
   }
   to {
-    visibility: hidden;
+    box-shadow: inset 2.4px 0 0 transparent;
   }
+}
+
+// nothing left to type. this is the one caret that is not a character, so it keeps the
+// hairline it has always been rather than one of the four shapes
+.caretEnd {
+  outline: 1px solid var(--tt-gold);
+}
+
+// the smooth mode: a copy of the current character, taken out of the flow and slid to where
+// the character underneath it sits. the copy is what carries the shape, and the original is
+// only holding the space open
+.sliding {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 90ms ease-out, width 90ms ease-out;
+  // the caret must not swallow a click meant for the text under it
+  pointer-events: none;
+}
+
+.hidden {
+  visibility: hidden;
 }
 
 // the marks are always in the markup and only ever hidden, so switching the setting does not
@@ -67,4 +132,10 @@
   .space, .enter {
     visibility: visible;
   }
+}
+
+// a hidden mark inside a block caret would still be a gap of gold, which is right — the space
+// is a character the line is waiting for like any other
+.caretBlock .space, .caretBlock .enter {
+  color: var(--tt-bg);
 }

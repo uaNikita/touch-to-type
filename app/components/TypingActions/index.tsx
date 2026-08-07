@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
 
-import { useActions, useSelector } from 'store/react';
-import { Eye, EyeOff } from 'lucide-react';
 import Statistic from './Statistic';
 import Metronome from './Metronome';
 
@@ -14,30 +12,17 @@ interface ActionsProps {
   statistic?: ReactNode;
 }
 
-const Actions = ({ statistic }: ActionsProps) => {
-  const hiddenChars = useSelector(({ user }) => user.hiddenChars);
+// the bar over the typing surface. it used to carry two controls on the right — the eye that
+// toggled the whitespace marks and the metronome's play button with a slider hidden behind a
+// hover — and both are settings, so both are settings rows now, in the panel the gear beside
+// the line opens. what is left is the readout, and a metronome that renders nothing and only
+// keeps the beat
+const Actions = ({ statistic }: ActionsProps) => (
+  <div className={styles.root}>
+    {statistic ?? <Statistic />}
 
-  const { setHiddenChars } = useActions();
-
-  return (
-    <div className={styles.root}>
-      {statistic ?? <Statistic />}
-
-      <div className={styles.actions}>
-        <button
-          type="button"
-          className={styles.eye}
-          onClick={() => setHiddenChars(!hiddenChars)}
-          title="Hidden characters"
-          aria-label="Hidden characters"
-        >
-          {hiddenChars ? <EyeOff /> : <Eye />}
-        </button>
-
-        <Metronome />
-      </div>
-    </div>
-  );
-};
+    <Metronome />
+  </div>
+);
 
 export default Actions;

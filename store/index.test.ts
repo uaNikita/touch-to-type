@@ -75,10 +75,10 @@ describe('store construction', () => {
     const a = makeStore();
     const b = makeStore();
 
-    a.getState().setHiddenChars(false);
+    a.getState().setUserState({ line: { whitespace: false } });
 
-    expect(a.getState().user.hiddenChars).toBe(false);
-    expect(b.getState().user.hiddenChars).toBe(true);
+    expect(a.getState().user.line.whitespace).toBe(false);
+    expect(b.getState().user.line.whitespace).toBe(true);
   });
 
   it('never aliases constants/defaultState', () => {
@@ -490,7 +490,7 @@ describe('the user slice', () => {
     const store = makeStore();
 
     store.getState().init();
-    store.getState().setHiddenChars(false);
+    store.getState().setUserState({ line: { whitespace: false } });
     store.getState().setUserState({ email: 'a@b.c' });
     store.getState().setRace('abc');
     store.getState().addTouch('a', 'a');
@@ -500,7 +500,7 @@ describe('the user slice', () => {
     const state = store.getState();
 
     expect(state.user.email).toBeNull();
-    expect(state.user.hiddenChars).toBe(true);
+    expect(state.user.line.whitespace).toBe(true);
     expect(state.user.statistic).toStrictEqual([]);
     expect(state.main.sessionStatistic.presses).toStrictEqual([]);
     expect(state.fetch.anonymousToken).toBeNull();
@@ -514,14 +514,14 @@ describe('subscriptions', () => {
     const store = makeStore();
     const seen: boolean[] = [];
 
-    const unsubscribe = store.subscribe((state: Store) => seen.push(state.user.hiddenChars));
+    const unsubscribe = store.subscribe((state: Store) => seen.push(state.user.line.whitespace));
 
-    store.getState().setHiddenChars(false);
-    store.getState().setHiddenChars(true);
+    store.getState().setUserState({ line: { whitespace: false } });
+    store.getState().setUserState({ line: { whitespace: true } });
 
     unsubscribe();
 
-    store.getState().setHiddenChars(false);
+    store.getState().setUserState({ line: { whitespace: false } });
 
     expect(seen, 'two notifications, none after unsubscribing').toStrictEqual([false, true]);
   });
@@ -533,7 +533,7 @@ describe('subscriptions', () => {
 
     const { practice, learn } = store.getState();
 
-    store.getState().setHiddenChars(false);
+    store.getState().setUserState({ line: { whitespace: false } });
 
     expect(store.getState().practice).toBe(practice);
     expect(store.getState().learn).toBe(learn);

@@ -1,0 +1,54 @@
+// the icon sits outside the column, level with the top of what it changes, and is nearly
+// invisible until it is looked for: it shares the screen with the line the visitor is reading
+// and must not compete with it. the parent is what it is positioned against — both callers
+// give it a relative box the width of their own column
+.gear {
+  position: absolute;
+  left: 100%;
+  top: -10px;
+  margin-left: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--tt-chrome);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  opacity: 0.28;
+  transition: opacity 140ms ease, color 140ms ease;
+  // the icons are sized in em everywhere else, which follows the text they sit in. this one
+  // sits in nothing, so it says its own size — see the `.lucide` rule in _base.scss
+  svg {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+// no box on hover: the icon itself comes up, and the colour is carried by the stroke it is
+// already drawn with
+.gear:hover, .gear:focus-visible {
+  opacity: 1;
+  color: var(--tt-ink);
+}
+
+.gear.open {
+  opacity: 1;
+  color: var(--tt-gold);
+}
+
+// no border and no card. the panel is part of the page it opened on, and a surface behind it
+// would put the settings in front of the drill rather than beside it
+.block {
+  padding: 6px 0 var(--tt-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-4);
+}
+
+.title {
+  font-size: var(--tt-text-md);
+  color: var(--tt-ink);
+}

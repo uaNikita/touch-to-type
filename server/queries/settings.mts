@@ -14,7 +14,7 @@ import { eq } from 'drizzle-orm';
 import db from '../database.mts';
 import { userSettings } from '../schema.mts';
 
-import type { Theme } from '../../constants/defaultState.ts';
+import type { KeypadSettings, LineSettings, Theme } from '../../constants/defaultState.ts';
 
 type Settings = typeof userSettings.$inferSelect;
 
@@ -25,6 +25,17 @@ export interface SettingsPatch {
   theme?: Theme;
   metronomeOn?: boolean;
   metronomeInterval?: number;
+  lineFont?: LineSettings['font'];
+  lineWeight?: LineSettings['weight'];
+  lineWhitespace?: boolean;
+  lineWhitespaceMark?: LineSettings['whitespaceMark'];
+  lineCaret?: LineSettings['caret'];
+  lineCaretMovement?: LineSettings['caretMovement'];
+  keypadDesign?: KeypadSettings['design'];
+  keypadLabels?: boolean;
+  keypadFingerColours?: boolean;
+  keypadNextKey?: boolean;
+  keypadSound?: boolean;
 }
 
 const pick = <T extends object>(source: T, keys: readonly (keyof T)[]) => {
@@ -41,6 +52,9 @@ const pick = <T extends object>(source: T, keys: readonly (keyof T)[]) => {
 
 const SETTINGS_KEYS = [
   'keyboard', 'theme', 'metronomeOn', 'metronomeInterval',
+  'lineFont', 'lineWeight', 'lineWhitespace', 'lineWhitespaceMark', 'lineCaret',
+  'lineCaretMovement',
+  'keypadDesign', 'keypadLabels', 'keypadFingerColours', 'keypadNextKey', 'keypadSound',
 ] as const satisfies readonly (keyof SettingsPatch)[];
 
 export const getSettings = async (userId: string): Promise<Settings | undefined> => {

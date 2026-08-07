@@ -1,0 +1,11 @@
+// shared by the option pages, because they are the same page twice: a group of settings and,
+// under it, the thing being set. the group itself is a component — the gear beside the line
+// opens the very same one — and only the preview under it belongs to these pages
+
+// the live board or line under the settings. it is not a mock: it is the same component the
+// modes draw, reading the same store, so a setting is seen rather than described
+.preview {
+  margin-top: var(--tt-space-5);
+  padding-top: var(--tt-space-4);
+  border-top: 1px solid var(--tt-rule);
+}

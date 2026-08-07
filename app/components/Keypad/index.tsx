@@ -2,25 +2,47 @@ import classNames from 'classnames';
 
 import { useSelector } from 'store/react';
 import Key from 'components/Key';
+import ContextualSettings from 'components/ContextualSettings';
+import KeypadSettings from 'components/KeypadSettings';
 
-const KeyPad = () => {
+import type { KeypadSettings as Keypad } from 'constants/defaultState';
+
+interface KeypadProps {
+  // the gear beside the board. the options page's own preview is the one place it is not
+  // wanted: the settings it opens are the ones that page is already showing
+  settings?: boolean;
+}
+
+// the four treatments, and the reason each is a class rather than a value read in javascript:
+// what a key looks like is the stylesheet's business. `classic` is the keyboard this app has
+// always drawn — the 3D cap with its own finger colours — and the other three are the design's
+const designs: Record<Keypad['design'], string> = {
+  classic: 'keypad_classic',
+  plain: 'keypad_plain',
+  wash: 'keypad_wash',
+  temperature: 'keypad_temperature',
+};
+
+const KeyPad = ({ settings = true }: KeypadProps) => {
   const {
     keys,
     pressedKeys,
     pressedWrongKeys,
     idCharsToType,
-  } = useSelector(({ main }) => ({
+    keypad,
+  } = useSelector(({ main, user }) => ({
     keys: main.keys,
     pressedKeys: main.pressedKeys,
     pressedWrongKeys: main.pressedWrongKeys,
     idCharsToType: main.idCharsToType,
+    keypad: user.keypad,
   }));
 
   const keysNode = keys.map(obj => {
     const className = classNames('keypad__key', {
       keypad__pressed: pressedKeys.indexOf(obj.id) + 1,
       keypad__wrong: pressedWrongKeys.indexOf(obj.id) + 1,
-      'keypad__to-type': idCharsToType.indexOf(obj.id) + 1,
+      'keypad__to-type': keypad.nextKey && idCharsToType.indexOf(obj.id) + 1,
     });
 
     let finger: string = obj.finger;
@@ -32,7 +54,12 @@ const KeyPad = () => {
     const keyProps = {
       className,
       'data-key': obj.id,
+      // the finger is what every treatment paints by, so it stays on the element and the
+      // stylesheet is what stops reading it when the colours are switched off
       'data-finger': finger,
+      // Space has no hand — either thumb reaches it — and the temperature treatment leaves it
+      // on the ground for exactly that reason
+      'data-hand': obj.hand,
     };
 
     return (
@@ -48,8 +75,23 @@ const KeyPad = () => {
   });
 
   return (
-    <div className="keypad">
-      {keysNode}
+    <div className="keypad-column">
+      {settings && (
+        <ContextualSettings title="Keyboard hints">
+          <KeypadSettings />
+        </ContextualSettings>
+      )}
+
+      <div
+        className={classNames('keypad', designs[keypad.design], {
+          // the labels are hidden rather than dropped: a key with no text in it is a key of a
+          // different width, and the whole board would reflow when the setting changed
+          keypad_unlabelled: !keypad.labels,
+          'keypad_no-fingers': !keypad.fingerColours,
+        })}
+      >
+        {keysNode}
+      </div>
     </div>
   );
 };

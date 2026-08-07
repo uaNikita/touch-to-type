@@ -156,7 +156,6 @@ export interface MainActions {
 export interface UserActions {
   clearUserState: () => void;
   setUserState: (data: DeepPartial<UserState>) => void;
-  setHiddenChars: (value: boolean) => void;
   addStatistic: (statistic: Session) => void;
   processSetUserSettings: (settings: DeepPartial<UserState>) => Promise<unknown>;
   processAddStatistic: (run: SessionRun) => Promise<unknown>;

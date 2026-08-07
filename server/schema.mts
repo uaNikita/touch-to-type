@@ -28,7 +28,9 @@ import { user } from './authSchema.mts';
 
 import { defaults } from '../constants/defaultState.ts';
 
-import type { Theme, UserMode } from '../constants/defaultState.ts';
+import type {
+  KeypadSettings, LineSettings, Theme, UserMode,
+} from '../constants/defaultState.ts';
 import type { LanguageName } from '../constants/languages/types.ts';
 import type { TextSource } from '../constants/texts.ts';
 
@@ -87,10 +89,57 @@ export const userSettings = pgTable('user_settings', {
   metronomeInterval: integer('metronome_interval')
     .notNull()
     .default(defaults.user.metronome.interval),
+
+  // how the typing line is drawn. these are flattened out of `user.line`, the way the
+  // metronome's two are, because a column per setting is what a check constraint can guard —
+  // a json blob would take whatever the request said
+  lineFont: text('line_font').$type<LineSettings['font']>().notNull().default(defaults.user.line.font),
+  lineWeight: integer('line_weight')
+    .$type<LineSettings['weight']>()
+    .notNull()
+    .default(defaults.user.line.weight),
+  lineWhitespace: boolean('line_whitespace').notNull().default(defaults.user.line.whitespace),
+  lineWhitespaceMark: text('line_whitespace_mark')
+    .$type<LineSettings['whitespaceMark']>()
+    .notNull()
+    .default(defaults.user.line.whitespaceMark),
+  lineCaret: text('line_caret')
+    .$type<LineSettings['caret']>()
+    .notNull()
+    .default(defaults.user.line.caret),
+  lineCaretMovement: text('line_caret_movement')
+    .$type<LineSettings['caretMovement']>()
+    .notNull()
+    .default(defaults.user.line.caretMovement),
+
+  // how the on-screen keyboard is drawn, and how much it gives away
+  keypadDesign: text('keypad_design')
+    .$type<KeypadSettings['design']>()
+    .notNull()
+    .default(defaults.user.keypad.design),
+  keypadLabels: boolean('keypad_labels').notNull().default(defaults.user.keypad.labels),
+  keypadFingerColours: boolean('keypad_finger_colours')
+    .notNull()
+    .default(defaults.user.keypad.fingerColours),
+  keypadNextKey: boolean('keypad_next_key').notNull().default(defaults.user.keypad.nextKey),
+  keypadSound: boolean('keypad_sound').notNull().default(defaults.user.keypad.sound),
 }, table => [
   // the union in constants/defaultState has exactly two members and the stylesheet answers
   // for both. a third value would paint nothing, so the database refuses it
   check('user_settings_theme', sql`${table.theme} in ('light', 'dark')`),
+  // every one of these is a union in constants/defaultState and a class in a stylesheet. a
+  // value outside the set would draw nothing at all, so it is refused here as well as in the
+  // controller's whitelist — the two are not the same guard: one is what this app writes,
+  // the other is what the column is allowed to hold
+  check('user_settings_line_font', sql`${table.lineFont} in ('sans', 'serif')`),
+  check('user_settings_line_weight', sql`${table.lineWeight} in (400, 600)`),
+  check('user_settings_line_whitespace_mark', sql`${table.lineWhitespaceMark} in ('bar', 'bullet')`),
+  check('user_settings_line_caret', sql`${table.lineCaret} in ('line', 'block', 'box', 'underline')`),
+  check('user_settings_line_caret_movement', sql`${table.lineCaretMovement} in ('jump', 'smooth')`),
+  check(
+    'user_settings_keypad_design',
+    sql`${table.keypadDesign} in ('classic', 'plain', 'wash', 'temperature')`,
+  ),
 ]);
 
 // ---------------------------------------------------------------- learn

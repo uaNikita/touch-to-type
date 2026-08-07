@@ -1,0 +1,38 @@
+// `.tt-seg` from the design, and the two things that make it read as one control: the track is
+// a surface with no border, and the chosen option is the only thing raised off it
+.root {
+  display: inline-flex;
+  align-items: center;
+  // the track's own metric, in px on purpose: it is the frame around the capsule rather than
+  // space between words, and at 3px it is closer to a border than to air
+  gap: 2px;
+  padding: 3px;
+  background: var(--tt-surface);
+  border-radius: 9px;
+}
+
+.option {
+  font-family: var(--tt-font-text);
+  font-size: var(--tt-text-xs);
+  line-height: 1.25;
+  // em rather than rem: the padding belongs to the label inside it, so it follows this
+  // control's own size instead of the document's. one set of numbers then fits a segmented
+  // control at any size it is ever set at
+  padding: 0.45em 0.9em;
+  border: 0;
+  border-radius: 7px;
+  color: var(--tt-chrome);
+  background: transparent;
+  cursor: pointer;
+  &:hover {
+    color: var(--tt-ink);
+  }
+}
+
+.option.active {
+  color: var(--tt-ink);
+  background: var(--tt-raise);
+  // a hairline rather than a shadow: the capsule is lifted by contrast with the track, and a
+  // drop shadow under a 7px radius reads as a smudge
+  box-shadow: inset 0 0 0 1px var(--tt-key);
+}

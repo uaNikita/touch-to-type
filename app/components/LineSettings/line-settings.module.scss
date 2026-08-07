@@ -1,0 +1,6 @@
+// the metronome's interval is the one control here that is not a set of options, so it is the
+// one that needs a width of its own: a slider stretched across the whole grid column would
+// claim to be the most important thing on the panel
+.slider {
+  width: 180px;
+}

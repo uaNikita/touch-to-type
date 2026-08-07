@@ -8,10 +8,17 @@ import type { Route } from './+types/index';
 
 const base = '/options';
 
+// the two things there are to set: the keyboard and the line. the layout used to be a third
+// page beside them, which split one question in half — which keys exist and how they are
+// drawn are both about the board under the visitor's hands
 const menuLinks = [
   {
-    url: '/keyboard',
-    text: 'Keyboard layout',
+    url: '/keypad',
+    text: 'Keyboard',
+  },
+  {
+    url: '/text',
+    text: 'Typing text',
   },
 ];
 

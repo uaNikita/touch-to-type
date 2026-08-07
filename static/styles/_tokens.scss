@@ -55,12 +55,50 @@
   --tt-col-min: 640px;
   --tt-col-max: 880px;
 
-  --tt-space-1: 4px;
-  --tt-space-2: 8px;
-  --tt-space-3: 14px;
-  --tt-space-4: 22px;
-  --tt-space-5: 32px;
-  --tt-space-6: 48px;
+  // the finger inks, and the one part of the system the two old keyboards are outside of.
+  // four hues mirrored across the hands, all at one lightness so that no finger shouts and
+  // gold stays free for the key the line is waiting on. `-line` is the same hue at a weight
+  // that reads as a rule under a letter rather than as a wash behind it
+  --tt-fing-1: oklch(0.94 0.045 25);    // index
+  --tt-fing-2: oklch(0.94 0.042 128);   // middle
+  --tt-fing-3: oklch(0.94 0.038 245);   // ring
+  --tt-fing-4: oklch(0.94 0.036 305);   // pinky
+  --tt-fing-1-line: oklch(0.66 0.13 25);
+  --tt-fing-2-line: oklch(0.62 0.10 128);
+  --tt-fing-3-line: oklch(0.63 0.11 245);
+  --tt-fing-4-line: oklch(0.63 0.11 305);
+
+  // the temperature treatment: left hand warm, right hand cool, and the strength of the
+  // finger is saturation — index densest, pinky nearly the ground. which hand to move is
+  // then legible before the letter has been read.
+  //
+  // the four steps are wider apart than the design's, which sat inside 0.018–0.065 of chroma
+  // at one lightness: on a real board, at 50px a key, the middle two were the same colour.
+  // lightness carries part of the ramp here so the steps separate without any of them turning
+  // into a fill — a wash that reads as a panel is exactly what the system forbids
+  --tt-warm-1: oklch(0.90 0.100 32);
+  --tt-warm-2: oklch(0.92 0.075 32);
+  --tt-warm-3: oklch(0.94 0.050 32);
+  --tt-warm-4: oklch(0.96 0.028 32);
+  --tt-cool-1: oklch(0.90 0.090 232);
+  --tt-cool-2: oklch(0.92 0.070 232);
+  --tt-cool-3: oklch(0.94 0.048 232);
+  --tt-cool-4: oklch(0.96 0.026 232);
+
+  // the air, and it is in rem for the same reason the type scale is: this is the space
+  // *between text*, and a visitor who has set a larger default font is asking for a larger
+  // interface rather than the same one with the words closer together. it was px, which left
+  // the type growing and the gaps around it standing still.
+  //
+  // what stays in px is everything that serves the drawing rather than the text — hairlines,
+  // radii, icon boxes, the three keyboards. a 1px rule at a 20px root would be 1.25px, and on
+  // a fractional device ratio that is a smudge rather than a line
+  --tt-space-1: 0.25rem;     // 4px
+  --tt-space-2: 0.5rem;      // 8px
+  --tt-space-3: 0.875rem;    // 14px
+  --tt-space-4: 1.375rem;    // 22px
+  --tt-space-5: 2rem;        // 32px
+  --tt-space-6: 3rem;        // 48px
 }
 
 [data-theme='dark'] {
@@ -80,11 +118,30 @@
   --tt-key: rgba(243, 242, 242, 0.2);
   --tt-shadow: 0 14px 30px rgba(0, 0, 0, 0.36);
   --tt-raise: #35322f;
+
+  // the same hues held to the dark ground's lightness rather than inverted: a wash light
+  // enough to read on paper is a lamp on a dark page
+  --tt-fing-1: oklch(0.34 0.045 25);
+  --tt-fing-2: oklch(0.34 0.040 128);
+  --tt-fing-3: oklch(0.34 0.040 245);
+  --tt-fing-4: oklch(0.34 0.038 305);
+  --tt-fing-1-line: oklch(0.72 0.12 25);
+  --tt-fing-2-line: oklch(0.70 0.10 128);
+  --tt-fing-3-line: oklch(0.71 0.10 245);
+  --tt-fing-4-line: oklch(0.71 0.10 305);
+  --tt-warm-1: oklch(0.40 0.085 32);
+  --tt-warm-2: oklch(0.36 0.062 32);
+  --tt-warm-3: oklch(0.32 0.042 32);
+  --tt-warm-4: oklch(0.28 0.024 32);
+  --tt-cool-1: oklch(0.40 0.080 232);
+  --tt-cool-2: oklch(0.36 0.058 232);
+  --tt-cool-3: oklch(0.32 0.040 232);
+  --tt-cool-4: oklch(0.28 0.022 232);
 }
 
-// the serif reading mode of the typing line. nothing sets this attribute yet — the setting
-// it belongs to does not exist — but the line already asks for --tt-font-line, so adding
-// the control later is one checkbox and no stylesheet change
+// the serif reading mode of the typing line. the attribute goes on the line's own element
+// rather than on the document: it is the text being typed that changes face, and the
+// interface around it stays on Inter whatever the setting says
 [data-line-font='serif'] {
   --tt-font-line: var(--tt-font-line-serif);
 }

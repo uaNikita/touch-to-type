@@ -43,6 +43,13 @@
       "when": 1786024208174,
       "tag": "0005_solid_sage",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1786133268680,
+      "tag": "0006_plain_wiccan",
+      "breakpoints": true
     }
   ]
 }
