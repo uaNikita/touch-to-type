@@ -1,7 +1,7 @@
 // the one entry point here — every other file is a partial. sass requires @use to
 // come before any rule, so the element styles that used to sit in the middle of this
 // list live in _base.scss now and the file stays a plain manifest. the order below is
-// the cascade order: tokens, reset, elements, then blocks
+// the cascade order: tokens, reset, elements, then components
 @use 'tokens';
 @use 'reset';
 @use 'base';
@@ -9,15 +9,15 @@
 // Custom plugins styles
 @use 'plugins/perfect-scrollbar';
 
-// Blocks
-@use 'blocks/button';
-@use 'blocks/error';
-@use 'blocks/keyboard';
-@use 'blocks/keypad';
-@use 'blocks/menu';
-@use 'blocks/layout';
-@use 'blocks/sub-layout';
-@use 'blocks/submenu-link';
-@use 'blocks/pseudo';
-@use 'blocks/drop-down';
-@use 'blocks/slider';
+// Components
+@use 'components/button';
+@use 'components/error';
+@use 'components/keyboard';
+@use 'components/keypad';
+@use 'components/menu';
+@use 'components/layout';
+@use 'components/sub-layout';
+@use 'components/submenu-link';
+@use 'components/pseudo';
+@use 'components/drop-down';
+@use 'components/slider';

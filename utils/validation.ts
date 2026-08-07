@@ -1,5 +1,5 @@
 // every validator answers with a flat { field: message } map, empty when the value is
-// good, so a form composes the ones it needs with object spread. blocks/Form/useAppForm
+// good, so a form composes the ones it needs with object spread. app/components/Form/useAppForm
 // is what adapts that shape to react-hook-form's resolver
 export type ValidationErrors = Record<string, string>;
 

@@ -43,9 +43,9 @@
     // the only place the aliases are written down: vite reads them through
     // resolve.tsconfigPaths and eslint through the typescript resolver. the bare form is
     // listed only for the two directories that have an index — `from 'utils'` and
-    // `from 'utils/validation'` both occur, but there is no `blocks/index.js` to import
+    // `from 'utils/validation'` both occur, but there is no `components/index.js` to import
     "paths": {
-      "blocks/*": ["./blocks/*"],
+      "components/*": ["./app/components/*"],
       "constants/*": ["./constants/*"],
       "static/*": ["./static/*"],
       "store": ["./store"],
@@ -57,7 +57,7 @@
 
   "include": [
     ".react-router/types/**/*",
-    "blocks",
+    "app",
     "constants",
     "store",
     "server",

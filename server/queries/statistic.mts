@@ -1,4 +1,4 @@
-// the statistic queries, and the reason the migration was worth doing: blocks/StatisticPage
+// the statistic queries, and the reason the migration was worth doing: app/routes/statistic
 // used to receive every session a visitor had ever typed, with every keystroke of each, and
 // sum them in the browser on every filter change. these do the summing in postgres and answer
 // with the two row sets the page actually draws.

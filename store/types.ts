@@ -95,7 +95,7 @@ export interface UserResponse {
   learn: LearnProgress;
 }
 
-// the two row sets blocks/StatisticPage draws, summed and filtered by the server
+// the two row sets app/routes/statistic draws, summed and filtered by the server
 export interface StatisticResponse {
   sessions: {
     startedAt: string;

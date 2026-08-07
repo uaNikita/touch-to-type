@@ -13,7 +13,7 @@ Russian typewriter layout).
 the layer SSR never reaches and the browser is otherwise the only way to),
 `constants/learn.test.ts` (10 over the learn mode's progression rules, which the browser and
 the server both run and so must not be able to disagree about) and
-`blocks/StatisticPage/rows.test.ts` (17 over the chart arithmetic, which has to agree with
+`app/routes/statistic/rows.test.ts` (17 over the chart arithmetic, which has to agree with
 what postgres answers, and over the filter's two directions, which have to agree with each
 other). All three are pure — no dom, no server. Nothing else is covered: no component renders,
 no route, no socket. Verification outside them is still manual — run the app, or at minimum
@@ -136,7 +136,7 @@ The ssr entry is **the express app**, not a react entry — that is the whole of
 graph covers the request. The route modules reach it through
 `virtual:react-router/server-build`, which react-router's plugin resolves.
 
-There is no `index.html` and no manifest to walk: `root.tsx` renders the document, and
+There is no `index.html` and no manifest to walk: `app/root.tsx` renders the document, and
 `<Links />` and `<Scripts />` emit the stylesheet, modulepreload and module tags that
 `readAssetTags` used to assemble by hand out of `dist/.vite/manifest.json`. In development
 the same components emit source urls instead, plus react-router's own hmr runtime — nothing
@@ -177,10 +177,30 @@ the server bundle. Its own dependencies (`date-fns`, `@date-fns/tz`) stay extern
 
 ### Routes and types
 
-`react-router.config.ts` sets `appDirectory: '.'`, so **the repo root is the app directory** and
-a route module is the component's own `index.tsx` — `routes.ts` names each one by the same path
-an import would. There is no parallel `app/routes/` tree of re-exports to keep in step with
-`blocks/`.
+`react-router.config.ts` sets `appDirectory: 'app'`, and `app/` holds three things: `root.tsx`,
+`routes.ts`, and the two directories the tree is split into. `routes/` is where a page *lives* —
+not a re-export pointing at one somewhere else — and its directories are named after the urls
+they answer, so `app/routes.ts` and the tree beside it say the same thing twice on purpose. Two
+filenames in there are not url segments: `layout.tsx` (a component around its children, which
+`layout()` adds without a path) and `tabs.tsx` (a mode's settings submenu, which the mode's own
+page deliberately sits outside of). A param directory is written `$raceId`, react-router's own
+spelling, though nothing resolves it by convention — `app/routes.ts` names every file explicitly.
+
+**`appDirectory` may not be `'.'` again, and that is the expensive kind of load-bearing.**
+react-router watches `[root, appDirectory]` for the config and the route tree, and its ignore
+rule keeps any path whose directory sits under `appDirectory` — so with the repo root as the app
+directory nothing is ignored at all, `node_modules` and `build/` included. Two things followed,
+both measured: chokidar took **28.5 s** to walk the root at startup where `app/` takes 1 ms, and
+every file vite's dep optimizer wrote counted as an app file appearing, which reloaded the config
+and invalidated the ssr module graph *mid-render*. The first page took **48 s** and the log
+carried **267** `Config saved` lines. After the move: 3.2 s to listen, 5.4 s to first render, and
+none. The built server was never affected — it constructs no watcher.
+
+Components live beside the routes in `app/components/`, reached through the one alias that
+points into `app/`. A component may not import a route module, which is what the two thin route
+modules in the tree are for: `routes/authorization/sign-in` and `routes/not-found` own the
+metadata and the status and hand the drawing to `components/SignInForm` and `components/NotFound`,
+because the header's drop-down renders the one and `components/NotFound/boundary.tsx` the other.
 
 `react-router typegen` (which `npm run typecheck` runs first) writes a mirror of the route tree
 into `.react-router/types`: one `+types/` directory per route module, plus the declaration for
@@ -191,8 +211,8 @@ directory is generated, gitignored and eslint-ignored — regenerate it, never e
 ### Path aliases
 
 **`tsconfig.json` is the only place they are declared.** `paths` there names five, all
-lowercase and identical to the directory they point at — `blocks/` · `constants/` ·
-`static/` · `store/` · `utils/` — and three consumers read that one table:
+lowercase — `components/` (which points at `app/components/`) · `constants/` · `static/` ·
+`store/` · `utils/` — and three consumers read that one table:
 
 | consumer | how |
 |---|---|
@@ -202,12 +222,12 @@ lowercase and identical to the directory they point at — `blocks/` · `constan
 
 Adding an alias is therefore one line, and nothing can drift out of step with anything else.
 `import-x/no-unresolved` is on because of that resolver: an import of a file that moved is a
-lint error now, not a build one — and the check is case-sensitive, so `Blocks/Loader` fails
+lint error now, not a build one — and the check is case-sensitive, so `Components/Loader` fails
 on Windows too. Its one exception is `virtual:react-router/*`, which the vite plugin resolves
 and no file on disk answers for.
 
 The bare form is listed only for `store` and `utils`, the two directories with an index;
-`from 'blocks'` resolves to nothing and is meant to. Nor is there a bare `constants`, which
+`from 'components'` resolves to nothing and is meant to. Nor is there a bare `constants`, which
 would shadow the deprecated node builtin of that name.
 
 `resolve.tsconfigPaths` is vite 8's own option — `vite-tsconfig-paths` does the same job and
@@ -254,13 +274,13 @@ and the chain that gets it there has three links:
      kind of server-generated value `getLoadContext` exists to pass along;
    - `init()` — loads keys for the active keyboard and generates the learn mode's first lesson;
    - `serialize(store)` — the six data slices, without the actions.
-3. `root.tsx` builds the store the tree actually uses with
+3. `app/root.tsx` builds the store the tree actually uses with
    `useState(() => createAppStore(loaderData.state))`, and puts it in `StoreProvider`. The same
    component runs on the server and in the browser, so there is one code path and nothing to
    hand over: `window.PRELOADED_STATE`, its `<` escaping and the `delete` that followed it are
    all gone, and so is the store the old `client/entry.tsx` built separately.
 
-**`root.tsx` exports `shouldRevalidate = () => false`, and that is load-bearing.** Without it
+**`app/root.tsx` exports `shouldRevalidate = () => false`, and that is load-bearing.** Without it
 the root loader re-runs on every client-side navigation, which mints a second store's worth of
 state — including a freshly generated lesson — and hands it to a `useState` initialiser that
 will never look at it again. Nothing crashes; the state just silently stops matching the page.
@@ -300,13 +320,18 @@ must not write; those two guards are what says so.
 ## Directory map
 
 ```
-root.tsx        The document: <html>, <Links/>, <Scripts/>, the root loader that builds
-                the store, and StoreProvider around the whole tree.
-routes.ts       The url surface, flat. The only place a path is written down.
-robotsTxt.ts    A resource route — a loader and no component.
-blocks/         React components, and the route modules among them. One directory per
-                component, holding index.tsx — so a component is imported by its
-                directory. blocks/Form/ is the react-hook-form plumbing.
+app/            The app directory react-router is pointed at.
+  root.tsx        The document: <html>, <Links/>, <Scripts/>, the root loader that builds
+                  the store, and StoreProvider around the whole tree.
+  routes.ts       The url surface, flat. The only place a path is written down.
+  routes/         One directory per url, named after it. A page is index.tsx with the
+                  framework exports beside it; layout.tsx and tabs.tsx are the frames.
+                  robots-txt.ts and practice/next.ts are resource routes — loader, no
+                  component. A route's own parts stay nested under it in PascalCase.
+  components/     Everything reused across routes. One directory per component holding
+                  index.tsx, so a component is imported by its directory. Form/ is the
+                  react-hook-form plumbing; useTypingLoop.ts, Keypad/, TypingText/ and
+                  TypingActions/ are what the four modes share.
 server/         index.mts (the node bootstrap) and app.mts (the express app, and the ssr
                 build's entry). controllers/api/ (routers), queries/ (drizzle),
                 schema.mts + authSchema.mts, auth.mts, migrations/, seed/ (the practice
@@ -324,12 +349,14 @@ public/         Copied to build/client/ verbatim: images, media, favicon.
 ```
 
 There is no `client/` any more: react-router's default `entry.client.tsx` does the hydrating,
-and the css imports and store creation that used to sit beside it are in `root.tsx`. Adding a
+and the css imports and store creation that used to sit beside it are in `app/root.tsx`. Adding a
 custom client or server entry means `react-router reveal`, which writes the defaults out to be
 edited — don't hand-write one.
 
-The four root-level app files are there because `appDirectory` is `.`; see
-[Routes and types](#routes-and-types).
+`blocks/` is what `app/` replaced, and nothing of it is left: the route modules went to
+`app/routes/` under their url's name, the reusable ones to `app/components/`, and
+`static/styles/blocks/` to `static/styles/components/` with them. See
+[Routes and types](#routes-and-types) for why the app directory may not be the repo root.
 
 The `static/` ↔ `public/` split is the rule for every asset: if something is reached through
 an `import` or a relative `url()` it belongs in `static/`; if it is fetched by a fixed
@@ -341,7 +368,7 @@ imported, because the bundler does not rewrite those paths.
 **A component reaches the store itself.** `useSelector(selector)` for data and
 `useActions()` for the actions, both from `store/react`. There is no `container.js`
 anywhere and no `connect` to write one with — every component is imported as
-`import Keypad from 'blocks/Modes/Keypad'`.
+`import Keypad from 'components/Keypad'`.
 
 ```js
 const { keys, pressedKeys } = useSelector(({ main }) => ({
@@ -368,19 +395,19 @@ callers still import the directory like everywhere else.
 
 `connect` is gone, all 35 containers with it, and **there is no way to add one back**.
 
-**Routing** is react-router 8 in framework mode. `routes.ts` is the whole url surface and the
+**Routing** is react-router 8 in framework mode. `app/routes.ts` is the whole url surface and the
 only place a path is written down; there is no `<Routes>` or `<Route>` element anywhere.
 
 - **A route module is a component's `index.tsx` with framework exports beside it** — `loader`,
   `meta`, `headers`, `ErrorBoundary`, and `default` for the component.
   `import type { Route } from './+types/index'` types all of them.
-- **`layout()` adds a component, not a path segment.** Every path in `routes.ts` is absolute,
+- **`layout()` adds a component, not a path segment.** Every path in `app/routes.ts` is absolute,
   so a tabs component and the page it frames nest in the tree without the url nesting. The
   thirteen nested `<Routes>` blocks this replaced are what forced the two workarounds below,
   and both went with them.
 - **A loader is how a route says a url makes no sense.** `throw data(null, { status: 404 })` in
-  `Modes/Race/Race` (an id that is not 16 characters) does what a v5 pattern param used to:
-  `/race/nope` never renders anything. `blocks/NotFound/boundary.tsx` is re-exported as
+  `routes/race/$raceId` (an id that is not 16 characters) does what a v5 pattern param used to:
+  `/race/nope` never renders anything. `components/NotFound/boundary.tsx` is re-exported as
   `ErrorBoundary` there, so the 404 page is drawn in place with the header and the footer still
   around it. `Modes/Text/Text` did the same for a `:textId` that was not digits; the practice mode
   has no per-text url at all now, so `/practice` is the whole of it and nothing is left to reject.
@@ -388,8 +415,10 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
   `data(null, { status: 404 })` rather than throwing — that url is a match, not an error. It is
   not a redirect for the same reason it never was: a 301 onto an error page tells a crawler the
   url permanently moved, and hides the mistyped address from the visitor.
-- **A redirect is a loader too.** `blocks/*/to*.ts` — `toSignIn`, `toKeyboard`, `toProfile`,
-  `toQuickStart` — are three-line modules that `return redirect(…)`.
+- **A redirect is a loader too.** `/authorization`, `/options`, `/settings` and `/race` have no
+  page of their own, so each is an `index.ts` in its section's directory that does nothing but
+  `return redirect(…)` at the tab it opens on. They were `to*.ts` — `toSignIn`, `toKeyboard`,
+  `toProfile`, `toQuickStart` — and the url now names them.
   `blocks/serverResponse.tsx`, which carried a 404 or a redirect back out to express through a
   react context because v7's `StaticRouter` had no `context` prop, is gone; so is
   `blocks/PrivateRoute`, whose job the `settings` layout's loader now does against the session
@@ -402,7 +431,7 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
   a component that reads the router is a function component. `history.push(x)` is `navigate(x)`
   and `history.replace(x)` is `navigate(x, { replace: true })`.
 - **No `activeClassName`.** react-router's own `NavLink` takes a `className` function that is
-  handed `{ isActive }`. `blocks/NavLink.tsx` is a different component that happens to share
+  handed `{ isActive }`. `components/NavLink.tsx` is a different component that happens to share
   the name — it renders a `<span>` for the current section rather than an anchor — and it
   keeps `activeClassName` as its own prop. Don't swap one for the other; the markup differs.
 
@@ -411,7 +440,7 @@ and the text editor all stay on `react-hook-form` + `fetchJSON`. They are submit
 and routing them through a route `action` would take the client-side validation — `mode:
 'onChange'`, a disabled submit driven by `formState.isValid` — away from the form that owns it.
 
-**Charts** are Recharts, in `blocks/StatisticPage/index.tsx` and nowhere else. Four bar
+**Charts** are Recharts, in `app/routes/statistic/index.tsx` and nowhere else. Four bar
 charts; three of them share one session row each, since they all plot the same x axis. It
 replaced chartist, which was last released in 2019 and was driven imperatively — four refs,
 `new Chartist.Bar(...)` in `componentDidMount`, `.update()` on every filter change, and no
@@ -423,7 +452,7 @@ come from the page's own **loader**, which calls `server/queries/statistic.mts` 
 filter lives in the query string, so changing one is a navigation and the rows arrive with it.
 For a visitor without an account there is nothing to ask: their sessions only ever exist in
 `localStorage`, under `user.statistic`, and the browser sums them itself; the loader returns
-`null` and that is not a failure. Both paths meet in `blocks/StatisticPage/rows.ts`, which is a
+`null` and that is not a failure. Both paths meet in `app/routes/statistic/rows.ts`, which is a
 plain module precisely so the agreement can be tested — including the filter semantics, which
 are the ones the queries implement and are odd enough to be worth pinning: `from` is strictly
 greater and tests the session's start, `to` tests its end against the end of that day.
@@ -472,7 +501,7 @@ axis. A loader has no such race, and the endpoint is gone — `POST /api/statist
   `Race` had one too, for the 30 transport icons; it now sets `backgroundImage`
   inline instead, since the url is fixed and served from `public/`.
 - plain `*.scss` (and `static/styles/**`) → global. Use `className` for these, `classnames`
-  when conditional. Both appear on one element in places (see `Modes/Learn`).
+  when conditional. Both appear on one element in places (see `routes/learn`).
 
 Stylus was the original preprocessor and none of what it offers over sass was ever used —
 no variables, mixins, loops or colour functions, only nesting and `&`-concatenation. The
@@ -526,30 +555,30 @@ pinned to a literal ink rather than inheriting one, since the caps do not change
 theme and a `--tt-ink` label would go near-white on a light grey key.
 
 **The theme is `user.theme`, a stored preference like the keyboard.** That is what lets
-`root.tsx` put `data-theme` on `<html>` as it renders — no flash, and no blocking script in
+`app/root.tsx` put `data-theme` on `<html>` as it renders — no flash, and no blocking script in
 the head. The write goes through `processSetUserSettings`, so it lands in `tt_temp` for an
-anonymous visitor and in `user_settings.theme` for a signed-in one; `ThemeSync` in `root.tsx`
+anonymous visitor and in `user_settings.theme` for a signed-in one; `ThemeSync` in `app/root.tsx`
 is the dom write that keeps the attribute right after a toggle, because `<html>` is above the
-tree React re-renders. `blocks/Header/ThemeToggle` is the one control.
+tree React re-renders. `components/Header/ThemeToggle` is the one control.
 
 **Dates.** `date-fns` only — `moment` and `dayjs` were both removed. Note its format tokens
 differ from the dayjs ones the code used to carry: `yyyy` and `dd`, not `YYYY` and `DD`.
 
 **Forms.** `react-hook-form`, and the forms are the only function components with hooks in a
 codebase that is otherwise classes — that split is deliberate, not drift. A form calls
-`useAppForm(validate)` (`blocks/Form/useAppForm.ts`), wraps its markup in `FormProvider`, and
-uses `blocks/Form/Field` for each input:
+`useAppForm(validate)` (`components/Form/useAppForm.ts`), wraps its markup in `FormProvider`, and
+uses `components/Form/Field` for each input:
 
 - `useAppForm` runs in `mode: 'onChange'`, because every submit button is disabled through
   `!formState.isValid` and that would otherwise stay stale until the first submit attempt.
 - Validators in `utils/validation.ts` return a flat `{ field: message }` map and the forms
   compose them with object spread. `useAppForm` adapts that to a resolver; keep the shape.
-- `blocks/Form/Field` translates react-hook-form's `field`/`fieldState`/`formState` into the
-  `input`/`meta` pair `blocks/RenderField` still expects, so `RenderField` is untouched by the
+- `components/Form/Field` translates react-hook-form's `field`/`fieldState`/`formState` into the
+  `input`/`meta` pair `components/RenderField` still expects, so `RenderField` is untouched by the
   migration. It also carries `normalize`, the `(event, newValue)` `onChange` signature, and a
   local `active` flag, none of which react-hook-form has.
 - Field errors from the API arrive as `{ field: message }` too; push them in with
-  `blocks/Form/setServerErrors` (this replaced `SubmissionError`).
+  `components/Form/setServerErrors` (this replaced `SubmissionError`).
 - `RenderField` builds its `id` as `field-${name}`, and two forms on `/settings/account` both
   have a `confirmNewPassword` field — the ids collide there.
 
@@ -653,11 +682,11 @@ a `no-unused-vars` error.
 
 `eslint-plugin-react-hooks` is on at v7, whose `recommended` is the whole React Compiler rule
 set (`purity`, `refs`, `immutability`, …). Two places disable a rule from it with a comment
-explaining why: the live speed readout in `Modes/Actions/Statistic` and the ref-backed email
+explaining why: the live speed readout in `components/TypingActions/Statistic` and the ref-backed email
 in `Authorization/SignIn`.
 
 `npm run lint` is `eslint .` and covers the whole repo — `constants/`, `vite.config.mjs`,
-`routes.ts` and `server/config/` included, which the old `--ext .jsx --ext .js utils redux
+`app/routes.ts` and `server/config/` included, which the old `--ext .jsx --ext .js utils redux
 blocks client server` invocation missed. Ignores (vendored fontawesome, `build/`,
 `.react-router/`, `task.js`) are in the config; `.eslintignore` is not read by flat config and
 is gone. **Keeping `build/` in that list matters** — the bundled output is one enormous line and
@@ -672,7 +701,7 @@ each one is load-bearing:
 
 | extension | where | why not plain `.ts` |
 |---|---|---|
-| `.ts` / `.tsx` | `blocks/` `constants/` `store/` `utils/`, and `root.tsx` / `routes.ts` / `robotsTxt.ts` / `react-router.config.ts` at the root | — |
+| `.ts` / `.tsx` | `app/` `constants/` `store/` `utils/`, and `react-router.config.ts` at the root | — |
 | `.mts` | every file in `server/**`, plus `utils/parser.mts` and `vitest.config.mts` | node runs `server/index.mts` itself, stripping the types, and the rest of `server/**` keeps the extension so nothing at the filename lies about which half of the tree a file is in — even though most of it goes through vite now, as the ssr build's graph |
 | `.cjs` | `server/config/default.cjs`, `server/config/production.cjs` | the only CommonJS left. The `config` package resolves these two by name and `require`s them, so they cannot be ESM. `allowJs` exists for them and for nothing else |
 
@@ -776,7 +805,7 @@ back to the ids that must be pressed, adding the opposite-hand Shift when it req
 
 ## Typing loop
 
-`useTypingLoop(typeChar, { attach })` (`blocks/Modes/useTypingLoop.ts`) returns
+`useTypingLoop(typeChar, { attach })` (`components/useTypingLoop.ts`) returns
 `keyDownHandler` (Space only, `preventDefault`) and `keyPressHandler` (everything else).
 Both ignore events originating inside `.drop-down`, and both start the session clock on the
 first keystroke of a mount and no later one. It zeroes the session statistic when the mode
@@ -790,11 +819,11 @@ which word is falling.
 This was `Modes/ContentArea`, a base class each mode's typing area extended. Retiring it
 is what let those modes become function components.
 
-Game's area lives in `Modes/Game/Area/`, and such a directory may not be called `Index` again:
-it sits beside its parent's own `index.tsx`, and Windows resolves `./Index` to that file
-instead — the mode then imports itself and answers 500. Nothing catches it but a request, since
-both Vite builds succeed. Learn and Practice have no `Area/` at all: with no settings tabs
-beside them, the mode's `index.tsx` *is* the typing area.
+All four modes are now `routes/<mode>/index.tsx` — the mode's own file *is* the typing area,
+and the `Area/` directory Game used to keep beside its settings is gone. Whatever replaces it
+may not be called `Index`: such a directory sits beside its parent's own `index.tsx`, Windows
+resolves `./Index` to that file instead, and the mode then imports itself and answers 500.
+Nothing catches it but a request, since both Vite builds succeed.
 
 `keyPressHandler` returns the character, which is what `Game` compares against the word it
 is showing. The character is passed through `normalizeString` first, because Enter arrives
@@ -832,11 +861,12 @@ every two seconds — and the throttle went with it, because with one write per 
 
 ## Modes
 
-Listed in `routes.ts` like everything else — `blocks/Modes/index.tsx`, which used to route them
+Listed in `app/routes.ts` like everything else — `blocks/Modes/index.tsx`, which used to route them
 through a nested `<Routes>`, is gone. Nothing stores which mode is active; the url is it.
 
 Game and Race are a pair of sibling routes rather than a parent with children: the typing area at
-`/<mode>`, and its settings tabs as a `layout()` over `/<mode>/<tab>`. They are siblings because
+`/<mode>`, and its settings tabs as a `layout()` over `/<mode>/<tab>` — `routes/<mode>/tabs.tsx`,
+which is why that file is named for the frame rather than for a url. They are siblings because
 the area is not a frame around the tabs — it is the other thing you can be doing. Learn and
 Practice have no tabs at all: the server picks the text in one and the progress picks the
 letters in the other, so in neither is there anything left to configure.
@@ -851,15 +881,16 @@ letters in the other, so in neither is there anything left to configure.
   on every keystroke. None of that is left. The rows in `texts` belong to nobody, cannot be
   browsed, added to or chosen from, and **the catalogue never reaches the client** — the server
   knows what has been typed and answers with one row. See [Practice mode](#practice-mode).
-- **`/game`** — "flying words" game (`blocks/Modes/Game/`).
+- **`/game`** — "flying words" game (`app/routes/game/`).
 - **`/race`** — multiplayer, Socket.IO. Incomplete; see below.
 
-Shared UI: `Modes/Keypad` (on-screen keyboard highlighting pressed/wrong/next keys),
-`Modes/Actions` (the hidden-characters toggle, the metronome, and whatever reads out on the
-left — its `statistic` prop, defaulting to the live hits/speed/typos trio), `blocks/Slider` (a Radix Slider behind an
+Shared UI, all under `app/components/`: `Keypad` (on-screen keyboard highlighting
+pressed/wrong/next keys), `TypingActions` (the hidden-characters toggle, the metronome, and
+whatever reads out on the left — its `statistic` prop, defaulting to the live hits/speed/typos
+trio), `TypingText` (the line itself) and `Slider` (a Radix Slider behind an
 rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`, plus a
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
-slider gets no height from `static/styles/blocks/_slider.scss`; the consumer must set one.
+slider gets no height from `static/styles/components/_slider.scss`; the consumer must set one.
 
 Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`, `/help`,
 `/settings` (behind its layout's session loader), `/404`, and `/robots.txt`.
@@ -931,7 +962,7 @@ statistic cannot answer for one lesson: `main.sessionStatistic.start` spans the 
 purpose, since that is what one `typing_sessions` row is. `run` counts every keystroke including
 spaces, where the mastery tally is letters only.
 
-`Modes/Actions` takes an optional `statistic` node for this, defaulting to the hits/speed/typos
+`components/TypingActions` takes an optional `statistic` node for this, defaulting to the hits/speed/typos
 trio the other three modes read out. Learn does not show those two counters: the accuracy above
 is what they were being read for.
 
@@ -961,8 +992,8 @@ page, so shipping a few dozen rows to pick one from would be a list nobody is al
 finished, and — via `NOT EXISTS` over `typing_sessions` — not one this account has already been
 through. Nothing unread left means the round starts over rather than the mode running out.
 
-**`blocks/Modes/Practice/next.ts` is a resource route** — a loader and no component, like
-`robotsTxt.ts` — and the page fetches it with `useFetcher`. It is a route of its own because the
+**`app/routes/practice/next.ts` is a resource route** — a loader and no component, like
+`app/routes/robots-txt.ts` — and the page fetches it with `useFetcher`. It is a route of its own because the
 end of a run is *not a navigation*; the first text comes from there too, so there is one code
 path for "give me something to type" rather than a page loader for the first and a fetcher for
 the rest. Two query parameters, both load-bearing:
@@ -975,7 +1006,7 @@ the rest. Two query parameters, both load-bearing:
   browser and the server has no way to know it. An unrecognised value falls back to english
   rather than answering 400.
 
-The area itself is shaped like `Modes/Learn` — a plain block that grows to hold the
+The area itself is shaped like `routes/learn` — a plain block that grows to hold the
 text. It was a fixed 200px box with `perfect-scrollbar` and a gradient mask top and bottom,
 because a visitor's own text could be thousands of characters; 200 is the ceiling now, so there
 is nothing to scroll.
@@ -1012,7 +1043,7 @@ where the express request meets the route loaders — see
 [SSR + state hydration flow](#ssr--state-hydration-flow). There is no `renderToString` call of
 ours left, no html shell in a template literal, and no `splitHead`.
 
-`/robots.txt` is a **resource route** — `robotsTxt.ts`, a loader and no component — rather than
+`/robots.txt` is a **resource route** — `app/routes/robots-txt.ts`, a loader and no component — rather than
 express middleware, because the route tree is what answers a url now. It follows the same
 `allowIndexing` config key, `false` in `default.cjs` and reading `ALLOW_INDEXING` in
 `production.cjs`; closed is the default in both, so a forgotten environment variable cannot open
@@ -1051,7 +1082,7 @@ The catch-all is `app.all('/{*splat}')`, not `app.all('*')`: express 5 parses ro
 path-to-regexp 8, where a bare `*` is a syntax error and a wildcard must be named. The braces
 make the segment optional — `'/*splat'` alone matches every path **except** `/`.
 
-**Head metadata has no library, and no longer needs a trick either.** `root.tsx` renders the
+**Head metadata has no library, and no longer needs a trick either.** `app/root.tsx` renders the
 whole document, `<Meta />` and `<Links />` sit in its `<head>`, and every route module exports
 a `meta` function. `react-helmet` went before this and is not coming back; `splitHead`, which
 cut React 19's hoisted `<title>`/`<meta>`/`<link>` prefix off the front of a `renderToString`
@@ -1067,7 +1098,7 @@ Two kinds of head content, and the split is what it always was:
 
 | what | where | why |
 |---|---|---|
-| `charset`, `viewport`, the Google Fonts link, `data-theme` on `<html>` | `root.tsx`'s `Layout` | never varies by route |
+| `charset`, `viewport`, the Google Fonts link, `data-theme` on `<html>` | `app/root.tsx`'s `Layout` | never varies by route |
 | `title`, `description`, `og:*`, `twitter:card`, `canonical` | `pageMeta` | per route, and must follow client-side navigation |
 
 `canonical` and `og:url` are absolute, so `pageMeta` needs the public origin, and it reads it
@@ -1256,16 +1287,16 @@ all — a word's weight there comes from the visitor's mastery, not from how com
   before opening is a `sitemap.xml` and an `og:image`.
 - `task.js` at the repo root is an unrelated algorithm scratch file (XOR-indexed sequence
   queries). Not part of the app; safe to ignore.
-- `blocks/PureString.tsx` and `blocks/NavLink.tsx` sit directly in `blocks/` rather than in
-  a directory of their own — the one-directory-per-component rule isn't universal for leaf
-  helpers.
+- `components/NavLink.tsx`, `components/sections.tsx` and `components/useTypingLoop.ts` sit
+  directly in `app/components/` rather than in a directory of their own — the
+  one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
 - **Nothing links to the settings pages.** Every stale *target* is fixed — the links that
   still pointed at the pre-`/mode/` layout, and the Start buttons that pushed `/` — but no
   menu entry points at any mode's settings (`/game/flying-words`, `/race/laps`, …). The
   header offers each mode's own page and nothing below it, so those pages are reachable only by
   typing the url. Adding that entry point is a UI decision rather than a stale-link fix, which is
   why it was left out of the router work.
-- **The multiplayer race is not in the navigation.** `blocks/sections.tsx` is the one place the
+- **The multiplayer race is not in the navigation.** `components/sections.tsx` is the one place the
   four offered sections are written down — Learn · Practice · **Race** · Stats — and that Race
   is the flying words at `/game`, relabelled. `/race` and everything under it still works and
   is still routed; it is simply not offered while it is unfinished. Rename the mode properly

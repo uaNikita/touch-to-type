@@ -7,8 +7,8 @@
 // few dozen rows to pick one from would be a list nobody is allowed to see — the server knows
 // what has been typed and answers with one row.
 //
-// no http route in front of this either: blocks/Modes/Practice/next.ts is a resource route that
-// calls it, the way blocks/StatisticPage's loader calls queries/statistic.mts.
+// no http route in front of this either: app/routes/practice/next.ts is a resource route that
+// calls it, the way app/routes/statistic's loader calls queries/statistic.mts.
 
 import {
   and, eq, ne, notExists, sql,

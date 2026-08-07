@@ -22,7 +22,7 @@ export default defineConfig({
           name: 'browser',
           environment: 'jsdom',
           include: [
-            'blocks/**/*.test.{ts,tsx}',
+            'app/**/*.test.{ts,tsx}',
             'constants/**/*.test.ts',
             'store/**/*.test.{ts,tsx}',
             'utils/**/*.test.ts',

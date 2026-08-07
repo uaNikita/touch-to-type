@@ -44,14 +44,17 @@ npm run db-migrate
 npm start
 ```
 
-Open **http://localhost:5550**. The first request is slow — Vite transforms the whole tree for
-SSR, and the server opens the pool and generates a lesson on top of that. Measured at ~45
-seconds warm and **up to two minutes** when Vite also has to re-optimise dependencies, which it
-does whenever the config or the imported corpora change. Every request after it is ~30 ms. It
-looks exactly like a hang; it isn't.
+Open **http://localhost:5550**. The server is listening in ~3 seconds and the first request
+takes another ~5 — Vite transforms the whole tree for SSR, and the server opens the pool and
+generates a lesson on top of that. Every request after it is a few hundred milliseconds. Add
+~20 seconds the first time, or after a dependency changes, while Vite optimises them.
+
+It used to be 23 seconds to listen and 48 to the first page, which looked exactly like a hang.
+That was `appDirectory: '.'` pointing react-router's file watcher at the whole repository,
+`node_modules` included; see CLAUDE.md if you are ever tempted to point it there again.
 
 There is no build step in development. Vite runs inside Express in middleware mode, and the
-express app itself is loaded through it, so edits under `blocks/`, `store/`, `constants/`,
+express app itself is loaded through it, so edits under `app/`, `store/`, `constants/`,
 `utils/` and most of `server/` appear on the next page load with no restart and no rebuild.
 `node --watch` still restarts the bootstrap — scoped to `server/` on purpose, since watching
 everything the process loads picks up Vite's own cache writes and turns into an endless restart
@@ -80,9 +83,10 @@ otherwise resolve two different copies of `react-router`, and every page would a
 ## Layout
 
 ```
-root.tsx     the document, the store's loader, and the providers around the whole tree
-routes.ts    every url the app answers, flat — the only place a path is written down
-blocks/      React components and the route modules among them — index.tsx per directory
+app/         root.tsx (the document, the store's loader, the providers around the tree),
+             routes.ts (every url the app answers, flat — the only place a path is written
+             down), routes/ (one directory per url, named after it) and components/
+             (everything reused across them) — index.tsx per directory in both
 server/      the node bootstrap, the Express app (also the SSR build's entry), api/ routers,
              queries/ (drizzle), the schemas, migrations
 store/       the zustand store: the factory, the react binding, one file per slice
@@ -129,8 +133,8 @@ the first — `production.cjs` expects Heroku variables and crashes without them
 | `unable to read .../manifest.json` or a missing `build/server/index.js` | `SERVE_BUILD=1` without a build; run `npm run build` |
 | `import type { Route } from './+types/…'` cannot be resolved | run `npm run typecheck`, which regenerates `.react-router/types` first |
 | page renders but typing does nothing | likely a hydration mismatch — check the browser console |
-| the first request seems to hang | it doesn't; see above. Give it two minutes before concluding anything |
-| `EPERM: rmdir '.react-router/types/…'` and endless `[react-router] Config saved` | typegen could not clear its old tree, usually right after a route was renamed or removed and something still had the old `.d.ts` open. Stop the server, delete `.react-router`, start again |
+| the first request takes a minute, and the log fills with `[react-router] Config saved` | react-router's watcher is pointed at too much — check that `appDirectory` in `react-router.config.ts` still says `app` |
+| `EPERM: rmdir '.react-router/types/…'` | typegen could not clear its old tree, usually right after a route was renamed or removed and something still had the old `.d.ts` open. Stop the server, delete `.react-router`, start again |
 
 ## Vocabulary
 
