@@ -558,6 +558,22 @@ set a larger default gets a larger interface, which a typing tutor of all things
 business overriding. Every interface size comes from there; a literal `font-size: 22px` is as
 much a bug as a literal hex.
 
+**`--tt-space-1…6` is in rem for the same reason**, and was in px until it wasn't: the type
+grew with the visitor's font setting while the gaps around it stood still. What decides the
+unit is not taste but what the value serves. **Space between text is relative** — the six-step
+scale, and a control's own padding, which is `em` rather than `rem` so that it follows the size
+of the control instead of the document (one set of numbers then fits that control at any size).
+**Everything serving the drawing stays px** — hairlines, radii, icon boxes, the keyboards. A
+1px rule at a 20px root would be 1.25px, which on a fractional device ratio is a smudge rather
+than a line.
+
+The rule that actually matters is neither: **never give a box with text in it a fixed height.**
+`padding` and `min-height`, so it grows — that is what survives a larger root font and a user
+stylesheet overriding line-height (WCAG 1.4.12), whatever unit the padding is written in. The
+keypad's `height: 50px` with a matching `line-height` is the one such box left, and it holds
+only because its font is px too: put the key on a relative size without the height and the
+labels leave the caps.
+
 The typing line is the one exception and is deliberately px (26px): it is the visitor's own
 setting to make, and it is measured against the words in front of them rather than against the
 chrome around them. The three keyboards keep their px sizes for the same reason they keep their
@@ -574,10 +590,31 @@ Three rules the design turns on, and each of them is why a token exists rather t
   way round, the typed half at 20% opacity, so the line was faintest exactly where it was
   being read. Learn, Practice, Game and Race all agree on this now.
 
-The two keyboards (`_keypad.scss`, `_keyboard.scss`) are **deliberately outside the system** —
-the finger colours are the app's own and were kept as drawn. Their key labels are therefore
-pinned to a literal ink rather than inheriting one, since the caps do not change with the
-theme and a `--tt-ink` label would go near-white on a light grey key.
+The keyboard (`_keypad.scss`) is **deliberately outside the system** — the finger colours are
+the app's own and were kept as drawn, and so are its px sizes: it is a drawing of a physical
+board rather than a piece of text, and has no business growing with a font setting. Its key
+labels are pinned to a literal ink rather than inheriting one, since the caps do not change
+with the theme and a `--tt-ink` label would go near-white on a light grey key. That is true of the
+**`classic`** treatment only, which is what that keyboard now is: `user.keypad.design` picks
+between it and the design's three, and those three are drawn in tokens and do follow the theme.
+
+**The finger inks are the design's, and they are in `_tokens.scss` like every other colour** —
+`--tt-fing-1…4` (a wash) with `--tt-fing-1…4-line` (the same hue at rule weight), and
+`--tt-warm-1…4` / `--tt-cool-1…4` for the temperature treatment. They are `oklch` and **all at
+one lightness on purpose**: no finger is allowed to shout, because gold is spoken for by the key
+the line is waiting on. The temperature set is the one exception and varies by saturation rather
+than hue — that is what makes the *hand* legible before the letter is read. Don't reach for a
+literal here either; the two sets have a dark half.
+
+Four treatments over one geometry, all in `_keypad.scss` and all painting the same board:
+`classic` (the 3D cap), `plain` (no key at all — the letter stands on its finger's rule),
+`wash` (one hue per finger, mirrored across the hands) and `temperature` (left hand warm,
+right hand cool). Two things they share and neither is optional: **a state outranks a finger**,
+so every treatment repeats its pressed/wrong/next rules after the colour a finger set — a
+background from `[data-finger]` and one from `.keypad__wrong` are the same specificity, and
+without the repeat a mistyped key stays green. And **the labels are hidden rather than
+dropped**, since a key with no text in it is a key of a different width and the whole board
+would move when the setting changed.
 
 **The theme is `user.theme`, a stored preference like the keyboard.** That is what lets
 `app/root.tsx` put `data-theme` on `<html>` as it renders — no flash, and no blocking script in
@@ -713,9 +750,12 @@ in `Authorization/SignIn`.
 `npm run lint` is `eslint .` and covers the whole repo — `constants/`, `vite.config.mjs`,
 `app/routes.ts` and `server/config/` included, which the old `--ext .jsx --ext .js utils redux
 blocks client server` invocation missed. Ignores (`build/`,
-`.react-router/`, `task.js`) are in the config; `.eslintignore` is not read by flat config and
-is gone. **Keeping `build/` in that list matters** — the bundled output is one enormous line and
-every stylistic rule fires on it, thousands of errors deep.
+`.react-router/`, `task.js`, `design/`) are in the config; `.eslintignore` is not read by flat
+config and is gone. **Keeping `build/` in that list matters** — the bundled output is one
+enormous line and every stylistic rule fires on it, thousands of errors deep. `design/` is
+there for the same reason and is easy to miss, because it is gitignored: it is reference
+material rather than source, and the mock's generated runtime alone is 850 errors deep — enough
+to fail `npm run build`, which runs the lint.
 
 `npm run build` runs `npm run lint` and then `npm run typecheck`, stopping on either, so a
 broken build never reaches Heroku. `npm start` does **not** run them — do it yourself while
@@ -910,7 +950,11 @@ letters in the other, so in neither is there anything left to configure.
 - **`/race`** — multiplayer, Socket.IO. Incomplete; see below.
 
 Shared UI, all under `app/components/`: `Keypad` (on-screen keyboard highlighting
-pressed/wrong/next keys), `TypingActions` (the hidden-characters toggle, the metronome, and
+pressed/wrong/next keys, in one of four treatments, with its own settings gear),
+`ContextualSettings` (that gear and the panel it opens), `LineSettings` / `KeypadSettings`
+(the two groups it and the options pages share), `Segmented` and `Setting` (+ `Setting/Grid`)
+(what a group is built out of), `TypingActions` (the readout, and a metronome that renders
+nothing and only keeps the beat — its two controls are a settings row now, and
 whatever reads out on the left — its `statistic` prop, defaulting to the live hits/speed/typos
 trio), `TypingText` (the line itself) and `Slider` (a Radix Slider behind an
 rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`, plus a
@@ -919,6 +963,66 @@ slider gets no height from `static/styles/components/_slider.scss`; the consumer
 
 Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`, `/help`,
 `/settings` (behind its layout's session loader), `/404`, and `/robots.txt`.
+
+**`/options` has two tabs, one per thing there is to set.** `/options/keypad` is the keyboard —
+the layout (`keyboard`) and how much the drawing of it gives away (`design` · `labels` ·
+`fingerColours` · `nextKey` · `sound`); `/options/text` is the line (`font` · `weight` ·
+`whitespace` + `whitespaceMark` · `caret` · `caretMovement`) **and the metronome**, which is
+not about how the line looks but is the other thing set while typing, and had no other home
+once its button left the bar. Both apply as they are pressed — they are settings, not a form, so there is
+nothing to submit and `components/Segmented` is a group of buttons rather than a field. Each
+page ends in the real component reading the real store, so a setting is seen rather than
+described.
+
+The layout had a page of its own — `/options/keyboard`, a select and a full-size diagram — and
+it is gone: which keys exist and how they are drawn are two halves of one question, and split
+across two pages the gear beside the board could answer neither. `/options` redirects to
+`/options/keypad`, and `static/styles/components/_keyboard.scss` went with the page, since that
+diagram was the only thing that ever wore those class names. Changing the layout is the one
+setting here that reaches further than its own paint: it calls `getKeysFromKeyboard` and
+`initLessons`, because the keys the whole app types against and the language a lesson is
+spelled from both follow it.
+
+**Neither page owns its settings.** `components/LineSettings` and `components/KeypadSettings`
+are the groups, and the pages are one of two ways in. The other is the design's own:
+`components/ContextualSettings` — a gear at the edge of the column, beside the thing it
+changes, opening the same group in place. `TypingText` and `Keypad` each render one, so all
+four modes have both without knowing anything about it, and the two previews above are the one
+place it is turned off (`settings={false}`) — the gear there would open the settings the page
+is already showing. A gear is drawn as an opacity-0.28 icon with no box behind it, going to ink
+on hover and gold while open: it shares the screen with the line being read and must not
+compete with it. Whether the panel is open is component state and deliberately not a
+preference — what it *holds* is, and each of those saves itself.
+
+Both components therefore grew a column wrapper (`.wrap`, `.keypad-column`) carrying the width
+and the air that used to be on the line and the board. That is what the gear is positioned
+against, and it is why the panel opens inside the column rather than pushing the line out of
+it.
+
+**`whitespace` is what `hiddenChars` was**, renamed because the old name said the opposite of
+what the value meant, and split from the mark it shows. Two fields rather than the design's
+one three-way control, so that the eye in `TypingActions` can put a chosen bar back rather
+than a default bullet — and that eye now saves, through `processSetUserSettings` like every
+other setting. It was the one preference that quietly died with the tab.
+
+**The caret is the character it is waiting on**, not a span between two of them: all four
+shapes are that character painted differently, which is what lets the setting change nothing
+about the layout. They are drawn with `box-shadow` rather than the design's borders and
+padding, which would push the rest of the line along by two pixels on every keystroke. Only
+the hairline blinks — the other three carry the letter on a patch of gold, and blinking one
+would flash the character being read.
+
+**Smooth caret movement is the one setting with an effect behind it.** A caret that slides has
+to leave the flow, so that mode measures the current character and draws a copy of it over the
+top, transitioning `transform`; the original stays where it is with `visibility: hidden`,
+holding the space open. It re-measures on every keystroke, on resize and after
+`document.fonts.ready`, which is what keeps it right through a line wrap and the web font
+arriving. The jumping mode does none of this and is the default.
+
+**The keystroke click is synthesised** (`utils/keySound.ts`) — one oscillator per keystroke,
+~25 ms, built on the first press because a browser will not start an audio context outside a
+gesture. Only a correct keystroke sounds: a typo already has the key going red. Don't swap it
+for an `<audio>` element, which cannot be retriggered before it has finished.
 
 ## Learn mode
 
@@ -1168,6 +1272,14 @@ The routers hold almost no logic. The queries live in `server/queries/` — `sta
 routed to it. **`settings.mts` is where the two whitelists are**, and they are the point of the
 module as much as the queries: the controllers this replaced wrote whatever arrived
 (`user.set(body)`), so a settings request reached fields no form owns.
+
+**`user_settings` is flat and the store is not.** `user.line` and `user.keypad` are eleven
+columns — `line_*` and `keypad_*` — for the same reason the metronome is two: a check
+constraint can guard a column and cannot guard a key inside a json blob. Every union in
+`constants/defaultState` is a `check` on the way in, so a value no stylesheet answers for is
+refused by the database as well as by the whitelist. The nesting is rebuilt in
+`controllers/api/user.mts`, which is the only place that mapping is written down — `payload`
+one way, `patch` the other.
 
 Errors: throw `APIError` (`server/utils/APIError.mts`); `server/errors.mts` normalizes those into
 JSON. It used to normalize mongoose's `ValidationError` too; nothing produces one now — the
