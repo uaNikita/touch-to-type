@@ -13,15 +13,8 @@ import type {
   RacerView,
 } from './types.mts';
 
-/**
- Posible race statuses:
- 1. created
- 1. waiting at least one more racer
- 2. waiting for racers
- 3. final countdown
- 4. ongoing
- 5. endend
- */
+// the status machine, and `RaceStatus` in types.mts lists its states in the order this
+// walks them. every step broadcasts through `move`, so the client follows the same order
 class Race {
   // _.defaults fills these four out of the options object, so nothing is emitted
   // for them and the constructor body is what creates them — see Racer
@@ -205,7 +198,7 @@ class Race {
       return;
     }
 
-    // if all users finish race we should clear idle timeout
+    // the race is over, so the idle timer has nothing left to watch for
     clearTimeout(this.lastActionDateTimeout);
 
     this.status = 'endend';

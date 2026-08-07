@@ -25,7 +25,7 @@ class Block extends Component<object, BlockState> {
   closeIfNeeded = (e: MouseEvent) => {
     let el = e.target as Element | null;
 
-    // traverse parents
+    // a click inside the drop-down leaves it open, so look for it on the way up
     while (el) {
       if (el && el.matches(`.${styles.root}`)) {
         break;

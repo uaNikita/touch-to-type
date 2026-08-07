@@ -40,9 +40,8 @@ export interface SessionStatistic {
   lastAt: number | undefined;
 }
 
-// the one slice absent from constants/defaultState: nothing merges into it from outside,
-// so the server renders from these values and the client picks them up out of
-// PRELOADED_STATE
+// the one slice absent from constants/defaultState: nothing merges into it from outside, so
+// the server renders from these values and they reach the browser as the root loader's data
 export interface MainState {
   keys: Key[];
   // the key ids currently lit on the keypad, and the subset of them lit as wrong

@@ -58,7 +58,7 @@ const AsyncField = ({ name, ...rest }: AsyncFieldProps) => {
       .then(result => {
         // the action is the fork between the two ways state is persisted, so it answers
         // a response only on the api branch — the only one reachable from /settings,
-        // which is behind PrivateRoute
+        // which only a signed-in visitor reaches
         const res = result as FetchResponse<AsyncFieldResponse>;
 
         if (res.data && res.data.errors) {

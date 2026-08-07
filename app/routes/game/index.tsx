@@ -20,8 +20,8 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.game);
 
 const maxLevel = 20;
 
+// three words to clear level one, and a fifth more at each level after it
 const levelsLimits = [3];
-// const levelsLimits = [30];
 
 for (let i = 1; i < maxLevel; i += 1) {
   levelsLimits.push(Math.round(levelsLimits[i - 1] * 1.2));
@@ -223,7 +223,7 @@ class Area extends Component<AreaProps, AreaState> {
       words,
     } as AreaState;
 
-    // if it is first word we need add it for typing
+    // nothing else is falling, so this word is the one at the front of the queue
     if (words.length === 1) {
       state.wordToType = {
         typed: null,

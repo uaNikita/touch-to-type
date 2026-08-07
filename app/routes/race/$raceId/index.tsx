@@ -20,7 +20,7 @@ const base = '/race';
 // server/controllers/modes/race/Race.mts mints the id, and this is how long it is
 const ID_LENGTH = 16;
 
-// the statuses server/controllers/modes/race/Race.js moves a race through. `endend` is
+// the statuses Race.mts moves a race through. `endend` is
 // the string it sets — a typo, but the one the protocol carries
 type RaceStatus
   = | 'created'
@@ -31,7 +31,7 @@ type RaceStatus
     | 'ongoing'
     | 'endend';
 
-// one racer as Race.js puts them on the wire: `end` is there only once they finish
+// one racer as Race.mts puts them on the wire: `end` is there only once they finish
 interface RaceUser {
   id: string;
   transport: string;
@@ -349,7 +349,7 @@ class Track extends Component<TrackProps, TrackState> {
                   <span className="place">1</span>
                   <span className="time">00:18:12</span>
                   <span className="speed">158 chars/min</span>
-                  {/* the icon is one of the 30 names in server/utils/transports.js
+                  {/* the icon is one of the 30 names in server/utils/transports.mts
                       and the file is served from public/, so the url is fixed and the
                       bundler never sees it — there is nothing a stylesheet rule per
                       transport would add over setting it here */}

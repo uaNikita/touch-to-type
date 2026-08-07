@@ -1,6 +1,6 @@
-/*
-* Util to keep temporary data which takes up little space for unauthorized users
-*/
+// an anonymous visitor's state, kept small enough to ride on every request — which is what
+// lets the server hydrate the store from it before the first byte. anything larger belongs
+// in tempLocalStorage, which the server cannot see
 
 import Cookies from 'js-cookie';
 import LZString from 'lz-string';

@@ -1,2 +1,1 @@
-// Sockets
 import './socket.mts';

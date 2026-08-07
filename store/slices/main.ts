@@ -13,8 +13,8 @@ const emptySessionStatistic = (): SessionStatistic => ({
   lastAt: undefined,
 });
 
-// this slice is not in constants/defaultState and never arrives from outside — the
-// server renders from these values and the client picks them up out of PRELOADED_STATE
+// this slice is not in constants/defaultState and never arrives from outside — the server
+// renders from these values and they reach the browser as the root route's loader data
 const initialState = (): MainState => ({
   keys: _.find(keyboards, { name: 'english' })!.keys,
 
@@ -158,7 +158,7 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
       get().pressWrongKeys(characterIds);
     }
 
-    // unpress keys
+    // the key stays lit for 100 ms, which is long enough to follow at speed
     setTimeout(() => {
       get().unPressKeys(characterIds);
 

@@ -3,11 +3,6 @@ import _ from 'lodash';
 import type Race from './Race.mts';
 import type { RaceSocket, RacerOptions } from './types.mts';
 
-/**
- Posible racer statuses:
- 1. active
- 2. finished
- */
 class Racer {
   // _.defaults fills these, so they are `declare` and nothing is emitted for them.
   // a real field would be defined as undefined ahead of the constructor body, and
@@ -29,10 +24,11 @@ class Racer {
 
   start: number;
 
+  // set when the last character lands, and the only thing that tells a finished racer
+  // from one still typing
   end?: number;
 
   constructor(options: RacerOptions) {
-    // Options: id, type, socket, text, race
     _.defaults(this, options);
 
     this.typed = '';

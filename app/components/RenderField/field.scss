@@ -1,5 +1,5 @@
 // only the colours moved onto tokens here — the layout of a field is what react-hook-form and
-// blocks/Form/Field expect and is left alone. what had to change is every literal: a white
+// components/Form/Field expect and is left alone. what had to change is every literal: a white
 // input on a #1a1918 ground is not a field, it is a hole
 .field {
   display: flex;

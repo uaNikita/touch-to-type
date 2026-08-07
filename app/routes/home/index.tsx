@@ -12,7 +12,7 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.home);
 // the header used to be rendered here, because / was the one route outside the branch that
 // carried it. it is a layout route now, and this is the index route under it.
 //
-// the four come from blocks/sections rather than being listed again — this page and the header
+// the four come from components/sections rather than being listed again — this page and the header
 // offered different sets for a while, and the multiplayer race was in both while it worked in
 // neither
 const Block = () => (

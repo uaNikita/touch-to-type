@@ -1,4 +1,4 @@
-// the shape of constants/languages/<lang>/keyboards/*.js, in the vocabulary readme.md
+// the shape of constants/languages/<lang>/keyboards/*.ts, in the vocabulary readme.md
 // records: `key` is a physical key, `character` is a printable symbol one can type, and
 // `id` is what tells two keys carrying the same one apart
 

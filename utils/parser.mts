@@ -4,10 +4,8 @@ import path from 'node:path';
 import * as cheerio from 'cheerio';
 import _ from 'lodash';
 
-const requestFinishDate = 10 * 60 * 1000 + Date.now(); // 10 min from now
+const requestFinishDate = 10 * 60 * 1000 + Date.now();
 const requestDelay = 500;
-
-// todo: create parser for words also
 
 // keyed by syllable length, then by the syllable itself, holding how often it was seen
 type Syllables = Record<string, Record<string, number>>;
@@ -119,14 +117,14 @@ const get = (): Promise<void> => (
       languages.forEach((o, i) => {
         const pathToLanguage = path.join(`constants/languages/${o.language}`);
 
-        // pick only if noun is met more then 3 times
+        // a noun seen three times or fewer is usually a typo or a name out of one article
         o.nouns = _.pickBy(o.nouns, s => s > 3);
         fs.writeFileSync(
           path.join(`${pathToLanguage}/nouns.json`),
           JSON.stringify(o.nouns), 'utf8',
         );
 
-        // pick only if sylables is met more then 2 times
+        // syllables repeat far more than whole words do, so they clear a lower bar
         o.syllables = _.mapValues(o.syllables, obj => _.pickBy(obj, s => s > 2));
         fs.writeFileSync(
           path.join(`${pathToLanguage}/syllables.json`),

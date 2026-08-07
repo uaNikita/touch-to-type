@@ -1,6 +1,6 @@
-/*
-* Util to keep temporary data which takes up big space for unauthorized users
-*/
+// the other half of an anonymous visitor's state: whatever is too big for the cookie, and
+// so too big for the server to be handed on every request. the statistic is what this holds
+
 import Cookies from 'js-cookie';
 import LZString from 'lz-string';
 import _ from 'lodash';

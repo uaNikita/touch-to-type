@@ -87,7 +87,7 @@ const RANDOM_WORD_TEXTS = 12;
 
 // a drill rather than a sentence: words from the scraped corpus, joined until the line is long
 // enough to be a real run. the corpus is a frequency map and nothing here reads the frequency,
-// which is the same choice utils/generateLesson makes
+// which is the same choice utils/generateLearnLesson makes
 const wordsLine = (pool: string[]): string => {
   let line = '';
 

@@ -7,8 +7,8 @@
 // to drift from.
 //
 // node loads this module itself, so it is .mts and every relative import names its
-// extension. constants/ is reached from source for the same reason server/models/user.mts
-// used to: it is plain esm and nothing else in it is pulled in along the way.
+// extension. constants/ is still reached from source: it is plain esm, and nothing else in
+// it is pulled in along the way.
 
 import { sql } from 'drizzle-orm';
 import {

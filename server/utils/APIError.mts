@@ -4,10 +4,6 @@ import { status as httpStatus } from 'http-status';
 
 import type { APIErrorOptions, FieldErrors } from '../types.mts';
 
-/**
- * Class representing an API error.
- * @extends ExtendableError
- */
 class APIError extends Error {
   status: number;
 
