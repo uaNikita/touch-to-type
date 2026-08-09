@@ -1,4 +1,4 @@
-import React, { Component } from 'react';
+import { Component, createRef } from 'react';
 import _ from 'lodash';
 import classNames from 'classnames';
 
@@ -8,7 +8,7 @@ import { keyboards, languages } from 'constants/languages';
 import type { Nouns } from 'constants/languages/types';
 
 import { copy, pageMeta } from 'constants/meta';
-import useTypingLoop from 'components/useTypingLoop';
+import TypingSurface from 'components/TypingSurface';
 import TypingText from 'components/TypingText';
 import { RotateCw } from 'lucide-react';
 
@@ -27,17 +27,12 @@ for (let i = 1; i < maxLevel; i += 1) {
   levelsLimits.push(Math.round(levelsLimits[i - 1] * 1.2));
 }
 
-// the loop hands its two handlers back rather than attaching them, and the round takes
-// them as props — this is where their shape comes from
-type TypingHandlers = ReturnType<typeof useTypingLoop>;
-
 interface AreaProps {
   keyboard: string;
+  typeChar: StoreActions['typeChar'];
   setCharToType: StoreActions['setCharToType'];
   addTouch: StoreActions['addTouch'];
   processAddStatistic: StoreActions['processAddStatistic'];
-  keyDownHandler: TypingHandlers['keyDownHandler'];
-  keyPressHandler: TypingHandlers['keyPressHandler'];
 }
 
 // a word on its way across the area, placed in pixels
@@ -74,7 +69,8 @@ interface Timeouts {
 // words fall, and handlers that have to read the state as it stands at the keystroke —
 // so it stays a class. `Area` renders it; everything a hook can answer is answered above
 class Area extends Component<AreaProps, AreaState> {
-  area = React.createRef<HTMLParagraphElement>();
+  // the play area's own box, which a falling word is placed against
+  area = createRef<HTMLDivElement>();
 
   // both are set by start(), and `timeouts` doubles as whether the round has begun
   nouns: Nouns | undefined;
@@ -117,30 +113,15 @@ class Area extends Component<AreaProps, AreaState> {
     setCharToType(null);
   };
 
+  // the timers reschedule themselves, so leaving mid-round used to leave two of them running
+  // against a component that is no longer there
   componentWillUnmount = () => {
-    this.removeListeners();
+    this.clearTimeouts();
   };
 
-  addListeners = () => {
-    const {
-      props: {
-        keyDownHandler,
-      },
-    } = this;
-
-    document.addEventListener('keydown', keyDownHandler);
-    document.addEventListener('keypress', this.keyPressHandlerModified);
-  };
-
-  removeListeners = () => {
-    const {
-      props: {
-        keyDownHandler,
-      },
-    } = this;
-
-    document.removeEventListener('keydown', keyDownHandler);
-    document.removeEventListener('keypress', this.keyPressHandlerModified);
+  clearTimeouts = () => {
+    clearTimeout(this.timeouts?.move);
+    clearTimeout(this.timeouts?.addWord);
   };
 
   getTimeout = () => {
@@ -248,8 +229,8 @@ class Area extends Component<AreaProps, AreaState> {
 
     this.nouns = _.cloneDeep(nouns);
 
-    this.addListeners();
-
+    // from here the area is typable, and taking the focus off the button that was just pressed
+    // is the surface's own doing — see `useTypingLoop`
     this.timeouts = {};
 
     this.move();
@@ -276,10 +257,7 @@ class Area extends Component<AreaProps, AreaState> {
   finish = (result: boolean) => {
     const { props: { processAddStatistic } } = this;
 
-    this.removeListeners();
-
-    clearTimeout(this.timeouts!.move);
-    clearTimeout(this.timeouts!.addWord);
+    this.clearTimeouts();
 
     // the end of the round writes the session, won or lost. it used to be written on every
     // keystroke past the tenth second of it, throttled to one request every two seconds; the
@@ -315,10 +293,13 @@ class Area extends Component<AreaProps, AreaState> {
     return _.sample(slots);
   };
 
-  keyPressHandlerModified = (...args: Parameters<TypingHandlers['keyPressHandler']>) => {
+  // what a keystroke means here: the loop has resolved the character, and which word it is
+  // being compared against is the round's business alone. nothing falling means the keystroke
+  // belongs to no word — before the first one appears, and after the last one is cleared
+  handleType = (char: string) => {
     const {
       props: {
-        keyPressHandler,
+        typeChar,
         setCharToType,
         addTouch,
       },
@@ -334,13 +315,8 @@ class Area extends Component<AreaProps, AreaState> {
     } = this;
 
     if (last) {
-      const char = keyPressHandler(...args);
-
-      // the loop answers false for the events it ignores — space, and anything from inside a
-      // drop-down. those used to fall through to the else below and be counted as typos
-      if (char === false) {
-        return;
-      }
+      // the keypad lights the key that was pressed, and reddens it when the word wanted another
+      typeChar(char, char !== last[0]);
 
       // expected first: a miss is charged to the character the word asked for, not to the one
       // that arrived in its place
@@ -447,7 +423,17 @@ class Area extends Component<AreaProps, AreaState> {
 
         {message}
 
-        <p className={styles.area} ref={this.area}>
+        {/* the area is what the round is typed into, so it is what holds the focus and what the
+            veil covers — the line below only shows the word being spelled. it is typable between
+            Start and game over and at no other time, which is also what takes the focus off the
+            button that started it */}
+        <TypingSurface
+          ref={this.area}
+          onType={this.handleType}
+          enabled={!!this.timeouts && result === null}
+          label="Game area"
+          className={styles.area}
+        >
           {
             this.timeouts
               ? words.map(({ top, left, word }) => (
@@ -469,7 +455,7 @@ class Area extends Component<AreaProps, AreaState> {
                 </button>
               )
           }
-        </p>
+        </TypingSurface>
 
         <TypingText
           typed={wordToType.typed ?? ''}
@@ -494,19 +480,13 @@ const GameArea = () => {
     processAddStatistic,
   } = useActions();
 
-  // the round owns the listeners — they exist between Start and game over, and the
-  // keypress goes through a wrapper that knows which word is falling — so the loop hands
-  // its handlers back instead of attaching them
-  const { keyDownHandler, keyPressHandler } = useTypingLoop(typeChar, { attach: false });
-
   return (
     <Area
       keyboard={keyboard}
+      typeChar={typeChar}
       setCharToType={setCharToType}
       addTouch={addTouch}
       processAddStatistic={processAddStatistic}
-      keyDownHandler={keyDownHandler}
-      keyPressHandler={keyPressHandler}
     />
   );
 };

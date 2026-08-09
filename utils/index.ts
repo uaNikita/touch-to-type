@@ -40,8 +40,6 @@ export const getIdsFromCharacter = (keys: Key[], character: string | null | unde
   return ids;
 };
 
-export const normalizeString = (text: string): string => text.replace(/\r/g, '\n');
-
 type PlainObject = Record<string, unknown>;
 
 // deep merge for the store, in place of immutable's mergeDeep. two things it does that

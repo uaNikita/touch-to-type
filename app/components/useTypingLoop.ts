@@ -1,65 +1,97 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useActions } from 'store/react';
-import { normalizeString } from 'utils';
 
-import type { RefObject } from 'react';
+import type { AriaRole, KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react';
 
-type TypeChar = (character: string) => void;
+type OnType = (character: string) => void;
 
 interface TypingLoopOptions {
-  attach?: boolean;
+  // whether the surface takes keystrokes at all. Game before Start and Race before the
+  // countdown ends are both on screen with nothing to type into them yet
+  enabled?: boolean;
+  // what a screen reader calls the box. every mode's is a line of text except Game's, which
+  // is the play area the words fall across
+  label?: string;
+  // the element, for a caller that has to measure it — Game places its falling words against
+  // the area's own box. the loop makes one of its own when nobody asks
+  ref?: RefObject<HTMLDivElement | null>;
 }
 
-// what the line needs to be typed into: the element the listeners are on, and whether it holds
-// focus. `TypingText` takes it whole — the ref to be focusable, the flag to say it is not
-export interface TypingSurface {
+// everything the element that takes the typing needs, ready to be spread onto it. nothing here
+// touches the dom to attach a listener: React's own props are what the surface is wired with,
+// and `components/TypingSurface` is the only thing that spreads them.
+//
+// all but the ref are absent when there is nothing to type into — a box that takes no
+// keystrokes has no business in the tab order or in a screen reader's widget list
+interface SurfaceProps {
   ref: RefObject<HTMLDivElement | null>;
-  active: boolean;
+  tabIndex?: number;
+  role?: AriaRole;
+  'aria-label'?: string;
+  onKeyDown?: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 
-// a keystroke meant for something else. Enter activates the line, but not while it is being
-// pressed on a control that answers to it — a button, a link, a field, the settings panel
+// a keystroke meant for something else: a control that answers to it, or the settings panel.
+// this is why the Start button can sit inside Game's play area without Enter typing a newline
+// on its way to pressing it
 const elsewhere = (target: EventTarget | null) => !(target instanceof Element)
   || !!target.closest('a, button, input, textarea, select, [contenteditable], .drop-down');
 
-// both handlers are attached to `document`, so what arrives is a DOM event rather than
-// react's synthetic one — but Game hands its keypress a react event instead, so only the
-// three members the loop actually reads are named. `which` is deprecated and is what this
-// has always read: it is the one property that reports the *character* on a keypress
-interface TypingEvent {
-  target: EventTarget | null;
-  which: number;
-  preventDefault: () => void;
-}
+// what a keystroke types, or nothing at all. `e.key` is the character the visitor's layout
+// produces, which is what a typing tutor is asking about — it replaced `e.which` on a
+// `keypress`, both deprecated, and both of which report a code point that a dead key, an IME
+// and every non-latin layout have no honest answer for.
+//
+// a key that is not a character is the whole of what is left out: Shift, Tab, the arrows, and
+// for now Backspace and Escape, which nothing here has asked for yet
+const characterOf = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+  // a shortcut is not typing. AltGr arrives as ctrl+alt on windows and does type, which is why
+  // ctrl alone is what disqualifies a keystroke
+  if (e.metaKey || (e.ctrlKey && !e.altKey)) {
+    return null;
+  }
+
+  // a line break inside a text is stored as \n, and Enter says 'Enter'
+  if (e.key === 'Enter') {
+    return '\n';
+  }
+
+  return e.key.length === 1 ? e.key : null;
+};
 
 // the typing loop every mode shares, and what `Modes/ContentArea` was until a base class
 // stopped being an option: a class cannot call a hook, and the modes that extended it are
 // function components now.
 //
-// `typeChar` is an argument rather than something read from the store, because which
-// action owns the loop is the mode's own decision — `typeLearnMode`, `typePracticeMode`,
-// or the plain `typeChar` for Game and Race, which compare the character themselves.
+// `onType` is an argument rather than something read from the store, because what a keystroke
+// *means* is the mode's own decision — `typeLearnMode`, `typePracticeMode`, or the plain
+// `typeChar` for Game and Race, which compare the character themselves.
 //
-// `attach` says who owns the listeners. Learn and Practice listen for as long as they are
-// mounted, so the hook does it; Game listens only between Start and game over, and puts a
-// wrapper of its own in front of the keypress, so it attaches the handlers itself.
-//
-// what the hook attaches goes on the *line*, not on `document`: a keystroke is only typing
-// while the line has focus, so a visitor filling in a form or reading with the keyboard is not
-// silently drilling a lesson. `surface` is how the line says which element that is and whether
-// it holds focus — see `components/TypingText`, which draws the veil for the times it does not
-const useTypingLoop = (typeChar: TypeChar, { attach = true }: TypingLoopOptions = {}) => {
+// **A keystroke is only typing while the surface has focus.** Nothing is attached to
+// `document` but the Enter that focuses it back, so a visitor filling in a form or reading
+// with the keyboard is never silently drilling a lesson
+const useTypingLoop = (
+  onType?: OnType,
+  { enabled = true, label = 'Typing area', ref }: TypingLoopOptions = {},
+) => {
   const { setStartTypingTime, zeroingStatic } = useActions();
 
-  const surface = useRef<HTMLDivElement>(null);
+  const own = useRef<HTMLDivElement>(null);
+  const surface = ref ?? own;
   const [active, setActive] = useState(false);
+
+  // a surface with nothing behind it is drawn, not typed into — the preview on the options
+  // page is one. it is focusable all the same, so `enabled` never moves the tab order
+  const typable = !!onType && enabled;
 
   // the first keystroke of a mount starts the clock and no later one moves it. this was
   // an `_.once` built in the constructor, and the ref gives it the same lifetime
   const started = useRef(false);
 
-  const startTyping = useCallback(() => {
+  const startTyping = () => {
     if (started.current) {
       return;
     }
@@ -67,66 +99,51 @@ const useTypingLoop = (typeChar: TypeChar, { attach = true }: TypingLoopOptions 
     started.current = true;
 
     setStartTypingTime(Date.now());
-  }, [setStartTypingTime]);
+  };
 
-  const keyDownHandler = useCallback((e: TypingEvent) => {
-    // space only, so that it scrolls nothing
-    if ((e.target as Element).closest('.drop-down') || e.which !== 32) {
+  const keyDownHandler = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!onType || !enabled || elsewhere(e.target)) {
       return;
     }
 
-    e.preventDefault();
+    const character = characterOf(e);
 
-    startTyping();
+    if (!character) {
+      return;
+    }
 
-    typeChar(String.fromCharCode(e.which));
-  }, [startTyping, typeChar]);
-
-  const keyPressHandler = useCallback((e: TypingEvent) => {
-    if ((e.target as Element).closest('.drop-down') || e.which === 32) {
-      return false;
+    // space would scroll the page out from under the line
+    if (character === ' ') {
+      e.preventDefault();
     }
 
     startTyping();
 
-    // Enter arrives as \r, while a line break inside a text is stored as \n
-    const char = normalizeString(String.fromCharCode(e.which));
+    onType(character);
+  };
 
-    typeChar(char);
+  const surfaceProps: SurfaceProps = {
+    ref: surface,
+    ...(onType && {
+      // it stays focusable while `enabled` is false, so a countdown ending never moves the tab
+      // order under the visitor
+      tabIndex: 0,
+      // every key belongs to the drill, which is exactly what this role asks a screen reader to
+      // assume. a real input would bring an editing caret and announce a value that is not one
+      role: 'application' as AriaRole,
+      'aria-label': label,
+      onKeyDown: keyDownHandler,
+      onFocus: () => setActive(true),
+      onBlur: () => setActive(false),
+    }),
+  };
 
-    // Game compares the character against the word it is showing
-    return char;
-  }, [startTyping, typeChar]);
-
-  useEffect(() => {
-    const element = surface.current;
-
-    if (!attach || !element) {
-      return undefined;
-    }
-
-    const focused = () => setActive(true);
-    const blurred = () => setActive(false);
-
-    element.addEventListener('keydown', keyDownHandler);
-    element.addEventListener('keypress', keyPressHandler);
-    element.addEventListener('focus', focused);
-    element.addEventListener('blur', blurred);
-
-    return () => {
-      element.removeEventListener('keydown', keyDownHandler);
-      element.removeEventListener('keypress', keyPressHandler);
-      element.removeEventListener('focus', focused);
-      element.removeEventListener('blur', blurred);
-    };
-  }, [attach, keyDownHandler, keyPressHandler]);
-
-  // the other half of the veil's offer: a click focuses the line by itself, and this is what
+  // the other half of the veil's offer: a click focuses the surface by itself, and this is what
   // makes Enter do it too, so the keyboard alone gets back to typing. it listens only while the
-  // line is idle, and the Enter that activates never reaches the lesson — the line has no focus
-  // at that moment, so the keypress goes nowhere near it
+  // surface is idle, and the Enter that activates never reaches the lesson — the surface has no
+  // focus at that moment, so its own handler is nowhere near the event
   useEffect(() => {
-    if (!attach || active) {
+    if (!typable || active) {
       return undefined;
     }
 
@@ -143,13 +160,39 @@ const useTypingLoop = (typeChar: TypeChar, { attach = true }: TypingLoopOptions 
     document.addEventListener('keydown', activate);
 
     return () => document.removeEventListener('keydown', activate);
-  }, [attach, active]);
+  }, [typable, active, surface]);
+
+  // becoming typable takes the focus, because something just said "type now" — the countdown
+  // ending in Race, Start in Game. a surface that was typable from the first render is left
+  // alone: nothing announced anything there, and a page that grabs the focus as it loads is a
+  // page that scrolls itself and interrupts whatever was being read
+  const wasTypable = useRef(typable);
+
+  useEffect(() => {
+    if (typable && !wasTypable.current) {
+      surface.current?.focus();
+    }
+
+    wasTypable.current = typable;
+  }, [typable, surface]);
 
   // leaving a mode without this carries the finished session's hits and typos into
   // whatever mode is opened next
-  useEffect(() => () => zeroingStatic(), [zeroingStatic]);
+  const typing = !!onType;
 
-  return { keyDownHandler, keyPressHandler, surface: { ref: surface, active } };
+  useEffect(() => {
+    if (!typing) {
+      return undefined;
+    }
+
+    return () => zeroingStatic();
+  }, [typing, zeroingStatic]);
+
+  return {
+    surfaceProps,
+    // what the veil is drawn for: a surface that would take typing, if only it had the focus
+    veiled: typable && !active,
+  };
 };
 
 export default useTypingLoop;

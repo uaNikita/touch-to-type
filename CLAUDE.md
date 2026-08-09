@@ -337,8 +337,8 @@ app/            The app directory react-router is pointed at.
                   component. A route's own parts stay nested under it in PascalCase.
   components/     Everything reused across routes. One directory per component holding
                   index.tsx, so a component is imported by its directory. Form/ is the
-                  react-hook-form plumbing; useTypingLoop.ts, Keypad/, TypingText/ and
-                  TypingActions/ are what the four modes share.
+                  react-hook-form plumbing; TypingSurface/ (+ useTypingLoop.ts), Keypad/,
+                  TypingText/ and TypingActions/ are what the four modes share.
 server/         index.mts (the node bootstrap) and app.mts (the express app, and the ssr
                 build's entry). controllers/api/ (routers), queries/ (drizzle),
                 schema.mts + authSchema.mts, auth.mts, migrations/, seed/ (the practice
@@ -884,32 +884,47 @@ back to the ids that must be pressed, adding the opposite-hand Shift when it req
 
 ## Typing loop
 
-`useTypingLoop(typeChar, { attach })` (`components/useTypingLoop.ts`) returns
-`keyDownHandler` (Space only, `preventDefault`) and `keyPressHandler` (everything else).
-Both ignore events originating inside `.drop-down`, and both start the session clock on the
-first keystroke of a mount and no later one. It zeroes the session statistic when the mode
-unmounts, so a finished session's hits and typos don't follow the visitor into the next one.
+**A keystroke is only typing while the surface has focus, and there are no exceptions.**
+`components/TypingSurface` is the box that rule lives in: it takes `onType`, `enabled`, a
+`label` and a `className`, calls `useTypingLoop` for the props its `<div>` wears, and draws the
+veil — *Click or press Enter to activate…* — over whatever it contains while it does not hold
+focus. Two very different boxes wear it, which is why it is a component rather than markup in
+one of them: `components/TypingText` (Learn, Practice, Race) and Game's play area, where the
+words fall and the line below is only showing the word being spelled.
 
-`attach` defaults to true, which attaches both handlers **to the line itself** for as long as
-the component is mounted — what Learn and Practice want. Game passes `false`: its listeners
-exist only between Start and game over, they go on `document`, and its keypress goes through a
-wrapper that knows which word is falling.
-
-**A keystroke is only typing while the line has focus.** The third thing the hook returns is
-`surface` — the ref its listeners are on, and whether that element holds focus — which
-`components/TypingText` takes whole: the ref makes the line a `tabIndex={0}` box with
+`useTypingLoop(onType, { enabled, label, ref })` (`components/useTypingLoop.ts`) is that
+component's insides and is called nowhere else. It returns `surfaceProps` — `ref`, `tabIndex`,
 `role="application"` (every key belongs to the drill, which is what that role asks a screen
-reader to assume), and the flag draws a veil over the text reading *Click or press Enter to
-activate…* while it does not. A click focuses it through the browser's own behaviour, so the
-only handler here is the document-level one that makes Enter do the same — and that one runs
-only while the line is idle, ignores Enter pressed on a control that answers to it (`a`,
-`button`, a field, `.drop-down`), and cannot leak into the lesson, since the line has no focus
-at the moment it fires. The veil is in the server markup, because focus is a browser fact and
-`active` starts false in both halves.
+reader to assume), `onKeyDown`, `onFocus`, `onBlur` — and `veiled`. **Nothing is attached to the
+dom**: the keystrokes arrive as React props on the element, which is what lets a class component
+wear the surface as readily as a function one. It also starts the session clock on the first
+keystroke of a mount and no later one, and zeroes the session statistic when the mode unmounts,
+so a finished session's hits and typos don't follow the visitor into the next one.
 
-Game and Race are deliberately outside this: their rounds own `document` between Start (or the
-countdown) and the finish, so there is no idle line to click on. `TypingText` without a
-`surface` prop is what it always was.
+- **`onType` is what makes a box a surface.** Without one it is a drawing of one — the preview
+  on `/options/text` — and it carries no `tabIndex`, no role and no listeners.
+- **`enabled` is whether it takes keystrokes yet**, and it stays focusable either way, so a
+  countdown ending never moves the tab order under the visitor. Game is enabled between Start
+  and game over, Race between the countdown and its own finish, Learn and Practice always.
+- **Becoming enabled takes the focus**, because something just said "type now" — Start, or the
+  countdown. A surface enabled from its first render is left alone: a page that grabs focus as
+  it loads scrolls itself and interrupts whatever was being read.
+- The only thing on `document` is the Enter that focuses an idle surface back. It ignores Enter
+  pressed on a control that answers to it (`a`, `button`, a field, `.drop-down`), and cannot
+  leak into the lesson, since the surface has no focus at the moment it fires.
+- The veil is in the server markup: focus is a browser fact, and it starts unfocused in both
+  halves.
+- `ref` is for a caller that has to measure the element — Game places its falling words against
+  the area's own box, and the loop holds the element's only ref.
+
+**The loop reads `keydown` and `e.key`, and neither is negotiable.** It was `keypress` with
+`e.which`, both deprecated, and both of which report a code point rather than the character the
+visitor's layout produced — a dead key, an IME and every non-latin layout have no honest answer
+for it. `e.key` is the character, `'Enter'` is turned into `'\n'` (a line break inside a text is
+stored that way, which is what `normalizeString` used to do), and a key that is not a character
+is what is left out: Shift, Tab, the arrows, and for now Backspace and Escape, which nothing has
+asked for yet. A shortcut is not typing either — `meta`, or `ctrl` without `alt`, since AltGr
+arrives as ctrl+alt on windows and does type.
 
 This was `Modes/ContentArea`, a base class each mode's typing area extended. Retiring it
 is what let those modes become function components.
@@ -921,19 +936,15 @@ may not be called `Index`: such a directory sits beside its parent's own `index.
 resolves `./Index` to that file instead, and the mode then imports itself and answers 500.
 Nothing catches it but a request, since both Vite builds succeed.
 
-`keyPressHandler` returns the character, which is what `Game` compares against the word it
-is showing. The character is passed through `normalizeString` first, because Enter arrives
-from `String.fromCharCode(e.which)` as `\r` while a line break inside a text is stored as
-`\n`.
-
 `typeChar` (in `store/slices/main.ts`) is the keypad primitive and nothing more: it
 resolves the character to key ids, calls `pressKeys` (plus `pressWrongKeys` when its
 second `wrong` argument is true) and unpresses both after 100 ms.
 
-**Which action owns the loop is the mode's own decision.** Each mode hands its own to
-`useTypingLoop` — `typeLearnMode`, `typePracticeMode`, or the plain `typeChar` for Game and
-Race, which compare the character themselves. That action decides hit or miss, advances the
-lesson or the text, tallies through `addTouch`, and calls `typeChar(char, !hit)` for the keypad.
+**What a keystroke means is the mode's own decision.** Each mode hands its own `onType` to the
+surface — `typeLearnMode`, `typePracticeMode`, or a handler of its own in Game and Race, which
+compare the character against the falling word and the race's text themselves. That action
+decides hit or miss, advances the lesson or the text, tallies through `addTouch`, and calls
+`typeChar(char, !hit)` for the keypad.
 
 There is no stored "current mode" to read this off. `user.mode` held one — written only by the
 Start buttons, never updated on navigation — and it is gone, column and all: the only thing that
@@ -1000,7 +1011,8 @@ pressed/wrong/next keys, in one of four treatments, with its own settings gear),
 (what a group is built out of), `TypingActions` (the readout, and a metronome that renders
 nothing and only keeps the beat — its two controls are a settings row now, and
 whatever reads out on the left — its `statistic` prop, defaulting to the live hits/speed/typos
-trio), `TypingText` (the line itself) and `Slider` (a Radix Slider behind an
+trio), `TypingText` (the line itself), `TypingSurface` (the focusable box it and Game's play
+area are drawn in — see [Typing loop](#typing-loop)) and `Slider` (a Radix Slider behind an
 rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`, plus a
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
 slider gets no height from `static/styles/components/_slider.scss`; the consumer must set one.

@@ -4,10 +4,10 @@ import classNames from 'classnames';
 import { useSelector } from 'store/react';
 import ContextualSettings from 'components/ContextualSettings';
 import LineSettings from 'components/LineSettings';
+import TypingSurface from 'components/TypingSurface';
 
 import type { ReactNode } from 'react';
 import type { LineSettings as Line } from 'constants/defaultState';
-import type { TypingSurface } from 'components/useTypingLoop';
 
 import styles from './typing-text.module.scss';
 
@@ -22,10 +22,13 @@ interface TypingTextProps {
   // the gear beside the line, which every mode wants and the options page's own preview must
   // not have: the settings it opens are the ones that page is already showing
   settings?: boolean;
-  // the focus gate, from `useTypingLoop`: the line takes the keystrokes only while it holds
-  // focus, and says so over the text when it does not. absent for Game and Race, which listen
-  // on `document` for as long as their round lasts
-  surface?: TypingSurface;
+  // what a keystroke means in this mode. giving it is what makes the line a typing surface at
+  // all: it owns its listeners and its focus, and without one it is a drawing of a line — the
+  // preview on the options page, and Game's word, which is typed into the play area instead
+  onType?: (character: string) => void;
+  // Race is on screen for a while before it is typed into: the text arrives with the race and
+  // the countdown has to finish first
+  enabled?: boolean;
   // what to show when there is nothing to type: a loader, or a sentence saying why
   children?: ReactNode;
 }
@@ -93,7 +96,7 @@ const nodes = (text: string, mark: string) => text.split(/([ \n])/).map((part, i
 // which is what lets one setting choose between a hairline, a filled block, a box and an
 // underline: all four are that character painted differently
 const TypingText = ({
-  typed, rest, caret = true, centred, settings = true, surface, children,
+  typed, rest, caret = true, centred, settings = true, onType, enabled = true, children,
 }: TypingTextProps) => {
   const line = useSelector(({ user }) => user.line);
 
@@ -184,18 +187,6 @@ const TypingText = ({
     );
   };
 
-  // a focusable box rather than a field: nothing here is edited, and a real input would bring an
-  // editing caret and a screen reader announcing a value that is not one. `application` is the
-  // honest role — every key belongs to the drill, which is exactly what it asks a screen reader
-  // to assume. the click that focuses it is the browser's own: a `tabIndex` element takes focus
-  // on mousedown, so there is no handler here to keep in step with the Enter the hook listens for
-  const focusable = surface && {
-    ref: surface.ref,
-    tabIndex: 0,
-    role: 'application',
-    'aria-label': 'Typing area',
-  };
-
   const body = (typed || rest)
     ? (
       <>
@@ -209,16 +200,19 @@ const TypingText = ({
     : children;
 
   return (
-    <div className={styles.wrap}>
+    // the font sits on the column rather than on the line, since the line is a component now
+    // and `--tt-font-line` is a custom property: it cascades either way
+    <div className={styles.wrap} data-line-font={font}>
       {settings && (
         <ContextualSettings title="How the text looks">
           <LineSettings />
         </ContextualSettings>
       )}
 
-      <div
-        {...focusable}
-        data-line-font={font}
+      <TypingSurface
+        onType={onType}
+        enabled={enabled}
+        label="Typing line"
         className={classNames(styles.root, {
           [styles.marks]: whitespace,
           [styles.bold]: weight === 600,
@@ -226,13 +220,7 @@ const TypingText = ({
         })}
       >
         {body}
-
-        {/* over the line rather than beside it: the text is where the visitor is looking, and
-            a hint anywhere else is a hint they read after wondering why nothing was happening */}
-        {surface && !surface.active && (
-          <span className={styles.veil}>Click or press Enter to activate…</span>
-        )}
-      </div>
+      </TypingSurface>
     </div>
   );
 };

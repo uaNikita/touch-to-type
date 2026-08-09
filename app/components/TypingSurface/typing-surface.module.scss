@@ -1,0 +1,20 @@
+// the ground is mixed towards transparent rather than painted flat: what is underneath stays
+// legible, so the veil reads as being about *this* line rather than about an empty box.
+//
+// the box it covers is whatever the surface was given as a class, so that box owns the
+// positioning — the line and Game's play area are both `position: relative` for reasons of
+// their own already
+.veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-family: var(--tt-font-text);
+  font-size: var(--tt-text-sm);
+  letter-spacing: normal;
+  text-align: center;
+  color: var(--tt-ink);
+  background: color-mix(in srgb, var(--tt-bg) 78%, transparent);
+}

@@ -75,6 +75,9 @@ interface TrackState {
   error: string | null;
   typed: string | null;
   rest: string | null;
+  // whether the line takes keystrokes: between the countdown and this racer's own finish, and
+  // at no other point of a race they may be watching the rest of
+  typing: boolean;
   users?: RaceUser[] | null;
   counter?: number | null;
 }
@@ -110,6 +113,7 @@ class Track extends Component<TrackProps, TrackState> {
     error: null,
     typed: null,
     rest: null,
+    typing: false,
     users: null,
     counter: null,
   };
@@ -131,17 +135,18 @@ class Track extends Component<TrackProps, TrackState> {
           });
         }
         else {
+          let typing = false;
+
           if (res.status === 'ongoing') {
             const { progress } = _.find(res.users, {
               id: userId!,
             })!;
 
-            if (progress !== 1) {
-              this.addListeners();
-            }
+            // a racer who has already finished is watching the others come in
+            typing = progress !== 1;
           }
 
-          this.setState(res);
+          this.setState({ ...res, typing });
 
           this.sentText = res.typed || '';
 
@@ -158,27 +163,6 @@ class Track extends Component<TrackProps, TrackState> {
     } = this;
 
     socket.off('move', this.handleMove);
-
-    this.removeListeners();
-  };
-
-  keyPressHandler = (e: KeyboardEvent) => {
-    if (!(e.target as Element).closest('.drop-down')) {
-      this.typeChar(e.key);
-
-      // stop scrolling on space
-      if (e.key === ' ') {
-        e.preventDefault();
-      }
-    }
-  };
-
-  addListeners = () => {
-    document.addEventListener('keypress', this.keyPressHandler);
-  };
-
-  removeListeners = () => {
-    document.removeEventListener('keypress', this.keyPressHandler);
   };
 
   handleMove = (obj: MovePayload) => {
@@ -261,12 +245,14 @@ class Track extends Component<TrackProps, TrackState> {
     socket.emit('start');
   };
 
+  // the line takes the focus by itself as this lands, since the countdown has just told the
+  // racer to type — see `useTypingLoop`
   start = () => {
-    this.addListeners();
+    this.setState({ typing: true });
   };
 
   end = () => {
-    this.removeListeners();
+    this.setState({ typing: false });
   };
 
   render() {
@@ -278,6 +264,7 @@ class Track extends Component<TrackProps, TrackState> {
         status,
         typed,
         rest,
+        typing,
         users,
         error,
         counter,
@@ -334,6 +321,8 @@ class Track extends Component<TrackProps, TrackState> {
             typed={typed ?? ''}
             rest={rest ?? ''}
             caret={status === 'ongoing'}
+            onType={this.typeChar}
+            enabled={typing}
           />
 
           {/* Keypad takes no props, so the spacing this page wants goes around it */}

@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 
 import { copy, pageMeta } from 'constants/meta';
 import { useActions, useSelector } from 'store/react';
-import useTypingLoop from 'components/useTypingLoop';
 import Actions from 'components/TypingActions';
 import Keypad from 'components/Keypad';
 import TypingText from 'components/TypingText';
@@ -29,8 +28,6 @@ const Learn = () => {
   const {
     typeLearnMode, updateLearnCharToType, setCurrentLesson, generateLearnLessonForLevel,
   } = useActions();
-
-  const { surface } = useTypingLoop(typeLearnMode);
 
   // the lesson in hand was built for the layout that was active when it was built, and its
   // letters are that language's. changing the layout is the one thing that invalidates it —
@@ -65,7 +62,7 @@ const Learn = () => {
 
       {/* only english ships a word list, so a russian layout has nothing real to type. saying
           so is better than drilling letters that spell nothing in the language being typed */}
-      <TypingText typed={typed} rest={rest} surface={surface}>
+      <TypingText typed={typed} rest={rest} onType={typeLearnMode}>
         The learn mode is English only for now — switch the layout in Options to use it.
       </TypingText>
 

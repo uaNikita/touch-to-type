@@ -33,26 +33,6 @@
   color: var(--tt-ahead);
 }
 
-// the line takes keystrokes only while it holds focus, and this is what says so. it sits over
-// the text because that is where the visitor is looking when nothing they type appears.
-//
-// the ground is mixed towards transparent rather than painted flat: the words stay legible
-// under it, so what the veil says is about *this* line rather than about an empty box
-.veil {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-family: var(--tt-font-text);
-  font-size: var(--tt-text-sm);
-  letter-spacing: normal;
-  text-align: center;
-  color: var(--tt-ink);
-  background: color-mix(in srgb, var(--tt-bg) 78%, transparent);
-}
-
 // the line's own outline sits two pixels off the text, which on a 34px line reads as a box
 // drawn around the words. the air belongs outside it
 .root:focus-visible {

@@ -7,7 +7,6 @@ import { copy, pageMeta } from 'constants/meta';
 import { keyboards } from 'constants/languages';
 import { useActions, useSelector } from 'store/react';
 import Loader from 'components/Loader';
-import useTypingLoop from 'components/useTypingLoop';
 import Actions from 'components/TypingActions';
 import Keypad from 'components/Keypad';
 import TypingText from 'components/TypingText';
@@ -28,8 +27,6 @@ const Practice = () => {
   }));
 
   const { typePracticeMode, updatePracticeCharToType, startPractice } = useActions();
-
-  const { surface } = useTypingLoop(typePracticeMode);
 
   const fetcher = useFetcher<PracticeText | null>();
 
@@ -88,7 +85,7 @@ const Practice = () => {
     <>
       <Actions />
 
-      <TypingText typed={typed} rest={rest} surface={surface}>
+      <TypingText typed={typed} rest={rest} onType={typePracticeMode}>
         {waiting}
       </TypingText>
 
