@@ -36,6 +36,17 @@ export interface CharacterRow {
   character: string;
   hits: number;
   typos: number;
+  // summed time-to-press, so the average is totalMs / (hits + typos). a key typed correctly but
+  // slowly is invisible in the two counts beside it
+  totalMs: number;
+}
+
+// what arrived instead of what was asked for, summed over the sessions in range. `presses` can
+// say a character was missed twelve times; only this says eleven of them were the neighbour
+export interface ConfusionRow {
+  expected: string;
+  actual: string;
+  count: number;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -88,12 +99,31 @@ export const getCharacterRows = (
   .select({
     character: presses.character,
     ...summed,
+    totalMs: sql<number>`coalesce(sum(${presses.totalMs}), 0)::int`,
   })
   .from(presses)
   .innerJoin(typingSessions, eq(presses.sessionId, typingSessions.id))
   .where(where(userId, filter))
   .groupBy(presses.character)
   .orderBy(presses.character);
+
+// ordered by the count so the page can take the top pair per character off the front. there are
+// at most a few hundred pairs a visitor has ever produced, which is why nothing is capped here —
+// a limit would quietly drop the one pair a rarely-typed character has
+export const getConfusionRows = (
+  userId: string,
+  filter: StatisticFilter = {},
+): Promise<ConfusionRow[]> => db
+  .select({
+    expected: pressConfusions.expected,
+    actual: pressConfusions.actual,
+    count: sql<number>`sum(${pressConfusions.count})::int`,
+  })
+  .from(pressConfusions)
+  .innerJoin(typingSessions, eq(pressConfusions.sessionId, typingSessions.id))
+  .where(where(userId, filter))
+  .groupBy(pressConfusions.expected, pressConfusions.actual)
+  .orderBy(sql`sum(${pressConfusions.count}) desc`);
 
 // the client identifies a session by its start, which is what the unique on
 // (user_id, started_at) is for. it used to save the run it was in over and over as it went and

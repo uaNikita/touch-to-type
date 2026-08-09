@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import classNames from 'classnames';
 import { format } from 'date-fns';
@@ -17,14 +17,27 @@ import {
 import { copy, pageMeta } from 'constants/meta';
 import Filters from './Filters';
 import {
-  dateFormatFor, filterFrom, MODES, searchFrom, serverRows, speedKey,
+  characterLabel,
+  dateFormatFor,
+  filterFrom,
+  keyRows,
+  missedKeys,
+  MODES,
+  searchFrom,
+  serverRows,
+  slowestKeys,
+  speedKey,
 } from './rows';
 
 import { getSessionUserFromRequest } from '../../../server/controllers/api/authenticate.mts';
-import { getCharacterRows, getSessionRows } from '../../../server/queries/statistic.mts';
+import {
+  getCharacterRows,
+  getConfusionRows,
+  getSessionRows,
+} from '../../../server/queries/statistic.mts';
 
 import type { UserMode } from 'constants/defaultState';
-import type { Filter } from './rows';
+import type { Filter, KeyRow } from './rows';
 import type { Route } from './+types/index';
 
 import styles from './statistic.module.scss';
@@ -48,12 +61,13 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 
   const filter = filterFrom(new URL(request.url).searchParams);
 
-  const [sessions, characters] = await Promise.all([
+  const [sessions, characters, confusions] = await Promise.all([
     getSessionRows(authUser.id, filter),
     getCharacterRows(authUser.id, filter),
+    getConfusionRows(authUser.id, filter),
   ]);
 
-  return { sessions, characters };
+  return { sessions, characters, confusions };
 };
 
 // carried over from the chartist stylesheet this replaced. hits against typos separate by
@@ -108,6 +122,37 @@ const inTooltip = (formatValue: (value: number) => string) => (value: unknown) =
   typeof value === 'number' ? formatValue(value) : ''
 );
 
+// the two columns `presses.total_ms` and `press_confusions` were recorded for and nothing drew
+// until now. neither is a chart: the question they answer is "what should I work on next", and
+// the answer is five characters and a number each rather than a shape over time.
+//
+// two orderings rather than one composite score, because a single "weakness" number would have
+// to weigh a typo against a hesitation, and nothing here knows that exchange rate. a key missed
+// often and a key reached for slowly are two different problems
+const Keys = ({ title, empty, rows, children }: {
+  title: string;
+  empty: string;
+  rows: KeyRow[];
+  children: (row: KeyRow) => ReactNode;
+}) => (
+  <div>
+    <h3 className={styles.title}>{title}</h3>
+
+    {rows.length
+      ? (
+        <ol className={styles.keys}>
+          {rows.map(row => (
+            <li key={row.character} className={styles.key}>
+              <span className={styles.cap}>{characterLabel(row.character)}</span>
+              {children(row)}
+            </li>
+          ))}
+        </ol>
+      )
+      : <p className={styles.noData}>{empty}</p>}
+  </div>
+);
+
 const Chart = ({ children }: { children: ReactElement }) => (
   <div className={styles.chart}>
     <ResponsiveContainer width="100%" height="100%">
@@ -141,6 +186,8 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
   // already here: the rows arrive with the navigation that asked for them, so there is
   // nothing to wait on and no loader to draw
   const rows = useMemo(() => serverRows(data, dateFormatFor(filter)), [data, filter]);
+
+  const keys = useMemo(() => keyRows(data.characters, data.confusions), [data]);
 
   // the filter is the url, so changing one is a navigation — which is what re-runs the loader
   const set = (key: keyof Filter) => (value?: string | Date) => setSearchParams(
@@ -176,11 +223,48 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
       {empty && <p className={styles.noData}>No data</p>}
 
       <div className={chartsClassName}>
+        {/* first on the page, because it is the one thing here that says what to do next
+            rather than how it has been going */}
+        <section className={styles.panel}>
+          <Keys
+            title="Missed most"
+            empty="Nothing missed often enough to name."
+            rows={missedKeys(keys)}
+          >
+            {row => (
+              <>
+                <span className={styles.reading}>{Math.round(row.accuracy * 100)}%</span>
+                {row.confusedWith && (
+                  <span className={styles.note}>
+                    {characterLabel(row.confusedWith.character)} instead
+                    {', '}
+                    {row.confusedWith.count}×
+                  </span>
+                )}
+              </>
+            )}
+          </Keys>
+
+          <Keys
+            title="Slowest to reach"
+            empty="No timings in this range yet."
+            rows={slowestKeys(keys)}
+          >
+            {row => (
+              <>
+                <span className={styles.reading}>{Math.round(row.msPerPress)} ms</span>
+                <span className={styles.note}>{row.presses} presses</span>
+              </>
+            )}
+          </Keys>
+        </section>
+
         <h3 className={styles.title}>Hits and typos depend on characters</h3>
         <Chart>
           <BarChart data={rows.characters} barGap={2}>
             <CartesianGrid stroke={GRID} vertical={false} />
-            <XAxis dataKey="character" {...axis} />
+            {/* a space is a blank tick otherwise, which reads as a bar belonging to nothing */}
+            <XAxis dataKey="character" tickFormatter={characterLabel} {...axis} />
             <YAxis allowDecimals={false} {...axis} />
             <Tooltip cursor={cursor} />
             <Legend />

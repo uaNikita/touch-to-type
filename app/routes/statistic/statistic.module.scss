@@ -36,3 +36,62 @@
   margin: 100px 0;
   text-align: center;
 }
+
+// the two key lists, side by side while there is room for both and stacked when there is not.
+// `1fr 1fr` rather than auto columns, so the two headings line up whatever the numbers are
+.panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: var(--tt-space-5);
+  // the charts below it space themselves with the heading's own top margin
+  margin-bottom: var(--tt-space-6);
+  // a list inside it is not the whole page, so its heading is not a page heading either
+  .title {
+    margin-top: var(--tt-space-5);
+    font-size: var(--tt-text-lg);
+    text-align: left;
+  }
+  .noData {
+    margin: var(--tt-space-3) 0;
+    text-align: left;
+    color: var(--tt-muted);
+  }
+}
+
+.keys {
+  list-style: none;
+}
+
+// a row is read left to right as "this key, this figure, and why" — the rule between rows is
+// what keeps five of them from reading as a paragraph
+.key {
+  display: flex;
+  align-items: baseline;
+  gap: var(--tt-space-3);
+  padding: var(--tt-space-2) 0;
+  border-top: 1px solid var(--tt-rule);
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+// the character itself, drawn as the thing on the keyboard rather than as a word in a sentence.
+// a fixed min-width is what keeps the figures beside it in a column — the label is one glyph
+// for most keys and five for Space
+.cap {
+  min-width: 4.5ch;
+  font-family: var(--tt-font-line);
+  font-size: var(--tt-text-lg);
+  color: var(--tt-ink);
+}
+
+.reading {
+  min-width: 6ch;
+  font-variant-numeric: tabular-nums;
+}
+
+// the second reading is context for the first, so it steps back from it
+.note {
+  font-size: var(--tt-text-xs);
+  color: var(--tt-muted);
+}

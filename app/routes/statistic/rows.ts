@@ -16,6 +16,25 @@ export interface CharacterRow {
   character: string;
   hits: number;
   typos: number;
+  totalMs: number;
+}
+
+export interface ConfusionRow {
+  expected: string;
+  actual: string;
+  count: number;
+}
+
+// one character as the panel reads it: what it cost to type, and what turned up instead when it
+// went wrong. `msPerPress` is 0 for anything typed before the timing was recorded, which is why
+// the slow list drops those rather than ranking them as instant
+export interface KeyRow {
+  character: string;
+  presses: number;
+  typos: number;
+  accuracy: number;
+  msPerPress: number;
+  confusedWith?: { character: string; count: number };
 }
 
 // speed carries one key per mode rather than a single number, because the three modes are not
@@ -149,6 +168,77 @@ export const toSessionRows = (totals: Totals[], dateFormat: string): SessionRow[
     return row;
   },
 );
+
+// how many presses a character needs before it is allowed onto either list. two hits and a miss
+// reads as 67% accurate and says nothing — the same reason `MASTERY_SAMPLES` exists in the learn
+// mode, at a lower bar because this is a report rather than a gate
+export const MIN_PRESSES = 10;
+
+// how many of each list is worth showing. a list of everything is a chart in a worse form; the
+// point of this panel is what to work on next
+export const KEYS_SHOWN = 5;
+
+// what a character is called where it has to be read rather than typed. a space on an axis or in
+// a list is a gap the eye reads as a missing row
+export const characterLabel = (character: string) => {
+  if (character === ' ') {
+    return 'Space';
+  }
+
+  if (character === '\n') {
+    return 'Enter';
+  }
+
+  return character;
+};
+
+// the two unused columns finally read: `total_ms` and the confusion pairs. everything here is
+// arithmetic over what postgres already summed, which is why it sits beside the chart maths and
+// is tested the same way
+export const keyRows = (characters: CharacterRow[], confusions: ConfusionRow[]): KeyRow[] => {
+  // the rows arrive ordered by count, so the first pair for a character is its worst one
+  const worst = new Map<string, ConfusionRow>();
+
+  confusions.forEach(confusion => {
+    if (!worst.has(confusion.expected)) {
+      worst.set(confusion.expected, confusion);
+    }
+  });
+
+  return characters
+    .map(({
+      character, hits, typos, totalMs,
+    }) => {
+      const presses = hits + typos;
+      const confusion = worst.get(character);
+
+      return {
+        character,
+        presses,
+        typos,
+        accuracy: presses ? hits / presses : 0,
+        msPerPress: presses ? totalMs / presses : 0,
+        ...(confusion && {
+          confusedWith: { character: confusion.actual, count: confusion.count },
+        }),
+      };
+    })
+    .filter(row => row.presses >= MIN_PRESSES);
+};
+
+// least accurate first, and a character that has never been missed is not on the list at all —
+// "100% accurate" is not something to drill
+export const missedKeys = (rows: KeyRow[]): KeyRow[] => rows
+  .filter(row => row.typos > 0)
+  .sort((a, b) => a.accuracy - b.accuracy || b.typos - a.typos)
+  .slice(0, KEYS_SHOWN);
+
+// slowest first, over the characters that carry a timing at all. this is the list the two
+// counters cannot produce: a key typed correctly every time and reached for last
+export const slowestKeys = (rows: KeyRow[]): KeyRow[] => rows
+  .filter(row => row.msPerPress > 0)
+  .sort((a, b) => b.msPerPress - a.msPerPress)
+  .slice(0, KEYS_SHOWN);
 
 // what the loader answers: summed and filtered already, straight out of postgres. the two dates
 // are Dates, which is what react-router's serialisation preserves them as — the string form is

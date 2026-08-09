@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  dateFormatFor, filterFrom, searchFrom, serverRows, toSessionRows,
+  dateFormatFor,
+  filterFrom,
+  keyRows,
+  missedKeys,
+  searchFrom,
+  serverRows,
+  slowestKeys,
+  toSessionRows,
 } from './rows';
 
 // the same sessions the server side of this was checked against, so the numbers below are the
@@ -83,7 +90,7 @@ describe('serverRows', () => {
   // it used to arrive as
   it('turns what the loader answered into the rows the charts read', () => {
     const answered = serverRows({
-      characters: [{ character: 'a', hits: 15, typos: 0 }],
+      characters: [{ character: 'a', hits: 15, typos: 0, totalMs: 3000 }],
       sessions: [
         {
           startedAt: new Date(january).toISOString(),
@@ -102,7 +109,7 @@ describe('serverRows', () => {
       ],
     }, 'yyyy MMM dd, HH:mm');
 
-    expect(answered.characters).toStrictEqual([{ character: 'a', hits: 15, typos: 0 }]);
+    expect(answered.characters).toStrictEqual([{ character: 'a', hits: 15, typos: 0, totalMs: 3000 }]);
 
     expect(answered.sessions).toStrictEqual([
       {
@@ -158,5 +165,53 @@ describe('toSessionRows', () => {
 
     expect(rows[1].speed_game).toBe(50);
     expect(rows[1].speed_practice).toBeUndefined();
+  });
+});
+
+// the panel's own arithmetic. the two lists are the only readers of `total_ms` and of the
+// confusion pairs, so what they leave out matters as much as what they rank
+describe('keyRows', () => {
+  const characters = [
+    { character: 'a', hits: 20, typos: 0, totalMs: 4000 },
+    { character: 'n', hits: 15, typos: 5, totalMs: 6000 },
+    { character: 'q', hits: 2, typos: 1, totalMs: 900 },
+    { character: 'z', hits: 8, typos: 4, totalMs: 0 },
+  ];
+
+  // ordered by count, the way the query answers
+  const confusions = [
+    { expected: 'n', actual: 'm', count: 4 },
+    { expected: 'n', actual: 'b', count: 1 },
+    { expected: 'z', actual: 'x', count: 3 },
+  ];
+
+  it('drops a character nobody has typed enough of to judge', () => {
+    expect(keyRows(characters, []).map(row => row.character)).toStrictEqual(['a', 'n', 'z']);
+  });
+
+  it('averages the time over every press, hit or miss', () => {
+    const [a, n] = keyRows(characters, []);
+
+    expect(a.msPerPress).toBe(200);
+    expect(n.msPerPress).toBe(300);
+    expect(n.accuracy).toBe(0.75);
+  });
+
+  it('keeps the worst confusion for a character and no other', () => {
+    const [, n] = keyRows(characters, confusions);
+
+    expect(n.confusedWith).toStrictEqual({ character: 'm', count: 4 });
+  });
+
+  it('ranks the missed by accuracy and leaves out what was never missed', () => {
+    const missed = missedKeys(keyRows(characters, confusions));
+
+    expect(missed.map(row => row.character)).toStrictEqual(['z', 'n']);
+  });
+
+  it('ranks the slow by time and leaves out what was never timed', () => {
+    const slow = slowestKeys(keyRows(characters, confusions));
+
+    expect(slow.map(row => row.character)).toStrictEqual(['n', 'a']);
   });
 });

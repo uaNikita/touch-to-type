@@ -455,6 +455,18 @@ replaced chartist, which was last released in 2019 and was driven imperatively �
 `componentWillUnmount`, so the instances leaked. Recharts takes the data as a prop, which is
 why all of that is gone rather than ported.
 
+**The page opens with two lists rather than a chart, and they are not one.** *Missed most* and
+*Slowest to reach* are the only readers of `press_confusions` and `presses.total_ms`, and they
+come first because they are the one thing on the page that says what to work on next rather than
+how it has been going. Deliberately **two orderings and no composite score**: a single "weakness"
+number would have to weigh a typo against a hesitation, and nothing here knows that exchange
+rate. `keyRows` / `missedKeys` / `slowestKeys` in `rows.ts` are the arithmetic, tested beside the
+chart maths for the same reason it is. Three rules they carry: a character under `MIN_PRESSES`
+(10) is not judged at all, a character never missed is not on the missed list — "100% accurate"
+is not something to drill — and a character with `total_ms` of 0 is left off the slow list rather
+than ranked as instant, since that is what a session recorded before the timing existed looks
+like.
+
 **The page is behind an account, and that is what decides where the data comes from.** The sums
 come from the page's own **loader**, which calls `server/queries/statistic.mts` directly — the
 filter lives in the query string, so changing one is a navigation and the rows arrive with it.
@@ -1363,7 +1375,8 @@ Three of those columns exist for the statistic and are worth knowing why:
   A key typed correctly but slowly is invisible in hits and typos and is exactly the one worth
   drilling next.
 
-Nothing draws any of these yet — they are recorded, not displayed.
+All three are read by the two key lists at the top of `/statistic` and by nothing else — see
+[Conventions](#conventions), under the charts.
 
 **`typing_sessions.mode` is not a preference.** It is which mode a *saved* session was typed in,
 and it has to be stored because the row outlives its page and the statistic filter has no other
