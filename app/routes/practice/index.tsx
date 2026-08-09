@@ -29,7 +29,7 @@ const Practice = () => {
 
   const { typePracticeMode, updatePracticeCharToType, startPractice } = useActions();
 
-  useTypingLoop(typePracticeMode);
+  const { surface } = useTypingLoop(typePracticeMode);
 
   const fetcher = useFetcher<PracticeText | null>();
 
@@ -88,7 +88,7 @@ const Practice = () => {
     <>
       <Actions />
 
-      <TypingText typed={typed} rest={rest}>
+      <TypingText typed={typed} rest={rest} surface={surface}>
         {waiting}
       </TypingText>
 

@@ -30,7 +30,7 @@ const Learn = () => {
     typeLearnMode, updateLearnCharToType, setCurrentLesson, generateLearnLessonForLevel,
   } = useActions();
 
-  useTypingLoop(typeLearnMode);
+  const { surface } = useTypingLoop(typeLearnMode);
 
   // the lesson in hand was built for the layout that was active when it was built, and its
   // letters are that language's. changing the layout is the one thing that invalidates it —
@@ -65,7 +65,7 @@ const Learn = () => {
 
       {/* only english ships a word list, so a russian layout has nothing real to type. saying
           so is better than drilling letters that spell nothing in the language being typed */}
-      <TypingText typed={typed} rest={rest}>
+      <TypingText typed={typed} rest={rest} surface={surface}>
         The learn mode is English only for now — switch the layout in Options to use it.
       </TypingText>
 

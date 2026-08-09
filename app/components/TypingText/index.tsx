@@ -7,6 +7,7 @@ import LineSettings from 'components/LineSettings';
 
 import type { ReactNode } from 'react';
 import type { LineSettings as Line } from 'constants/defaultState';
+import type { TypingSurface } from 'components/useTypingLoop';
 
 import styles from './typing-text.module.scss';
 
@@ -21,6 +22,10 @@ interface TypingTextProps {
   // the gear beside the line, which every mode wants and the options page's own preview must
   // not have: the settings it opens are the ones that page is already showing
   settings?: boolean;
+  // the focus gate, from `useTypingLoop`: the line takes the keystrokes only while it holds
+  // focus, and says so over the text when it does not. absent for Game and Race, which listen
+  // on `document` for as long as their round lasts
+  surface?: TypingSurface;
   // what to show when there is nothing to type: a loader, or a sentence saying why
   children?: ReactNode;
 }
@@ -88,7 +93,7 @@ const nodes = (text: string, mark: string) => text.split(/([ \n])/).map((part, i
 // which is what lets one setting choose between a hairline, a filled block, a box and an
 // underline: all four are that character painted differently
 const TypingText = ({
-  typed, rest, caret = true, centred, settings = true, children,
+  typed, rest, caret = true, centred, settings = true, surface, children,
 }: TypingTextProps) => {
   const line = useSelector(({ user }) => user.line);
 
@@ -179,6 +184,18 @@ const TypingText = ({
     );
   };
 
+  // a focusable box rather than a field: nothing here is edited, and a real input would bring an
+  // editing caret and a screen reader announcing a value that is not one. `application` is the
+  // honest role — every key belongs to the drill, which is exactly what it asks a screen reader
+  // to assume. the click that focuses it is the browser's own: a `tabIndex` element takes focus
+  // on mousedown, so there is no handler here to keep in step with the Enter the hook listens for
+  const focusable = surface && {
+    ref: surface.ref,
+    tabIndex: 0,
+    role: 'application',
+    'aria-label': 'Typing area',
+  };
+
   const body = (typed || rest)
     ? (
       <>
@@ -200,6 +217,7 @@ const TypingText = ({
       )}
 
       <div
+        {...focusable}
         data-line-font={font}
         className={classNames(styles.root, {
           [styles.marks]: whitespace,
@@ -208,6 +226,12 @@ const TypingText = ({
         })}
       >
         {body}
+
+        {/* over the line rather than beside it: the text is where the visitor is looking, and
+            a hint anywhere else is a hint they read after wondering why nothing was happening */}
+        {surface && !surface.active && (
+          <span className={styles.veil}>Click or press Enter to activate…</span>
+        )}
       </div>
     </div>
   );

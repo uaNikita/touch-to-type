@@ -890,10 +890,26 @@ Both ignore events originating inside `.drop-down`, and both start the session c
 first keystroke of a mount and no later one. It zeroes the session statistic when the mode
 unmounts, so a finished session's hits and typos don't follow the visitor into the next one.
 
-`attach` defaults to true, which attaches both handlers to `document` for as long as the
-component is mounted — what Learn and Practice want. Game passes `false`: its listeners
-exist only between Start and game over, and its keypress goes through a wrapper that knows
-which word is falling.
+`attach` defaults to true, which attaches both handlers **to the line itself** for as long as
+the component is mounted — what Learn and Practice want. Game passes `false`: its listeners
+exist only between Start and game over, they go on `document`, and its keypress goes through a
+wrapper that knows which word is falling.
+
+**A keystroke is only typing while the line has focus.** The third thing the hook returns is
+`surface` — the ref its listeners are on, and whether that element holds focus — which
+`components/TypingText` takes whole: the ref makes the line a `tabIndex={0}` box with
+`role="application"` (every key belongs to the drill, which is what that role asks a screen
+reader to assume), and the flag draws a veil over the text reading *Click or press Enter to
+activate…* while it does not. A click focuses it through the browser's own behaviour, so the
+only handler here is the document-level one that makes Enter do the same — and that one runs
+only while the line is idle, ignores Enter pressed on a control that answers to it (`a`,
+`button`, a field, `.drop-down`), and cannot leak into the lesson, since the line has no focus
+at the moment it fires. The veil is in the server markup, because focus is a browser fact and
+`active` starts false in both halves.
+
+Game and Race are deliberately outside this: their rounds own `document` between Start (or the
+countdown) and the finish, so there is no idle line to click on. `TypingText` without a
+`surface` prop is what it always was.
 
 This was `Modes/ContentArea`, a base class each mode's typing area extended. Retiring it
 is what let those modes become function components.
