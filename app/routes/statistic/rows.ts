@@ -1,14 +1,16 @@
-// what the charts are drawn from, and the arithmetic that gets there. it is a module of its
-// own rather than part of index.tsx because there are two ways in — postgres sums a signed-in
-// visitor's sessions, and an anonymous visitor's only exist in localStorage, so the browser
-// still sums those itself — and the two have to agree on what a filter means and on how a
-// session row is derived. nothing here touches react or the dom, which is what lets the
-// agreement be a test rather than a claim.
+// what the charts are drawn from, and the arithmetic that gets there. it is a module of its own
+// rather than part of index.tsx because the two directions of the query string have to agree
+// with each other and with the comparisons server/queries/statistic.mts makes, and because
+// speed and durability are derived here rather than answered by postgres. nothing here touches
+// react or the dom, which is what lets that agreement be a test rather than a claim.
+//
+// it used to carry a second way in as well — `localRows`, which summed an anonymous visitor's
+// own sessions out of localStorage. the page is behind an account now, so postgres is the only
+// source and there is nothing left to keep in step with it.
 
-import _ from 'lodash';
 import { format } from 'date-fns';
 
-import type { Session, UserMode } from 'constants/defaultState';
+import type { UserMode } from 'constants/defaultState';
 
 export interface CharacterRow {
   character: string;
@@ -57,8 +59,6 @@ export interface Filter {
   from?: Date;
   to?: Date;
 }
-
-const DAY = 24 * 60 * 60 * 1000;
 
 // the order the speed chart assigns its series in, and it is fixed: a categorical colour follows
 // the mode, not its rank, so a filter that hides one must not repaint the others
@@ -149,53 +149,6 @@ export const toSessionRows = (totals: Totals[], dateFormat: string): SessionRow[
     return row;
   },
 );
-
-// the same comparisons server/queries/statistic.mts makes, and they have to stay the same:
-// `from` is strictly greater and tests the start, while `to` tests the end against the end
-// of that day, so picking one date for both includes everything typed on it
-const matches = (filter: Filter) => (session: Session) => (
-  (!filter.mode || session.mode === filter.mode)
-  && (!filter.keyboard || session.keyboard === filter.keyboard)
-  && (!filter.from || session.start > filter.from.getTime())
-  && (!filter.to || session.end < filter.to.getTime() + DAY)
-);
-
-const sum = (presses: Session['presses'], key: 'hits' | 'typos') => (
-  // absent means zero: a press only carries the count of a kind of touch that happened
-  _.sumBy(presses, press => press[key] ?? 0)
-);
-
-// what postgres does with a `group by`, done here for a visitor without an account —
-// their sessions never reach the database at all
-export const localRows = (
-  statistic: Session[],
-  filter: Filter,
-  dateFormat: string,
-): Rows => {
-  const filtered = statistic.filter(matches(filter));
-
-  const characters = _(filtered)
-    .flatMap('presses')
-    .groupBy('character')
-    .map((presses, character) => ({
-      character,
-      hits: sum(presses, 'hits'),
-      typos: sum(presses, 'typos'),
-    }))
-    // like the query's `order by character`, so the axis reads the same either way
-    .sortBy('character')
-    .value();
-
-  const totals = filtered.map(({ start, end, presses, mode }) => ({
-    start,
-    end,
-    mode,
-    hits: sum(presses, 'hits'),
-    typos: sum(presses, 'typos'),
-  }));
-
-  return { characters, sessions: toSessionRows(totals, dateFormat) };
-};
 
 // what the loader answers: summed and filtered already, straight out of postgres. the two dates
 // are Dates, which is what react-router's serialisation preserves them as — the string form is

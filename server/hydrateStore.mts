@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 
 import LZString from 'lz-string';
 
-import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'constants/defaultState';
+import { defaults } from 'constants/defaultState';
 import { createAppStore, serialize } from 'store';
 import { mergeState } from 'utils';
 
@@ -20,7 +20,6 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
   const {
     tt_anonymous: anonymousCookie,
     tt_temp: tempCookie,
-    tt_ls: lsCookie,
   } = req.cookies;
 
   // the session, read from the request that is already in hand
@@ -38,10 +37,6 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
     if (stateFromCookie) {
       objectsToMerge.push(JSON.parse(stateFromCookie));
     }
-  }
-
-  if (!lsCookie) {
-    objectsToMerge.push(defaultsWhichCanBeOverwrittenByLS);
   }
 
   // a store of its own per request, never a module-level one — two visitors rendering at

@@ -3,7 +3,7 @@ import Cookies from 'js-cookie';
 
 import { defaults } from 'constants/defaultState';
 import type { FetchState } from 'constants/defaultState';
-import { tempCookie, tempLocalStorage } from 'utils';
+import { tempCookie } from 'utils';
 
 import type {
   FetchActions,
@@ -95,7 +95,6 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
       Cookies.remove('tt_anonymous');
 
       tempCookie.clear();
-      tempLocalStorage.clear();
 
       get().clearFetchState();
       get().clearMainState();

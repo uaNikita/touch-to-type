@@ -1,6 +1,7 @@
-// an anonymous visitor's state, kept small enough to ride on every request — which is what
-// lets the server hydrate the store from it before the first byte. anything larger belongs
-// in tempLocalStorage, which the server cannot see
+// an anonymous visitor's state, and now the whole of it — small enough to ride on every
+// request, which is what lets the server hydrate the store from it before the first byte.
+// tempLocalStorage held whatever was too big for that, and what it held was the statistic;
+// the page that drew it is behind an account now, so nothing is left on the other side
 
 import Cookies from 'js-cookie';
 import LZString from 'lz-string';

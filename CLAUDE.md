@@ -9,11 +9,11 @@ zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL 
 Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
 Russian typewriter layout).
 
-~12k lines, and **three test files**: `store/index.test.ts` (33 cases over the store's actions,
+~12k lines, and **three test files**: `store/index.test.ts` (over the store's actions,
 the layer SSR never reaches and the browser is otherwise the only way to),
-`constants/learn.test.ts` (10 over the learn mode's progression rules, which the browser and
+`constants/learn.test.ts` (over the learn mode's progression rules, which the browser and
 the server both run and so must not be able to disagree about) and
-`app/routes/statistic/rows.test.ts` (17 over the chart arithmetic, which has to agree with
+`app/routes/statistic/rows.test.ts` (over the chart arithmetic, which has to agree with
 what postgres answers, and over the filter's two directions, which have to agree with each
 other). All three are pure — no dom, no server. Nothing else is covered: no component renders,
 no route, no socket. Verification outside them is still manual — run the app, or at minimum
@@ -261,13 +261,13 @@ and the chain that gets it there has three links:
    a generated lesson.
 2. `hydrateStore(req, res)` (`server/hydrateStore.mts`) is what the thunk calls, and it is the
    old `render` prologue verbatim:
-   - reads cookies `tt_anonymous`, `tt_temp`, `tt_ls`, and asks `getSessionUser` for the
+   - reads cookies `tt_anonymous` and `tt_temp`, and asks `getSessionUser` for the
      better-auth session behind the request's own headers. There is no auth cookie of ours —
      the session cookie is better-auth's, and httpOnly;
    - builds initial state with `mergeState` (`utils/index.ts`), merging `defaults` ← `tt_temp`
-     (LZString-compressed JSON of anonymous user state) ← `defaultsWhichCanBeOverwrittenByLS`
-     (only when `tt_ls` is absent). Arrays replace rather than merge. The leading `{}` in
-     `objectsToMerge` is what keeps the store from *being* `defaults` when nothing overrides it;
+     (LZString-compressed JSON of anonymous user state). Arrays replace rather than merge. The
+     leading `{}` in `objectsToMerge` is what keeps the store from *being* `defaults` when
+     nothing overrides it;
    - with a session → `setData(await hydrationPayload(authUser))`, the same payload
      `GET /api/user` answers with, built from the database rather than fetched. Otherwise mints
      an anonymous token and sets `tt_anonymous` — through `res.cookie`, which is exactly the
@@ -304,10 +304,17 @@ the store was built. Every selector then reads an empty store: the texts render 
 the syllable mode's free page rendered `null.indexOf` and answered 500. The markup was
 otherwise identical, so only a route-by-route check catches it.
 
-Anonymous users persist state in a cookie (`utils/tempCookie.ts`) and localStorage
-(`utils/tempLocalStorage.ts`); authenticated users persist to postgres.
-`processAction(saveToClient, saveToServer)` in `store/slices/main.ts` is the fork — use it for
-anything persisted.
+Anonymous users persist state in one cookie (`utils/tempCookie.ts`); authenticated users persist
+to postgres. `processAction(saveToClient, saveToServer)` in `store/slices/main.ts` is the fork —
+use it for anything persisted.
+
+**There is exactly one thing the two halves do not both do, and it is the statistic.**
+`processAddStatistic` passes a no-op as its client half: a session goes to the server or nowhere.
+The other side of that fork used to be `utils/tempLocalStorage.ts`, LZString into `localStorage`
+with a `tt_ls` cookie beside it so the server could tell the browser had some — the cookie was
+the flag, and `defaultsWhichCanBeOverwrittenByLS` was what got merged in its absence. All three
+are gone with the collecting, and so is `FromLocalStorage` in `app/root.tsx`, which restored the
+branch on mount. Anything an anonymous visitor keeps now fits in the cookie by construction.
 
 **`processAction` and `fetchJSON` both do nothing when `import.meta.env.SSR`, and that is
 load-bearing.** `init()` runs during SSR and generates a lesson, which goes through
@@ -448,17 +455,24 @@ replaced chartist, which was last released in 2019 and was driven imperatively �
 `componentWillUnmount`, so the instances leaked. Recharts takes the data as a prop, which is
 why all of that is gone rather than ported.
 
-**There are two ways in to that data, and they must agree.** For a signed-in visitor the sums
+**The page is behind an account, and that is what decides where the data comes from.** The sums
 come from the page's own **loader**, which calls `server/queries/statistic.mts` directly — the
 filter lives in the query string, so changing one is a navigation and the rows arrive with it.
-For a visitor without an account there is nothing to ask: their sessions only ever exist in
-`localStorage`, under `user.statistic`, and the browser sums them itself; the loader returns
-`null` and that is not a failure. Both paths meet in `app/routes/statistic/rows.ts`, which is a
-plain module precisely so the agreement can be tested — including the filter semantics, which
-are the ones the queries implement and are odd enough to be worth pinning: `from` is strictly
-greater and tests the session's start, `to` tests its end against the end of that day.
-`user.statistic` is **not** in the hydration payload; it used to be every session ever typed
-with every keystroke of each, sent on every render, and stopping that is why the summing is the
+The loader returns `null` when there is no session, and the page then draws `SignInRequired`
+instead of the charts: a session belongs to whoever typed it, so until there is an account to
+file one under there is nothing to sum. It is a real page at 200, not a redirect — a visitor
+who followed the Stats link is told what is missing rather than dropped on a form.
+
+There used to be a second way in, and keeping the two in agreement is why
+`app/routes/statistic/rows.ts` is a plain module: an anonymous visitor's sessions lived in
+`localStorage` under `user.statistic`, and the browser summed them itself through `localRows`.
+That is gone, along with the collecting behind it — see [SSR + state hydration
+flow](#ssr--state-hydration-flow). Postgres owns the filter semantics now, and they are odd
+enough to be worth writing down: `from` is strictly greater and tests the session's start, `to`
+tests its end against the end of that day.
+
+The history is **not** in the hydration payload; it used to be every session ever typed with
+every keystroke of each, sent on every render, and stopping that is why the summing is the
 database's job.
 
 `searchFrom` and `filterFrom` in that module are the two directions of the query string, and
@@ -654,9 +668,9 @@ The store was Immutable.js until it wasn't, and three things it did for free now
 done on purpose:
 
 - **Deep merges go through `mergeState`** (`utils/index.ts`), which replaced `mergeDeep`.
-  An array in the source *replaces* the one it lands on — `statistic` and `letters` both
-  arrive whole, and both other readings corrupt them: lodash merges arrays
-  index-wise, immutable concatenated them. A branch the source doesn't mention keeps its
+  An array in the source *replaces* the one it lands on — the learn mode's `letters` arrives
+  whole, from the server or from `tt_temp`, and both other readings corrupt it: lodash merges
+  arrays index-wise, immutable concatenated them. A branch the source doesn't mention keeps its
   reference, which is what makes the shallow compare above work.
 - **Nothing may mutate.** `initialState` is `_.cloneDeep(defaults.<slice>)` so live state
   never aliases `constants/defaultState`, and `mergeState` rebuilds every object it copies
@@ -923,6 +937,11 @@ that the upsert on `(user_id, started_at)` keeps bringing up to date), Game in `
 replaced a write on every keystroke past the tenth second of a session, throttled to one request
 every two seconds — and the throttle went with it, because with one write per run it would
 *drop* the second of two runs finishing close together rather than smooth anything.
+
+**Written only for a signed-in visitor**, unlike every other persisted thing. `/statistic` is
+behind an account, so a session an anonymous visitor types is counted for the live readout and
+then dropped — keeping a copy in their browser would be collecting typing nobody is ever shown.
+`user.statistic`, `addStatistic` and the localStorage behind them are gone.
 
 ## Modes
 

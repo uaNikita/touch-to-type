@@ -2,9 +2,20 @@
   display: none;
 }
 
-.loader {
-  min-height: 200px;
-  position: relative;
+// what stands in for the four charts when there is no account to sum. centred and given air,
+// because it is the whole of the page rather than a notice above something else
+.signIn {
+  margin: var(--tt-space-6) auto;
+  max-width: 40ch;
+  text-align: center;
+  > p {
+    margin-top: var(--tt-space-3);
+  }
+}
+
+.signInTitle {
+  font-size: var(--tt-text-2xl);
+  font-weight: normal;
 }
 
 .title {

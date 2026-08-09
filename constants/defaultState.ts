@@ -103,8 +103,6 @@ export interface UserState {
   line: LineSettings;
   keypad: KeypadSettings;
   metronome: Metronome;
-  // null until the sessions arrive — from the server, the cookie or localStorage
-  statistic: Session[] | null;
 }
 
 // what is left of it. the access and refresh tokens lived here until better-auth replaced
@@ -215,8 +213,6 @@ export const defaults: DefaultState = {
       on: false,
       interval: 1200,
     },
-
-    statistic: null,
   },
   practice: {
     id: null,
@@ -251,19 +247,5 @@ export const defaults: DefaultState = {
   },
   race: {
     active: undefined,
-  },
-};
-
-// the branches localStorage is allowed to replace wholesale, applied only when the
-// `tt_ls` cookie says the browser has none of its own.
-//
-// `text` used to be here too, with two demo texts in it, because an anonymous visitor's texts
-// existed nowhere else. the catalogue is shipped content now and the same rows for everybody,
-// so there is nothing of the text mode left to seed a browser with
-export const defaultsWhichCanBeOverwrittenByLS: {
-  user: Pick<UserState, 'statistic'>;
-} = {
-  user: {
-    statistic: [],
   },
 };

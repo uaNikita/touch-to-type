@@ -1,46 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  dateFormatFor, filterFrom, localRows, searchFrom, serverRows, toSessionRows,
+  dateFormatFor, filterFrom, searchFrom, serverRows, toSessionRows,
 } from './rows';
 
-import type { Session } from 'constants/defaultState';
-
-// the same three sessions the server side of this was checked against, so the numbers below
-// are the numbers postgres answered with. dates are built from local parts rather than parsed
-// from a string: the labels go through date-fns, which formats in local time
+// the same sessions the server side of this was checked against, so the numbers below are the
+// numbers postgres answered with. dates are built from local parts rather than parsed from a
+// string: the labels go through date-fns, which formats in local time
 const at = (year: number, month: number, day: number) => (
   new Date(year, month - 1, day, 10, 0).getTime()
 );
 
-const session = (
-  mode: Session['mode'],
-  keyboard: string,
-  start: number,
-  minutes: number,
-  presses: Session['presses'],
-): Session => ({
-  mode, keyboard, start, end: start + minutes * 60 * 1000, presses, confusions: [],
-});
-
 const january = at(2026, 1, 10);
 const february = at(2026, 2, 15);
-const march = at(2026, 3, 20);
-
-const statistic: Session[] = [
-  session('learn', 'english', january, 2, [
-    { character: 'a', hits: 10 },
-    { character: 'b', hits: 3, typos: 2 },
-  ]),
-  session('practice', 'english', february, 1, [
-    { character: 'a', hits: 5 },
-  ]),
-  session('learn', 'russian', march, 3, [
-    { character: 'c', hits: 7, typos: 1 },
-  ]),
-];
-
-const rows = (filter = {}) => localRows(statistic, filter, dateFormatFor(filter));
 
 describe('searchFrom', () => {
   it('asks for everything when nothing is filtered', () => {
@@ -105,78 +77,11 @@ describe('dateFormatFor', () => {
   });
 });
 
-describe('localRows', () => {
-  it('sums each character over every session, ordered like the query', () => {
-    expect(rows().characters).toStrictEqual([
-      { character: 'a', hits: 15, typos: 0 },
-      { character: 'b', hits: 3, typos: 2 },
-      { character: 'c', hits: 7, typos: 1 },
-    ]);
-  });
-
-  // speed lands under the key of the session's own mode, which is what lets the chart draw a
-  // series per mode instead of one mixed line across three things that measure differently
-  it('sums each session over its own characters', () => {
-    expect(rows().sessions).toStrictEqual([
-      {
-        date: '2026 Jan 10, 10:00', hits: 13, typos: 2, speed_learn: 6.5, durability: 120000,
-      },
-      {
-        date: '2026 Feb 15, 10:00', hits: 5, typos: 0, speed_practice: 5, durability: 60000,
-      },
-      {
-        date: '2026 Mar 20, 10:00', hits: 7, typos: 1, speed_learn: 7 / 3, durability: 180000,
-      },
-    ]);
-  });
-
-  it('filters by mode', () => {
-    const { characters, sessions } = rows({ mode: 'learn' });
-
-    expect(sessions).toHaveLength(2);
-    expect(characters).toStrictEqual([
-      { character: 'a', hits: 10, typos: 0 },
-      { character: 'b', hits: 3, typos: 2 },
-      { character: 'c', hits: 7, typos: 1 },
-    ]);
-  });
-
-  it('filters by keyboard', () => {
-    const { characters, sessions } = rows({ keyboard: 'russian' });
-
-    expect(sessions).toHaveLength(1);
-    expect(characters).toStrictEqual([{ character: 'c', hits: 7, typos: 1 }]);
-  });
-
-  it('bounds the range by the session rather than the keystroke', () => {
-    expect(rows({ from: new Date(2026, 1, 1), to: new Date(2026, 1, 28) }).sessions)
-      .toHaveLength(1);
-  });
-
-  it('includes the whole of a day picked for both ends', () => {
-    // both dates arrive at midnight: `from` is strictly greater than the start of the day
-    // and `to` is compared against the end of it, so the day itself is inside the range
-    expect(rows({ from: new Date(2026, 2, 20), to: new Date(2026, 2, 20) }).sessions)
-      .toHaveLength(1);
-
-    expect(rows({ from: new Date(2026, 2, 21), to: new Date(2026, 2, 21) }).sessions)
-      .toHaveLength(0);
-  });
-
-  it('reads an absent count as zero', () => {
-    const partial = [session('practice', 'english', january, 1, [{ character: 'a' }])];
-
-    expect(localRows(partial, {}, 'HH:mm').characters)
-      .toStrictEqual([{ character: 'a', hits: 0, typos: 0 }]);
-  });
-
-  it('has nothing to draw when the filter excludes everything', () => {
-    expect(rows({ keyboard: 'nothing' })).toStrictEqual({ characters: [], sessions: [] });
-  });
-});
-
 describe('serverRows', () => {
-  it('agrees with the local path on the same sessions', () => {
+  // the characters come through as postgres grouped them; only the sessions are derived, and
+  // a timestamp is accepted either as the Date react-router hands over or as the json string
+  // it used to arrive as
+  it('turns what the loader answered into the rows the charts read', () => {
     const answered = serverRows({
       characters: [{ character: 'a', hits: 15, typos: 0 }],
       sessions: [
@@ -187,8 +92,17 @@ describe('serverRows', () => {
           typos: 2,
           mode: 'learn',
         },
+        {
+          startedAt: new Date(february),
+          endedAt: new Date(february + 60 * 1000),
+          hits: 5,
+          typos: 0,
+          mode: 'practice',
+        },
       ],
     }, 'yyyy MMM dd, HH:mm');
+
+    expect(answered.characters).toStrictEqual([{ character: 'a', hits: 15, typos: 0 }]);
 
     expect(answered.sessions).toStrictEqual([
       {
@@ -197,6 +111,13 @@ describe('serverRows', () => {
         typos: 2,
         speed_learn: 6.5,
         durability: 120000,
+      },
+      {
+        date: '2026 Feb 15, 10:00',
+        hits: 5,
+        typos: 0,
+        speed_practice: 5,
+        durability: 60000,
       },
     ]);
   });

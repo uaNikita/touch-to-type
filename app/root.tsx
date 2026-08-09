@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from 'react-router';
-import _ from 'lodash';
 
 import 'perfect-scrollbar/css/perfect-scrollbar.css';
 import 'react-day-picker/style.css';
@@ -12,25 +11,14 @@ import 'static/styles/main.scss';
 import getConfig from '../server/config.mts';
 import preloadedState from '../server/loadContext.mts';
 
-import { defaultsWhichCanBeOverwrittenByLS as defaultsFromLS } from 'constants/defaultState';
 import { createAppStore } from 'store';
-import { StoreProvider, useActions, useSelector } from 'store/react';
-import { tempLocalStorage } from 'utils';
+import { StoreProvider, useSelector } from 'store/react';
 
 import GlobalMessageTransitionGroup from 'components/GlobalMessages';
 import Footer from 'components/Footer';
 
 import type { ReactNode } from 'react';
-import type { UserState } from 'constants/defaultState';
-import type { DeepPartial } from 'store/types';
 import type { Route } from './+types/root';
-
-// tempLocalStorage keeps the shape opaque — it stores whatever it is handed — so the one branch
-// an anonymous visitor's state can still carry is named here. `text` was the other, holding
-// their own texts; the catalogue replaced those and belongs to nobody
-interface TempState {
-  user?: DeepPartial<UserState>;
-}
 
 // the whole store, built from the request. `preloadedState` is a thunk the express layer put in
 // the router context, because that is the only place the cookies and the session exist at once
@@ -94,31 +82,6 @@ const ThemeSync = () => {
   return null;
 };
 
-// localStorage is the browser's half of how an anonymous visitor's state survives a reload —
-// the cookie half the server already merged before it rendered. its own component because the
-// effect needs the store, and the provider below is what puts it in reach
-const FromLocalStorage = () => {
-  const { setUserState } = useActions();
-
-  useEffect(() => {
-    const state = tempLocalStorage.get() as TempState;
-
-    if (_.isEmpty(state)) {
-      return;
-    }
-
-    // spread rather than `_.assign`: the defaults are a module-level constant, and assigning
-    // into them would outlive the visit that did it.
-    //
-    // `user` is all that is left to restore. the text mode used to keep its texts here too,
-    // because an anonymous visitor's existed nowhere else; the catalogue is shipped content now
-    // and a run in progress is deliberately not worth surviving a reload
-    setUserState({ ...defaultsFromLS.user, ...state.user });
-  }, [setUserState]);
-
-  return null;
-};
-
 const Root = ({ loaderData }: Route.ComponentProps) => {
   // one store for the life of the page. the server serialised it into the loader data, and now
   // that the state is plain objects it survives the round trip as written
@@ -126,8 +89,6 @@ const Root = ({ loaderData }: Route.ComponentProps) => {
 
   return (
     <StoreProvider store={store}>
-      <FromLocalStorage />
-
       <ThemeSync />
 
       <GlobalMessageTransitionGroup />

@@ -5,27 +5,32 @@
 import _ from 'lodash';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'constants/defaultState';
-import type { Session } from 'constants/defaultState';
+import { defaults } from 'constants/defaultState';
 import { MASTERY_SAMPLES, MASTERY_THRESHOLD, lettersForLevel } from 'constants/learn';
-import { mergeState, tempCookie, tempLocalStorage } from 'utils';
+import { mergeState, tempCookie } from 'utils';
 
 import { createAppStore, serialize } from './index';
-import type { AppStore, Store } from './types';
+import type { AppStore, RequestParams, Store } from './types';
 
 // the same seed a first-time visitor gets
-const makeStore = (): AppStore => createAppStore(
-  mergeState({}, defaults, defaultsWhichCanBeOverwrittenByLS),
-);
+const makeStore = (): AppStore => createAppStore(mergeState({}, defaults));
 
-const session = (start: number, end: number): Session => ({
-  start,
-  end,
-  mode: 'learn',
-  keyboard: 'english',
-  presses: [],
-  confusions: [],
-});
+// collects what the store would have sent. the action is swapped out in place rather than
+// `fetch` being stubbed, because every action reaches the others through `get()`, which reads
+// the live state — and the request shape is fetch.ts's business rather than a caller's
+const postedBodies = (store: AppStore): unknown[] => {
+  const bodies: unknown[] = [];
+
+  store.setState({
+    fetchJSON: <T>(url: string, params?: RequestParams) => {
+      bodies.push(params?.body);
+
+      return Promise.resolve({ data: undefined as T, ok: true, status: 200 });
+    },
+  });
+
+  return bodies;
+};
 
 describe('store construction', () => {
   it('gives every slice its data', () => {
@@ -87,8 +92,6 @@ describe('store construction', () => {
     expect(state.user).not.toBe(defaults.user);
     expect(state.user.metronome).not.toBe(defaults.user.metronome);
     expect(state.practice).not.toBe(defaults.practice);
-    expect(makeStore().getState().user.statistic)
-      .not.toBe(defaultsWhichCanBeOverwrittenByLS.user.statistic);
   });
 });
 
@@ -406,24 +409,27 @@ describe('the practice mode', () => {
   });
 
   // the run is the unit of work, and its end is the only thing that writes a session. it used
-  // to be written on every keystroke past the tenth second, throttled to one request per two
+  // to be written on every keystroke past the tenth second, throttled to one request per two.
+  //
+  // the server is the only place a session goes now, so the store has to be signed in for there
+  // to be anything to watch — an anonymous visitor's run is counted and then dropped
   it('writes the session when the run ends and not before', () => {
     const store = makeStore();
+    const posted = postedBodies(store);
 
     store.getState().init();
     store.getState().startPractice({ id: 7, content: 'hi' });
 
     // after startPractice, which zeroes the clock along with everything else
     store.getState().setStartTypingTime(1_000);
+    store.getState().setUserState({ email: 'a@b.c' });
 
     store.getState().typePracticeMode('h');
-    expect(store.getState().user.statistic, 'nothing saved mid-run').toStrictEqual([]);
+    expect(posted, 'nothing saved mid-run').toStrictEqual([]);
 
     store.getState().typePracticeMode('i');
 
-    expect(store.getState().user.statistic).toMatchObject([
-      { mode: 'practice', textId: 7, start: 1_000 },
-    ]);
+    expect(posted).toMatchObject([{ mode: 'practice', textId: 7, start: 1_000 }]);
   });
 
   it('scores nothing once the run is over and the next text has not arrived', () => {
@@ -441,16 +447,22 @@ describe('the practice mode', () => {
   });
 });
 
-describe('the user slice', () => {
-  it('replaces arrays rather than concatenating them', () => {
-    const store = makeStore();
+// what seeds every store: hydrateStore merges the defaults with an anonymous visitor's cookie
+// before serialising, and setUserState merges the same way on the way in
+describe('mergeState', () => {
+  // the rule immutable's mergeDeep did not have. `learn.letters` arrives whole — from the
+  // server or the cookie — and merging it element-wise is exactly the corruption this prevents
+  it('replaces arrays rather than merging them index-wise', () => {
+    const merged = mergeState(
+      { learn: { level: 1, letters: [{ character: 'e' }, { character: 't' }] } },
+      { learn: { level: 3, letters: [{ character: 'a' }] } },
+    );
 
-    store.getState().setUserState({ statistic: [session(1, 5), session(2, 6)] });
-    store.getState().setUserState({ statistic: [session(9, 9)] });
-
-    expect(store.getState().user.statistic).toStrictEqual([session(9, 9)]);
+    expect(merged).toStrictEqual({ learn: { level: 3, letters: [{ character: 'a' }] } });
   });
+});
 
+describe('the user slice', () => {
   it('merges nested objects and leaves siblings alone', () => {
     const store = makeStore();
 
@@ -458,16 +470,6 @@ describe('the user slice', () => {
 
     expect(store.getState().user.metronome).toStrictEqual({ on: false, interval: 900 });
     expect(store.getState().user.keyboard).toBe('english');
-  });
-
-  it('appends a new session and replaces a repeated one', () => {
-    const store = makeStore();
-
-    store.getState().addStatistic(session(1, 5));
-    store.getState().addStatistic(session(2, 6));
-    store.getState().addStatistic(session(1, 99));
-
-    expect(store.getState().user.statistic).toStrictEqual([session(1, 99), session(2, 6)]);
   });
 
   it('reloads the keys when the keyboard changes', () => {
@@ -501,7 +503,6 @@ describe('the user slice', () => {
 
     expect(state.user.email).toBeNull();
     expect(state.user.line.whitespace).toBe(true);
-    expect(state.user.statistic).toStrictEqual([]);
     expect(state.main.sessionStatistic.presses).toStrictEqual([]);
     expect(state.fetch.anonymousToken).toBeNull();
     expect(state.practice, 'the run in progress goes with everything else')
@@ -548,7 +549,6 @@ describe('subscriptions', () => {
 describe('persisting an anonymous visitor', () => {
   beforeEach(() => {
     tempCookie.clear();
-    tempLocalStorage.clear();
 
     vi.unstubAllGlobals();
   });
@@ -566,22 +566,21 @@ describe('persisting an anonymous visitor', () => {
     expect(tempCookie.get()).toStrictEqual({ user: { keyboard: 'russian' } });
   });
 
-  it('writes a typed session to localStorage', () => {
+  // the one thing that is not persisted either way. a session used to go to localStorage and be
+  // summed by the browser on /statistic; that page is behind an account now, so keeping the copy
+  // would be collecting typing nobody is ever going to be shown
+  it('keeps a typed session nowhere at all', () => {
     const store = makeStore();
+    const posted = postedBodies(store);
 
     store.getState().setStartTypingTime(1_000);
     store.getState().addTouch('a', 'a');
 
     store.getState().processAddStatistic({ mode: 'practice' });
 
-    const stored = tempLocalStorage.get() as { user: { statistic: Session[] } };
-
-    expect(stored.user.statistic, 'one session, with its keystroke').toMatchObject([
-      { start: 1_000, keyboard: 'english', presses: [{ character: 'a', hits: 1 }] },
-    ]);
-
-    // the flag the server reads in place of the localStorage it cannot see
-    expect(document.cookie).toContain('tt_ls=');
+    expect(posted, 'nothing sent without an account').toStrictEqual([]);
+    expect(tempCookie.get(), 'and nothing kept in the browser either').toStrictEqual({});
+    expect(window.localStorage.length).toBe(0);
   });
 
   it('keeps learn progress in the cookie, and only the progress', () => {

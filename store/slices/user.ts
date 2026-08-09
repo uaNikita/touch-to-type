@@ -1,18 +1,13 @@
 import _ from 'lodash';
 
-import { defaults, defaultsWhichCanBeOverwrittenByLS } from 'constants/defaultState';
+import { defaults } from 'constants/defaultState';
 import type { Session, UserState } from 'constants/defaultState';
-import { tempCookie, tempLocalStorage, mergeState } from 'utils';
+import { tempCookie, mergeState } from 'utils';
 
 import type { DeepPartial, Slice, SliceApi, UserActions } from '../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
 const initialState = (): UserState => _.cloneDeep(defaults.user);
-
-const clearedState = (): UserState => _.cloneDeep({
-  ...defaults.user,
-  ...defaultsWhichCanBeOverwrittenByLS.user,
-});
 
 export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActions> => {
   const saveSettings = _.throttle(
@@ -31,20 +26,9 @@ export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActi
   return {
     user: initialState(),
 
-    clearUserState: () => reset(clearedState()),
+    clearUserState: () => reset(initialState()),
 
     setUserState: data => patch(user => mergeState(user, data)),
-
-    addStatistic: statistic => patch(user => {
-      const sessions = user.statistic ?? [];
-      const index = sessions.findIndex(({ start }) => start === statistic.start);
-
-      return {
-        statistic: index === -1
-          ? [...sessions, statistic]
-          : sessions.map((session, i) => (i === index ? statistic : session)),
-      };
-    }),
 
     processSetUserSettings: settings => {
       get().setUserState(settings);
@@ -60,7 +44,12 @@ export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActi
     // navigated to another mode would have their session filed under the previous one.
     //
     // `lastAt` is dropped on the way out: it exists to turn keystrokes into per-character times
-    // and means nothing to anyone reading the session back
+    // and means nothing to anyone reading the session back.
+    //
+    // a visitor without an account writes nothing at all, which is the one place processAction's
+    // two halves are not symmetrical. their sessions used to go to localStorage and be summed by
+    // the browser on /statistic; that page is behind an account now, so keeping the copy would be
+    // collecting typing nobody is ever shown
     processAddStatistic: ({ mode, textId }) => {
       const { user, main } = get();
       const { start, presses, confusions } = main.sessionStatistic;
@@ -82,10 +71,8 @@ export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActi
         confusions,
       };
 
-      get().addStatistic(body);
-
       return get().processAction(
-        () => tempLocalStorage.path('user.statistic', get().user.statistic),
+        () => {},
         () => get().fetchJSON('/api/statistic', { body }),
       );
     },

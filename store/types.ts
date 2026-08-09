@@ -8,7 +8,6 @@ import type {
   Metronome,
   Press,
   RaceState,
-  Session,
   UserMode,
   UserState,
 } from 'constants/defaultState';
@@ -156,7 +155,6 @@ export interface MainActions {
 export interface UserActions {
   clearUserState: () => void;
   setUserState: (data: DeepPartial<UserState>) => void;
-  addStatistic: (statistic: Session) => void;
   processSetUserSettings: (settings: DeepPartial<UserState>) => Promise<unknown>;
   processAddStatistic: (run: SessionRun) => Promise<unknown>;
 }

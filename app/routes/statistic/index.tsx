@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { ReactElement } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import classNames from 'classnames';
 import { format } from 'date-fns';
 import {
@@ -15,18 +15,16 @@ import {
 } from 'recharts';
 
 import { copy, pageMeta } from 'constants/meta';
-import { useSelector } from 'store/react';
-import Loader from 'components/Loader';
 import Filters from './Filters';
 import {
-  dateFormatFor, filterFrom, localRows, MODES, searchFrom, serverRows, speedKey,
+  dateFormatFor, filterFrom, MODES, searchFrom, serverRows, speedKey,
 } from './rows';
 
 import { getSessionUserFromRequest } from '../../../server/controllers/api/authenticate.mts';
 import { getCharacterRows, getSessionRows } from '../../../server/queries/statistic.mts';
 
 import type { UserMode } from 'constants/defaultState';
-import type { Filter, Rows } from './rows';
+import type { Filter } from './rows';
 import type { Route } from './+types/index';
 
 import styles from './statistic.module.scss';
@@ -38,8 +36,9 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.statistic);
 // against a newer axis — a loader has no such race: the rows arrive with the navigation that
 // asked for them, and the endpoint they came from is gone.
 //
-// null for a visitor without an account, and that is not a failure: their sessions only ever
-// existed in this browser's localStorage, so there is nothing to ask and the browser sums them
+// null means there is no account, and the page says so rather than drawing anything. a session
+// belongs to whoever typed it, and until there is somebody to file it under there is nothing to
+// sum — the browser used to keep its own copy in localStorage, and no longer does
 export const loader = async ({ request }: Route.LoaderArgs) => {
   const authUser = await getSessionUserFromRequest(request);
 
@@ -117,26 +116,31 @@ const Chart = ({ children }: { children: ReactElement }) => (
   </div>
 );
 
-const Block = ({ loaderData }: Route.ComponentProps) => {
-  // only ever populated for a visitor without an account — the hydration payload stopped
-  // carrying the history, which is what moved the summing to the database in the first place
-  const statistic = useSelector(({ user }) => user.statistic);
+// what a visitor without an account gets instead of the charts. the alternative was an empty
+// axis and a "No data" that reads as a bug rather than as an invitation
+const SignInRequired = () => (
+  <section className={styles.signIn}>
+    <h1 className={styles.signInTitle}>Your typing, over time</h1>
+    <p>
+      Sessions are kept with your account, so this is where they add up once you have one.
+    </p>
+    <p>
+      <Link to="/authorization/sign-in">Sign in</Link>
+      {' or '}
+      <Link to="/authorization/sign-up">create an account</Link>
+      .
+    </p>
+  </section>
+);
 
+const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']> }) => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const filter = useMemo(() => filterFrom(searchParams), [searchParams]);
 
-  // null until there is something to draw, which is what shows the loader. for a signed-in
-  // visitor the rows are already here — the navigation waited for them
-  const rows = useMemo((): Rows | null => {
-    const dateFormat = dateFormatFor(filter);
-
-    if (loaderData) {
-      return serverRows(loaderData, dateFormat);
-    }
-
-    return statistic && localRows(statistic, filter, dateFormat);
-  }, [loaderData, statistic, filter]);
+  // already here: the rows arrive with the navigation that asked for them, so there is
+  // nothing to wait on and no loader to draw
+  const rows = useMemo(() => serverRows(data, dateFormatFor(filter)), [data, filter]);
 
   // the filter is the url, so changing one is a navigation — which is what re-runs the loader
   const set = (key: keyof Filter) => (value?: string | Date) => setSearchParams(
@@ -148,7 +152,7 @@ const Block = ({ loaderData }: Route.ComponentProps) => {
     (event: unknown, value?: string) => set(key)(value)
   );
 
-  const empty = !rows?.characters.length;
+  const empty = !rows.characters.length;
 
   const chartsClassName = classNames({
     [styles.hide]: empty,
@@ -169,12 +173,12 @@ const Block = ({ loaderData }: Route.ComponentProps) => {
         onChangeTo={set('to')}
       />
 
-      {rows && empty && <p className={styles.noData}>No data</p>}
+      {empty && <p className={styles.noData}>No data</p>}
 
       <div className={chartsClassName}>
         <h3 className={styles.title}>Hits and typos depend on characters</h3>
         <Chart>
-          <BarChart data={rows?.characters} barGap={2}>
+          <BarChart data={rows.characters} barGap={2}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="character" {...axis} />
             <YAxis allowDecimals={false} {...axis} />
@@ -187,7 +191,7 @@ const Block = ({ loaderData }: Route.ComponentProps) => {
 
         <h3 className={styles.title}>Hits and typos depend on sessions</h3>
         <Chart>
-          <BarChart data={rows?.sessions} barGap={2}>
+          <BarChart data={rows.sessions} barGap={2}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="date" {...axis} />
             <YAxis allowDecimals={false} {...axis} />
@@ -202,7 +206,7 @@ const Block = ({ loaderData }: Route.ComponentProps) => {
             heading can no longer name the series the way a single-series chart's does */}
         <h3 className={styles.title}>Speed depends on sessions</h3>
         <Chart>
-          <BarChart data={rows?.sessions} barGap={2}>
+          <BarChart data={rows.sessions} barGap={2}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="date" {...axis} />
             <YAxis allowDecimals={false} {...axis} />
@@ -224,7 +228,7 @@ const Block = ({ loaderData }: Route.ComponentProps) => {
             rather than a rate, so unlike speed it is not distorted by mixing the modes */}
         <h3 className={styles.title}>Durability of sessions</h3>
         <Chart>
-          <BarChart data={rows?.sessions}>
+          <BarChart data={rows.sessions}>
             <CartesianGrid stroke={GRID} vertical={false} />
             <XAxis dataKey="date" {...axis} />
             <YAxis tickFormatter={formatDuration} {...axis} />
@@ -233,10 +237,12 @@ const Block = ({ loaderData }: Route.ComponentProps) => {
           </BarChart>
         </Chart>
       </div>
-
-      {!rows && <Loader className={styles.loader} size="30" />}
     </>
   );
 };
+
+const Block = ({ loaderData }: Route.ComponentProps) => (
+  loaderData ? <Charts data={loaderData} /> : <SignInRequired />
+);
 
 export default Block;

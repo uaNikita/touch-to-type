@@ -3,13 +3,11 @@ import _ from 'lodash';
 import type { Key } from 'constants/languages/types';
 
 import tempCookie from './tempCookie';
-import tempLocalStorage from './tempLocalStorage';
 import generateLearnLesson from './generateLearnLesson';
 import playKeySound from './keySound';
 
 export {
   tempCookie,
-  tempLocalStorage,
   generateLearnLesson,
   playKeySound,
 };
@@ -48,8 +46,8 @@ type PlainObject = Record<string, unknown>;
 
 // deep merge for the store, in place of immutable's mergeDeep. two things it does that
 // `_.merge` does not: an array in the source replaces the one it lands on rather than
-// merging into it — `statistic` and `letters` both arrive whole, from the server or the
-// cookie, and merging them element-wise corrupts them — and a branch the
+// merging into it — the learn mode's `letters` arrives whole, from the server or the
+// cookie, and merging it element-wise corrupts it — and a branch the
 // source does not mention keeps its reference, so nothing is copied that did not change
 const mergeTwo = (target: PlainObject, source: PlainObject): PlainObject => (
   Object.keys(source).reduce<PlainObject>((result, key) => {
