@@ -415,8 +415,13 @@ class Area extends Component<AreaProps, AreaState> {
       <>
         <div className={styles.level}>
           Level: {level}/{this.maxLevel}
+          {/* the bar draws what the two numbers beside it say, and it was pinned at 0% since
+              the day it was written — so a level filled up with nothing on screen moving */}
           <div className={styles.levelLine}>
-            <div className={styles.levelPointer} style={{ width: '0%' }} />
+            <div
+              className={styles.levelPointer}
+              style={{ width: `${Math.min(100, (score / levelLimit) * 100)}%` }}
+            />
           </div>
           {score}/{levelLimit}
         </div>
