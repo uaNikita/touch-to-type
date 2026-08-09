@@ -523,8 +523,8 @@ file would carry is a drawing decision, and drawing decisions live in the styles
 
 A css presentation attribute loses to any rule, which is why four lines can override what the
 component renders. Anything wanting a fixed size says so beside itself rather than at the call
-site — `svg { width: 17px }` in the header, the home page's tiles and the theme toggle, all
-three because those icons sit in a row of their own rather than in a line of text.
+site — `svg { width: 17px }` in the header and the theme toggle, both because those icons sit
+in a row of their own rather than in a line of text.
 
 fontawesome is gone — the package, the `@font-face` and the class names. It was three families
 in five formats, and every url a stylesheet names is a file the bundler emits, so the client
@@ -540,7 +540,7 @@ seventeen drawings and nothing else. Don't reintroduce an icon font.
   `Race` had one too, for the 30 transport icons; it now sets `backgroundImage`
   inline instead, since the url is fixed and served from `public/`.
 - plain `*.scss` (and `static/styles/**`) → global. Use `className` for these, `classnames`
-  when conditional. Both appear on one element in places (see `routes/learn`).
+  when conditional. Both appear on one element in places (see `routes/home`, the learn mode).
 
 Stylus was the original preprocessor and none of what it offers over sass was ever used —
 no variables, mixins, loops or colour functions, only nesting and `&`-concatenation. The
@@ -898,7 +898,8 @@ which word is falling.
 This was `Modes/ContentArea`, a base class each mode's typing area extended. Retiring it
 is what let those modes become function components.
 
-All four modes are now `routes/<mode>/index.tsx` — the mode's own file *is* the typing area,
+All four modes are now the `index.tsx` of the route that answers them (`routes/home` for learn,
+`routes/practice`, `routes/game`, `routes/race`) — the mode's own file *is* the typing area,
 and the `Area/` directory Game used to keep beside its settings is gone. Whatever replaces it
 may not be called `Index`: such a directory sits beside its parent's own `index.tsx`, Windows
 resolves `./Index` to that file instead, and the mode then imports itself and answers 500.
@@ -955,11 +956,19 @@ the area is not a frame around the tabs — it is the other thing you can be doi
 Practice have no tabs at all: the server picks the text in one and the progress picks the
 letters in the other, so in neither is there anything left to configure.
 
-- **`/learn`** — the alphabet a letter at a time, drilled where the visitor is weakest. It was
-  `/syllable`, with two sub-modes (*fingers*, walking finger groups by a `setSize` slider, and
-  *free*, a hand-picked letter set) and lessons spelled out of the scraped syllable corpus —
-  nonsense that read like a language rather than words of one. Both tabs, every option and
-  `utils/generateLesson.ts` are gone. See [Learn mode](#learn-mode).
+- **`/`** — the learn mode: the alphabet a letter at a time, drilled where the visitor is
+  weakest. **It is the home page**, and lives at `app/routes/home/` because a directory under
+  `routes/` is named after the url it answers rather than after what it draws. What `/` used to
+  be was a grid of four tiles pointing at the four sections — a page whose whole content was a
+  menu the header already carries, standing between a visitor and the thing they came to do.
+  `/learn` is an `index.ts` redirect now, kept because it is the url a visitor would guess, and
+  `components/sections.tsx` points Learn at `/`. That is also why `components/NavLink`
+  matches on a segment boundary: `^/` alone is true of every url, so every page drew Learn as
+  the section you were already in.
+  The mode was `/syllable` before that, with two sub-modes (*fingers*, walking finger groups by
+  a `setSize` slider, and *free*, a hand-picked letter set) and lessons spelled out of the
+  scraped syllable corpus — nonsense that read like a language rather than words of one. Both
+  tabs, every option and `utils/generateLesson.ts` are gone. See [Learn mode](#learn-mode).
 - **`/practice`** — real passages from a catalogue the app ships, one after another. It was
   `/text`: the visitor's own texts, with CRUD and a per-text caret position saved to the server
   on every keystroke. None of that is left. The rows in `texts` belong to nobody, cannot be
@@ -980,8 +989,10 @@ rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
 slider gets no height from `static/styles/components/_slider.scss`; the consumer must set one.
 
-Other routes: `/` (Home), `/authorization`, `/verify`, `/options`, `/statistic`, `/help`,
-`/settings` (behind its layout's session loader), `/404`, and `/robots.txt`.
+Other routes: `/authorization`, `/verify`, `/options`, `/statistic`, `/help`,
+`/settings` (behind its layout's session loader), `/404`, and `/robots.txt`. There is no home
+page besides the learn mode — `constants/meta.ts` keeps a `copy.home` and no `copy.learn`,
+because the title `/` carries is the site's own even when the page under it is a lesson.
 
 **`/options` has two tabs, one per thing there is to set.** `/options/keypad` is the keyboard —
 the layout (`keyboard`) and how much the drawing of it gives away (`design` · `labels` ·
@@ -1154,7 +1165,7 @@ the rest. Two query parameters, both load-bearing:
   browser and the server has no way to know it. An unrecognised value falls back to english
   rather than answering 400.
 
-The area itself is shaped like `routes/learn` — a plain block that grows to hold the
+The area itself is shaped like the learn mode's (`routes/home`) — a plain block that grows to hold the
 text. It was a fixed 200px box with `perfect-scrollbar` and a gradient mask top and bottom,
 because a visitor's own text could be thousands of characters; 200 is the ceiling now, so there
 is nothing to scroll.

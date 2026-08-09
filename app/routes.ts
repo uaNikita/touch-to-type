@@ -28,6 +28,8 @@ export default [
 
   // everything below the header, which is every page but the two above
   layout('routes/layout.tsx', [
+    // the home page *is* the learn mode — routes/home/ is where it lives, since a directory
+    // here is named after the url it answers rather than after the mode it draws
     index('routes/home/index.tsx'),
     route('help', 'routes/help/index.tsx'),
     route('statistic', 'routes/statistic/index.tsx'),
@@ -48,8 +50,9 @@ export default [
 
     // the learn mode has one page and no settings tabs, for the same reason practice has
     // none: what a lesson contains follows from the level and the letter scores, and both of
-    // those are earned rather than chosen. the syllable mode's two tabs went with it
-    route('learn', 'routes/learn/index.tsx'),
+    // those are earned rather than chosen. the syllable mode's two tabs went with it — and the
+    // page itself is now the index route above, so what is left here is the old url redirecting
+    route('learn', 'routes/learn/index.ts'),
 
     // the practice mode has one page and no settings tabs: there is nothing to configure when
     // the server picks the text. `practice/next` is a resource route beside it — a loader and no

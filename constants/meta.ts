@@ -12,10 +12,12 @@ export interface PageCopy {
 // the only thing left here is the copy — and react-router hands an ancestor's meta to a child
 // that exports none, which is what the prefix matching was for
 export const copy = {
+  // the home page is the learn mode, so this describes the drill — but it keeps the site's own
+  // title, because it is still the title of the address the whole site is reached at
   home: {
     title: `${site} — free touch-typing tutor`,
-    description: 'Learn the keyboard by touch: the alphabet a letter at a time, real '
-      + 'passages, a word game and multiplayer races. English and Russian layouts.',
+    description: 'Learn the keyboard by touch, one letter at a time. Each level adds a '
+      + 'letter, and every lesson is built out of the ones you are weakest on.',
   },
 
   help: {
@@ -46,12 +48,6 @@ export const copy = {
     title: `Restore access — ${site}`,
     description: 'Forgotten your password? Enter the address you registered with and a '
       + 'new one will be sent to it.',
-  },
-
-  learn: {
-    title: `Learn the keyboard — ${site}`,
-    description: 'Learn the alphabet one letter at a time. Each level adds a letter, and '
-      + 'every lesson is built out of the ones you are weakest on.',
   },
 
   practice: {

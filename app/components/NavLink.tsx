@@ -22,7 +22,10 @@ const Block = (props: NavLinkProps) => {
 
   const { pathname } = useLocation();
 
-  return new RegExp(`^${to}`).test(pathname)
+  // the match has to end on a segment boundary, not just on a prefix: `/` is a section of its
+  // own now (the learn mode), and a bare `^/` is true of every url there is — every page would
+  // draw Learn as the one you are already in
+  return new RegExp(`^${to}(/|$)`).test(pathname)
     ? <span className={classNames(className, activeClassName)}>{children}</span>
     : <Link className={className} to={to}>{children}</Link>;
 };
