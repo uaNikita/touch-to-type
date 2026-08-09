@@ -1,23 +1,19 @@
 import { createContext, useContext } from 'react';
-import type { ReactNode } from 'react';
 import { shallow } from 'zustand/shallow';
 import { useStoreWithEqualityFn } from 'zustand/traditional';
 
 import type { AppStore, Store, StoreActions } from './types';
 
 // the store is reached through context rather than imported, because the server builds
-// a fresh one per request and two of them must never see each other
-const StoreContext = createContext<AppStore | null>(null);
-
-export const StoreProvider = ({ store, children }: { store: AppStore; children: ReactNode }) => (
-  <StoreContext value={store}>{children}</StoreContext>
-);
+// a fresh one per request and two of them must never see each other. react 19 renders a
+// context itself, so there is no provider component here — root.tsx uses this one directly
+export const StoreContext = createContext<AppStore | null>(null);
 
 export const useStore = (): AppStore => {
   const store = useContext(StoreContext);
 
   if (!store) {
-    throw new Error('useStore was called outside StoreProvider');
+    throw new Error('useStore was called outside StoreContext');
   }
 
   return store;

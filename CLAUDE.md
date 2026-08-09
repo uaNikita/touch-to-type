@@ -275,7 +275,8 @@ and the chain that gets it there has three links:
    - `init()` — loads keys for the active keyboard and generates the learn mode's first lesson;
    - `serialize(store)` — the six data slices, without the actions.
 3. `app/root.tsx` builds the store the tree actually uses with
-   `useState(() => createAppStore(loaderData.state))`, and puts it in `StoreProvider`. The same
+   `useState(() => createAppStore(loaderData.state))`, and renders `StoreContext` around the
+   tree with it — react 19 renders a context itself, so there is no provider component. The same
    component runs on the server and in the browser, so there is one code path and nothing to
    hand over: `window.PRELOADED_STATE`, its `<` escaping and the `delete` that followed it are
    all gone, and so is the store the old `client/entry.tsx` built separately.
@@ -329,7 +330,7 @@ must not write; those two guards are what says so.
 ```
 app/            The app directory react-router is pointed at.
   root.tsx        The document: <html>, <Links/>, <Scripts/>, the root loader that builds
-                  the store, and StoreProvider around the whole tree.
+                  the store, and StoreContext around the whole tree.
   routes.ts       The url surface, flat. The only place a path is written down.
   routes/         One directory per url, named after it. A page is index.tsx with the
                   framework exports beside it; layout.tsx and tabs.tsx are the frames.
@@ -345,7 +346,7 @@ server/         index.mts (the node bootstrap) and app.mts (the express app, and
                 catalogue's contents), hydrateStore.mts, loadContext.mts. config.mts and
                 database.mts are the two bootstraps.
 store/          The zustand store: index.ts (factory), react.tsx (the react binding —
-                StoreProvider, useSelector, useActions), slices/ (data + actions per slice).
+                StoreContext, useSelector, useActions), slices/ (data + actions per slice).
 constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
                 learn.ts (the learn mode's thresholds and its progression rules),
                 texts.ts (the catalogue's vocabulary and length bounds),

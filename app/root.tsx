@@ -12,7 +12,7 @@ import getConfig from '../server/config.mts';
 import preloadedState from '../server/loadContext.mts';
 
 import { createAppStore } from 'store';
-import { StoreProvider, useSelector } from 'store/react';
+import { StoreContext, useSelector } from 'store/react';
 
 import GlobalMessageTransitionGroup from 'components/GlobalMessages';
 import Footer from 'components/Footer';
@@ -35,7 +35,7 @@ export const shouldRevalidate = () => false;
 
 // the theme is a stored preference, so the document can be painted with the right one from the
 // first byte — no flash and no blocking script in the head. it is read off the root loader
-// rather than out of the store because this component sits above StoreProvider; the store is
+// rather than out of the store because this component sits above StoreContext; the store is
 // what carries it afterwards, and ThemeSync below is the bridge.
 //
 // the data may be absent: an error thrown before the loader ran still renders this shell
@@ -88,7 +88,7 @@ const Root = ({ loaderData }: Route.ComponentProps) => {
   const [store] = useState(() => createAppStore(loaderData.state));
 
   return (
-    <StoreProvider store={store}>
+    <StoreContext value={store}>
       <ThemeSync />
 
       <GlobalMessageTransitionGroup />
@@ -96,7 +96,7 @@ const Root = ({ loaderData }: Route.ComponentProps) => {
       <Outlet />
 
       <Footer />
-    </StoreProvider>
+    </StoreContext>
   );
 };
 
