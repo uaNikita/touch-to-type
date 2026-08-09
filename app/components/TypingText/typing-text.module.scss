@@ -36,7 +36,7 @@
 // the line's own outline sits two pixels off the text, which on a 34px line reads as a box
 // drawn around the words. the air belongs outside it
 .root:focus-visible {
-  outline-offset: var(--tt-space-3);
+  outline: none;
 }
 
 // Game is one short word under a play area, and a single word at the left of an 880px column
