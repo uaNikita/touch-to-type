@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 
 import LZString from 'lz-string';
 
+import { ANONYMOUS_ID, ANONYMOUS_STATE, COOKIE_MAX_AGE_MS } from 'constants/cookies';
 import { defaults } from 'constants/defaultState';
 import { createAppStore, serialize } from 'store';
 import { mergeState } from 'utils';
@@ -17,10 +18,8 @@ import type { Request, Response } from 'express';
 import type { PreloadedState, StoreData } from 'store/types';
 
 const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState> => {
-  const {
-    tt_anonymous: anonymousCookie,
-    tt_temp: tempCookie,
-  } = req.cookies;
+  const anonymousId = req.cookies[ANONYMOUS_ID];
+  const stateCookie = req.cookies[ANONYMOUS_STATE];
 
   // the session, read from the request that is already in hand
   const authUser = await getSessionUser(req.headers);
@@ -29,10 +28,10 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
   // merged over it — the store must never alias the module-level constant
   const objectsToMerge: [Partial<StoreData>, ...object[]] = [{}, defaults];
 
-  if (tempCookie) {
-    const stateFromCookie = LZString.decompressFromEncodedURIComponent(tempCookie);
+  if (stateCookie) {
+    const stateFromCookie = LZString.decompressFromEncodedURIComponent(stateCookie);
 
-    // a cookie that did not come out of tempCookie.ts decompresses to null, and a visitor
+    // a cookie that did not come out of anonymousState.ts decompresses to null, and a visitor
     // should get the default state rather than a 500
     if (stateFromCookie) {
       objectsToMerge.push(JSON.parse(stateFromCookie));
@@ -52,14 +51,21 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
     setData(await hydrationPayload(authUser));
   }
   else {
-    let token = anonymousCookie;
+    let token = anonymousId;
 
     if (!token) {
       token = crypto.randomBytes(8).toString('hex');
 
       // express rather than a Set-Cookie out of the loader: this is a value the server
       // side mints, which is exactly what getLoadContext exists to pass along
-      res.cookie('tt_anonymous', token);
+      res.cookie(ANONYMOUS_ID, token, {
+        maxAge: COOKIE_MAX_AGE_MS,
+        sameSite: 'lax',
+        // the request's own protocol, so http never gets a cookie the browser refuses to
+        // store — which would mint a fresh id on every page. `trust proxy` in app.mts is
+        // what makes this honest behind one
+        secure: req.secure,
+      });
     }
 
     setFetchState({ anonymousToken: token });

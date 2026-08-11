@@ -36,6 +36,12 @@ const idFrom = (incoming?: string) => (
 
 const app = express();
 
+// anything this will ever be deployed behind terminates tls itself, and without this
+// req.secure and req.protocol report the hop rather than the visitor — which would leave
+// the anonymous id cookie unmarked on an https site. nothing here reads req.ip, which is
+// the other thing the header can lie about
+app.set('trust proxy', true);
+
 // first of everything, so that better-auth's own requests carry one too. the id ties the log
 // line an error wrote to the response the visitor actually saw — see server/errors.mts, which
 // puts it in the body of a 500 as well

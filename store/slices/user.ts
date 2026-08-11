@@ -2,7 +2,7 @@ import _ from 'lodash';
 
 import { defaults } from 'constants/defaultState';
 import type { Session, UserState } from 'constants/defaultState';
-import { tempCookie, mergeState } from 'utils';
+import { anonymousState, mergeState } from 'utils';
 
 import type { DeepPartial, Slice, SliceApi, UserActions } from '../types';
 
@@ -34,7 +34,7 @@ export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActi
       get().setUserState(settings);
 
       return get().processAction(
-        () => tempCookie.assign({ user: settings }),
+        () => anonymousState.assign({ user: settings }),
         () => saveSettings(settings),
       );
     },

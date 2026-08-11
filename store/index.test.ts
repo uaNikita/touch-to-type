@@ -7,7 +7,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaults } from 'constants/defaultState';
 import { MASTERY_SAMPLES, MASTERY_THRESHOLD, lettersForLevel } from 'constants/learn';
-import { mergeState, tempCookie } from 'utils';
+import { ANONYMOUS_STATE } from 'constants/cookies';
+import { anonymousState, mergeState } from 'utils';
 
 import { createAppStore, serialize } from './index';
 import type { AppStore, RequestParams, Store } from './types';
@@ -548,7 +549,7 @@ describe('subscriptions', () => {
 // ever moved back to an ssr transform.
 describe('persisting an anonymous visitor', () => {
   beforeEach(() => {
-    tempCookie.clear();
+    anonymousState.clear();
 
     vi.unstubAllGlobals();
   });
@@ -562,8 +563,8 @@ describe('persisting an anonymous visitor', () => {
 
     store.getState().processSetUserSettings({ keyboard: 'russian' });
 
-    expect(document.cookie, 'the compressed cookie is set').toContain('tt_temp=');
-    expect(tempCookie.get()).toStrictEqual({ user: { keyboard: 'russian' } });
+    expect(document.cookie, 'the compressed cookie is set').toContain(`${ANONYMOUS_STATE}=`);
+    expect(anonymousState.get()).toStrictEqual({ user: { keyboard: 'russian' } });
   });
 
   // the one thing that is not persisted either way. a session used to go to localStorage and be
@@ -579,7 +580,7 @@ describe('persisting an anonymous visitor', () => {
     store.getState().processAddStatistic({ mode: 'practice' });
 
     expect(posted, 'nothing sent without an account').toStrictEqual([]);
-    expect(tempCookie.get(), 'and nothing kept in the browser either').toStrictEqual({});
+    expect(anonymousState.get(), 'and nothing kept in the browser either').toStrictEqual({});
     expect(window.localStorage.length).toBe(0);
   });
 
@@ -589,7 +590,7 @@ describe('persisting an anonymous visitor', () => {
     store.getState().init();
     store.getState().processFinishLearnLesson([{ character: 'e', typed: 8, mistakes: 1 }]);
 
-    const stored = tempCookie.get() as { learn: Record<string, unknown> };
+    const stored = anonymousState.get() as { learn: Record<string, unknown> };
 
     // the lesson being typed and the tally behind it are the run in progress, and a run does
     // not survive the page. what has to outlive it is the level and the scores
@@ -640,7 +641,7 @@ describe('persisting an anonymous visitor', () => {
 
     await store.getState().processSetUserSettings({ keyboard: 'russian' });
 
-    expect(tempCookie.get(), 'nothing kept in the browser').toStrictEqual({});
+    expect(anonymousState.get(), 'nothing kept in the browser').toStrictEqual({});
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
 

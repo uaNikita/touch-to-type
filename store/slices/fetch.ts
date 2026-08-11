@@ -1,9 +1,10 @@
 import _ from 'lodash';
 import Cookies from 'js-cookie';
 
+import { ANONYMOUS_ID, browserAttributes } from 'constants/cookies';
 import { defaults } from 'constants/defaultState';
 import type { FetchState } from 'constants/defaultState';
-import { tempCookie } from 'utils';
+import { anonymousState } from 'utils';
 
 import type {
   FetchActions,
@@ -80,10 +81,12 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
     // spectator by it, and the socket reads it from this cookie during the handshake
     setFetchState: state => {
       if (state.anonymousToken) {
-        Cookies.set('tt_anonymous', state.anonymousToken);
+        // the attributes matter even though the server is what normally mints this: written
+        // bare it would be a session cookie, silently replacing the year-long one
+        Cookies.set(ANONYMOUS_ID, state.anonymousToken, browserAttributes());
       }
       else if (_.isNull(state.anonymousToken)) {
-        Cookies.remove('tt_anonymous');
+        Cookies.remove(ANONYMOUS_ID);
       }
 
       patch(state);
@@ -92,9 +95,9 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
     clearFetchState: () => reset(initialState()),
 
     clearAppData: () => {
-      Cookies.remove('tt_anonymous');
+      Cookies.remove(ANONYMOUS_ID);
 
-      tempCookie.clear();
+      anonymousState.clear();
 
       get().clearFetchState();
       get().clearMainState();

@@ -13,7 +13,7 @@
 
 import _ from 'lodash';
 
-import { tempCookie, generateLearnLesson } from 'utils';
+import { anonymousState, generateLearnLesson } from 'utils';
 import { defaults } from 'constants/defaultState';
 import type { LearnState } from 'constants/defaultState';
 import { applyLesson, lettersForLevel, metricsOf } from 'constants/learn';
@@ -165,7 +165,7 @@ export default (
     get().processAddStatistic({ mode: 'learn' });
 
     const saved = get().processAction(
-      () => tempCookie.path('learn', _.pick(get().learn, ['level', 'letters'])),
+      () => anonymousState.path('learn', _.pick(get().learn, ['level', 'letters'])),
       () => get().fetchJSON('/api/learn', { body: { letters: tally } })
         .then(response => {
           if (response.ok) {

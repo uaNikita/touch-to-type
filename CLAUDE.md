@@ -261,16 +261,16 @@ and the chain that gets it there has three links:
    a generated lesson.
 2. `hydrateStore(req, res)` (`server/hydrateStore.mts`) is what the thunk calls, and it is the
    old `render` prologue verbatim:
-   - reads cookies `tt_anonymous` and `tt_temp`, and asks `getSessionUser` for the
+   - reads cookies `tt_anonymous_id` and `tt_anonymous_state`, and asks `getSessionUser` for the
      better-auth session behind the request's own headers. There is no auth cookie of ours —
      the session cookie is better-auth's, and httpOnly;
-   - builds initial state with `mergeState` (`utils/index.ts`), merging `defaults` ← `tt_temp`
-     (LZString-compressed JSON of anonymous user state). Arrays replace rather than merge. The
-     leading `{}` in `objectsToMerge` is what keeps the store from *being* `defaults` when
-     nothing overrides it;
+   - builds initial state with `mergeState` (`utils/index.ts`), merging `defaults` ←
+     `tt_anonymous_state` (LZString-compressed JSON of anonymous user state). Arrays replace
+     rather than merge. The leading `{}` in `objectsToMerge` is what keeps the store from
+     *being* `defaults` when nothing overrides it;
    - with a session → `setData(await hydrationPayload(authUser))`, the same payload
      `GET /api/user` answers with, built from the database rather than fetched. Otherwise mints
-     an anonymous token and sets `tt_anonymous` — through `res.cookie`, which is exactly the
+     an anonymous token and sets `tt_anonymous_id` — through `res.cookie`, which is exactly the
      kind of server-generated value `getLoadContext` exists to pass along;
    - `init()` — loads keys for the active keyboard and generates the learn mode's first lesson;
    - `serialize(store)` — the six data slices, without the actions.
@@ -305,9 +305,24 @@ the store was built. Every selector then reads an empty store: the texts render 
 the syllable mode's free page rendered `null.indexOf` and answered 500. The markup was
 otherwise identical, so only a route-by-route check catches it.
 
-Anonymous users persist state in one cookie (`utils/tempCookie.ts`); authenticated users persist
-to postgres. `processAction(saveToClient, saveToServer)` in `store/slices/main.ts` is the fork —
-use it for anything persisted.
+Anonymous users persist state in one cookie (`utils/anonymousState.ts`); authenticated users
+persist to postgres. `processAction(saveToClient, saveToServer)` in `store/slices/main.ts` is the
+fork — use it for anything persisted.
+
+**`constants/cookies.ts` is the only place either cookie's name or attributes are written down**,
+because four call sites write them across both halves of the vite split — `hydrateStore.mts`
+through express, `store/slices/fetch.ts` and `utils/anonymousState.ts` through js-cookie, and the
+race socket reads one of them. A name that disagreed between two of them would be a cookie
+silently shadowing itself, and an attribute that did would be the same. Both carry a year's
+expiry, and that is not cosmetic: they were session cookies, so quitting the browser threw away
+an anonymous visitor's settings and every learn level they had earned. `secure` is decided per
+side — the real protocol in the browser, `req.secure` on the server — rather than from config,
+so an http deployment can never be handed a cookie the browser refuses to store. That is also
+why `app.mts` sets `trust proxy`: without it `req.secure` reports the hop, not the visitor.
+
+The compression is not optional either. At level 22 the state is ~2.6 kB of JSON, and JSON is
+nearly all punctuation, so `encodeURIComponent` inflates it to ~4.1 kB — past the ~4 kB a browser
+will store. LZString brings it to ~1.3 kB. base64 would fit but only just.
 
 **There is exactly one thing the two halves do not both do, and it is the statistic.**
 `processAddStatistic` passes a no-op as its client half: a session goes to the server or nowhere.
@@ -645,7 +660,7 @@ would move when the setting changed.
 
 **The theme is `user.theme`, a stored preference like the keyboard.** That is what lets
 `app/root.tsx` put `data-theme` on `<html>` as it renders — no flash, and no blocking script in
-the head. The write goes through `processSetUserSettings`, so it lands in `tt_temp` for an
+the head. The write goes through `processSetUserSettings`, so it lands in `tt_anonymous_state` for an
 anonymous visitor and in `user_settings.theme` for a signed-in one; `ThemeSync` in `app/root.tsx`
 is the dom write that keeps the attribute right after a toggle, because `<html>` is above the
 tree React re-renders. `components/Header/ThemeToggle` is the one control.
@@ -682,7 +697,7 @@ done on purpose:
 
 - **Deep merges go through `mergeState`** (`utils/index.ts`), which replaced `mergeDeep`.
   An array in the source *replaces* the one it lands on — the learn mode's `letters` arrives
-  whole, from the server or from `tt_temp`, and both other readings corrupt it: lodash merges
+  whole, from the server or from `tt_anonymous_state`, and both other readings corrupt it: lodash merges
   arrays index-wise, immutable concatenated them. A branch the source doesn't mention keeps its
   reference, which is what makes the shallow compare above work.
 - **Nothing may mutate.** `initialState` is `_.cloneDeep(defaults.<slice>)` so live state
@@ -1425,7 +1440,7 @@ call site uses. `default.cjs` holds dev values; `production.cjs` reads `env.dbho
 ## Race mode (work in progress)
 
 Socket.IO on namespace `/races`. The handshake asks `getSessionUser` for a better-auth session
-and falls back to the `tt_anonymous` cookie for someone watching without an account
+and falls back to the `tt_anonymous_id` cookie for someone watching without an account
 (`server/controllers/modes/race/socket.mts`) — it used to decode a `tt_access` JWT and tell an
 expired one apart by its error name, where a session either exists or does not. Races live **in a
 module-level in-memory array** — they don't survive a restart and won't work across dynos.

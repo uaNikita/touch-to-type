@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import { parseCookie } from 'cookie';
 import _ from 'lodash';
 
+import { ANONYMOUS_ID } from '../../../../constants/cookies.ts';
 import englishRacesTexts from '../../../../constants/languages/english/racesTexts.json' with { type: 'json' };
 import { getSessionUser } from '../../api/authenticate.mts';
 import Race from './Race.mts';
@@ -43,7 +44,7 @@ racesNamespace
       socket.emit('registered');
     }
     else {
-      const { tt_anonymous: anonymousToken } = parseCookie(socket.request.headers.cookie || '');
+      const anonymousToken = parseCookie(socket.request.headers.cookie || '')[ANONYMOUS_ID];
 
       // not a credential, just a handle for someone watching without an account
       if (!anonymousToken) {

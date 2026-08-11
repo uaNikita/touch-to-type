@@ -2,12 +2,12 @@ import _ from 'lodash';
 
 import type { Key } from 'constants/languages/types';
 
-import tempCookie from './tempCookie';
+import anonymousState from './anonymousState';
 import generateLearnLesson from './generateLearnLesson';
 import playKeySound from './keySound';
 
 export {
-  tempCookie,
+  anonymousState,
   generateLearnLesson,
   playKeySound,
 };
