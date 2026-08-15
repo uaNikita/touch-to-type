@@ -948,14 +948,18 @@ so a finished session's hits and typos don't follow the visitor into the next on
 - **`enabled` is whether it takes keystrokes yet**, and it stays focusable either way, so a
   countdown ending never moves the tab order under the visitor. Game is enabled between Start
   and game over, Race between the countdown and its own finish, Learn and Practice always.
-- **Becoming enabled takes the focus**, because something just said "type now" — Start, or the
-  countdown. A surface enabled from its first render is left alone: a page that grabs focus as
-  it loads scrolls itself and interrupts whatever was being read.
+- **Being typable takes the focus**, whether that is Start, the countdown, or a lesson simply
+  being on screen — opening one is the whole of asking to type. It is `focus({ preventScroll:
+  true })`, which is what the objection to focusing on load was actually about: without it the
+  browser drags the surface to the top of the window as the page settles.
 - The only thing on `document` is the Enter that focuses an idle surface back. It ignores Enter
   pressed on a control that answers to it (`a`, `button`, a field, `.drop-down`), and cannot
   leak into the lesson, since the surface has no focus at the moment it fires.
-- The veil is in the server markup: focus is a browser fact, and it starts unfocused in both
-  halves.
+- **The veil is not in the server markup, and the loop's focus state is three-valued to keep it
+  out.** `null` is a surface the focus has never been in — which is what every render is looking
+  at, server or first client — and only `false`, a surface that has been *left*, draws it. It
+  used to be a plain boolean, so *Click or press Enter to activate…* was in the html of every
+  page load, over a lesson that was about to be focused anyway.
 - `ref` is for a caller that has to measure the element — Game places its falling words against
   the area's own box, and the loop holds the element's only ref.
 

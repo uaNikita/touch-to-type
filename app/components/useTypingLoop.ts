@@ -81,7 +81,12 @@ const useTypingLoop = (
 
   const own = useRef<HTMLDivElement>(null);
   const surface = ref ?? own;
-  const [active, setActive] = useState(false);
+
+  // three states, not two: `null` is a surface the focus has never been in, which is what a
+  // render — server or first client — is looking at. `false` means it has been left, and that
+  // is the only one the veil has anything to say about
+  const [focused, setFocused] = useState<boolean | null>(null);
+  const active = focused === true;
 
   // a surface with nothing behind it is drawn, not typed into — the preview on the options
   // page is one. it is focusable all the same, so `enabled` never moves the tab order
@@ -133,8 +138,8 @@ const useTypingLoop = (
       role: 'application' as AriaRole,
       'aria-label': label,
       onKeyDown: keyDownHandler,
-      onFocus: () => setActive(true),
-      onBlur: () => setActive(false),
+      onFocus: () => setFocused(true),
+      onBlur: () => setFocused(false),
     }),
   };
 
@@ -162,15 +167,18 @@ const useTypingLoop = (
     return () => document.removeEventListener('keydown', activate);
   }, [typable, active, surface]);
 
-  // becoming typable takes the focus, because something just said "type now" — the countdown
-  // ending in Race, Start in Game. a surface that was typable from the first render is left
-  // alone: nothing announced anything there, and a page that grabs the focus as it loads is a
-  // page that scrolls itself and interrupts whatever was being read
-  const wasTypable = useRef(typable);
+  // being typable takes the focus, whether that is the countdown ending in Race, Start in Game,
+  // or a lesson simply being on screen. opening one is the whole of asking to type, so making
+  // the visitor click first only bought them a keystroke that went nowhere.
+  //
+  // `preventScroll` is what the objection to focusing on load was really about: without it the
+  // browser drags the surface to the top of the window as the page settles, under the header on
+  // a short one. the focus is worth having; the jump is not
+  const wasTypable = useRef(false);
 
   useEffect(() => {
     if (typable && !wasTypable.current) {
-      surface.current?.focus();
+      surface.current?.focus({ preventScroll: true });
     }
 
     wasTypable.current = typable;
@@ -190,8 +198,12 @@ const useTypingLoop = (
 
   return {
     surfaceProps,
-    // what the veil is drawn for: a surface that would take typing, if only it had the focus
-    veiled: typable && !active,
+    // the veil explains why typing is not landing, so a surface that has been *left* is the
+    // whole of what it is for. a surface that has never held the focus is one the effect above
+    // is about to hand it to, and saying "click to activate" over a lesson that is already
+    // waiting for the first keystroke is the confusing half of what it used to say — it was in
+    // the server markup of every page load, since focus is a browser fact and a render has none
+    veiled: typable && focused === false,
   };
 };
 
