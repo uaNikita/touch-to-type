@@ -30,7 +30,7 @@
   letter-spacing: 0.01em;
   // it used to be centred, which moved every character on the line each time a word ended
   text-align: left;
-  color: var(--tt-ahead);
+  color: var(--tt-ink);
 }
 
 // the line's own outline sits two pixels off the text, which on a 34px line reads as a box
@@ -49,10 +49,14 @@
   font-weight: 600;
 }
 
-// the ink is what has been typed and the grey what is coming. it was the other way round — the
-// typed half at 20% opacity — so the line was faintest exactly where it was being read
+// the ink is what is coming and the grey what has been typed: the eye reads ahead of the caret,
+// so the half still to be typed is the half worth the contrast, and the caret sits at the edge
+// of the dark. what is behind it is a record rather than something to read.
+//
+// `--tt-muted` rather than `--tt-ahead`, which is the same colour in both themes but means the
+// opposite here — Game still paints its falling words with it, and those really are ahead
 .typed {
-  color: var(--tt-ink);
+  color: var(--tt-muted);
 }
 
 // gold marks the position the line is waiting at, the one thing that has to be seen at a
@@ -60,7 +64,11 @@
 // on the box the letter already occupies, so switching shape never moves a single character.
 //
 // box-shadow rather than a border or a padding — those are what the design's own rules use,
-// and they would push the rest of the line along by two pixels on every keystroke
+// and they would push the rest of the line along by two pixels on every keystroke.
+//
+// it says its colour rather than inheriting it, though the line is ink around it now: the caret
+// is the character being waited on, and that is never the greyed half whichever way the two are
+// painted
 .caret {
   color: var(--tt-ink);
 }

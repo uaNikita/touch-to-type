@@ -642,9 +642,13 @@ Three rules the design turns on, and each of them is why a token exists rather t
   colour on the page, which is why `.button` is drawn in ink.
 - **The typing surface sits on the ground.** No border, no panel, no card behind it — what
   sets it apart is the column it is in and the size it is set at.
-- **What has been typed is the ink; what is coming is `--tt-ahead`.** It used to be the other
-  way round, the typed half at 20% opacity, so the line was faintest exactly where it was
-  being read. Learn, Practice, Game and Race all agree on this now.
+- **What is coming is the ink; what has been typed is `--tt-muted`.** The eye reads ahead of the
+  caret, so the half still to be typed is the half worth the contrast, and what is behind it is
+  a record rather than something to read. It has been both ways round — the typed half was at
+  20% opacity once, and the ink for a while after that. `--tt-muted` rather than `--tt-ahead`,
+  which is the same colour in both themes but would now be the wrong name: Game still paints its
+  falling words with that one, and those really are ahead. One rule for all four modes, since
+  they share `components/TypingText`.
 
 The keyboard (`_keypad.scss`) is **deliberately outside the system** — the finger colours are
 the app's own and were kept as drawn, and so are its px sizes: it is a drawing of a physical
