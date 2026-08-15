@@ -11,9 +11,15 @@ query goes through drizzle. The server renders the page and the root route's loa
 store into it; the browser hydrates and takes over.
 
 Three vitest suites (`npm test`) cover the store's actions, the learn mode's progression rules
-and the statistic page's arithmetic.
+and the statistic page's arithmetic. They run under two vitest projects — jsdom for anything
+isomorphic, node for `server/**` — because the environment is what decides `import.meta.env.SSR`,
+and under node the store's client half would quietly short-circuit instead of running.
 Nothing else is covered — no component render, no route, no socket — so verification of the
 rest is manual. At minimum, run `npm run lint`.
+
+GitHub Actions runs lint, typecheck, tests and a build on every push and pull request, plus one
+check nothing else makes: a grep over `build/client` for server-only markers, since a route
+module importing server code is only kept out of the browser by tree-shaking.
 
 ## Getting started
 
@@ -28,7 +34,8 @@ docker run -d --name ttt-pg -p 5432:5432 \
 
 Credentials and the auth secret come from the environment, never from `server/config/`,
 which is committed. `pg` falls back to `PGUSER` and `PGPASSWORD` when the config names
-neither, and better-auth reads its own secret directly:
+neither, and better-auth reads its own secret directly. Copy `.env.example` to `.env` and fill
+it in — `server/config.mts` loads that file on import, and it is gitignored — or export them:
 
 ```bash
 export PGUSER=postgres PGPASSWORD=postgres
@@ -41,15 +48,20 @@ Yarn 4.18 ships with the repo, so enable corepack once instead of installing it:
 corepack enable
 yarn install
 npm run db-migrate
+npm run db-seed
 npm start
 ```
+
+`db-seed` fills the practice catalogue. It is a separate step because those texts are content
+rather than schema; skip it and `/practice` has nothing to hand you.
 
 Open **http://localhost:5550**. The server is listening in ~3 seconds and the first request
 takes another ~5 — Vite transforms the whole tree for SSR, and the server opens the pool and
 generates a lesson on top of that. Every request after it is a few hundred milliseconds. Add
 ~20 seconds the first time, or after a dependency changes, while Vite optimises them.
 
-It used to be 23 seconds to listen and 48 to the first page, which looked exactly like a hang.
+It used to be 28 seconds before it even listened, and 48 to the first page, which looked exactly
+like a hang.
 That was `appDirectory: '.'` pointing react-router's file watcher at the whole repository,
 `node_modules` included; see CLAUDE.md if you are ever tempted to point it there again.
 
@@ -77,18 +89,19 @@ otherwise resolve two different copies of `react-router`, and every page would a
 | `npm run start-prod` | serve the built bundle on the same port |
 | `npm run db-generate` | write a migration into `server/migrations/` from the schema |
 | `npm run db-migrate` | apply the pending migrations |
+| `npm run db-seed` | fill the practice catalogue; refuses to run over a non-empty table |
 | `npm run db-studio` | drizzle's table browser |
 | `npm run parser` | rescrape the noun corpus (and the unused syllable one) — takes 10 minutes and **overwrites** them |
 
 ## Layout
 
 ```
-app/         root.tsx (the document, the store's loader, the providers around the tree),
+app/         root.tsx (the document, the store's loader, the store context around the tree),
              routes.ts (every url the app answers, flat — the only place a path is written
              down), routes/ (one directory per url, named after it) and components/
              (everything reused across them) — index.tsx per directory in both
-server/      the node bootstrap, the Express app (also the SSR build's entry), api/ routers,
-             queries/ (drizzle), the schemas, migrations
+server/      the node bootstrap, the Express app (also the SSR build's entry),
+             controllers/api/ (routers), queries/ (drizzle), the schemas, migrations, seed/
 store/       the zustand store: the factory, the react binding, one file per slice
 constants/   initial state, page copy and meta tags, keyboard layouts, language corpora
 utils/       isomorphic helpers + the Wikipedia parser
@@ -106,13 +119,15 @@ Architecture and code conventions: [CLAUDE.md](CLAUDE.md).
 `config` resolves them by name and `require`s them. Everything reads them through
 `server/config.mts`, which is where the expected shape is written down.
 
-Database credentials and `BETTER_AUTH_SECRET` are deliberately **not** in there — they come
-from the environment, so a committed file never carries them.
+Database credentials, `BETTER_AUTH_SECRET` and the three mail values are deliberately **not**
+in there — they come from the environment, so a committed file never carries them. See
+`.env.example` for the full list of names.
 
-> ⚠️ **`default.cjs` has real credentials committed** — a mail account, Google OAuth
-> id/secret and refresh token, and `secretKey: 'white cat'`. They are in the git history, so
-> treat them as compromised and reissue them. `secretKey` signed the retired JWT pair and is
-> read by nothing now; the mail credentials are dead, so signup mail cannot be sent locally.
+> ⚠️ **They used to be committed, and are still in the git history** — a mail account, Google
+> OAuth id/secret and refresh token, and `secretKey: 'white cat'`. Treat them as compromised:
+> whoever wires mail up again has to issue a new OAuth client rather than recover those.
+> `secretKey` signed the retired JWT pair and is gone entirely. With the mail variables unset,
+> which is the normal local state, signup answers as usual and delivers nothing.
 
 Two switches that look alike: `SERVE_BUILD=1` serves the bundle from `build/` (that's
 `start-prod`), while `NODE_ENV=production` switches the config file. Locally you only want
@@ -128,9 +143,10 @@ the first — `production.cjs` expects Heroku variables and crashes without them
 | `db-migrate` hangs on its spinner | the same thing — drizzle-kit doesn't report the failure |
 | `403 MISSING_OR_NULL_ORIGIN` | better-auth needs an `Origin` header; `curl` and bare `fetch` don't send one |
 | `npm run build` fails on working code | it starts with the linter — look further up the log |
-| `Configuration property "secretKey" is not defined` | `NODE_ENV=production` is set locally |
+| the server won't listen, or can't reach postgres, right after you set `NODE_ENV=production` | that switches the config to `production.cjs`, which expects Heroku's variables — unset, they give an undefined host and a `NaN` port |
 | every page 500s with `Invalid context value provided to handleRequest` | `--conditions development` is missing — run through `npm start`, not bare `node` |
-| `unable to read .../manifest.json` or a missing `build/server/index.js` | `SERVE_BUILD=1` without a build; run `npm run build` |
+| a missing `build/server/index.js` | `SERVE_BUILD=1` without a build; run `npm run build` |
+| `/practice` never hands you a text | the catalogue is empty — run `npm run db-seed` |
 | `import type { Route } from './+types/…'` cannot be resolved | run `npm run typecheck`, which regenerates `.react-router/types` first |
 | page renders but typing does nothing | likely a hydration mismatch — check the browser console |
 | the first request takes a minute, and the log fills with `[react-router] Config saved` | react-router's watcher is pointed at too much — check that `appDirectory` in `react-router.config.ts` still says `app` |
