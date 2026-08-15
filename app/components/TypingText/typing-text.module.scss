@@ -73,9 +73,17 @@
   color: var(--tt-ink);
 }
 
+// the hairline is drawn *inside* the left edge of the character's own box, so it sits hard
+// against the letter it is waiting on rather than in the gap before it. pulling it back by half
+// its own width straddles that edge instead, and the padding hands the same space back, so the
+// box keeps its advance and nothing on the line moves
 .caretLine {
-  box-shadow: inset 2.4px 0 0 var(--tt-gold);
-  animation: caret 1s infinite linear;
+  --caret-width: 2.4px;
+
+  margin-left: calc(var(--caret-width) / -2);
+  padding-left: calc(var(--caret-width) / 2);
+  box-shadow: inset var(--caret-width) 0 0 var(--tt-gold);
+  animation: caret 1.2s ease-in-out infinite;
 }
 
 .caretBlock {
@@ -94,13 +102,29 @@
 // the blink is ours and only the hairline gets it: the design is a still, and a 2px rule is
 // hard to find again after looking away from the screen. the other three shapes carry the
 // character on a patch of gold, which needs no help being found — and blinking one would
-// flash the letter the visitor is trying to read
+// flash the letter the visitor is trying to read.
+//
+// gold for most of the cycle and gone for a tenth of it — 816ms lit against 96ms clear, with a
+// fade at either end. a caret that is missing as often as it is there reads as flicker, and it
+// used to be worse than even: 600ms of every second gone, then back in a single frame, so what
+// the eye caught was the snap rather than the caret
 @keyframes caret {
-  40% {
-    box-shadow: inset 2.4px 0 0 transparent;
+  0%, 60% {
+    box-shadow: inset var(--caret-width) 0 0 var(--tt-gold);
   }
-  to {
-    box-shadow: inset 2.4px 0 0 transparent;
+  72%, 80% {
+    box-shadow: inset var(--caret-width) 0 0 transparent;
+  }
+  92%, 100% {
+    box-shadow: inset var(--caret-width) 0 0 var(--tt-gold);
+  }
+}
+
+// the one piece of motion a visitor sits in front of for a whole lesson. a still hairline is no
+// harder to find while the eye is already on it, which is the only time this setting matters
+@media (prefers-reduced-motion: reduce) {
+  .caretLine {
+    animation: none;
   }
 }
 
