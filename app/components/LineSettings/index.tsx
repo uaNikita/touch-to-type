@@ -9,8 +9,8 @@ import type { LineSettings as Line, Metronome } from 'constants/defaultState';
 import styles from './line-settings.module.scss';
 
 // the three-way control the design draws, folded back into the two values the store keeps:
-// whether the marks are shown, and which mark. they are kept apart so the eye in the typing
-// bar can put a chosen bar back rather than a default bullet
+// whether marks are shown, and which mark. turning them off leaves whitespaceMark alone, so
+// switching back on restores the mark that was chosen rather than a default bullet
 type Whitespace = 'none' | Line['whitespaceMark'];
 
 // how the typing line is drawn, and the same group wherever it is opened from — the options
