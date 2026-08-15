@@ -88,6 +88,20 @@ reads `BETTER_AUTH_SECRET` from the environment for the same reason.** Without `
 against a SCRAM server every query dies with *"client password must be a string"*, and
 `drizzle-kit migrate` hangs on its spinner rather than reporting the failure.
 
+**`.env` is where those live locally**, and `server/config.mts` loads it — that file rather than
+a flag in `package.json`, because it is the door every entry point already goes through
+(`server/index.mts`, the seed, and `drizzle.config.mts`, which imports it for the credentials).
+`.env` is gitignored and optional: a deployment sets real environment variables and has no such
+file, and a variable already in the environment wins over one written there — node's own rule for
+`--env-file`, which `process.loadEnvFile` follows. `.env.example` carries the names and no values.
+Nothing is loaded until something imports `config.mts`, so **a value only reaches `pg` because
+`database.mts` imports it first**; keep it that way.
+
+A wrong credential surfaces in one place and it is not an obvious one: an anonymous visitor
+never touches postgres until **`/practice`** asks for a text, so the whole app looks healthy and
+that one page answers *"Failed query: select … from texts"*. Drizzle's message keeps the real
+cause on `error.cause`, so read the terminal rather than the page.
+
 Migrations live in `server/migrations/` and are `drizzle-kit`'s: `npm run db-generate` writes
 one from the schema, `npm run db-migrate` applies it. Both need `--config=drizzle.config.mts`,
 which the scripts pass, because drizzle-kit only looks for `drizzle.config.{ts,js,json}` on its
@@ -1502,9 +1516,6 @@ all — a word's weight there comes from the visitor's mastery, not from how com
 - **The Gmail credentials are dead**, so mail cannot actually be sent locally. What the
   callbacks do with it *can* be checked — stub `transporter.sendMail` in-process — but only in
   the same process, which a test driving a separate server over HTTP is not.
-- `.env` exists but is empty and nothing reads it (`dotenv` isn't a dependency, though node 24
-  could read it with `--env-file-if-exists`). It is **not** in `.gitignore`, so do not put a
-  secret in it without adding it there first.
 - **The site is closed to crawlers, deliberately** — it isn't finished, and `allowIndexing`
   is `false` everywhere. Don't flip it without asking. The metadata behind it is ready:
   per-route titles, descriptions, canonical and OG tags all exist. What is still missing
