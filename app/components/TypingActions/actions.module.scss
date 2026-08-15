@@ -4,9 +4,7 @@
 // belongs to the line rather than to this
 .root {
   position: relative;
-  width: 100%;
-  max-width: var(--tt-col-max);
-  min-width: var(--tt-col-min);
+  width: var(--tt-col-width);
   display: flex;
   justify-content: space-between;
   align-items: flex-end;

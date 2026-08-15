@@ -568,7 +568,7 @@ first in the manifest, and a literal hex anywhere else is a bug: it can only be 
 of the two themes. The roles come from `design/touchtotype.css` — `--tt-bg` · `--tt-surface`
 · `--tt-ink` · `--tt-ahead` · `--tt-chrome` · `--tt-muted` · `--tt-gold` · `--tt-gold-text` ·
 `--tt-gold-tint` · `--tt-error` · `--tt-ok` · `--tt-track` · `--tt-raise` · `--tt-rule` ·
-`--tt-key` · `--tt-shadow`, plus the fonts, the radii, the column bounds and a six-step space
+`--tt-key` · `--tt-shadow`, plus the fonts, the radii, the column width and a six-step space
 scale. One set of names, two sets of values: light on `:root`, dark under `[data-theme='dark']`.
 Two of those are not flat colours: `--tt-shadow` is a whole `box-shadow` value (the modal, the
 day picker, a drop-down), and `--tt-raise` is the selected capsule on a track. `--tt-ok` is the

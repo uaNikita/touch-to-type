@@ -14,9 +14,7 @@
 // of it
 .wrap {
   position: relative;
-  width: 100%;
-  max-width: var(--tt-col-max);
-  min-width: var(--tt-col-min);
+  width: var(--tt-col-width);
   margin: 5rem auto;
 }
 

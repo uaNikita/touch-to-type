@@ -52,8 +52,12 @@
   --tt-radius: 4px;
   --tt-radius-key: 5px;
 
-  --tt-col-min: 640px;
-  --tt-col-max: 880px;
+  // the column every line of text stands in — the typing line, the figures above it and the
+  // curriculum caps between them, so all three line up on the first character. a fixed gutter
+  // rather than the 640–880px clamp it was: the line follows the window now, and a min-width
+  // wider than a phone used to push the whole page sideways
+  --tt-col-gutter: 10rem;
+  --tt-col-width: calc(100% - var(--tt-col-gutter));
 
   // the finger inks, and the one part of the system the two old keyboards are outside of.
   // four hues mirrored across the hands, all at one lightness so that no finger shouts and

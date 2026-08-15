@@ -8,9 +8,7 @@
 // the three gold steps between them differ by fill alone, which is what the design specifies —
 // don't add a fourth without re-checking that they still separate
 .letters {
-  width: 100%;
-  max-width: var(--tt-col-max);
-  min-width: var(--tt-col-min);
+  width: var(--tt-col-width);
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
