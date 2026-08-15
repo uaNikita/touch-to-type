@@ -43,7 +43,7 @@ interface CaretBox {
 }
 
 const whitespaceMarks: Record<Line['whitespaceMark'], string> = {
-  bar: '|',
+  bar: '_',
   bullet: '·',
 };
 
