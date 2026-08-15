@@ -955,11 +955,14 @@ so a finished session's hits and typos don't follow the visitor into the next on
 - The only thing on `document` is the Enter that focuses an idle surface back. It ignores Enter
   pressed on a control that answers to it (`a`, `button`, a field, `.drop-down`), and cannot
   leak into the lesson, since the surface has no focus at the moment it fires.
-- **The veil is not in the server markup, and the loop's focus state is three-valued to keep it
+- **The veil is not in the server markup, and the loop's focus state is four-valued to keep it
   out.** `null` is a surface the focus has never been in — which is what every render is looking
-  at, server or first client — and only `false`, a surface that has been *left*, draws it. It
-  used to be a plain boolean, so *Click or press Enter to activate…* was in the html of every
-  page load, over a lesson that was about to be focused anyway.
+  at, server or first client. `'chrome'` is the focus sitting in the gear or its panel, which
+  `ContextualSettings` marks with `data-typing-chrome` and the loop reads off `relatedTarget`:
+  those are the settings of the very line being typed, so reaching for them is not giving up on
+  it. Only `'out'` draws the veil. It used to be a plain boolean, so *Click or press Enter to
+  activate…* was in the html of every page load and appeared again the moment the settings were
+  opened.
 - `ref` is for a caller that has to measure the element — Game places its falling words against
   the area's own box, and the loop holds the element's only ref.
 

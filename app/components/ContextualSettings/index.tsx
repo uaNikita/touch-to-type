@@ -24,8 +24,13 @@ const ContextualSettings = ({ title, children }: ContextualSettingsProps) => {
 
   return (
     <>
+      {/* the attribute is for the typing loop: this panel sits beside a surface rather than
+          inside it, so opening it blurs the line. a visitor reaching for the settings of the
+          thing they are typing has not stopped typing, and the veil has nothing to tell them —
+          see components/useTypingLoop */}
       <button
         type="button"
+        data-typing-chrome=""
         className={classNames(styles.gear, { [styles.open]: open })}
         onClick={() => setOpen(!open)}
         aria-expanded={open}
@@ -36,7 +41,7 @@ const ContextualSettings = ({ title, children }: ContextualSettingsProps) => {
       </button>
 
       {open && (
-        <div className={styles.block}>
+        <div data-typing-chrome="" className={styles.block}>
           {/* no close button of its own: the gear that opened the panel is right beside it
               and closes it again, and a second control for the same thing is one more piece
               of chrome over a screen that is meant to be nearly empty */}

@@ -2,9 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useActions } from 'store/react';
 
-import type { AriaRole, KeyboardEvent as ReactKeyboardEvent, RefObject } from 'react';
+import type {
+  AriaRole,
+  FocusEvent as ReactFocusEvent,
+  KeyboardEvent as ReactKeyboardEvent,
+  RefObject,
+} from 'react';
 
 type OnType = (character: string) => void;
+
+type FocusState = null | 'in' | 'chrome' | 'out';
+
+// the gear beside the surface and the panel it opens, which `components/ContextualSettings`
+// marks. they are the settings of the very thing being typed, so the focus going there is not
+// the focus being lost
+const CHROME = '[data-typing-chrome]';
 
 interface TypingLoopOptions {
   // whether the surface takes keystrokes at all. Game before Start and Race before the
@@ -31,7 +43,7 @@ interface SurfaceProps {
   'aria-label'?: string;
   onKeyDown?: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
   onFocus?: () => void;
-  onBlur?: () => void;
+  onBlur?: (e: ReactFocusEvent<HTMLDivElement>) => void;
 }
 
 // a keystroke meant for something else: a control that answers to it, or the settings panel.
@@ -82,11 +94,12 @@ const useTypingLoop = (
   const own = useRef<HTMLDivElement>(null);
   const surface = ref ?? own;
 
-  // three states, not two: `null` is a surface the focus has never been in, which is what a
-  // render — server or first client — is looking at. `false` means it has been left, and that
-  // is the only one the veil has anything to say about
-  const [focused, setFocused] = useState<boolean | null>(null);
-  const active = focused === true;
+  // four states, not two. `null` is a surface the focus has never been in, which is what a
+  // render — server or first client — is looking at. `chrome` is the settings beside the line:
+  // that panel is this box's own furniture, and a visitor adjusting it has not given up on
+  // typing. only `out`, a surface left for something else, has anything for the veil to say
+  const [focus, setFocus] = useState<FocusState>(null);
+  const active = focus === 'in';
 
   // a surface with nothing behind it is drawn, not typed into — the preview on the options
   // page is one. it is focusable all the same, so `enabled` never moves the tab order
@@ -138,8 +151,10 @@ const useTypingLoop = (
       role: 'application' as AriaRole,
       'aria-label': label,
       onKeyDown: keyDownHandler,
-      onFocus: () => setFocused(true),
-      onBlur: () => setFocused(false),
+      onFocus: () => setFocus('in'),
+      onBlur: (e: ReactFocusEvent<HTMLDivElement>) => (
+        setFocus(e.relatedTarget?.closest(CHROME) ? 'chrome' : 'out')
+      ),
     }),
   };
 
@@ -203,7 +218,7 @@ const useTypingLoop = (
     // is about to hand it to, and saying "click to activate" over a lesson that is already
     // waiting for the first keystroke is the confusing half of what it used to say — it was in
     // the server markup of every page load, since focus is a browser fact and a render has none
-    veiled: typable && focused === false,
+    veiled: typable && focus === 'out',
   };
 };
 
