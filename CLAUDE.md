@@ -9,15 +9,50 @@ zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL 
 Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
 Russian typewriter layout).
 
-~12k lines, and **three test files**: `store/index.test.ts` (over the store's actions,
-the layer SSR never reaches and the browser is otherwise the only way to),
+~15k lines of code (plus ~3k of scss), and **three test files**: `store/index.test.ts` (over
+the store's actions, the layer SSR never reaches and the browser is otherwise the only way to),
 `constants/learn.test.ts` (over the learn mode's progression rules, which the browser and
 the server both run and so must not be able to disagree about) and
 `app/routes/statistic/rows.test.ts` (over the chart arithmetic, which has to agree with
 what postgres answers, and over the filter's two directions, which have to agree with each
-other). All three are pure — no dom, no server. Nothing else is covered: no component renders,
-no route, no socket. Verification outside them is still manual — run the app, or at minimum
-`npm run lint`.
+other). None of them renders a component or reaches a server. Nothing else is covered: no
+component renders, no route, no socket. Verification outside them is still manual — run the
+app, or at minimum `npm run lint`.
+
+**`vitest.config.mts` declares two projects, and the split is what decides
+`import.meta.env.SSR`.** Vitest derives the transform mode from the environment: node means
+ssr, and the store's two isomorphic guards (`processAction`, `fetchJSON`) then short-circuit —
+so under a single node project no test could reach the half of the store that writes a cookie,
+and one that asserted on it would pass without executing it. Anything isomorphic therefore
+belongs to the **`browser`** project (jsdom, over `app/` `constants/` `store/` `utils/`), where
+`SSR` is false and those writes land in a real if virtual document — `store/index.test.ts` reads
+`document.cookie` back. **`server`** (node, over `server/**/*.test.mts`) is for the half node
+runs itself, where ssr semantics are the honest ones; nothing is in it yet. A new project must
+spread the shared `...aliases`, which is the one place a path alias can silently go missing.
+
+**CI is `.github/workflows/ci.yml`**, on every push to master and every pull request: install
+with `--immutable`, then lint, typecheck, test and `react-router build`. Two things it does that
+`npm run build` does not, and both are deliberate:
+
+- **`yarn lint --max-warnings=0`**, only there — a `console.log` while debugging should not stop
+  you locally, and should stop a merge.
+- **A grep over `build/client` for `drizzle-orm`, `nodemailer`, `NODE_CONFIG_DIR`, `PGPASSWORD`,
+  `MAIL_CLIENT_SECRET` and `BETTER_AUTH_SECRET`.** This is the one check neither lint nor `tsc`
+  can make. Route modules import server code at the top level — `root.tsx` reaches
+  `server/config.mts`, the statistic page reaches `server/queries/` — and what keeps it out of
+  the browser is react-router stripping the loader and vite then tree-shaking what only it used.
+  That holds until one *value* from a server module is read by a component, and then credentials
+  ship silently. better-auth is left off the marker list on purpose: its own browser client is a
+  plausible future import.
+
+It needs no database — both test projects are pure, and neither the typecheck nor either vite
+build evaluates a module that connects to postgres.
+
+**`readme.md` is the other document, and the split is intentional**: it owns getting started —
+prerequisites, a docker one-liner for postgres, the command table, and a symptom → cause table
+for the failures that look like nothing. This file owns architecture and conventions, and says
+*why*. When a fact belongs to both (the port, `PGPASSWORD`, the two `SERVE_BUILD`/`NODE_ENV`
+switches), readme states it and this file explains it — check both when one changes.
 
 Written in early 2021 and being modernized incrementally: the build moved from webpack to
 Vite, React went 17 → 19, `redux-form` gave way to `react-hook-form` and the airbnb/eslintrc
@@ -34,18 +69,9 @@ issues](#known-issues) before assuming anything is finished.
 
 ## Commands
 
-```bash
-npm start            # development: node --watch-path=./server, vite as express middleware
-npm run build        # lint, typecheck, test, then react-router build
-npm run start-prod   # serve the built bundle locally (SERVE_BUILD=1)
-npm run lint         # eslint over the whole repo
-npm run eslint-fix   # the same, with --fix
-npm run typecheck    # react-router typegen, then tsc --noEmit
-npm test             # vitest run
-npm run test-watch   # vitest, watching
-npm run parser       # regenerate the noun corpus (and the unread syllable one) from Wikipedia (~10 min)
-npm run db-seed      # fill the practice catalogue; refuses to run over a non-empty table
-```
+**The scripts are `package.json`'s, and `readme.md`'s command table is where they are written
+out.** What follows here is only what needs a reason rather than a description — a partial second
+copy of that table is how the two documents drifted apart last time.
 
 **No build step in development.** A fresh clone runs on `yarn install` then `npm start` —
 `build/` is not involved. Vite is created in middleware mode inside `server/index.mts`, serves
@@ -134,7 +160,7 @@ both point at that file. What it loads from there differs: vite's module graph i
 **`package.json` says `"type": "module"` and the whole tree is ESM.** `server/**` was
 CommonJS until it wasn't; the only `require` left in it is the one in `server/config.mts`,
 and the only CommonJS files anywhere are the two the `config` package loads by name. See the
-extension table under [Conventions](#conventions) for what each extension is doing.
+extension table under [TypeScript](#typescript) for what each extension is doing.
 
 ## Build pipeline
 
@@ -157,9 +183,8 @@ the same components emit source urls instead, plus react-router's own hmr runtim
 injects a preamble into a string of html any more, and `splitHead` is gone with it.
 
 `build/server/index.js` is only loaded when `SERVE_BUILD` is set, and `server/index.mts` is
-the one file that needs it. It reaches it through `await import(bundlePath)` with the path in
-a *variable*: a literal specifier would pull the file into the `tsc` program, and typecheck
-would then fail on a clean clone that has never built.
+the one file that needs it — through `await import(bundlePath)` with the path in a *variable*,
+for the reason the comment there gives.
 
 **`import.meta.dirname` no longer means what it used to in `server/**`.** Anything the ssr
 build reaches is bundled into `build/server/assets/`, so a path resolved from the module's own
@@ -201,14 +226,12 @@ page deliberately sits outside of). A param directory is written `$raceId`, reac
 spelling, though nothing resolves it by convention — `app/routes.ts` names every file explicitly.
 
 **`appDirectory` may not be `'.'` again, and that is the expensive kind of load-bearing.**
-react-router watches `[root, appDirectory]` for the config and the route tree, and its ignore
-rule keeps any path whose directory sits under `appDirectory` — so with the repo root as the app
-directory nothing is ignored at all, `node_modules` and `build/` included. Two things followed,
-both measured: chokidar took **28.5 s** to walk the root at startup where `app/` takes 1 ms, and
-every file vite's dep optimizer wrote counted as an app file appearing, which reloaded the config
-and invalidated the ssr module graph *mid-render*. The first page took **48 s** and the log
-carried **267** `Config saved` lines. After the move: 3.2 s to listen, 5.4 s to first render, and
-none. The built server was never affected — it constructs no watcher.
+react-router watches `[root, appDirectory]`, and its ignore rule keeps any path whose directory
+sits under `appDirectory` — so with the repo root as the app directory nothing is ignored at all,
+`node_modules` and `build/` included. Two things follow: the startup walk takes tens of seconds,
+and every file vite's dep optimizer writes counts as an app file appearing, which reloads the
+config and invalidates the ssr module graph *mid-render*. `react-router.config.ts` carries the
+measurements. The built server was never affected — it constructs no watcher.
 
 Components live beside the routes in `app/components/`, reached through the one alias that
 points into `app/`. A component may not import a route module, which is what the two thin route
@@ -226,15 +249,19 @@ directory is generated, gitignored and eslint-ignored — regenerate it, never e
 
 **`tsconfig.json` is the only place they are declared.** `paths` there names five, all
 lowercase — `components/` (which points at `app/components/`) · `constants/` · `static/` ·
-`store/` · `utils/` — and three consumers read that one table:
+`store/` · `utils/` — and four consumers read that one table:
 
 | consumer | how |
 |---|---|
 | both vite builds and the dev server | `resolve.tsconfigPaths: true` |
+| vitest, both projects | the same option, spread from a shared `aliases` in `vitest.config.mts` |
 | `tsc` and the editor | natively |
 | eslint | `createTypeScriptImportResolver` in `settings['import-x/resolver-next']` |
 
-Adding an alias is therefore one line, and nothing can drift out of step with anything else.
+Adding an alias is therefore one line — with one place it can drift: `vitest.config.mts` is its
+own config and inherits nothing from `vite.config.mjs` (react-router's plugin transforms route
+modules and has no business running in a test), so each project has to spread `...aliases` by
+hand, and one added without it loses every alias silently.
 `import-x/no-unresolved` is on because of that resolver: an import of a file that moved is a
 lint error now, not a build one — and the check is case-sensitive, so `Components/Loader` fails
 on Windows too. Its one exception is `virtual:react-router/*`, which the vite plugin resolves
@@ -312,12 +339,18 @@ Keep state JSON-round-trippable — no Sets, Maps, dates or class instances. It 
 repaired on arrival: `convertListsToSets` rebuilt three `Immutable.Set` fields that JSON had
 flattened to arrays.
 
-The store being seeded *before* the tree renders is why `useSelector` passes `store.getState` as
-the *server* snapshot rather than using zustand's own `useStore` or `useStoreWithEqualityFn`.
-Both of those hand `getInitialState` to `useSyncExternalStore`, and that is frozen at the moment
-the store was built. Every selector then reads an empty store: the texts render a loader, and
-the syllable mode's free page rendered `null.indexOf` and answered 500. The markup was
-otherwise identical, so only a route-by-route check catches it.
+`useSelector` is zustand's `useStoreWithEqualityFn` from **`zustand/traditional`**, for the
+`shallow` equality function alone — the comment over it in `store/react.tsx` says why
+`zustand/react`'s `useStore` will not do.
+
+**What makes it safe is `createAppStore` seeding the state through the initializer rather than
+setting it afterwards.** `useSyncExternalStore` is handed `getInitialState` as the *server*
+snapshot, and that is frozen at the moment the store was built — so the preloaded state has to
+already be in it by then, which is exactly what `root.tsx` does out of the root loader's data.
+Get that wrong and every selector reads an empty store: the texts render a loader, and the
+syllable mode's free page rendered `null.indexOf` and answered 500. The markup was otherwise
+identical, so only a route-by-route check catches it. **Nothing may write to the store during a
+render** — that is what retired the hand-rolled `useSyncExternalStoreWithSelector` this replaced.
 
 Anonymous users persist state in one cookie (`utils/anonymousState.ts`); authenticated users
 persist to postgres. `processAction(saveToClient, saveToServer)` in `store/slices/main.ts` is the
@@ -403,6 +436,8 @@ imported, because the bundler does not rewrite those paths.
 
 ## Conventions
 
+### Reaching the store
+
 **A component reaches the store itself.** `useSelector(selector)` for data and
 `useActions()` for the actions, both from `store/react`. There is no `container.js`
 anywhere and no `connect` to write one with — every component is imported as
@@ -432,6 +467,8 @@ no `mapStateToProps`, it is written out in full, and it is the file's default ex
 callers still import the directory like everywhere else.
 
 `connect` is gone, all 35 containers with it, and **there is no way to add one back**.
+
+### Routing
 
 **Routing** is react-router 8 in framework mode. `app/routes.ts` is the whole url surface and the
 only place a path is written down; there is no `<Routes>` or `<Route>` element anywhere.
@@ -478,111 +515,39 @@ and the text editor all stay on `react-hook-form` + `fetchJSON`. They are submit
 and routing them through a route `action` would take the client-side validation — `mode:
 'onChange'`, a disabled submit driven by `formState.isValid` — away from the form that owns it.
 
-**Charts** are Recharts, in `app/routes/statistic/index.tsx` and nowhere else. Four bar
-charts; three of them share one session row each, since they all plot the same x axis. It
-replaced chartist, which was last released in 2019 and was driven imperatively — four refs,
-`new Chartist.Bar(...)` in `componentDidMount`, `.update()` on every filter change, and no
-`componentWillUnmount`, so the instances leaked. Recharts takes the data as a prop, which is
-why all of that is gone rather than ported.
-
-**The page opens with two lists rather than a chart, and they are not one.** *Missed most* and
-*Slowest to reach* are the only readers of `press_confusions` and `presses.total_ms`, and they
-come first because they are the one thing on the page that says what to work on next rather than
-how it has been going. Deliberately **two orderings and no composite score**: a single "weakness"
-number would have to weigh a typo against a hesitation, and nothing here knows that exchange
-rate. `keyRows` / `missedKeys` / `slowestKeys` in `rows.ts` are the arithmetic, tested beside the
-chart maths for the same reason it is. Three rules they carry: a character under `MIN_PRESSES`
-(10) is not judged at all, a character never missed is not on the missed list — "100% accurate"
-is not something to drill — and a character with `total_ms` of 0 is left off the slow list rather
-than ranked as instant, since that is what a session recorded before the timing existed looks
-like.
-
-**The page is behind an account, and that is what decides where the data comes from.** The sums
-come from the page's own **loader**, which calls `server/queries/statistic.mts` directly — the
-filter lives in the query string, so changing one is a navigation and the rows arrive with it.
-The loader returns `null` when there is no session, and the page then draws `SignInRequired`
-instead of the charts: a session belongs to whoever typed it, so until there is an account to
-file one under there is nothing to sum. It is a real page at 200, not a redirect — a visitor
-who followed the Stats link is told what is missing rather than dropped on a form.
-
-There used to be a second way in, and keeping the two in agreement is why
-`app/routes/statistic/rows.ts` is a plain module: an anonymous visitor's sessions lived in
-`localStorage` under `user.statistic`, and the browser summed them itself through `localRows`.
-That is gone, along with the collecting behind it — see [SSR + state hydration
-flow](#ssr--state-hydration-flow). Postgres owns the filter semantics now, and they are odd
-enough to be worth writing down: `from` is strictly greater and tests the session's start, `to`
-tests its end against the end of that day.
-
-The history is **not** in the hydration payload; it used to be every session ever typed with
-every keystroke of each, sent on every render, and stopping that is why the summing is the
-database's job.
-
-`searchFrom` and `filterFrom` in that module are the two directions of the query string, and
-they are both there so a test can hold them to each other rather than trusting them to agree.
-This replaced a `useEffect` + `fetchJSON` against `GET /api/statistic` that had to keep the
-answer beside the url it came from, so that a slow response could not be drawn against a newer
-axis. A loader has no such race, and the endpoint is gone — `POST /api/statistic` stays.
-
-- **Colours live in the component**, not the stylesheet, because Recharts takes them as
-  props. The stylesheet keeps only the height, which `ResponsiveContainer` needs from its
-  parent or it measures zero and draws nothing.
-- The hits/typos green and red are the pair chartist used, and they separate by **ΔE 7.3
-  under protanopia** — allowed only when something besides colour also distinguishes them.
-  The legend is that something; chartist rendered none. Don't drop it, and don't add a
-  third series to those two charts without re-checking the separation.
-- **The speed chart draws one series per mode**, because the three are not comparable and one
-  mixed series would move when the visitor switched mode rather than when their typing improved.
-  `SessionRow` therefore carries `speed_<mode>` keys rather than a flat `speed`, exactly one set
-  per row — recharts leaves a gap for an absent key, where a zero would claim the visitor typed
-  that mode and scored nothing. Duration is left mixed on purpose: it is a fact about the session
-  rather than a rate, so combining modes does not distort it.
-- **Its three fills were computed, not chosen** — blue `#0544d3`, amber `#d97706`, cyan
-  `#0891b2`, checked over *all three pairs* rather than adjacent ones, since grouped bars sit
-  side by side. Worst separation is ΔE 18.6 under deuteranopia against a target of 8, and every
-  fill clears 3:1 on the surface. Blue/amber/**purple** looks like the obvious alternative and
-  fails: purple sits ΔE 1.5 from that blue under protanopia — indistinguishable. Green and red
-  are absent because they already mean hits and typos above. Re-run the check before changing any
-  of the three; do not reason about it by eye.
-- Charts with one series deliberately have **no** legend: the heading names the series. The speed
-  chart has one now, because three fills cannot introduce themselves.
-- SSR renders the container and no marks, since there is nothing to measure server-side.
-  A chart is therefore never part of the server markup, so don't rely on one being there —
-  even now that a signed-in visitor's rows are in hand before the render starts.
+### Icons
 
 **Icons are lucide, imported straight from `lucide-react` where they are drawn, and styled in
 one rule.** There is no wrapper component and deliberately no `icons.tsx`: everything such a
 file would carry is a drawing decision, and drawing decisions live in the stylesheet here.
-`.lucide` in `_base.scss` — the class lucide puts on every icon itself — is the whole of it:
-
-- **`stroke-width: 1.6`** rather than lucide's default 2. The design draws its chrome as open
-  hairlines on `currentColor`, which is what lets one drawing read in both themes and take the
-  gold on hover without a second file.
-- **`width` and `height` of `1em`.** These replaced fontawesome, a webfont, and a dozen
-  stylesheets were written to size it through `font-size`. An svg sized in em obeys the same
-  rules, so nothing had to move out of the stylesheet and into a prop.
-- **`vertical-align: -0.15em`.** An svg's box sits *on* the baseline where a glyph sat a little
-  below it, and without this every icon rides high against the text beside it.
+`.lucide` in `_base.scss` — the class lucide puts on every icon itself — is the whole of it: a
+hairline stroke (1.6, not lucide's 2), a size in `em`, and a baseline nudge. The comment above
+that rule gives the reason for each.
 
 A css presentation attribute loses to any rule, which is why four lines can override what the
 component renders. Anything wanting a fixed size says so beside itself rather than at the call
-site — `svg { width: 17px }` in the header and the theme toggle, both because those icons sit
-in a row of their own rather than in a line of text.
+site — 17px in the header's nav links and its gear, 18px in the theme toggle, all three because
+those icons sit in a row of their own rather than in a line of text.
 
 fontawesome is gone — the package, the `@font-face` and the class names. It was three families
 in five formats, and every url a stylesheet names is a file the bundler emits, so the client
 build carried 2.6 MB of webfonts to draw twelve icons. Lucide is tree-shaken: what ships is the
 seventeen drawings and nothing else. Don't reintroduce an icon font.
 
+### Styling and the design system
+
 **Styling.** SCSS (`sass-embedded`), in two flavors distinguished by filename:
 - `*.module.scss` → CSS modules. `import styles from './x.module.scss'`, then
   `className={styles.foo}`. Class names are `[name]__[local]___[hash:base64:5]`; the client
   and SSR builds hash identically, which is what makes hydration match — don't change
   `css.modules.generateScopedName` for one build only. One dynamic key is left —
-  `styles[\`message_${x}\`]` in `Game` — so grep before renaming in that stylesheet.
-  `Race` had one too, for the 30 transport icons; it now sets `backgroundImage`
-  inline instead, since the url is fixed and served from `public/`.
+  `styles[dataMessage.ending]` in `routes/game`, resolving to `.good` or `.bad` in
+  `game-area.module.scss` — so grep for those two before renaming either. `Race` had one too,
+  for the 30 transport icons; it now sets `backgroundImage` inline instead, since the url is
+  fixed and served from `public/`.
 - plain `*.scss` (and `static/styles/**`) → global. Use `className` for these, `classnames`
-  when conditional. Both appear on one element in places (see `routes/home`, the learn mode).
+  when conditional. Both appear on one element in places — `routes/game`'s Start button is
+  `` `button ${styles.start}` ``.
 
 Stylus was the original preprocessor and none of what it offers over sass was ever used —
 no variables, mixins, loops or colour functions, only nesting and `&`-concatenation. The
@@ -602,11 +567,13 @@ used to sit in the middle of that list live in `_base.scss`.
 first in the manifest, and a literal hex anywhere else is a bug: it can only be right in one
 of the two themes. The roles come from `design/touchtotype.css` — `--tt-bg` · `--tt-surface`
 · `--tt-ink` · `--tt-ahead` · `--tt-chrome` · `--tt-muted` · `--tt-gold` · `--tt-gold-text` ·
-`--tt-gold-tint` · `--tt-error` · `--tt-ok` · `--tt-track` · `--tt-rule` · `--tt-key`, plus
-the fonts, the radii, the column bounds and a six-step space scale. One set of names, two
-sets of values: light on `:root`, dark under `[data-theme='dark']`. `--tt-ok` is the one role
-that is ours rather than the design's — the hits/typos readout needs a green, and the design
-only specifies the four states a *character* can be in.
+`--tt-gold-tint` · `--tt-error` · `--tt-ok` · `--tt-track` · `--tt-raise` · `--tt-rule` ·
+`--tt-key` · `--tt-shadow`, plus the fonts, the radii, the column bounds and a six-step space
+scale. One set of names, two sets of values: light on `:root`, dark under `[data-theme='dark']`.
+Two of those are not flat colours: `--tt-shadow` is a whole `box-shadow` value (the modal, the
+day picker, a drop-down), and `--tt-raise` is the selected capsule on a track. `--tt-ok` is the
+one role that is ours rather than the design's — the hits/typos readout needs a green, and the
+design only specifies the four states a *character* can be in.
 
 **The type scale is the same rule for size.** Nine steps, `--tt-text-2xs` (11px) through
 `--tt-text-4xl` (56px), declared in **rem from the 16px browser root** — so a visitor who has
@@ -630,10 +597,12 @@ keypad's `height: 50px` with a matching `line-height` is the one such box left, 
 only because its font is px too: put the key on a relative size without the height and the
 labels leave the caps.
 
-The typing line is the one exception and is deliberately px (26px): it is the visitor's own
-setting to make, and it is measured against the words in front of them rather than against the
-chrome around them. The three keyboards keep their px sizes for the same reason they keep their
-colours — they are outside the system by decision.
+The typing line is the one exception and is deliberately px: it is measured against the words in
+front of the visitor rather than against the chrome around them, and it is theirs to set rather
+than the interface's — though there is no size control in `LineSettings` yet.
+`typing-text.module.scss` carries the number and what the design mock's own value means. The
+three keyboards keep their px sizes for the same reason they keep their colours — they are
+outside the system by decision.
 
 Three rules the design turns on, and each of them is why a token exists rather than a colour:
 
@@ -670,9 +639,11 @@ Four treatments over one geometry, all in `_keypad.scss` and all painting the sa
 `classic` (the 3D cap), `plain` (no key at all — the letter stands on its finger's rule),
 `wash` (one hue per finger, mirrored across the hands) and `temperature` (left hand warm,
 right hand cool). Two things they share and neither is optional: **a state outranks a finger**,
-so every treatment repeats its pressed/wrong/next rules after the colour a finger set — a
-background from `[data-finger]` and one from `.keypad__wrong` are the same specificity, and
-without the repeat a mistyped key stays green. And **the labels are hidden rather than
+so every treatment repeats, after the colour a finger set, whichever state rules paint the same
+property the finger did — `wrong` and `next` under `classic` and `plain`, all three under `wash`
+and `temperature`, whose fingers set the background that `pressed` also sets. A background from
+`[data-finger]` and one from `.keypad__wrong` are the same specificity, and without the repeat a
+mistyped key stays green. And **the labels are hidden rather than
 dropped**, since a key with no text in it is a key of a different width and the whole board
 would move when the setting changed.
 
@@ -682,6 +653,8 @@ the head. The write goes through `processSetUserSettings`, so it lands in `tt_an
 anonymous visitor and in `user_settings.theme` for a signed-in one; `ThemeSync` in `app/root.tsx`
 is the dom write that keeps the attribute right after a toggle, because `<html>` is above the
 tree React re-renders. `components/Header/ThemeToggle` is the one control.
+
+### Dates and forms
 
 **Dates.** `date-fns` only — `moment` and `dayjs` were both removed. Note its format tokens
 differ from the dayjs ones the code used to carry: `yyyy` and `dd`, not `YYYY` and `DD`.
@@ -704,6 +677,8 @@ uses `components/Form/Field` for each input:
 - `RenderField` builds its `id` as `field-${name}`, and two forms on `/settings/account` both
   have a `confirmNewPassword` field — the ids collide there.
 
+### State and slices
+
 **State is plain objects**, held immutably by convention: `state.user.keyboard`, and an
 action returns a new object rather than touching the one it was handed. A selector reads
 the branch straight — the `.toJS()` that used to sit at every container boundary is gone,
@@ -720,7 +695,9 @@ done on purpose:
   reference, which is what makes the shallow compare above work.
 - **Nothing may mutate.** `initialState` is `_.cloneDeep(defaults.<slice>)` so live state
   never aliases `constants/defaultState`, and `mergeState` rebuilds every object it copies
-  from — which matters because `setData` mutates the `/user` response object in place.
+  from. `setData` used to mutate the `/user` response in place, back when it answered a mongoose
+  document with the modes nested a level shallower than the store keeps them; it destructures and
+  delegates now, and the rule stands on its own.
 - **State must survive being serialised into the page**, because that is the whole of
   hydration. No Sets, Maps or class instances. `pressedKeys`, `pressedWrongKeys` and
   the syllable mode's chosen letter set were `Immutable.Set` and are plain arrays kept unique
@@ -764,6 +741,8 @@ next visitor's, since the server creates a store per request.
 
 Store shape: `main`, `user`, `fetch`, `practice`, `learn`, `race` — form state is not in the
 store at all since `redux-form` went.
+
+### ESLint
 
 **ESLint** — flat config in `eslint.config.mjs`, ESLint 10. There is no preset: airbnb never
 made it past `.eslintrc` and ESLint 8, so the config is assembled from the plugins' own
@@ -820,6 +799,8 @@ to fail `npm run build`, which runs the lint.
 `npm run build` runs `npm run lint` and then `npm run typecheck`, stopping on either, so a
 broken build never reaches Heroku. `npm start` does **not** run them — do it yourself while
 working.
+
+### TypeScript
 
 **The tree is TypeScript, `strict` and `checkJs` both on.** Three extensions are in play and
 each one is load-bearing:
@@ -897,6 +878,8 @@ constructors are `_.defaults(this, options)`, and a real field declaration would
 shadow the `type()` method of the same name, and `socket.on('type', this.type.bind(this))`
 would throw. The option has always been dropped rather than assigned; `declare` keeps it that
 way. Fields the constructor genuinely assigns are declared normally.
+
+### Destructuring
 
 **Destructuring style.** Components pull from nested props in one statement:
 ```js
@@ -982,9 +965,10 @@ arrives as ctrl+alt on windows and does type.
 This was `Modes/ContentArea`, a base class each mode's typing area extended. Retiring it
 is what let those modes become function components.
 
-All four modes are now the `index.tsx` of the route that answers them (`routes/home` for learn,
-`routes/practice`, `routes/game`, `routes/race`) — the mode's own file *is* the typing area,
-and the `Area/` directory Game used to keep beside its settings is gone. Whatever replaces it
+All four modes are now the `index.tsx` of the route that answers them — `routes/home` for learn,
+`routes/practice`, `routes/game`, and `routes/race/$raceId` for a race, since `/race` itself only
+redirects. The mode's own file *is* the typing area, and the `Area/` directory Game used to keep
+beside its settings is gone. Whatever replaces it
 may not be called `Index`: such a directory sits beside its parent's own `index.tsx`, Windows
 resolves `./Index` to that file instead, and the mode then imports itself and answers 500.
 Nothing catches it but a request, since both Vite builds succeed.
@@ -1029,12 +1013,20 @@ then dropped — keeping a copy in their browser would be collecting typing nobo
 Listed in `app/routes.ts` like everything else — `blocks/Modes/index.tsx`, which used to route them
 through a nested `<Routes>`, is gone. Nothing stores which mode is active; the url is it.
 
-Game and Race are a pair of sibling routes rather than a parent with children: the typing area at
-`/<mode>`, and its settings tabs as a `layout()` over `/<mode>/<tab>` — `routes/<mode>/tabs.tsx`,
-which is why that file is named for the frame rather than for a url. They are siblings because
-the area is not a frame around the tabs — it is the other thing you can be doing. Learn and
-Practice have no tabs at all: the server picks the text in one and the progress picks the
-letters in the other, so in neither is there anything left to configure.
+**Game is a pair of sibling routes rather than a parent with children**: the typing area at
+`/game`, and its settings tabs as a `layout()` over `/game/flying-words` —
+`routes/game/tabs.tsx`, which is why that file is named for the frame rather than for a url.
+They are siblings because the area is not a frame around the tabs — it is the other thing you
+can be doing.
+
+**Race is the parent-with-children that Game is not**, and for a reason: `routes/race/layout.tsx`
+wraps every url under the mode, because the socket decides whether the tabs are reachable at all.
+It opens the `/races` connection and puts it in the store, holds a `Loader` until the active race
+resolves, and `<Navigate>`s a visitor already racing to their own race. So `/race` is only a
+redirect to `/race/quick-start`, and the typing area is `/race/:raceId` — not `/race`.
+
+Learn and Practice have no tabs at all: the server picks the text in one and the progress picks
+the letters in the other, so in neither is there anything left to configure.
 
 - **`/`** — the learn mode: the alphabet a letter at a time, drilled where the visitor is
   weakest. **It is the home page**, and lives at `app/routes/home/` because a directory under
@@ -1112,9 +1104,10 @@ it.
 
 **`whitespace` is what `hiddenChars` was**, renamed because the old name said the opposite of
 what the value meant, and split from the mark it shows. Two fields rather than the design's
-one three-way control, so that the eye in `TypingActions` can put a chosen bar back rather
-than a default bullet — and that eye now saves, through `processSetUserSettings` like every
-other setting. It was the one preference that quietly died with the tab.
+one three-way control, so that the control in `components/LineSettings` can put a chosen bar
+back rather than a default bullet, and it saves through `processSetUserSettings` like every
+other setting. It was an eye in the actions bar once, and the one preference that quietly
+died with the tab.
 
 **The caret is the character it is waiting on**, not a span between two of them: all four
 shapes are that character painted differently, which is what lets the setting change nothing
@@ -1141,9 +1134,12 @@ for an `<audio>` element, which cannot be retriggered before it has finished.
 letter order, the initial group, the threshold, the recency weight, the confidence samples, the
 weakness boost — and the four pure functions over them: `lettersForLevel`, `levelProgress`,
 `masteryOf` and `applyLesson`. Nothing else decides what a level unlocks or what a score means.
+(`levelProgress` currently has no call site but its test: the row of coloured caps replaced the
+percentage it computed. It is kept because it is the rule, not the drawing.)
 That is deliberate: the server persists what `applyLesson` returns and the browser applies the
-same call optimistically so the bar moves with the keystroke that finished the lesson, and an
-anonymous visitor — who has no server to ask — gets the same arithmetic against their cookie.
+same call optimistically, so the letter caps recolour with the keystroke that finished the
+lesson, and an anonymous visitor — who has no server to ask — gets the same arithmetic against
+their cookie.
 Two implementations of these rules would be two implementations to keep in step. It is also why
 `constants/learn.test.ts` exists: the rules are the one thing here worth pinning.
 
@@ -1152,16 +1148,11 @@ all.** No keystroke quota, and nothing keyed off speed — a visitor types at th
 and the same words per minute mean different things at level 3 and level 20. Accuracy and recent
 consistency are what mastery is.
 
-Three numbers shape how a score behaves, and each is there for a reason:
-
-- **`RECENCY_WEIGHT` (0.4)** — how much of a new lesson's accuracy replaces what came before.
-  High enough that a bad run is visible at once, low enough that one shaky lesson does not undo
-  a week. This is what lets a visitor recover, rather than dragging a first-week average around
-  forever.
-- **`MASTERY_SAMPLES` (20)** — the confidence factor. `mastery` is the accuracy scaled by
-  `min(1, typed / MASTERY_SAMPLES)`, so a letter typed correctly twice reads 10 rather than 100
-  and cannot unlock the next level on the spot. It is not a quota: 20 touches is a lesson or two.
-- **`WEAKNESS_BOOST` (4)** — how much more often a word carrying a weak letter is drawn.
+Three numbers shape how a score behaves — **`RECENCY_WEIGHT`** (how much of a new lesson's
+accuracy replaces what came before), **`MASTERY_SAMPLES`** (the confidence factor, so a letter
+typed correctly twice cannot unlock the next level on the spot) and **`WEAKNESS_BOOST`** (how
+much more often a word carrying a weak letter is drawn). `constants/learn.ts` holds the values
+and says beside each what it buys; don't copy the numbers here, where they can only go stale.
 
 **A level is never taken back.** Mastery moves in both directions, which is the point of
 weighting recent lessons; a letter slipping under the threshold should mean the next lessons
@@ -1175,11 +1166,14 @@ invent. So `POST /api/learn` accepts only what the browser counted — one entry
 often it was asked for and how often it was missed — and answers with the progress that
 produced. It will not accept a level or a score.
 
-**`utils/generateLearnLesson.ts` weights whole words by their weakest letter**, not by an
-average: averaging would bury a single bad letter under the four good ones beside it, which is
-the opposite of the point. It draws without replacement while anything is left in the pool,
-which is what keeps level one — fifteen words in it — from reading as the same three over and
-over, and it never cuts the last word to fit.
+**`utils/generateLearnLesson.ts` weights whole words by their weakest letter**, and draws
+without replacement while anything is left in the pool — the comments beside `weigh` and the
+`unused` set say why each of those is the rule rather than the obvious alternative.
+
+**A lesson is `MAX_CHARS` (100) characters**, and that number is the practice catalogue's
+`TEXT_MIN_LENGTH` on purpose: a lesson and a practice run are then comparable pieces of work,
+which is what makes one `typing_sessions` row mean the same thing in both modes. An early level
+runs its pool dry well inside one lesson, which is what the refill exists for.
 
 **The vocabulary is `constants/languages/english/learnWords.json`**, ~630 common words, letters
 only. It hangs off the language the way `racesTexts.json` does, and **only english has one** —
@@ -1194,8 +1188,7 @@ accuracy, and a score, each with the delta against the lesson before it. A lesso
 work in this mode, so it is the unit worth comparing; a live score would climb through the lesson
 and its delta would say nothing until the end. Both readings are kept in the slice (`metrics` and
 `previous`) and neither is persisted: "how did that go compared to the last one" is a question
-about this sitting. `scoreOf` cubes the accuracy, so 90% is worth ~73% of the score — typing fast
-and wrong is not an achievement in a tutor.
+about this sitting.
 
 The mode's own `run` counter is what those figures come from, and it exists because the session
 statistic cannot answer for one lesson: `main.sessionStatistic.start` spans the whole sitting on
@@ -1208,13 +1201,15 @@ is what they were being read for.
 
 **The progress reaches the page through hydration, not a fetch.** `hydrationPayload` carries
 `learn` beside the settings, so the level and every letter's score are in hand before the render
-starts — the panel under the keypad is part of the server markup. A page render never asks for it
-and never writes: the only write is a finished lesson.
+starts — the row of letter caps above the lesson is part of the server markup. It sits between
+the figures and the line rather than under the keyboard, where the progress it reports was two
+screenfuls away from the lesson that had just moved it. A page render never asks for it and never
+writes: the only write is a finished lesson.
 
 `typing_sessions` rows still say `learn` for what used to say `syllable`; migration `0004`
-renames them by hand, because no schema diff would. Sessions are written the same way the
-syllable mode wrote them — one at the end of each lesson, without zeroing the statistic, so a
-sitting stays one row that the upsert on `(user_id, started_at)` keeps updating.
+renames them by hand, because no schema diff would. It is only a rename because the write
+behaviour did not change: the syllable mode already wrote one session per finished lesson,
+exactly as the learn mode does — see [Typing loop](#typing-loop).
 
 ## Practice mode
 
@@ -1233,18 +1228,10 @@ finished, and — via `NOT EXISTS` over `typing_sessions` — not one this accou
 through. Nothing unread left means the round starts over rather than the mode running out.
 
 **`app/routes/practice/next.ts` is a resource route** — a loader and no component, like
-`app/routes/robots-txt.ts` — and the page fetches it with `useFetcher`. It is a route of its own because the
-end of a run is *not a navigation*; the first text comes from there too, so there is one code
-path for "give me something to type" rather than a page loader for the first and a fetcher for
-the rest. Two query parameters, both load-bearing:
-
-- **`exclude`** is the id just finished. The session that records a run is saved in the
-  background at the same moment the next text is asked for, so at that moment the finished run
-  may not be in `typing_sessions` yet and `NOT EXISTS` would hand the same text straight back.
-  Naming it is what makes the two halves genuinely parallel rather than parallel-if-the-write-wins.
-- **`language`** comes from the client because an anonymous visitor's keyboard lives in their
-  browser and the server has no way to know it. An unrecognised value falls back to english
-  rather than answering 400.
+`app/routes/robots-txt.ts` — and the page fetches it with `useFetcher` for the first text as well
+as every later one. Its header explains why that is a route of its own rather than the page's
+loader, and what both query parameters (`exclude`, `language`) are for; `pickText`'s comment
+explains why `exclude` is passed rather than left to the `NOT EXISTS`.
 
 The area itself is shaped like the learn mode's (`routes/home`) — a plain block that grows to hold the
 text. It was a fixed 200px box with `perfect-scrollbar` and a gradient mask top and bottom,
@@ -1252,24 +1239,104 @@ because a visitor's own text could be thousands of characters; 200 is the ceilin
 is nothing to scroll.
 
 `npm run db-seed` fills the catalogue (`server/seed/catalogue.mts`) — quotes and motivational
-prose written out in the file, word drills generated from `nouns.json` per language. It is a
-script rather than a migration because prose does not belong in drizzle's journal, and it
-**refuses to run over a non-empty table**: `typing_sessions.text_id` points at these ids.
+prose written out in the file, word drills generated from `nouns.json` per language. Its header
+says why it is a script rather than a migration, and why it refuses to run over a non-empty
+table.
+
+## Statistic page
+
+**Charts** are Recharts, in `app/routes/statistic/index.tsx` and nowhere else. Four bar
+charts; three of them share one session row each, since they all plot the same x axis. It
+replaced chartist, which was last released in 2019 and was driven imperatively — four refs,
+`new Chartist.Bar(...)` in `componentDidMount`, `.update()` on every filter change, and no
+`componentWillUnmount`, so the instances leaked. Recharts takes the data as a prop, which is
+why all of that is gone rather than ported.
+
+**The page opens with two lists rather than a chart, and they are not one.** *Missed most* and
+*Slowest to reach* are the only readers of `press_confusions` and `presses.total_ms`, and they
+come first because they are the one thing on the page that says what to work on next rather than
+how it has been going. Deliberately **two orderings and no composite score**: a single "weakness"
+number would have to weigh a typo against a hesitation, and nothing here knows that exchange
+rate. `keyRows` / `missedKeys` / `slowestKeys` in `rows.ts` are the arithmetic, tested beside the
+chart maths for the same reason it is, and the three rules they carry — a minimum sample, no
+"100% accurate" entries, no zero timings — are commented beside the functions that hold them.
+
+**The page is behind an account, and that is what decides where the data comes from.** The sums
+come from the page's own **loader**, which calls `server/queries/statistic.mts` directly — the
+filter lives in the query string, so changing one is a navigation and the rows arrive with it.
+The loader returns `null` when there is no session and the page draws `SignInRequired` instead of
+the charts. It is a real page at 200, not a redirect — a visitor who followed the Stats link is
+told what is missing rather than dropped on a form.
+
+There used to be a second way in, and keeping the two in agreement is why
+`app/routes/statistic/rows.ts` is a plain module: an anonymous visitor's sessions lived in
+`localStorage` under `user.statistic`, and the browser summed them itself through `localRows`.
+That is gone, along with the collecting behind it — see [SSR + state hydration
+flow](#ssr--state-hydration-flow). Postgres owns the filter semantics now, and they are odd
+enough to be worth writing down: `from` is strictly greater and tests the session's start, `to`
+tests its end against the end of that day.
+
+The history is **not** in the hydration payload; it used to be every session ever typed with
+every keystroke of each, sent on every render, and stopping that is why the summing is the
+database's job.
+
+`searchFrom` and `filterFrom` in that module are the two directions of the query string, and
+they are both there so a test can hold them to each other rather than trusting them to agree.
+This replaced a `useEffect` + `fetchJSON` against `GET /api/statistic` that had to keep the
+answer beside the url it came from, so that a slow response could not be drawn against a newer
+axis. A loader has no such race, and the endpoint is gone — `POST /api/statistic` stays.
+
+- **Colours live in the component**, not the stylesheet, because Recharts takes them as
+  props. The stylesheet keeps only the height, which `ResponsiveContainer` needs from its
+  parent or it measures zero and draws nothing.
+- The hits/typos green and red are the pair chartist used, and they separate by **ΔE 7.3
+  under protanopia** — allowed only when something besides colour also distinguishes them.
+  The legend is that something; chartist rendered none. Don't drop it, and don't add a
+  third series to those two charts without re-checking the separation.
+- **The speed chart draws one series per mode**, which is why `SessionRow` carries
+  `speed_<mode>` keys rather than a flat `speed` — recharts leaves a gap for an absent key, where
+  a zero would claim the visitor typed that mode and scored nothing. The reasoning is beside
+  `SpeedByMode` in `rows.ts`. Duration is left mixed on purpose: it is a fact about the session
+  rather than a rate, so combining modes does not distort it.
+- **Its three fills were computed, not chosen**, and the check that produced them — all three
+  pairs, under simulated colour-vision deficiency — is written out above `MODE_SERIES`, along
+  with the alternative it rules out. Green and red are absent because they already mean hits and
+  typos above. Re-run the check before changing any of the three; do not reason about it by eye.
+- Charts with one series deliberately have **no** legend: the heading names the series. The speed
+  chart has one now, because three fills cannot introduce themselves.
+- SSR renders the container and no marks, since there is nothing to measure server-side.
+  A chart is therefore never part of the server markup, so don't rely on one being there —
+  even now that a signed-in visitor's rows are in hand before the render starts.
 
 ## Server
 
 **Two files, and the split is the load-bearing part.**
 
-`server/index.mts` is the bootstrap, and the one file node still runs itself. It owns the http
-server (which the hmr websocket and socket.io both attach to), mounts the favicon and — under
-`SERVE_BUILD` — `express.static` over `build/client`, imports the race sockets, and then either
-creates vite in middleware mode or imports `build/server/index.js`. No app logic.
+`server/index.mts` is the bootstrap, and the one file node still runs itself. It mounts the
+favicon and — under `SERVE_BUILD` — `express.static` over `build/client`, imports the race
+sockets, and then either creates vite in middleware mode or imports `build/server/index.js`. The
+http server itself (which the hmr websocket and socket.io both attach to) is one file further
+out, `server/server.mts`, which is nothing but the outer express app and the `http.createServer`
+under it. No app logic in either.
+
+**`index.mts` also owns the process's lifecycle**, which is the other thing that cannot live on
+vite's side: signal handling, an ordered shutdown, and the two process handlers. The order that
+shutdown runs in, and the deliberate asymmetry between an **unhandled rejection** (logged, not
+fatal — the store's background saves are fire-and-forget) and an **uncaught exception** (exits),
+are commented in the file.
 
 `server/app.mts` is the express app *and the entry of the ssr build*, so everything a request
-touches is on vite's side of the line: **better-auth** → `express.json` → `express.urlencoded` →
-cookie-parser → `X-Robots-Tag` → `server/controllers` → the react-router request handler →
-`server/errors.mts`. Express 5 ships body-parser as `express.json`/`express.urlencoded`, so the
-standalone dependency is gone.
+touches is on vite's side of the line: `trust proxy` → **`X-Request-Id`** → **better-auth** →
+`express.json` → `express.urlencoded` → cookie-parser → `X-Robots-Tag` → `server/controllers` →
+the react-router request handler → `server/errors.mts`. Express 5 ships body-parser as
+`express.json`/`express.urlencoded`, so the standalone dependency is gone.
+
+**The request id is first of everything**, so that better-auth's own requests carry one too. An
+incoming `X-Request-Id` is honoured when it looks reasonable (`/^[\w.-]{1,128}$/`) and replaced
+otherwise — it goes straight back out in a response header, so it is not a value to echo
+unchecked. It lands on `res.locals.requestId`, and `errors.mts` puts it in the body of a 500 as
+well: the same id is in the header the visitor saw and in the log line, which is what makes a
+report of "it broke" findable.
 
 That is what keeps one module graph over the request, which is what lets a route loader
 `import` from `server/queries/` and reach the same connection pool the api routers use. The
@@ -1283,15 +1350,13 @@ where the express request meets the route loaders — see
 [SSR + state hydration flow](#ssr--state-hydration-flow). There is no `renderToString` call of
 ours left, no html shell in a template literal, and no `splitHead`.
 
-`/robots.txt` is a **resource route** — `app/routes/robots-txt.ts`, a loader and no component — rather than
-express middleware, because the route tree is what answers a url now. It follows the same
-`allowIndexing` config key, `false` in `default.cjs` and reading `ALLOW_INDEXING` in
-`production.cjs`; closed is the default in both, so a forgotten environment variable cannot open
-the site by accident. Nothing in `public/` shadows it.
+`/robots.txt` is a **resource route** — `app/routes/robots-txt.ts`, a loader and no component —
+driven by the `allowIndexing` config key. Its header says why it is a route rather than express
+middleware, and why closed is the default in both config files. Nothing in `public/` shadows it.
 
 `X-Robots-Tag: noindex, nofollow` is set by one middleware in `app.mts`, whenever `allowIndexing`
-is off or the path is in the `neverIndexed` list (`/settings`, `/statistic`, `/options`,
-`/verify`, `/404`) — those stay closed even once the site opens, since they are personal pages or
+is off or the path matches the `neverIndexed` pattern there, which is the only place that list is
+written down — those stay closed even once the site opens, since they are personal pages or
 carry a token. `robots.txt` only asks a crawler not to fetch; the header is what keeps a page out
 of the index when someone links to it from outside. A 404 adds nothing on top: a crawler does not
 index an error response, and a route that also set the header would append a second copy of it.
@@ -1309,9 +1374,8 @@ development it sits behind vite's middleware, which passes it through — nothin
 
 Its instance is `server/auth.mts`, its four tables `server/authSchema.mts`, and it reads
 **`BETTER_AUTH_SECRET` from the environment** (deliberately not from `default.cjs`, which is
-committed). Two of its options are there for reasons worth knowing: `requireEmailVerification`
-is what the old `users.active` gate was, and `databaseHooks.user.create.after` creates the
-settings row with the account so that a plain page render never performs an insert.
+committed). Two of its options carry their reasons beside themselves in that file:
+`requireEmailVerification` and `databaseHooks.user.create.after`.
 
 **better-auth requires an `Origin` header** and answers `403 MISSING_OR_NULL_ORIGIN` without one
 — its CSRF protection. A browser always sends it on a non-GET; `curl` and bare `fetch` do not, so
@@ -1365,8 +1429,7 @@ REST routers, all under `/api` (`server/controllers/api/index.mts`):
 
 There is no `/api/text` any more. It was the text mode's crud, and the mode has none: the
 catalogue is read through `queries/texts.mts` by a resource route, the way the statistic page's
-loader reads its rows. `controllers/index.mts` still mounts `notFound` under `/api` after the
-api router, which is what keeps an unmatched `/api` path from being answered with the 404 *page*.
+loader reads its rows.
 
 **Every one of ours sits behind `controllers/api/authenticate.mts`**, which asks better-auth for
 the session behind the request and hangs the account on `req.authUser`. Sessions are rows in
@@ -1379,10 +1442,12 @@ and `getSessionUserFromRequest(request)` for a loader, which is handed a web `Re
 already has them in the shape better-auth wants. Both go through one lookup.
 
 The routers hold almost no logic. The queries live in `server/queries/` — `statistic.mts`,
-`texts.mts`, `settings.mts` — and each was written and checked against real rows before anything
-routed to it. **`settings.mts` is where the two whitelists are**, and they are the point of the
-module as much as the queries: the controllers this replaced wrote whatever arrived
-(`user.set(body)`), so a settings request reached fields no form owns.
+`texts.mts`, `settings.mts`, `learn.mts` — and each was written and checked against real rows
+before anything routed to it. Two of them carry more than queries and say so in their own
+headers: **`learn.mts`** is the only place the shared arithmetic in `constants/learn.ts` is
+persisted, and **`settings.mts`** holds the two whitelists, which are the point of that module as
+much as its queries — the controllers it replaced wrote whatever arrived (`user.set(body)`), so
+a settings request reached fields no form owns.
 
 **`user_settings` is flat and the store is not.** `user.line` and `user.keypad` are eleven
 columns — `line_*` and `keypad_*` — for the same reason the metronome is two: a check
@@ -1397,6 +1462,17 @@ JSON. It used to normalize mongoose's `ValidationError` too; nothing produces on
 controllers validate what they accept and postgres refuses the rest with a constraint.
 `readme.md` documents the intended status-code semantics.
 
+**The two branches of that handler are not symmetric, and that is the point** — an `APIError` is
+a decision a controller made and its message goes back **verbatim**; anything else is ours,
+unexpected, and answered with the **generic** status message plus the request id, so a failing
+query cannot answer the browser in postgres's own wording. `server/errors.mts` comments both
+branches, the range of statuses it will honour, and the `headersSent` bail-out.
+
+**`server/utils/log.mts` is the only sanctioned way to say anything**, and one module to swap for
+pino later. Its header explains the line format, why it writes to `process.stdout` rather than
+`console` (that is what lets the tree ban `no-console` without an `eslint-disable` per call
+site), and why a caught error has to go through `errorFields`.
+
 Schema: two files, and the split is deliberate. `server/authSchema.mts` holds better-auth's four
 tables (`user`, `session`, `account`, `verification`) — its contract, regenerated when the
 library or its plugins change, so nothing of ours belongs in it. `server/schema.mts` holds ours
@@ -1405,19 +1481,10 @@ library or its plugins change, so nothing of ours belongs in it. `server/schema.
 `user` by a `text` foreign key because better-auth generates string ids rather than uuids —
 except `texts`, which is shipped content and hangs off nobody.
 
-Three of those columns exist for the statistic and are worth knowing why:
-
-- **`presses.character` is the character the lesson *asked for*.** A typo charged to the key that
-  was pressed leaves the key nobody can type looking clean and blames its neighbour.
-- **`press_confusions`** is what arrived instead, counted per `(expected, actual)` pair. `presses`
-  can say a character was missed twelve times; only this says eleven of them were `n`, which is
-  the difference between a number on a chart and a drill worth generating.
-- **`presses.total_ms`** is summed time-to-press, so the average is `total_ms / (hits + typos)`.
-  A key typed correctly but slowly is invisible in hits and typos and is exactly the one worth
-  drilling next.
-
-All three are read by the two key lists at the top of `/statistic` and by nothing else — see
-[Conventions](#conventions), under the charts.
+Three of those columns exist for the statistic rather than for the app — `presses.character`,
+`press_confusions` and `presses.total_ms` — and `server/schema.mts` says beside each what it is
+for and what it would cost to record the obvious thing instead. All three are read by the two key
+lists at the top of `/statistic` and by nothing else — see [Statistic page](#statistic-page).
 
 **`typing_sessions.mode` is not a preference.** It is which mode a *saved* session was typed in,
 and it has to be stored because the row outlives its page and the statistic filter has no other
@@ -1437,30 +1504,28 @@ name**, which is why the properties stay camelCase while the columns are snake_c
 adapter page, for one, names a package (`@better-auth/drizzle-adapter`) that is not the import
 path to use (`better-auth/adapters/drizzle`).
 
-`typing_sessions`, not `sessions`: better-auth owns a `session` table for logins, and two names
-a letter apart meaning entirely different things is a trap in the drizzle exports.
-
 Mail: nodemailer over Gmail OAuth2, templates in `server/email-templates/`. Send through
 `server/utils/sendMail.mts`, never `transporter.sendMail(opts, cb)` — the callback runs on
 nodemailer's own stack, so an `APIError` thrown inside it misses the promise chain and reaches
-`process` as an uncaught exception. The committed credentials are dead, so this is not
-hypothetical: signing up used to kill the server rather than answer 503.
+`process` as an uncaught exception. That is not hypothetical: signing up used to kill the server
+rather than answer 503. The three OAuth values come from `MAIL_CLIENT_ID` / `MAIL_CLIENT_SECRET`
+/ `MAIL_REFRESH_TOKEN` in the environment (see `.env.example`), and unset is the normal local
+state — sign-up then answers as usual and delivers nothing.
 
-The templates compile **synchronously** at import. They used to be read with `fs.readFile` and
-assigned from the callback, which left every one undefined for the first tick or two — and the
-call sites guard with `?.`, so a request landing in that window sent no mail and said nothing.
-
-Two templates, `email-verification` and `password-reset`, both taking better-auth's `url`
-verbatim. Neither mails a password: the visitor chooses their own, which is what retired
-`getRandomPassword` and the plaintext `newPassword` column along with the three templates that
-built `origin` + `token` themselves.
+Two templates, `email-verification` and `password-reset`, compiled **synchronously** at import
+and both taking better-auth's `url` verbatim. `server/email-templates/index.mts` says why
+synchronously, and why nothing mails a password any more.
 
 Config: the `config` package, reached only through `server/config.mts` — which forces
 `NODE_CONFIG_DIR` to `server/config`, declares `AppConfig`, and exports the typed `get` every
 call site uses. `default.cjs` holds dev values; `production.cjs` reads `env.dbhost`,
-`env.dbuser`, `env.dbpassword`, `env.secretkey`, `env.PORT`. Both are CommonJS because the
-`config` package `require`s them by name, and both ports go through `Number()` there since
-`AppConfig` declares them as numbers. Deploy target is Heroku (`Procfile`, `heroku-postbuild`).
+`env.dbport`, `env.dbuser`, `env.dbpassword`, `env.PORT`, `env.ALLOW_INDEXING` and
+`env.PUBLIC_URL`. Both are CommonJS because the `config` package `require`s them by name, and
+both ports go through `Number()` there since `AppConfig` declares them as numbers. **`AppConfig`
+declares no secret at all** — `database`, `mail`, `port`, `allowIndexing`, `publicUrl` and
+nothing else; the two real secrets (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never enter the config
+layer, and the `secretKey` that signed the retired JWT pair is gone outright. Deploy target is
+Heroku (`Procfile`, `heroku-postbuild`).
 
 ## Race mode (work in progress)
 
@@ -1470,7 +1535,11 @@ and falls back to the `tt_anonymous_id` cookie for someone watching without an a
 expired one apart by its error name, where a session either exists or does not. Races live **in a
 module-level in-memory array** — they don't survive a restart and won't work across dynos.
 
-Client→server events: `get active race`, `get race`, `quick start` (all callback-style).
+Client→server events are **five, bound in two places**, which a reconnect has to respect:
+`get active race`, `get race` and `quick start` are bound once at connect in `socket.mts`;
+`start` and `type` — the two a race actually runs on — are bound per racer in `Racer.setSocket`,
+so a visitor who has not joined cannot emit them. All five are callback-style, and `type`'s
+callback is how a wrong string is reported back.
 Server→client: `registered`, `move` (status + optional counter/users), `error`.
 
 `Race` (`Race.mts`) is a status machine: `created` → `waiting at least one more racer` →
@@ -1480,8 +1549,9 @@ Server→client: `registered`, `move` (status + optional counter/users), `error`
 
 Unfinished here: `'endend'` is the literal status string used throughout (a typo, but load-bearing
 — don't rename it in isolation); `Race.end()` has `// todo: save race to database`; the Laps tab
-is placeholder markup with a hardcoded list. The debug `console.log`s are gone — `server/**` has
-none left, so a new one shows up in review rather than hiding among others.
+is placeholder markup with a hardcoded list. The mode's debug `console.log`s are gone; output
+goes through `server/utils/log.mts` now, and the only two `console` calls left in `server/**` are
+the pool's error handler (with its `eslint-disable`) and the seed script, which is a CLI.
 
 The sockets are the one part of `server/**` that stays on **node's** side of the vite split, and
 `index.mts` imports them rather than `app.mts`: they attach to the http server, which exists once
@@ -1513,20 +1583,23 @@ earn a `429` with a `Retry-After` of ~17 minutes in half a minute of testing; th
 then wasted. `server/getSyllables.js` used to sit beside it as an older, syllable-only copy
 writing to a stale path (`constants/syllables.json`); nothing required it and it is gone.
 
-Both corpora are frequency maps, and nothing reads the frequency: `Game` draws from the keys of
-`nouns.json` with `_.sample`, and the learn mode's word list is a flat array with no counts at
-all — a word's weight there comes from the visitor's mastery, not from how common the word is.
+Both corpora are frequency maps, and nothing reads the frequency: `Game` clones `nouns.json` per
+game, draws a key with `_.random` and **deletes it**, so a word is never thrown twice in one
+game, and the learn mode's word list is a flat array with no counts at all — a word's weight
+there comes from the visitor's mastery, not from how common the word is.
 
 ## Known issues
 
-- **Committed secrets.** `server/config/default.cjs` contains a real-looking Gmail address,
-  OAuth client id/secret and refresh token in plain text, plus `secretKey: 'white cat'`.
-  They're in git history. Rotate them; don't copy the pattern — the database credentials and
-  `BETTER_AUTH_SECRET` deliberately come from the environment instead.
-  `secretKey` itself is now read by nothing: it signed the JWT pair.
-- **The Gmail credentials are dead**, so mail cannot actually be sent locally. What the
-  callbacks do with it *can* be checked — stub `transporter.sendMail` in-process — but only in
-  the same process, which a test driving a separate server over HTTP is not.
+- **Secrets that were committed, and are still in git history.** `server/config/default.cjs` no
+  longer carries any: the three OAuth values read `MAIL_CLIENT_ID` / `MAIL_CLIENT_SECRET` /
+  `MAIL_REFRESH_TOKEN` from the environment like the database credentials and
+  `BETTER_AUTH_SECRET`, and `secretKey: 'white cat'` is deleted along with the JWT pair it
+  signed. But the old values are in the history and must be treated as burnt — whoever wires
+  mail up again has to **issue a new client** rather than recover them. Only the address stays,
+  which is not a secret.
+- **Mail cannot be sent locally** while those variables are unset, which is the normal state.
+  What the callbacks do with it *can* be checked — stub `transporter.sendMail` in-process — but
+  only in the same process, which a test driving a separate server over HTTP is not.
 - **The site is closed to crawlers, deliberately** — it isn't finished, and `allowIndexing`
   is `false` everywhere. Don't flip it without asking. The metadata behind it is ready:
   per-route titles, descriptions, canonical and OG tags all exist. What is still missing
@@ -1536,12 +1609,13 @@ all — a word's weight there comes from the visitor's mastery, not from how com
 - `components/NavLink.tsx`, `components/sections.tsx` and `components/useTypingLoop.ts` sit
   directly in `app/components/` rather than in a directory of their own — the
   one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
-- **Nothing links to the settings pages.** Every stale *target* is fixed — the links that
-  still pointed at the pre-`/mode/` layout, and the Start buttons that pushed `/` — but no
-  menu entry points at any mode's settings (`/game/flying-words`, `/race/laps`, …). The
-  header offers each mode's own page and nothing below it, so those pages are reachable only by
-  typing the url. Adding that entry point is a UI decision rather than a stale-link fix, which is
-  why it was left out of the router work.
+- **The two mode tab pages are leftovers, and the open question is whether they should exist.**
+  Settings are reachable: the header carries a gear to `/options`, and `ContextualSettings` opens
+  the same groups in place beside the line and the keypad. What that left behind is
+  `/game/flying-words`, which now holds nothing but a Start button, and `/race/laps`, which is
+  placeholder markup with a hardcoded list — neither is linked from any menu, and neither has
+  content worth linking to. Closes by either giving them something to be or deleting them along
+  with `routes/<mode>/tabs.tsx`; deleting is the likelier answer for Game.
 - **The multiplayer race is not in the navigation.** `components/sections.tsx` is the one place the
   four offered sections are written down — Learn · Practice · **Race** · Stats — and that Race
   is the flying words at `/game`, relabelled. `/race` and everything under it still works and
@@ -1549,5 +1623,7 @@ all — a word's weight there comes from the visitor's mastery, not from how com
   before adding it back, or there will be two Races in one menu.
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
-  and the sessions are rows. It is visible as two low-entropy-secret warnings at startup, and
-  it is why `database.mts` caches the pool rather than leaving the same thing to happen to it.
+  and the sessions are rows, so this costs a second construction and nothing else. It is why
+  `database.mts` caches the pool on `globalThis` rather than leaving the same thing to happen to
+  it. Closes only by moving the sockets onto vite's side of the split, which they cannot be —
+  they need the http server, which exists once and only in the bootstrap. Treat as permanent.
