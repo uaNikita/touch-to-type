@@ -59,7 +59,9 @@
   color: var(--tt-bg);
 }
 
-// not yet introduced. shown rather than hidden, so the curriculum is visible from level one
+// not yet introduced. shown rather than hidden, so the curriculum is visible from level one —
+// and the only cap with no fill at all, which is what tells it apart from an unlocked letter
+// that has simply not been typed yet
 .letter.locked {
   border-style: dashed;
   border-color: var(--tt-rule);

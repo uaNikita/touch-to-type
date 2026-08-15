@@ -10,24 +10,46 @@ interface ProgressProps {
   letters: LetterMastery[];
 }
 
-// the design's four steps, which the keyboard heat map uses for the same quantity. the top one
-// is `MASTERY_THRESHOLD` rather than a round number, so a letter reaching solid gold and a
-// letter no longer holding the level back are the same event — the visitor never has to be
-// told which of the two a colour meant
+// where the three lower steps begin. the top one is `MASTERY_THRESHOLD` rather than a round
+// number, so a letter reaching solid gold and a letter no longer holding the level back are the
+// same event — the visitor never has to be told which of the two a colour meant
+const LV3 = 60;
+const LV2 = 40;
+
+// the design's four steps, which the keyboard heat map uses for the same quantity
 const step = (mastery: number) => {
   if (mastery >= MASTERY_THRESHOLD) {
     return styles.lv4;
   }
 
-  if (mastery >= 60) {
+  if (mastery >= LV3) {
     return styles.lv3;
   }
 
-  if (mastery >= 40) {
+  if (mastery >= LV2) {
     return styles.lv2;
   }
 
   return styles.lv1;
+};
+
+// what an unlocked letter is drawn at until it has been typed: how the visitor is scoring on the
+// letters that do have touches behind them, so a new one joins the row at the level the row is
+// already at rather than as a hole in it.
+//
+// never below the first gold step, and that is the half that matters — a letter nobody has been
+// asked for yet cannot be a weakness, so it is never drawn as the red one. it is also what a
+// first visit gets, where there is nothing to average at all. the `title` stays honest
+const seededMastery = (letters: LetterMastery[]) => {
+  const scored = letters.filter(letter => letter.typed > 0);
+
+  if (!scored.length) {
+    return LV2;
+  }
+
+  const average = scored.reduce((sum, letter) => sum + letter.mastery, 0) / scored.length;
+
+  return Math.max(LV2, Math.round(average));
 };
 
 // the curriculum as a row of keycaps, filled by how well each letter is typed. that fill is the
@@ -39,6 +61,7 @@ const step = (mastery: number) => {
 // makes a progression feel like one. the exact score is on every cap as a `title`
 const Progress = ({ level, letters }: ProgressProps) => {
   const unlocked = lettersForLevel(level);
+  const seeded = seededMastery(letters);
 
   const letterNodes = LETTER_ORDER.map(character => {
     if (!unlocked.includes(character)) {
@@ -53,16 +76,13 @@ const Progress = ({ level, letters }: ProgressProps) => {
       );
     }
 
-    // unlocked but never typed: an empty cap rather than the weakest step. a letter with no
-    // touches behind it scores zero, and colouring that as a problem would meet every new
-    // visitor with a row of red for letters they have not been asked for yet
     const touched = letters.find(letter => letter.character === character)?.typed;
     const mastery = masteryOf(letters, character);
 
     return (
       <li
         key={character}
-        className={classNames(styles.letter, touched ? step(mastery) : null)}
+        className={classNames(styles.letter, step(touched ? mastery : seeded))}
         title={touched ? `${character.toUpperCase()} — ${mastery}` : `${character.toUpperCase()} — not typed yet`}
       >
         {character}
