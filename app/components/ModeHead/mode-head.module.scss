@@ -1,0 +1,44 @@
+// the heading the typing screens never had. it sits in the same column as everything else in
+// a mode, so the name lines up with the first character of the line below it.
+//
+// the top margin is here rather than on the pages: the head is always the first thing in the
+// column, and what follows it carries its own air already
+.intro {
+  width: var(--tt-col-width);
+  margin: 40px auto 0;
+}
+
+// a mode whose name says enough takes the link on the name's own line — two lines where one
+// would do is a tagline that has gone stale still holding its place
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--tt-space-3);
+  flex-wrap: wrap;
+}
+
+.head > a {
+  font-size: var(--tt-text-sm);
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tt-space-2);
+  font-family: var(--tt-font-display);
+  font-size: var(--tt-text-lg);
+  line-height: 1.2;
+  color: var(--tt-ink);
+}
+
+// what the mode is in half a line, under its name. 60ch because it is one sentence and a
+// sentence that runs the width of the typing column is read as the text rather than as chrome
+.sub {
+  display: block;
+  max-width: 60ch;
+  margin-top: 2px;
+  font-size: var(--tt-text-sm);
+  line-height: 1.5;
+  color: var(--tt-chrome);
+  text-wrap: pretty;
+}

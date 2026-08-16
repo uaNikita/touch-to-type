@@ -9,6 +9,7 @@ import { useActions, useSelector } from 'store/react';
 import Loader from 'components/Loader';
 import Actions from 'components/TypingActions';
 import Keypad from 'components/Keypad';
+import ModeHead from 'components/ModeHead';
 import TypingText from 'components/TypingText';
 
 import type { PracticeText } from '../../../server/queries/texts.mts';
@@ -83,6 +84,8 @@ const Practice = () => {
 
   return (
     <>
+      <ModeHead name="Practice">Any text, no limits</ModeHead>
+
       <Actions />
 
       <TypingText typed={typed} rest={rest} onType={typePracticeMode}>
