@@ -5,6 +5,8 @@ import Key from 'components/Key';
 import ContextualSettings from 'components/ContextualSettings';
 import KeypadSettings from 'components/KeypadSettings';
 
+import styles from './keypad.module.scss';
+
 import type { KeypadSettings as Keypad } from 'constants/defaultState';
 
 interface KeypadProps {
@@ -17,10 +19,10 @@ interface KeypadProps {
 // what a key looks like is the stylesheet's business. `classic` is the keyboard this app has
 // always drawn — the 3D cap with its own finger colours — and the other three are the design's
 const designs: Record<Keypad['design'], string> = {
-  classic: 'keypad_classic',
-  plain: 'keypad_plain',
-  wash: 'keypad_wash',
-  temperature: 'keypad_temperature',
+  classic: styles.classic,
+  plain: styles.plain,
+  wash: styles.wash,
+  temperature: styles.temperature,
 };
 
 const KeyPad = ({ settings = true }: KeypadProps) => {
@@ -39,10 +41,10 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
   }));
 
   const keysNode = keys.map(obj => {
-    const className = classNames('keypad__key', {
-      keypad__pressed: pressedKeys.indexOf(obj.id) + 1,
-      keypad__wrong: pressedWrongKeys.indexOf(obj.id) + 1,
-      'keypad__to-type': keypad.nextKey && idCharsToType.indexOf(obj.id) + 1,
+    const className = classNames(styles.key, {
+      [styles.pressed]: pressedKeys.indexOf(obj.id) + 1,
+      [styles.wrong]: pressedWrongKeys.indexOf(obj.id) + 1,
+      [styles.toType]: keypad.nextKey && idCharsToType.indexOf(obj.id) + 1,
     });
 
     let finger: string = obj.finger;
@@ -68,14 +70,14 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
         type={obj.type}
         char={obj.key}
         shiftChar={obj.shiftKey}
-        classNameShift="keypad__shift"
+        classNameShift={styles.shift}
         {...keyProps}
       />
     );
   });
 
   return (
-    <div className="keypad-column">
+    <div className={styles.column}>
       {settings && (
         <ContextualSettings title="Keyboard hints">
           <KeypadSettings />
@@ -83,11 +85,11 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
       )}
 
       <div
-        className={classNames('keypad', designs[keypad.design], {
+        className={classNames(styles.root, designs[keypad.design], {
           // the labels are hidden rather than dropped: a key with no text in it is a key of a
           // different width, and the whole board would reflow when the setting changed
-          keypad_unlabelled: !keypad.labels,
-          'keypad_no-fingers': !keypad.fingerColours,
+          [styles.unlabelled]: !keypad.labels,
+          [styles.noFingers]: !keypad.fingerColours,
         })}
       >
         {keysNode}

@@ -627,7 +627,7 @@ Three rules the design turns on, and each of them is why a token exists rather t
   falling words with that one, and those really are ahead. One rule for all four modes, since
   they share `components/TypingText`.
 
-The keyboard (`_keypad.scss`) is **deliberately outside the system** — the finger colours are
+The keyboard (`keypad.module.scss`) is **deliberately outside the system** — the finger colours are
 the app's own and were kept as drawn, and so are its px sizes: it is a drawing of a physical
 board rather than a piece of text, and has no business growing with a font setting. Its key
 labels are pinned to a literal ink rather than inheriting one, since the caps do not change
@@ -643,15 +643,17 @@ the line is waiting on. The temperature set is the one exception and varies by s
 than hue — that is what makes the *hand* legible before the letter is read. Don't reach for a
 literal here either; the two sets have a dark half.
 
-Four treatments over one geometry, all in `_keypad.scss` and all painting the same board:
+Four treatments over one geometry, all in `keypad.module.scss` and all painting the same board:
 `classic` (the 3D cap), `plain` (no key at all — the letter stands on its finger's rule),
 `wash` (one hue per finger, mirrored across the hands) and `temperature` (left hand warm,
 right hand cool). Two things they share and neither is optional: **a state outranks a finger**,
 so every treatment repeats, after the colour a finger set, whichever state rules paint the same
 property the finger did — `wrong` and `next` under `classic` and `plain`, all three under `wash`
 and `temperature`, whose fingers set the background that `pressed` also sets. A background from
-`[data-finger]` and one from `.keypad__wrong` are the same specificity, and without the repeat a
-mistyped key stays green. And **the labels are hidden rather than
+`[data-finger]` and one from `.wrong` are the same specificity, and without the repeat a
+mistyped key stays green. **The finger stays a `data-` attribute rather than becoming a class**
+for that reason as much as any: it is data the component already carries, and leaving it out of
+the module keeps those selectors readable next to the states beside them. And **the labels are hidden rather than
 dropped**, since a key with no text in it is a key of a different width and the whole board
 would move when the setting changed.
 
@@ -1105,7 +1107,7 @@ on hover and gold while open: it shares the screen with the line being read and 
 compete with it. Whether the panel is open is component state and deliberately not a
 preference — what it *holds* is, and each of those saves itself.
 
-Both components therefore grew a column wrapper (`.wrap`, `.keypad-column`) carrying the width
+Both components therefore grew a column wrapper (`.wrap`, `.column`) carrying the width
 and the air that used to be on the line and the board. That is what the gear is positioned
 against, and it is why the panel opens inside the column rather than pushing the line out of
 it.
