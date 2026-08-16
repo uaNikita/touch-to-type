@@ -68,9 +68,10 @@ That was `appDirectory: '.'` pointing react-router's file watcher at the whole r
 There is no build step in development. Vite runs inside Express in middleware mode, and the
 express app itself is loaded through it, so edits under `app/`, `store/`, `constants/`,
 `utils/` and most of `server/` appear on the next page load with no restart and no rebuild.
-`node --watch` still restarts the bootstrap — scoped to `server/` on purpose, since watching
-everything the process loads picks up Vite's own cache writes and turns into an endless restart
-loop.
+Nothing restarts the bootstrap for you: the one thing Vite does not reload is the socket.io half
+of `server/`, so restart by hand after editing that. `node --watch` used to do it and was removed
+— it restarted the process while it was still starting, which closes the port again and shows the
+browser *"This site can't be reached"* instead of a slow page.
 
 `npm start` also passes `--conditions development`, which is not optional: vite and node would
 otherwise resolve two different copies of `react-router`, and every page would answer 500.
@@ -149,6 +150,7 @@ the first — `production.cjs` expects Heroku variables and crashes without them
 | `/practice` never hands you a text | the catalogue is empty — run `npm run db-seed` |
 | `import type { Route } from './+types/…'` cannot be resolved | run `npm run typecheck`, which regenerates `.react-router/types` first |
 | page renders but typing does nothing | likely a hydration mismatch — check the browser console |
+| the browser says the site can't be reached, and the log has said `listening` at some point | the process was restarted after that line, and a restart closes the port for as long as it takes Vite to come back up. Check the log for `Restarting` — nothing in `npm start` should be doing that any more |
 | the first request takes a minute, and the log fills with `[react-router] Config saved` | react-router's watcher is pointed at too much — check that `appDirectory` in `react-router.config.ts` still says `app` |
 | `EPERM: rmdir '.react-router/types/…'` | typegen could not clear its old tree, usually right after a route was renamed or removed and something still had the old `.d.ts` open. Stop the server, delete `.react-router`, start again |
 

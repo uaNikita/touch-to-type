@@ -5,7 +5,7 @@
   "main": "",
   "type": "module",
   "scripts": {
-    "start": "cross-env NODE_ENV=development node --conditions development --watch-path=./server server/index.mts",
+    "start": "cross-env NODE_ENV=development node --conditions development server/index.mts",
     "start-prod": "cross-env SERVE_BUILD=1 node server/index.mts",
     "build": "npm run lint && npm run typecheck && npm test && react-router build",
     "lint": "eslint .",

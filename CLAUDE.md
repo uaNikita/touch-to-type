@@ -79,9 +79,16 @@ the client modules, and loads `server/app.mts` — the express app, and the entr
 build — through `ssrLoadModule` on every request, so an edit to any component *or to the app
 itself* shows up on the next reload with no restart and no rebuild.
 
-`node --watch` still restarts on `server/**`, which is now belt and braces: vite would pick up
-most of those edits on its own, but the socket.io half of the tree is on node's side of the
-split and only a restart re-attaches it.
+**There is no `--watch` on it either, and that is a decision rather than an omission.** Vite
+picks up every edit on its side by itself, so all a watcher bought was the socket.io half, which
+is on node's side of the split and only re-attaches on a restart — restart that by hand, it is
+the rarer edit by far. What it cost was worse: node's watch mode restarts the child, and a
+restart that lands while the process is still starting closes the port again, so the browser
+gets *"This site can't be reached"* rather than a slow page. Measured on 2026-08-16: a watcher
+started at 7:16 whose child was still being recreated at 7:40, twenty-four minutes with nothing
+listening. Nothing under `server/` had changed — a `fs.watch` over that directory recorded no
+event in the same window, so what node reacted to was never identified, and that is precisely
+why the flag is gone rather than tuned.
 
 **`npm start` carries `--conditions development`, and without it every page is a 500.**
 `react-router`'s package exports name a `development` condition, vite's dev server resolves it,
@@ -91,12 +98,13 @@ handler checks it against. The error says only *"Invalid `context` value provide
 `handleRequest`"*, which points nowhere near the cause. `NODE_ENV=development` rides along with
 it for the same reason vite wants it.
 
-**The `--watch-path=./server` in `npm start` is load-bearing.** Bare `--watch` follows every
-file the process loads, which once Vite is in the graph means most of `node_modules` — and
-Vite's dep optimizer writes into `node_modules/.vite/`. Each write restarts the server, each
-restart makes the optimizer write again, and it never serves a request: measured 69 restarts
-and zero responses. `SERVE_BUILD=1`, which never constructs Vite, restarts zero times under
-the same bare `--watch`.
+**If you put a watcher back, `--watch` bare is the one form that cannot work.** It follows every
+file the process loads, which once Vite is in the graph means most of `node_modules` — and Vite's
+dep optimizer writes into `node_modules/.vite/`. Each write restarts the server, each restart
+makes the optimizer write again, and it never serves a request: measured 69 restarts and zero
+responses. `--watch-path=./server` is what that was scoped to, and it is what the paragraph above
+had to remove anyway. `SERVE_BUILD=1`, which never constructs Vite, restarts zero times under
+bare `--watch`.
 
 **Two switches that look like one.** `SERVE_BUILD=1` makes the server use `build/` — the built
 `build/server/index.js` plus `express.static('build/client')` — instead of Vite. `NODE_ENV`
