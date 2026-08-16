@@ -45,7 +45,12 @@ const Block = () => {
           has to be said before the start, and once the text is moving the screen says it */}
       <ModeHead name="Race">The faster you type, the faster your car goes</ModeHead>
 
-      <p className={styles.info}>Here you can start fast races with random partners or bots</p>
+      {/* no bots: two racers are the minimum a race starts at and nothing fills the second
+          seat, so the line said something the mode cannot do */}
+      <p className={styles.info}>
+        Press Start and you are put into a room that is waiting, or a new one is opened for you.
+        A race needs one other person to begin.
+      </p>
 
       <button
         type="button"
