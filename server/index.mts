@@ -4,6 +4,7 @@
 // the built bundle, and the process's own lifecycle.
 
 import path from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 
 import express from 'express';
 import favicon from 'serve-favicon';
@@ -42,7 +43,14 @@ const SHUTDOWN_TIMEOUT = 10_000;
 // the built one
 const closers: (() => Promise<unknown> | unknown)[] = [];
 
+// milliseconds since the process began, on every start-up line. the gap before "vite ready" is
+// the one worth seeing: nothing listens until then, so a slow one is a browser saying the site
+// cannot be reached rather than a slow page
+const uptime = () => Math.round(process.uptime() * 1000);
+
 const start = async () => {
+  log.info('starting', { ms: uptime(), mode: serveBuild ? 'build' : 'vite' });
+
   app.use(favicon(path.join(import.meta.dirname, '../public/favicon.png')));
 
   if (serveBuild) {
@@ -64,7 +72,9 @@ const start = async () => {
     app.use(builtApp);
   }
   else {
-    const { createServer } = await import('vite');
+    const { createLogger, createServer } = await import('vite');
+
+    const viteLogger = createLogger();
 
     const vite = await createServer({
       appType: 'custom',
@@ -73,7 +83,19 @@ const start = async () => {
         // without this vite opens its own websocket on port 24678
         ws: { server },
       },
+      // vite's own lines are the ones that explain a slow start — "re-optimizing dependencies"
+      // above all — and it prints them bare and coloured. routed through log.mts they get a
+      // timestamp and the same shape as everything else, which is what makes the two readable
+      // together. the rest of the logger is spread in as vite wrote it
+      customLogger: {
+        ...viteLogger,
+        info: message => log.info(stripVTControlCharacters(message), { ms: uptime(), from: 'vite' }),
+        warn: message => log.warn(stripVTControlCharacters(message), { ms: uptime(), from: 'vite' }),
+        error: message => log.error(stripVTControlCharacters(message), { ms: uptime(), from: 'vite' }),
+      },
     });
+
+    log.info('vite ready', { ms: uptime() });
 
     closers.push(() => vite.close());
 
@@ -83,9 +105,19 @@ const start = async () => {
     // vite caches the module graph and invalidates it when a file changes, so every request
     // after an edit picks the new one up without a restart — of app.mts as much as of any
     // component, since both are on this side of vite now
+    // the first request pays for the ssr module graph, and it is seconds rather than
+    // milliseconds — worth saying once so a slow first page is not mistaken for a slow app
+    let firstRequest = true;
+
     app.use(async (req, res, next) => {
       try {
         const { app: devApp } = await vite.ssrLoadModule('/server/app.mts') as ServerApp;
+
+        if (firstRequest) {
+          firstRequest = false;
+
+          log.info('ssr graph loaded', { ms: uptime() });
+        }
 
         devApp(req, res, next);
       }
@@ -106,7 +138,7 @@ const start = async () => {
     server.listen(port, resolve);
   });
 
-  log.info('listening', { port, mode: serveBuild ? 'build' : 'vite' });
+  log.info('listening', { ms: uptime(), port, mode: serveBuild ? 'build' : 'vite' });
 };
 
 let shuttingDown = false;
