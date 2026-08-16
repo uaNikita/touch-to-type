@@ -1082,6 +1082,16 @@ Other routes: `/authorization`, `/verify`, `/options`, `/statistic`, `/help`,
 page besides the learn mode — `constants/meta.ts` keeps a `copy.home` and no `copy.learn`,
 because the title `/` carries is the site's own even when the page under it is a lesson.
 
+**`/help` is where every rule a mode does not state on screen is written out**, which is what
+lets a typing screen stay empty: `ModeHead` carries the only link to it and builds the target as
+`/help#<name lowercased>`, so `app/routes/help/`'s section ids (`learn` · `practice` · `race`,
+plus `modes` · `basics` · `settings` · `stats` · `account`) are a contract with the mode names
+rather than decoration. Rename a mode on one side only and the link still resolves — it just
+lands at the top of the page. It is also the one page written to be *read*: friendly rather than
+terse, and every number in it (five letters at level one, 22 levels, mastery at 80, 100–200
+characters a passage) is the number `constants/learn.ts` and `constants/texts.ts` actually use,
+so a threshold changed there is a sentence to change here.
+
 **`/options` has two tabs, one per thing there is to set.** `/options/keypad` is the keyboard —
 the layout (`keyboard`) and how much the drawing of it gives away (`design` · `labels` ·
 `fingerColours` · `nextKey` · `sound`); `/options/text` is the line (`font` · `weight` ·

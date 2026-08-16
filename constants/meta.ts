@@ -22,8 +22,8 @@ export const copy = {
 
   help: {
     title: `Help — ${site}`,
-    description: 'How the tutor works — the four modes, the on-screen keyboard, the '
-      + 'metronome, and what the statistics measure.',
+    description: 'How the tutor works — what each of the three modes drills, how a level is '
+      + 'earned, what you can change while you type, and what the statistics measure.',
   },
 
   authorization: {

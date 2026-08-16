@@ -9,50 +9,270 @@ import styles from './help.module.scss';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.help);
 
+// the long version of everything the modes only hint at, and the one screen in the app that is
+// read rather than typed at — so it is written the way you would explain it to somebody sitting
+// beside you, and every number in it is the number the code actually uses.
+//
+// the ids below are link targets rather than decoration: `#modes` is what every ModeHead has
+// always pointed at, and `#learn` / `#practice` / `#race` are what it points at now, one per
+// mode. ModeHead builds them out of the mode's own name, so a mode renamed without a matching
+// id here lands the visitor at the top of this page instead — keep the two in step
 const Block = () => (
-  /* eslint-disable @stylistic/max-len */
   <section className={styles.help}>
-    <h1>Help</h1>
-    <em>Touch to type</em> is app which help you to typing text faster with smaller amount of typos. You can use it without registration, but in this case your progress will be kept in your browser. So if for example you
-    move to another browser or clear your browser data you lose all your statistic and choosed options. If you want to prevent this, please create your account with
-    registration <Link to="/authorization/sign-up">page</Link>.
+    <h1>How this works</h1>
 
-    {/* every mode's head links here, so the id is part of the page rather than decoration */}
-    <h2 id="modes">Modes</h2>
+    <p className={styles.lead}>
+      Hi. <em>Touch to type</em> is a place to teach your fingers the keyboard, so that your
+      head can get on with what you were actually trying to write. You don’t need an account
+      and you don’t need to set anything up — press a key and you have started.
+    </p>
+
+    <nav className={styles.jump} aria-label="On this page">
+      <Link to="#basics">The basics</Link>
+      <Link to="#learn">Learn</Link>
+      <Link to="#practice">Practice</Link>
+      <Link to="#race">Race</Link>
+      <Link to="#settings">Settings</Link>
+      <Link to="#stats">Your stats</Link>
+    </nav>
+
+    <h2 id="basics">Four things that are true everywhere</h2>
+
+    <p>Wherever you type in the app, the same small contract holds.</p>
 
     <ul>
       <li>
-        <p>
-          <strong>Learn</strong>. The alphabet a letter at a time, in the order the letters appear in English. Level one starts with five of them and every level after that adds one more, so a lesson only ever asks for
-          letters you have already met. Each letter carries a mastery score out of 100, recalculated after every lesson and weighted towards how you have typed recently — so a bad day fades rather than following you around.
-          Lessons are built out of real words, and the words you are given lean towards the letters you are weakest on. When every unlocked letter is above the threshold, the next letter unlocks.
-        </p>
+        <strong>The line has to be listening.</strong> Open a mode and it already is. Click
+        somewhere else and a veil appears saying <em>Click or press Enter to activate…</em> —
+        do either and you are back in.
       </li>
       <li>
-        <p><strong>Practice</strong>. Real passages, one after another, out of a catalogue the app ships. Finish one and the next one arrives on its own.</p>
+        <strong>There is no Backspace.</strong> A wrong key is counted and the caret stays
+        exactly where it was: the letter waits until you land it. Shift, Tab, Escape and the
+        arrows are quietly ignored too, so nothing you press by accident becomes a mistake.
       </li>
       <li>
-        <p><strong>Race</strong>. Type the same text against other people, in real time.</p>
+        <strong>The keyboard on screen is a step ahead of your hands.</strong> It lights the key
+        you need next in gold, colours the finger that owns it, and flashes red when you miss.
+        Try not to look at your real keyboard. That is the whole trick, and it is the only part
+        that is genuinely hard.
+      </li>
+      <li>
+        <strong>Nothing to save and nothing to submit.</strong> Settings apply the moment you
+        press them, and a run is recorded when you finish it.
       </li>
     </ul>
 
-    <h2>Options</h2>
-    <p>Here you can change your <i>Keyboard layout</i> if needed.</p>
-
-    <h2>Statistic</h2>
-    <p>A session is saved when a run ends — a finished lesson, a finished text, a finished race. You can see your statistic in different charts on the corresponding page.</p>
-
-    <h2>Other</h2>
-    Right now <em>Touch to type</em> is free app. Only one person works on it - me. In this case I can lose sight of some user expirience limitations or some critical bugs. I will be very apprisiate if you
-    write to my email.
+    <h2 id="modes">The three modes</h2>
 
     <p>
-      So generaly I want to say:
-      <br />
-      <em>Found bug? Have a question? Whan to help? Write to <Email /></em>.
+      One teaches you the letters, one gives you real sentences, one puts you next to other
+      people. They share the keyboard, the settings and the statistics, so nothing you learn in
+      one is wasted in another.
     </p>
+
+    <section id="learn" className={styles.mode}>
+      <h3>
+        Learn <span className={styles.tag}>the alphabet, a letter at a time</span>
+      </h3>
+
+      <p>
+        This is the front door — the home page — and it is where most of the actual learning
+        happens. Level one hands you five letters, <b>e t a o i</b>, and every level after that
+        adds exactly one more, in the order English really uses them. Twenty-two levels, and the
+        last one has the whole alphabet on it.
+      </p>
+
+      <p>
+        Lessons are made of real words rather than nonsense, spelled only out of letters you
+        have already met — and they lean towards your weak spots. The letter you are worst at
+        drags words containing it into the lesson up to five times as often as a letter you have
+        already nailed. You don’t have to notice this. It just quietly follows you around.
+      </p>
+
+      <p>
+        <strong>Every letter carries a score out of 100.</strong> After each lesson it moves
+        towards how you have just typed that letter — roughly 40% what you did now, 60% what you
+        did before — so a single bad lesson bends the number without deciding it, and a good run
+        counts for something. New letters need mileage: the score is held down until you have
+        typed the letter around twenty times, so two lucky hits can’t promote you.
+      </p>
+
+      <p>
+        <strong>Reach 80 on every letter you have unlocked, and the next letter opens.</strong>
+        {' '}
+        That is the entire condition. No keystroke quota, nothing keyed off speed — type at
+        whatever pace is honest for you today. Accuracy is what is being measured, and speed
+        turns up on its own afterwards. It always does.
+      </p>
+
+      <p>
+        <strong>And a level is never taken back.</strong> Scores go down as well as up, which is
+        the point of weighting recent lessons — but a letter slipping under 80 only means the
+        next lessons will drill it, not that you lose what you earned. A really good lesson can
+        even open more than one letter at once.
+      </p>
+
+      <p>
+        The row of caps above the line is the whole alphabet: what is open, what is still locked
+        and waiting, and how each letter is going. Hover any one of them for its exact score.
+        Under the line, after each finished lesson, three numbers land — <b>speed</b> in words
+        per minute, <b>accuracy</b>, and a <b>score</b>, each with an arrow against your previous
+        lesson. The score cubes accuracy on purpose: 90% accurate is worth about three quarters
+        of the points, and 80% barely half. Fast and wrong is deliberately not a result here.
+      </p>
+
+      <p className={styles.aside}>
+        English only for now — the word list behind the lessons is English, so on a Russian
+        layout the mode says so rather than pretending. Everything else in the app works in
+        both.
+      </p>
+
+      <p className={styles.go}><Link to="/">Start a lesson</Link></p>
+    </section>
+
+    <section id="practice" className={styles.mode}>
+      <h3>
+        Practice <span className={styles.tag}>real sentences, one after another</span>
+      </h3>
+
+      <p>
+        Learn drills the letters; Practice is where you put them back together into English. The
+        app hands you a passage — a quote, a short piece written for this app, or a plain drill
+        of ordinary words — and the moment you type the last character the next one is already on
+        its way. There is no list to browse and no button to press in between. That is on
+        purpose: choosing what to type is one more decision between you and typing.
+      </p>
+
+      <p>
+        Every passage is between 100 and 200 characters — the same size as a lesson — so a run is
+        always something you can finish in one sitting, and one line in your statistics always
+        means about the same amount of work.
+      </p>
+
+      <p>
+        Signed in, the catalogue remembers where you have been: you won’t be handed a passage you
+        have already typed until you have been through all of them, and then it starts the round
+        over rather than telling you it has run out. Switch your layout to Russian and the texts
+        follow — word drills for now, since the written pieces are English.
+      </p>
+
+      <p className={styles.go}><Link to="/practice">Open Practice</Link></p>
+    </section>
+
+    <section id="race" className={styles.mode}>
+      <h3>
+        Race <span className={styles.tag}>the same text, against other people</span>
+      </h3>
+
+      <p>
+        Press <b>Start</b> and you are dropped into a room that is already waiting, or a new one
+        is opened for you. Everybody gets one of thirty vehicles — a plane, a tram, a hot-air
+        balloon, an excavator — and it slides along its own dashed lane as you type, with a
+        chequered flag at the end of it. Somebody presses <em>Start game</em>, then a short wait,
+        then three-two-one in gold across the screen, and the text is live. Everyone’s progress
+        updates twice a second, so you can watch the others creep up on you. Refresh in the
+        middle of it and you are put back exactly where you were.
+      </p>
+
+      <p>
+        You do need one other person: a race will not start with a single racer, and there are no
+        bots to fill the gap. A second browser tab counts, if you are curious and alone.
+      </p>
+
+      <p className={styles.aside}>
+        <strong>Being straight with you: this mode is still being built.</strong> There is one
+        short text so far, a race is not yet recorded in your statistics, and the Laps tab is a
+        placeholder. It works and it is good fun with a friend — just don’t count it as training
+        yet.
+      </p>
+
+      <p className={styles.go}><Link to="/race">Line up</Link></p>
+    </section>
+
+    <h2 id="settings">Make it yours</h2>
+
+    <p>
+      Two small slider icons sit at the edge of the column while you type, one beside the text
+      and one beside the keyboard. Reaching for either doesn’t interrupt anything — the line
+      keeps its place and waits for you. Everything they hold is also on
+      the <Link to="/options">Options</Link> page, if you would rather see it all at once.
+    </p>
+
+    <ul>
+      <li>
+        <strong>Beside the text.</strong> The font and its weight, whether spaces are marked and
+        with what, the shape of the caret — block, box, line or underline — and whether it jumps
+        to the next character or slides there. And the metronome: a beat to type to, anywhere
+        from twice a second to once every two seconds. It waits for your first keystroke before
+        it starts, and pauses when you leave the window.
+      </li>
+      <li>
+        <strong>Beside the keyboard.</strong> Which layout you are on — English, Russian, or the
+        Russian typewriter arrangement — and which of four drawings the board wears: the classic
+        keycaps, a bare typeplate, one colour per finger, or warm for your left hand and cool for
+        your right. Then three hints you can switch off: the letters on the keys, the finger
+        colours, and the highlight on the next key. There is also a soft click on correct
+        keystrokes, off by default.
+      </li>
+    </ul>
+
+    <p>
+      Those three hints are more or less the difficulty ladder of this app. Turn one off when you
+      catch yourself not needing it any more — hiding the letters first is the classic move, and
+      the board doesn’t shift when you do, so nothing moves under your hands. And the moon in the
+      header is the dark theme; it shows you what it will do rather than what is already on.
+    </p>
+
+    <h2 id="stats">What your statistics tell you</h2>
+
+    <p>
+      A session is written when a run ends — a finished lesson, a finished passage. The page is
+      behind an account, because the numbers have to be kept somewhere that isn’t this browser.
+    </p>
+
+    <p>
+      It opens with two short lists rather than a
+      chart: <b>Missed most</b> and <b>Slowest to reach</b>. Five keys each, and deliberately two
+      orderings rather than one combined score — a key you keep mistyping and a key you keep
+      hunting for are different problems, and only you know which of them is worth an evening. A
+      key needs at least ten presses before it is judged. Under the lists are four charts — hits
+      and typos by character and by session, speed over time split by mode, and how long you sat
+      — and you can filter all of it by mode, by keyboard and by date.
+    </p>
+
+    <p>
+      The honest advice: don’t read them every day. Type for a week, then look. The lists at the
+      top are the part that tells you what to do next.
+    </p>
+
+    <h2 id="account">With an account, or without</h2>
+
+    <p>
+      Without one, everything — your level, your letter scores, your settings — lives in a cookie
+      in this browser, and it lasts a year. That is enough to learn to touch-type. But a
+      different laptop, a different browser, or a cleared history starts you back at level one,
+      and statistics are only kept for an account.
+    </p>
+
+    <p>
+      So if you intend to stick with
+      this: <Link to="/authorization/sign-up">make an account</Link>. It takes an email address
+      and nothing else, and everything you have done so far comes with you. Already have
+      one? <Link to="/authorization/sign-in">Sign in</Link>.
+    </p>
+
+    <h2>Found a bug? Got an idea?</h2>
+
+    <p>
+      One person builds this, in the evenings, which means things get missed — a rough edge, a
+      confusing screen, a mode that doesn’t do the obvious thing. If you hit one of those, or you
+      wish it did something it doesn’t, write to <Email />. Genuinely: it is the fastest way for
+      something to get fixed, and it is nice to know somebody is out there typing.
+    </p>
+
+    <p className={styles.sendOff}>Now go and type something. See you at level 22.</p>
   </section>
-  /* eslint-enable @stylistic/max-len */
 );
 
 export default Block;

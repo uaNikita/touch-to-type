@@ -19,19 +19,27 @@ interface ModeHeadProps {
 //
 // no control and no state: an explanation somebody needs once does not earn a permanent
 // chevron on a screen whose whole point is emptiness, so the long version stays on /help and
-// every mode carries a link to it
-const ModeHead = ({ name, children }: ModeHeadProps) => (
-  <div className={classNames(styles.intro, { [styles.head]: !children })}>
-    <span className={styles.name}>{name}</span>
+// every mode carries a link to it.
+//
+// the link goes to the mode's own section rather than to the list of them, and the id is built
+// out of the name because that is what /help names its sections after — a mode renamed on one
+// side only lands the visitor at the top of the page, which is the failure worth having
+const ModeHead = ({ name, children }: ModeHeadProps) => {
+  const help = `/help#${name.toLowerCase()}`;
 
-    {children
-      ? (
-        <span className={styles.sub}>
-          {children} — <Link to="/help#modes">how it works</Link>
-        </span>
-      )
-      : <Link to="/help#modes">how it works</Link>}
-  </div>
-);
+  return (
+    <div className={classNames(styles.intro, { [styles.head]: !children })}>
+      <span className={styles.name}>{name}</span>
+
+      {children
+        ? (
+          <span className={styles.sub}>
+            {children} — <Link to={help}>how it works</Link>
+          </span>
+        )
+        : <Link to={help}>how it works</Link>}
+    </div>
+  );
+};
 
 export default ModeHead;
