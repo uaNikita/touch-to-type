@@ -18,8 +18,13 @@ import type { LessonMetrics, LetterMastery, LetterTally } from './learn';
 // `learn` was `syllable` for the same reason: the mode that generated nonsense out of scraped
 // syllables became the one that walks the alphabet a letter at a time, and the sessions it has
 // already written are its own history. the migration renames them rather than leaving rows
-// filed under a mode no page offers
-export type UserMode = 'learn' | 'practice' | 'game';
+// filed under a mode no page offers.
+//
+// `race` was `game` on the same terms, and it is the only one of the three whose mode was
+// deleted rather than reshaped: the flying-words game is gone and Race — which the header had
+// been pointing at it under all along — is the section now. the sessions typed in it are still
+// somebody's typing, so they are renamed rather than orphaned
+export type UserMode = 'learn' | 'practice' | 'race';
 
 // one entry per distinct character of a session. a count is absent rather than zero
 // until a touch of that kind happens

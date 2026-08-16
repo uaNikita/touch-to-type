@@ -38,7 +38,7 @@ describe('searchFrom', () => {
 describe('filterFrom', () => {
   it('reads back what searchFrom wrote', () => {
     const filter = {
-      mode: 'game' as const,
+      mode: 'race' as const,
       keyboard: 'english',
       from: new Date(2026, 0, 1),
       to: new Date(2026, 1, 2),
@@ -153,7 +153,7 @@ describe('toSessionRows', () => {
           start: january, end: january + 60 * 1000, hits: 100, typos: 0, mode: 'practice',
         },
         {
-          start: february, end: february + 60 * 1000, hits: 50, typos: 0, mode: 'game',
+          start: february, end: february + 60 * 1000, hits: 50, typos: 0, mode: 'race',
         },
       ],
       'HH:mm',
@@ -161,9 +161,9 @@ describe('toSessionRows', () => {
 
     expect(rows[0].speed_practice).toBe(100);
     expect(rows[0].speed_learn).toBeUndefined();
-    expect(rows[0].speed_game).toBeUndefined();
+    expect(rows[0].speed_race).toBeUndefined();
 
-    expect(rows[1].speed_game).toBe(50);
+    expect(rows[1].speed_race).toBe(50);
     expect(rows[1].speed_practice).toBeUndefined();
   });
 });

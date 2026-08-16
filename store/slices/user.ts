@@ -54,9 +54,8 @@ export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActi
       const { user, main } = get();
       const { start, presses, confusions } = main.sessionStatistic;
 
-      // the clock is started by the first keystroke, so no keystroke means no run to save.
-      // Game reaches here from a timer — a word falling off the edge ends the round — and that
-      // can happen before anything has been typed
+      // the clock is started by the first keystroke, so no keystroke means no run to save —
+      // a race can end without this racer having typed anything into it
       if (start === undefined) {
         return Promise.resolve();
       }

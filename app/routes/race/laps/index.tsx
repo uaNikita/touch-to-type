@@ -8,8 +8,6 @@ import styles from './laps.module.scss';
 const Block = () => {
   const navigate = useNavigate();
 
-  // this used to write `mode: 'game'` on the way out — on the *race* tab. the field it wrote is
-  // gone, and the wrong value with it
   const handleStart = () => {
     navigate('/race');
   };

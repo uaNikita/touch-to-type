@@ -17,7 +17,8 @@ const Block = () => (
     move to another browser or clear your browser data you lose all your statistic and choosed options. If you want to prevent this, please create your account with
     registration <Link to="/authorization/sign-up">page</Link>.
 
-    <h2>Modes</h2>
+    {/* every mode's head links here, so the id is part of the page rather than decoration */}
+    <h2 id="modes">Modes</h2>
 
     <ul>
       <li>
@@ -31,9 +32,6 @@ const Block = () => (
         <p><strong>Practice</strong>. Real passages, one after another, out of a catalogue the app ships. Finish one and the next one arrives on its own.</p>
       </li>
       <li>
-        <p><strong>Game</strong>. Type the words before they cross the screen.</p>
-      </li>
-      <li>
         <p><strong>Race</strong>. Type the same text against other people, in real time.</p>
       </li>
     </ul>
@@ -42,7 +40,7 @@ const Block = () => (
     <p>Here you can change your <i>Keyboard layout</i> if needed.</p>
 
     <h2>Statistic</h2>
-    <p>A session is saved when a run ends — a finished lesson, a finished text, a finished game. You can see your statistic in different charts on the corresponding page.</p>
+    <p>A session is saved when a run ends — a finished lesson, a finished text, a finished race. You can see your statistic in different charts on the corresponding page.</p>
 
     <h2>Other</h2>
     Right now <em>Touch to type</em> is free app. Only one person works on it - me. In this case I can lose sight of some user expirience limitations or some critical bugs. I will be very apprisiate if you

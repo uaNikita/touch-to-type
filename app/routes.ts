@@ -60,19 +60,17 @@ export default [
     route('practice', 'routes/practice/index.tsx'),
     route('practice/next', 'routes/practice/next.ts'),
 
-    route('game', 'routes/game/index.tsx'),
-    layout('routes/game/tabs.tsx', [
-      route('game/flying-words', 'routes/game/flying-words/index.tsx'),
-    ]),
-
     // the socket decides whether the tabs are reachable at all, so the mode is a layout over
     // both. `race/:raceId` no longer has to be read off the pathname by hand: a static segment
-    // outranks a dynamic one here, so quick-start and laps win their own urls
+    // outranks a dynamic one here, so the tabs win their own urls.
+    //
+    // `race` itself is the page that starts a race rather than a redirect at a tab: the mode
+    // has one way in, and a url that only bounced somewhere else was the section behaving like
+    // a menu. the flying-words game that used to sit at /game is gone entirely
     layout('routes/race/layout.tsx', [
-      route('race', 'routes/race/index.ts'),
       route('race/:raceId', 'routes/race/$raceId/index.tsx'),
       layout('routes/race/tabs.tsx', [
-        route('race/quick-start', 'routes/race/quick-start/index.tsx'),
+        route('race', 'routes/race/index.tsx'),
         route('race/laps', 'routes/race/laps/index.tsx'),
       ]),
     ]),

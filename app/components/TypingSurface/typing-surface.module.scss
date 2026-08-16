@@ -2,8 +2,7 @@
 // legible, so the veil reads as being about *this* line rather than about an empty box.
 //
 // the box it covers is whatever the surface was given as a class, so that box owns the
-// positioning — the line and Game's play area are both `position: relative` for reasons of
-// their own already
+// positioning — the line is `position: relative` for a reason of its own already
 .veil {
   position: absolute;
   inset: 0;

@@ -93,7 +93,7 @@ const SINGLE = '#0544d3';
 const MODE_SERIES: Record<UserMode, { label: string; fill: string }> = {
   learn: { label: 'Learn', fill: SINGLE },
   practice: { label: 'Practice', fill: '#d97706' },
-  game: { label: 'Game', fill: '#0891b2' },
+  race: { label: 'Race', fill: '#0891b2' },
 };
 
 // recessive on purpose, so the bars are what the eye lands on

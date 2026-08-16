@@ -1,9 +1,9 @@
 # touch-to-type
 
 A touch-typing tutor with English and Russian layouts (including the Russian typewriter
-layout). Four modes: a Learn mode that walks the alphabet a letter at a time and drills where
-you are weakest, real passages to practise on, a "flying words" game, and a Socket.IO
-multiplayer race (work in progress).
+layout). Three modes: a Learn mode that walks the alphabet a letter at a time and drills where
+you are weakest, real passages to practise on, and a Socket.IO multiplayer race (work in
+progress).
 
 Isomorphic React 19 + zustand on react-router 8 in framework mode, over Express + PostgreSQL,
 built with Vite 8 and styled with SCSS. Sessions and accounts are better-auth's; every other

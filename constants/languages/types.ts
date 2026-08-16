@@ -40,7 +40,8 @@ export interface TaggedKeyboard extends Keyboard {
 }
 
 // the scraped noun corpus, keyed by the noun and holding how often the parser saw it.
-// nothing reads the frequency — Game draws from the keys alone.
+// nothing reads the frequency — the practice catalogue's word drills are seeded from the keys
+// alone, and the flying-words game that drew from it the same way is gone.
 //
 // `syllables.json` sits beside it on disk and utils/parser.mts still writes it, but nothing
 // imports it any more: the syllable mode is what read it, and the learn mode types real words

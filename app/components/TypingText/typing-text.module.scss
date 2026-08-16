@@ -37,12 +37,6 @@
   outline: none;
 }
 
-// Game is one short word under a play area, and a single word at the left of an 880px column
-// reads as a mistake
-.root.centred {
-  text-align: center;
-}
-
 .root.bold {
   font-weight: 600;
 }
@@ -51,8 +45,8 @@
 // so the half still to be typed is the half worth the contrast, and the caret sits at the edge
 // of the dark. what is behind it is a record rather than something to read.
 //
-// `--tt-muted` rather than `--tt-ahead`, which is the same colour in both themes but means the
-// opposite here — Game still paints its falling words with it, and those really are ahead
+// `--tt-muted` rather than `--tt-ahead`, which is the same colour in both themes but would be
+// the wrong name here: what is behind the caret is not ahead of anything
 .typed {
   color: var(--tt-muted);
 }

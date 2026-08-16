@@ -1,18 +1,15 @@
 import useTypingLoop from 'components/useTypingLoop';
 
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode } from 'react';
 
 import styles from './typing-surface.module.scss';
 
 interface TypingSurfaceProps {
-  // the element itself, for a caller that has to measure it — Game places its falling words
-  // against the area's box. it goes through the loop, which holds the only ref this element has
-  ref?: RefObject<HTMLDivElement | null>;
   // what a keystroke means in this mode. giving it is what makes the box a typing surface at
   // all: without one it is a drawing of one — the line on the options page's preview
   onType?: (character: string) => void;
-  // whether it takes keystrokes yet. Game before Start and Race before the countdown ends are
-  // both on screen with nothing to type into them
+  // whether it takes keystrokes yet. a race is on screen for the whole countdown with nothing
+  // to type into it
   enabled?: boolean;
   // what a screen reader calls the box
   label?: string;
@@ -22,16 +19,16 @@ interface TypingSurfaceProps {
 
 // the box a mode is typed into, and the one place the focus rule is drawn: keystrokes are
 // typing only while this holds focus, and while it does not it says so over whatever it
-// contains. two very different boxes wear it — the line in Learn, Practice and Race, and the
-// play area in Game — which is the whole reason it is a component rather than markup in one of
-// them.
+// contains. `components/TypingText` is the only box wearing it now that the flying-words game
+// is gone — its play area was the other, and was the reason this is a component rather than
+// markup inside the line.
 //
 // the click that focuses it is the browser's own: a `tabIndex` element takes focus on
 // mousedown, so there is nothing here to keep in step with the Enter the loop listens for
 const TypingSurface = ({
-  ref, onType, enabled = true, label = 'Typing area', className, children,
+  onType, enabled = true, label = 'Typing area', className, children,
 }: TypingSurfaceProps) => {
-  const { surfaceProps, veiled } = useTypingLoop(onType, { enabled, label, ref });
+  const { surfaceProps, veiled } = useTypingLoop(onType, { enabled, label });
 
   return (
     <div {...surfaceProps} className={className}>

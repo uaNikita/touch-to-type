@@ -39,9 +39,10 @@ export interface KeyRow {
 
 // speed carries one key per mode rather than a single number, because the three modes are not
 // comparable: learn lessons are short words drawn from a handful of unlocked letters,
-// practice is real prose with punctuation and capitals, and the game is single falling words
-// under a timer. One mixed series moves when the visitor changes mode rather than when their
-// typing improves — which is a chart that looks sensible and lies.
+// practice is real prose with punctuation and capitals, and a race is a shared text typed
+// against other people, under the pressure of that. One mixed series moves when the visitor
+// changes mode rather than when their typing improves — which is a chart that looks sensible
+// and lies.
 //
 // exactly one key is set per row, since a session has exactly one mode, and recharts leaves a
 // gap for a key a row does not carry rather than drawing a zero. that is what a mode nobody
@@ -81,7 +82,7 @@ export interface Filter {
 
 // the order the speed chart assigns its series in, and it is fixed: a categorical colour follows
 // the mode, not its rank, so a filter that hides one must not repaint the others
-export const MODES: readonly UserMode[] = ['learn', 'practice', 'game'];
+export const MODES: readonly UserMode[] = ['learn', 'practice', 'race'];
 
 // the filter lives in the page's own query string, which is what lets the loader answer from it:
 // the url is the request, so a filter change is a navigation and the rows come back with it. the

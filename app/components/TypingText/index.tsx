@@ -17,14 +17,12 @@ interface TypingTextProps {
   rest: string;
   // Race hides it between the countdown and the finish — a text on screen nobody is typing yet
   caret?: boolean;
-  // Game shows one short word rather than a line of prose
-  centred?: boolean;
   // the gear beside the line, which every mode wants and the options page's own preview must
   // not have: the settings it opens are the ones that page is already showing
   settings?: boolean;
   // what a keystroke means in this mode. giving it is what makes the line a typing surface at
   // all: it owns its listeners and its focus, and without one it is a drawing of a line — the
-  // preview on the options page, and Game's word, which is typed into the play area instead
+  // preview on the options page is the one place that is what it is for
   onType?: (character: string) => void;
   // Race is on screen for a while before it is typed into: the text arrives with the race and
   // the countdown has to finish first
@@ -96,7 +94,7 @@ const nodes = (text: string, mark: string) => text.split(/([ \n])/).map((part, i
 // which is what lets one setting choose between a hairline, a filled block, a box and an
 // underline: all four are that character painted differently
 const TypingText = ({
-  typed, rest, caret = true, centred, settings = true, onType, enabled = true, children,
+  typed, rest, caret = true, settings = true, onType, enabled = true, children,
 }: TypingTextProps) => {
   const line = useSelector(({ user }) => user.line);
 
@@ -216,7 +214,6 @@ const TypingText = ({
         className={classNames(styles.root, {
           [styles.marks]: whitespace,
           [styles.bold]: weight === 600,
-          [styles.centred]: centred,
         })}
       >
         {body}

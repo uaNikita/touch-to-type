@@ -409,7 +409,7 @@ app/            The app directory react-router is pointed at.
   components/     Everything reused across routes. One directory per component holding
                   index.tsx, so a component is imported by its directory. Form/ is the
                   react-hook-form plumbing; TypingSurface/ (+ useTypingLoop.ts), Keypad/,
-                  TypingText/ and TypingActions/ are what the four modes share.
+                  TypingText/, TypingActions/ and ModeHead/ are what the three modes share.
 server/         index.mts (the node bootstrap) and app.mts (the express app, and the ssr
                 build's entry). controllers/api/ (routers), queries/ (drizzle),
                 schema.mts + authSchema.mts, auth.mts, migrations/, seed/ (the practice
@@ -465,14 +465,14 @@ comparison, so returning a fresh object each call is fine as long as its values 
 `useActions` does not subscribe at all: the bag is built once per store and never changes
 identity, which also makes an action safe in a dependency array.
 
-**Two class components are left, and neither has a container.** `Game/Index` and
-`Race/Race` are imperative in a way hooks would only disguise — self-scheduling timers and
-a mutable word list in one, a socket that carries the whole race state in the other, and
-handlers in both that must read that state as it stands at the keystroke. Each file
-therefore holds two components: the class, and a small function component around it that
-does the store reading and renders it. That is not `connect` under another name — it takes
-no `mapStateToProps`, it is written out in full, and it is the file's default export, so
-callers still import the directory like everywhere else.
+**One class component is left, and it has no container.** `routes/race/$raceId` is imperative
+in a way hooks would only disguise — a socket that carries the whole race state, and handlers
+that must read it as it stands at the keystroke. The file therefore holds two components: the
+class, and a small function component around it that does the store reading and renders it.
+That is not `connect` under another name — it takes no `mapStateToProps`, it is written out in
+full, and it is the file's default export, so callers still import the directory like everywhere
+else. The flying-words game was the other one, for its own reasons (self-scheduling timers and a
+mutable word list), and it is gone.
 
 `connect` is gone, all 35 containers with it, and **there is no way to add one back**.
 
@@ -548,14 +548,13 @@ seventeen drawings and nothing else. Don't reintroduce an icon font.
 - `*.module.scss` → CSS modules. `import styles from './x.module.scss'`, then
   `className={styles.foo}`. Class names are `[name]__[local]___[hash:base64:5]`; the client
   and SSR builds hash identically, which is what makes hydration match — don't change
-  `css.modules.generateScopedName` for one build only. One dynamic key is left —
-  `styles[dataMessage.ending]` in `routes/game`, resolving to `.good` or `.bad` in
-  `game-area.module.scss` — so grep for those two before renaming either. `Race` had one too,
-  for the 30 transport icons; it now sets `backgroundImage` inline instead, since the url is
-  fixed and served from `public/`.
+  `css.modules.generateScopedName` for one build only. No dynamic key into a module is left:
+  the last was `styles[dataMessage.ending]` in the flying-words game, and `Race` had one for the
+  30 transport icons, which sets `backgroundImage` inline instead, since the url is fixed and
+  served from `public/`. Keep it that way — a key built at runtime is a class name no grep finds.
 - plain `*.scss` (and `static/styles/**`) → global. Use `className` for these, `classnames`
-  when conditional. Both appear on one element in places — `routes/game`'s Start button is
-  `` `button ${styles.start}` ``.
+  when conditional. Both appear on one element in places — `routes/race/laps`'s button is
+  `` `button ${styles.button}` ``.
 
 Stylus was the original preprocessor and none of what it offers over sass was ever used —
 no variables, mixins, loops or colour functions, only nesting and `&`-concatenation. The
@@ -623,9 +622,9 @@ Three rules the design turns on, and each of them is why a token exists rather t
   caret, so the half still to be typed is the half worth the contrast, and what is behind it is
   a record rather than something to read. It has been both ways round — the typed half was at
   20% opacity once, and the ink for a while after that. `--tt-muted` rather than `--tt-ahead`,
-  which is the same colour in both themes but would now be the wrong name: Game still paints its
-  falling words with that one, and those really are ahead. One rule for all four modes, since
-  they share `components/TypingText`.
+  which is the same colour in both themes but would now be the wrong name: what is behind the
+  caret is not ahead of anything. One rule for all three modes, since they share
+  `components/TypingText`.
 
 The keyboard (`keypad.module.scss`) is **deliberately outside the system** — the finger colours are
 the app's own and were kept as drawn, and so are its px sizes: it is a drawing of a physical
@@ -927,11 +926,11 @@ back to the ids that must be pressed, adding the opposite-hand Shift when it req
 `components/TypingSurface` is the box that rule lives in: it takes `onType`, `enabled`, a
 `label` and a `className`, calls `useTypingLoop` for the props its `<div>` wears, and draws the
 veil — *Click or press Enter to activate…* — over whatever it contains while it does not hold
-focus. Two very different boxes wear it, which is why it is a component rather than markup in
-one of them: `components/TypingText` (Learn, Practice, Race) and Game's play area, where the
-words fall and the line below is only showing the word being spelled.
+focus. `components/TypingText` (Learn, Practice, Race) is the only box wearing it now; the
+flying-words game's play area was the other, and was why it is a component rather than markup
+inside the line. It stays one — the split is the focus rule's own, not the game's.
 
-`useTypingLoop(onType, { enabled, label, ref })` (`components/useTypingLoop.ts`) is that
+`useTypingLoop(onType, { enabled, label })` (`components/useTypingLoop.ts`) is that
 component's insides and is called nowhere else. It returns `surfaceProps` — `ref`, `tabIndex`,
 `role="application"` (every key belongs to the drill, which is what that role asks a screen
 reader to assume), `onKeyDown`, `onFocus`, `onBlur` — and `veiled`. **Nothing is attached to the
@@ -943,9 +942,9 @@ so a finished session's hits and typos don't follow the visitor into the next on
 - **`onType` is what makes a box a surface.** Without one it is a drawing of one — the preview
   on `/options/text` — and it carries no `tabIndex`, no role and no listeners.
 - **`enabled` is whether it takes keystrokes yet**, and it stays focusable either way, so a
-  countdown ending never moves the tab order under the visitor. Game is enabled between Start
-  and game over, Race between the countdown and its own finish, Learn and Practice always.
-- **Being typable takes the focus**, whether that is Start, the countdown, or a lesson simply
+  countdown ending never moves the tab order under the visitor. Race is enabled between the
+  countdown and its own finish, Learn and Practice always.
+- **Being typable takes the focus**, whether that is the countdown or a lesson simply
   being on screen — opening one is the whole of asking to type. It is `focus({ preventScroll:
   true })`, which is what the objection to focusing on load was actually about: without it the
   browser drags the surface to the top of the window as the page settles.
@@ -960,8 +959,8 @@ so a finished session's hits and typos don't follow the visitor into the next on
   it. Only `'out'` draws the veil. It used to be a plain boolean, so *Click or press Enter to
   activate…* was in the html of every page load and appeared again the moment the settings were
   opened.
-- `ref` is for a caller that has to measure the element — Game places its falling words against
-  the area's own box, and the loop holds the element's only ref.
+- The loop holds the element's only ref. It used to be an option, for a caller that had to
+  measure the box — the flying-words game placed its words against it — and went with that mode.
 
 **The loop reads `keydown` and `e.key`, and neither is negotiable.** It was `keypress` with
 `e.which`, both deprecated, and both of which report a code point rather than the character the
@@ -975,10 +974,9 @@ arrives as ctrl+alt on windows and does type.
 This was `Modes/ContentArea`, a base class each mode's typing area extended. Retiring it
 is what let those modes become function components.
 
-All four modes are now the `index.tsx` of the route that answers them — `routes/home` for learn,
-`routes/practice`, `routes/game`, and `routes/race/$raceId` for a race, since `/race` itself only
-redirects. The mode's own file *is* the typing area, and the `Area/` directory Game used to keep
-beside its settings is gone. Whatever replaces it
+All three modes are now the `index.tsx` of the route that answers them — `routes/home` for learn,
+`routes/practice`, and `routes/race/$raceId` for a race, since `/race` itself is where a race is
+started rather than typed. The mode's own file *is* the typing area. Whatever sits beside one
 may not be called `Index`: such a directory sits beside its parent's own `index.tsx`, Windows
 resolves `./Index` to that file instead, and the mode then imports itself and answers 500.
 Nothing catches it but a request, since both Vite builds succeed.
@@ -988,8 +986,8 @@ resolves the character to key ids, calls `pressKeys` (plus `pressWrongKeys` when
 second `wrong` argument is true) and unpresses both after 100 ms.
 
 **What a keystroke means is the mode's own decision.** Each mode hands its own `onType` to the
-surface — `typeLearnMode`, `typePracticeMode`, or a handler of its own in Game and Race, which
-compare the character against the falling word and the race's text themselves. That action
+surface — `typeLearnMode`, `typePracticeMode`, or a handler of its own in Race, which compares
+the character against the race's text itself. That action
 decides hit or miss, advances the lesson or the text, tallies through `addTouch`, and calls
 `typeChar(char, !hit)` for the keypad.
 
@@ -1008,8 +1006,8 @@ turned up instead.
 **A session is written when a run ends, and only then.** Each mode says which mode it is:
 `processAddStatistic({ mode, textId })`. Practice writes at the last character of its text,
 Learn at the end of each lesson (deliberately without zeroing, so a sitting stays one session
-that the upsert on `(user_id, started_at)` keeps bringing up to date), Game in `finish()`. This
-replaced a write on every keystroke past the tenth second of a session, throttled to one request
+that the upsert on `(user_id, started_at)` keeps bringing up to date). Race writes nothing yet —
+`Race.end()` still carries its `// todo: save race to database`. This replaced a write on every keystroke past the tenth second of a session, throttled to one request
 every two seconds — and the throttle went with it, because with one write per run it would
 *drop* the second of two runs finishing close together rather than smooth anything.
 
@@ -1023,17 +1021,22 @@ then dropped — keeping a copy in their browser would be collecting typing nobo
 Listed in `app/routes.ts` like everything else — `blocks/Modes/index.tsx`, which used to route them
 through a nested `<Routes>`, is gone. Nothing stores which mode is active; the url is it.
 
-**Game is a pair of sibling routes rather than a parent with children**: the typing area at
-`/game`, and its settings tabs as a `layout()` over `/game/flying-words` —
-`routes/game/tabs.tsx`, which is why that file is named for the frame rather than for a url.
-They are siblings because the area is not a frame around the tabs — it is the other thing you
-can be doing.
+**There were four modes and there are three.** The *flying words* game at `/game` — words
+crossing a play area under a timer, levels and a Game over — is deleted outright, and with it
+`routes/game/`, `copy.game`, the `centred` prop on `TypingText` and the `ref` option on
+`useTypingLoop`, both of which only it used. The header's Race link had been pointing at that
+game all along, under a label belonging to a mode that already existed; there is one Race now
+and it is the socket.io one. Sessions already written under `mode: 'game'` are renamed by
+migration `0007` — see [Domain vocabulary](#domain-vocabulary) for why the value is renamed
+rather than left.
 
-**Race is the parent-with-children that Game is not**, and for a reason: `routes/race/layout.tsx`
-wraps every url under the mode, because the socket decides whether the tabs are reachable at all.
-It opens the `/races` connection and puts it in the store, holds a `Loader` until the active race
-resolves, and `<Navigate>`s a visitor already racing to their own race. So `/race` is only a
-redirect to `/race/quick-start`, and the typing area is `/race/:raceId` — not `/race`.
+**Race is a parent with children**, because the socket decides whether any of them is reachable:
+`routes/race/layout.tsx` wraps every url under the mode, opens the `/races` connection and puts
+it in the store, holds a `Loader` until the active race resolves, and `<Navigate>`s a visitor
+already racing to their own race. `/race` is the mode's own page — the button that asks the
+server for a room and is answered with one that is waiting or a new one — and the typing area is
+`/race/:raceId`. It was a redirect to `/race/quick-start` while the section behaved like a menu;
+the tab is still in `routes/race/tabs.tsx`'s submenu and now points at `/race` itself.
 
 Learn and Practice have no tabs at all: the server picks the text in one and the progress picks
 the letters in the other, so in neither is there anything left to configure.
@@ -1056,8 +1059,9 @@ the letters in the other, so in neither is there anything left to configure.
   on every keystroke. None of that is left. The rows in `texts` belong to nobody, cannot be
   browsed, added to or chosen from, and **the catalogue never reaches the client** — the server
   knows what has been typed and answers with one row. See [Practice mode](#practice-mode).
-- **`/game`** — "flying words" game (`app/routes/game/`).
-- **`/race`** — multiplayer, Socket.IO. Incomplete; see below.
+- **`/race`** — multiplayer, Socket.IO: the same text against other people in real time.
+  Incomplete; see below. It is the third section the header offers, which it did not use to be —
+  the label sat on the flying-words game while this url went unlinked.
 
 Shared UI, all under `app/components/`: `Keypad` (on-screen keyboard highlighting
 pressed/wrong/next keys, in one of four treatments, with its own settings gear),
@@ -1066,8 +1070,9 @@ pressed/wrong/next keys, in one of four treatments, with its own settings gear),
 (what a group is built out of), `TypingActions` (the readout, and a metronome that renders
 nothing and only keeps the beat — its two controls are a settings row now, and
 whatever reads out on the left — its `statistic` prop, defaulting to the live hits/speed/typos
-trio), `TypingText` (the line itself), `TypingSurface` (the focusable box it and Game's play
-area are drawn in — see [Typing loop](#typing-loop)) and `Slider` (a Radix Slider behind an
+trio), `ModeHead` (the mode's name at the top of its column, with the tagline rule below),
+`TypingText` (the line itself), `TypingSurface` (the focusable box it is drawn in — see
+[Typing loop](#typing-loop)) and `Slider` (a Radix Slider behind an
 rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`, plus a
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
 slider gets no height from `static/styles/components/_slider.scss`; the consumer must set one.
@@ -1100,7 +1105,7 @@ spelled from both follow it.
 are the groups, and the pages are one of two ways in. The other is the design's own:
 `components/ContextualSettings` — a gear at the edge of the column, beside the thing it
 changes, opening the same group in place. `TypingText` and `Keypad` each render one, so all
-four modes have both without knowing anything about it, and the two previews above are the one
+three modes have both without knowing anything about it, and the two previews above are the one
 place it is turned off (`settings={false}`) — the gear there would open the settings the page
 is already showing. A gear is drawn as an opacity-0.28 icon with no box behind it, going to ink
 on hover and gold while open: it shares the screen with the line being read and must not
@@ -1499,8 +1504,9 @@ lists at the top of `/statistic` and by nothing else — see [Statistic page](#s
 **`typing_sessions.mode` is not a preference.** It is which mode a *saved* session was typed in,
 and it has to be stored because the row outlives its page and the statistic filter has no other
 way to know. Per-character rows merge across modes safely (a weak key is a fact about the finger);
-per-session speed does not — learn lessons are short words over a handful of letters, practice is real prose with
-punctuation and capitals, and Game is single falling words under a timer. A speed chart that mixes
+per-session speed does not — learn lessons are short words over a handful of letters, practice is
+real prose with punctuation and capitals, and a race is a shared text typed against other people.
+A speed chart that mixes
 them moves when the mode changes rather than when the typing improves, which the page's mode
 filter defaulting to *all* modes currently does.
 
@@ -1593,10 +1599,11 @@ earn a `429` with a `Retry-After` of ~17 minutes in half a minute of testing; th
 then wasted. `server/getSyllables.js` used to sit beside it as an older, syllable-only copy
 writing to a stale path (`constants/syllables.json`); nothing required it and it is gone.
 
-Both corpora are frequency maps, and nothing reads the frequency: `Game` clones `nouns.json` per
-game, draws a key with `_.random` and **deletes it**, so a word is never thrown twice in one
-game, and the learn mode's word list is a flat array with no counts at all — a word's weight
-there comes from the visitor's mastery, not from how common the word is.
+Both corpora are frequency maps, and nothing reads the frequency: the practice catalogue's word
+drills are seeded out of `nouns.json`'s keys, and the learn mode's word list is a flat array with
+no counts at all — a word's weight there comes from the visitor's mastery, not from how common
+the word is. The flying-words game was the other reader, and cloned the map per game to delete
+each key it drew so a word was never thrown twice; it never read a count either.
 
 ## Known issues
 
@@ -1619,18 +1626,17 @@ there comes from the visitor's mastery, not from how common the word is.
 - `components/NavLink.tsx`, `components/sections.tsx` and `components/useTypingLoop.ts` sit
   directly in `app/components/` rather than in a directory of their own — the
   one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
-- **The two mode tab pages are leftovers, and the open question is whether they should exist.**
-  Settings are reachable: the header carries a gear to `/options`, and `ContextualSettings` opens
-  the same groups in place beside the line and the keypad. What that left behind is
-  `/game/flying-words`, which now holds nothing but a Start button, and `/race/laps`, which is
-  placeholder markup with a hardcoded list — neither is linked from any menu, and neither has
-  content worth linking to. Closes by either giving them something to be or deleting them along
-  with `routes/<mode>/tabs.tsx`; deleting is the likelier answer for Game.
-- **The multiplayer race is not in the navigation.** `components/sections.tsx` is the one place the
-  four offered sections are written down — Learn · Practice · **Race** · Stats — and that Race
-  is the flying words at `/game`, relabelled. `/race` and everything under it still works and
-  is still routed; it is simply not offered while it is unfinished. Rename the mode properly
-  before adding it back, or there will be two Races in one menu.
+- **`/race/laps` is a leftover, and the open question is whether it should exist.** It is
+  placeholder markup with a hardcoded list, and the only thing linking to it is the submenu it
+  sits in — which now has one real tab beside it, `/race` itself. Closes by either giving it
+  something to be or deleting it along with `routes/race/tabs.tsx`. The mode's settings are not
+  the reason to keep it: the header carries a gear to `/options`, and `ContextualSettings` opens
+  the same groups in place beside the line and the keypad.
+- **The multiplayer race is now what the navigation offers, and it is unfinished.**
+  `components/sections.tsx` is the one place the four sections are written down — Learn ·
+  Practice · **Race** · Stats — and Race points at `/race` since the flying-words game it used
+  to point at was deleted. So the section a visitor clicks is the incomplete one: a race saves
+  no session, `Race.end()` still has its todo, and the races live in a module-level array.
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
   and the sessions are rows, so this costs a second construction and nothing else. It is why

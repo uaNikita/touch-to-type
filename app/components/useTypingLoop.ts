@@ -19,15 +19,11 @@ type FocusState = null | 'in' | 'chrome' | 'out';
 const CHROME = '[data-typing-chrome]';
 
 interface TypingLoopOptions {
-  // whether the surface takes keystrokes at all. Game before Start and Race before the
-  // countdown ends are both on screen with nothing to type into them yet
+  // whether the surface takes keystrokes at all. a race before the countdown ends is on
+  // screen with nothing to type into it yet
   enabled?: boolean;
-  // what a screen reader calls the box. every mode's is a line of text except Game's, which
-  // is the play area the words fall across
+  // what a screen reader calls the box
   label?: string;
-  // the element, for a caller that has to measure it — Game places its falling words against
-  // the area's own box. the loop makes one of its own when nobody asks
-  ref?: RefObject<HTMLDivElement | null>;
 }
 
 // everything the element that takes the typing needs, ready to be spread onto it. nothing here
@@ -47,8 +43,8 @@ interface SurfaceProps {
 }
 
 // a keystroke meant for something else: a control that answers to it, or the settings panel.
-// this is why the Start button can sit inside Game's play area without Enter typing a newline
-// on its way to pressing it
+// this is why a button may sit inside a surface without Enter typing a newline on its way to
+// pressing it
 const elsewhere = (target: EventTarget | null) => !(target instanceof Element)
   || !!target.closest('a, button, input, textarea, select, [contenteditable], .drop-down');
 
@@ -79,20 +75,21 @@ const characterOf = (e: ReactKeyboardEvent<HTMLDivElement>) => {
 // function components now.
 //
 // `onType` is an argument rather than something read from the store, because what a keystroke
-// *means* is the mode's own decision — `typeLearnMode`, `typePracticeMode`, or the plain
-// `typeChar` for Game and Race, which compare the character themselves.
+// *means* is the mode's own decision — `typeLearnMode`, `typePracticeMode`, or Race's own
+// handler, which compares the character against the shared text itself.
 //
 // **A keystroke is only typing while the surface has focus.** Nothing is attached to
 // `document` but the Enter that focuses it back, so a visitor filling in a form or reading
 // with the keyboard is never silently drilling a lesson
 const useTypingLoop = (
   onType?: OnType,
-  { enabled = true, label = 'Typing area', ref }: TypingLoopOptions = {},
+  { enabled = true, label = 'Typing area' }: TypingLoopOptions = {},
 ) => {
   const { setStartTypingTime, zeroingStatic } = useActions();
 
-  const own = useRef<HTMLDivElement>(null);
-  const surface = ref ?? own;
+  // the element's only ref. it was an option once, for a caller that had to measure the box —
+  // the flying-words game placed its words against it, and that mode is gone
+  const surface = useRef<HTMLDivElement>(null);
 
   // four states, not two. `null` is a surface the focus has never been in, which is what a
   // render — server or first client — is looking at. `chrome` is the settings beside the line:
@@ -182,8 +179,8 @@ const useTypingLoop = (
     return () => document.removeEventListener('keydown', activate);
   }, [typable, active, surface]);
 
-  // being typable takes the focus, whether that is the countdown ending in Race, Start in Game,
-  // or a lesson simply being on screen. opening one is the whole of asking to type, so making
+  // being typable takes the focus, whether that is the countdown ending in Race or a lesson
+  // simply being on screen. opening one is the whole of asking to type, so making
   // the visitor click first only bought them a keystroke that went nowhere.
   //
   // `preventScroll` is what the objection to focusing on load was really about: without it the

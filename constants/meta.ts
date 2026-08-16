@@ -56,12 +56,6 @@ export const copy = {
       + 'and plain word drills. Finish one and the next arrives on its own.',
   },
 
-  game: {
-    title: `Flying words — ${site}`,
-    description: 'Type the words before they cross the screen — a faster way to drill what '
-      + 'your fingers already know.',
-  },
-
   race: {
     title: `Race — ${site}`,
     description: 'Race other typists in real time and see who finishes the text first.',
