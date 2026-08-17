@@ -16,7 +16,8 @@ the server both run and so must not be able to disagree about),
 `app/routes/statistic/rows.test.ts` (over the chart arithmetic, which has to agree with
 what postgres answers, and over the filter's two directions, which have to agree with each
 other), `constants/race.test.ts` (over the identity a racer is handed, which has to be the same
-one every race) and
+one every race, and over the ranking, which the result screen and a saved result both have to
+read the same way) and
 `server/controllers/modes/race/Race.test.mts` (over the race lifecycle, where every failure is
 a race that hangs rather than a value that comes out wrong — the only one of the five that is
 about *timers*). None of them renders a component, and only the last reaches server code.
@@ -1620,6 +1621,39 @@ and that went out to every other racer in the room. `RacerData.you` is how a cli
 which lane is its own. The transport icons in `server/utils/transports.mts` are still what gets
 drawn, until the animal drawings land in `public/images/animals/`.
 
+**A racer's time is the race's clock, not their own.** `Race.startedAt` is stamped when the gun
+goes off and `RacerView.time` is milliseconds from it — one anchor for the whole field, which is
+the whole of what makes two times in one race comparable. It used to be `start` and `end`, two
+epoch timestamps, and `start` was stamped when the racer joined the **lobby**: whoever waited
+longest for the countdown appeared to have taken that long over the text. `time` being absent is
+also how a finisher is told from a racer still going, so it replaced both fields rather than
+joining them.
+
+**`/race/:raceId` draws the result screen in place of the line, and `constants/race.ts` owns the
+ranking.** `rank` places finishers by the clock and everyone else behind them by how far they
+got; `ordinal` spells the place. Both are there rather than in the component because a saved
+result will have to say the same thing the visitor was shown. What the screen is written to is
+one rule — **a race may not be a place to lose**: everybody keeps their name, time and speed
+whatever place they came, nobody is labelled last, and the only gap shown is the gap to the lane
+*directly ahead* (the smallest one there is, and the one worth another go at) rather than to the
+winner. `app/routes/race/$raceId/Results/` holds it, and the wire types it shares with the route
+module moved to `types.ts` beside them, since a component may not import a route module.
+
+**Accuracy is snapshotted at the flag, and that is not a style choice.** The server cannot compute
+it — the client filters a typo out before it emits, so the race only ever saw the characters that
+were right — so it comes from `main.sessionStatistic`. But putting the result screen up unmounts
+`TypingText`, and `useTypingLoop` zeroes the session statistic when the surface unmounts, so
+reading it inside `Results` would read zero. The route reads it as a prop and `end()` snapshots it
+before the re-render. After a reload of a finished race it is `null` and the figure is left out,
+which is honest: those keystrokes are gone.
+
+`end()` also calls `setRace(null)`, because a finished race is not one to be sent back into —
+while the store still said it was, `routes/race/layout.tsx` redirected the visitor back to it
+from anywhere under `/race`, which is what a rematch would have run into. Both the mode's page
+and the **Race again** button ask for a race through `app/routes/race/useQuickStart.ts`: a
+rematch is the same request, and a second copy of the refusal handling is how the two would come
+to disagree about what a refusal looks like.
+
 Unfinished here: `'endend'` is the literal status string used throughout (a typo, but load-bearing
 — don't rename it in isolation); `Race.end()` still saves nothing; there are no bots, so a race
 still needs a second human; the Laps tab is placeholder markup with a hardcoded list. The mode's
@@ -1703,10 +1737,11 @@ each key it drew so a word was never thrown twice; it never read a count either.
   `components/sections.tsx` is the one place the four sections are written down — Learn ·
   Practice · **Race** · Stats — and Race points at `/race` since the flying-words game it used
   to point at was deleted. So the section a visitor clicks is the incomplete one: a race saves
-  no session, there is no results screen and no place to be told, nothing fills the second seat
-  so a race needs another human to be there at the same moment, and the races live in memory
-  behind `store.mts`. What it no longer does is trap you: finishing one used to make every later
-  race unreachable.
+  no session, nothing fills the second seat so a race needs another human to be there at the same
+  moment, and the races live in memory behind `store.mts`. What it no longer does is trap you
+  (finishing one used to make every later race unreachable) or end in nothing (the flag draws a
+  result screen now, which is on screen and nowhere else — there is no history to open, which is
+  the same missing write).
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
   and the sessions are rows, so this costs a second construction and nothing else. It is why

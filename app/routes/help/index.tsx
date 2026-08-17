@@ -167,12 +167,22 @@ const Block = () => (
 
       <p>
         Press <b>Start</b> and you are dropped into a room that is already waiting, or a new one
-        is opened for you. Everybody gets one of thirty vehicles — a plane, a tram, a hot-air
-        balloon, an excavator — and it slides along its own dashed lane as you type, with a
-        chequered flag at the end of it. Somebody presses <em>Start game</em>, then a short wait,
-        then three-two-one in gold across the screen, and the text is live. Everyone’s progress
-        updates twice a second, so you can watch the others creep up on you. Refresh in the
-        middle of it and you are put back exactly where you were.
+        is opened for you. You race as an animal — Swift Otter, Bold Ibex, Quiet Hare — and it is
+        the same animal every time, so the others come to know you by it. Your vehicle slides
+        along its own dashed lane as you type, with a chequered flag at the end of it. Somebody
+        presses <em>Start game</em>, then a short wait, then three-two-one in gold across the
+        screen, and the text is live: one of the same passages Practice hands out, so a race is a
+        real piece of typing rather than a sprint. Everyone’s progress updates twice a second, so
+        you can watch the others creep up on you. Refresh in the middle of it and you are put back
+        exactly where you were.
+      </p>
+
+      <p>
+        At the flag you get your place, your time, your speed and how much of it you got right,
+        and under that the whole field with everyone’s time. The one gap we show you is the gap to
+        the lane next to yours — that is the one worth another go at, and knowing you were forty
+        seconds off the front helps nobody. Nobody is called last. <b>Race again</b> puts you
+        straight into the next room.
       </p>
 
       <p>
@@ -181,10 +191,10 @@ const Block = () => (
       </p>
 
       <p className={styles.aside}>
-        <strong>Being straight with you: this mode is still being built.</strong> There is one
-        short text so far, a race is not yet recorded in your statistics, and the Laps tab is a
-        placeholder. It works and it is good fun with a friend — just don’t count it as training
-        yet.
+        <strong>Being straight with you: this mode is still being built.</strong> A race is not
+        yet recorded in your statistics — signed in or not, the result is on the screen at the
+        flag and nowhere else — and the Laps tab is a placeholder. It works and it is good fun
+        with a friend; just don’t count it as training yet.
       </p>
 
       <p className={styles.go}><Link to="/race">Line up</Link></p>
