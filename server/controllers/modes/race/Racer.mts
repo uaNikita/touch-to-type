@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 import _ from 'lodash';
 
 import type Race from './Race.mts';
@@ -8,15 +10,23 @@ class Racer {
   // a real field would be defined as undefined ahead of the constructor body, and
   // for `type` that means shadowing the method of the same name further down —
   // which is why the option has always been dropped rather than assigned
-  declare id: string;
+  declare participant: string;
 
-  declare socket: RaceSocket;
+  declare socket?: RaceSocket;
 
   declare text: string;
 
   declare race: Race;
 
+  declare animal: string;
+
+  declare name: string;
+
   declare transport: string;
+
+  // what the rest of the field is told this racer is. `participant` — the account id or the
+  // anonymous cookie token — stays on this side of the wire: see RacerView in types.mts
+  id: string;
 
   typed: string;
 
@@ -28,18 +38,28 @@ class Racer {
   // from one still typing
   end?: number;
 
+  // their socket went away mid-race. they keep their lane, but the field stops waiting for them
+  dropped: boolean;
+
   constructor(options: RacerOptions) {
     _.defaults(this, options);
+
+    this.id = crypto.randomBytes(6)
+      .toString('hex');
 
     this.typed = '';
     this.rest = this.text;
     this.start = Date.now();
+    this.dropped = false;
 
-    this.setSocket(this.socket);
+    if (this.socket) {
+      this.setSocket(this.socket);
+    }
   }
 
   setSocket(socket: RaceSocket) {
     this.socket = socket;
+    this.dropped = false;
 
     const { race } = this;
 
@@ -49,7 +69,14 @@ class Racer {
 
     socket
       .on('start', race.waitMinimumRacers.bind(race))
-      .on('type', this.type.bind(this));
+      .on('type', this.type.bind(this))
+      .on('disconnect', () => {
+        // a racer who came back on a new socket is not the one this listener belongs to —
+        // the old socket disconnecting is what reconnecting looks like from here
+        if (this.socket === socket) {
+          race.dropRacer(this);
+        }
+      });
   }
 
   type(string: string, callback: (error: string) => void) {
@@ -75,6 +102,10 @@ class Racer {
 
         if (!this.rest.length) {
           this.end = Date.now();
+
+          // the race decides what a finish means for everyone else — it is what starts the
+          // clock the rest of the field has left
+          race.racerFinished();
         }
       }
       else {

@@ -11,7 +11,7 @@ import russian from './russian/index';
 export const languages: Language[] = [
   {
     name: 'english',
-    ..._.pick(english, ['nouns', 'learnWords', 'racesTexts']),
+    ..._.pick(english, ['nouns', 'learnWords']),
   },
   {
     name: 'russian',

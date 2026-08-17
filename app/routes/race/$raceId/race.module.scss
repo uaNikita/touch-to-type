@@ -31,6 +31,12 @@
   align-items: center;
 }
 
+// which lane is yours, and gold as a text colour rather than a fill — the one thing on the
+// track that has to be findable without reading it
+.you .name {
+  color: var(--tt-gold);
+}
+
 .name {
   width: 200px;
   margin-right: 20px;
@@ -93,7 +99,10 @@
   background-size: contain;
   background-position: bottom right;
   transform: translateX(-100%);
-  transition: left .15s ease-in-out;
+  // matched to how often the server broadcasts progress, and linear rather than eased: a
+  // lane's next position arrives every 500ms, so anything shorter animates for a moment and
+  // then sits still for the rest of the tick, which reads as a twitch rather than as movement
+  transition: left 500ms linear;
 }
 
 // the block above it already carries the gap, so this only says how far the lanes below sit

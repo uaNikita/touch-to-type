@@ -3,7 +3,6 @@ import type { LanguageCorpus, Nouns } from '../types';
 import english from './keyboards/english';
 import nounsJson from './nouns.json';
 import learnWords from './learnWords.json';
-import racesTexts from './racesTexts.json';
 
 // asserted here rather than left to `satisfies` on the object below, and that is a
 // measured decision: the noun corpus is 150 kB of literal keys, and checking it inside
@@ -20,5 +19,4 @@ export default {
   ],
   nouns,
   learnWords,
-  racesTexts,
 } satisfies LanguageCorpus;

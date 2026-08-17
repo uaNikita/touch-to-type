@@ -1,8 +1,10 @@
 import { Component } from 'react';
 import { data, Link, useParams } from 'react-router';
+import classnames from 'classnames';
 import _ from 'lodash';
 import type { Socket } from 'socket.io-client';
 
+import { RACE_ID_LENGTH } from 'constants/race';
 import { useActions, useSelector } from 'store/react';
 import type { StoreActions } from 'store/types';
 
@@ -17,9 +19,6 @@ import styles from './race.module.scss';
 
 const base = '/race';
 
-// server/controllers/modes/race/Race.mts mints the id, and this is how long it is
-const ID_LENGTH = 16;
-
 // the statuses Race.mts moves a race through. `endend` is
 // the string it sets — a typo, but the one the protocol carries
 type RaceStatus
@@ -31,13 +30,17 @@ type RaceStatus
     | 'ongoing'
     | 'endend';
 
-// one racer as Race.mts puts them on the wire: `end` is there only once they finish
+// one racer as Race.mts puts them on the wire: `end` is there only once they finish, and
+// `dropped` once their socket has gone. the id is opaque and scoped to this race — it used to
+// be the account id or the anonymous cookie token, which had no business being in a broadcast
 interface RaceUser {
   id: string;
+  name: string;
   transport: string;
   progress: number;
   start: number;
   end?: number;
+  dropped?: boolean;
 }
 
 // the `get race` acknowledgement, which answers a message instead when there is no such
@@ -47,6 +50,9 @@ interface RacerData {
   typed: string;
   rest: string;
   users: RaceUser[];
+  // which of `users` is this racer. the server says so rather than leaving it to be worked
+  // out, now that a racer's id on the wire is not anything the client knew beforehand
+  you: string;
   counter?: number;
 }
 
@@ -61,7 +67,6 @@ interface MovePayload {
 interface TrackProps {
   raceId: string;
   parentUrl: string;
-  userId: string | null;
   socket: Socket;
   typeChar: StoreActions['typeChar'];
   setCharToType: StoreActions['setCharToType'];
@@ -78,6 +83,8 @@ interface TrackState {
   // whether the line takes keystrokes: between the countdown and this racer's own finish, and
   // at no other point of a race they may be watching the rest of
   typing: boolean;
+  // this racer's own id in the race, so their lane can be told from the others'
+  you: string | null;
   users?: RaceUser[] | null;
   counter?: number | null;
 }
@@ -114,6 +121,7 @@ class Track extends Component<TrackProps, TrackState> {
     typed: null,
     rest: null,
     typing: false,
+    you: null,
     users: null,
     counter: null,
   };
@@ -123,7 +131,6 @@ class Track extends Component<TrackProps, TrackState> {
       props: {
         raceId,
         socket,
-        userId,
       },
     } = this;
 
@@ -138,9 +145,7 @@ class Track extends Component<TrackProps, TrackState> {
           let typing = false;
 
           if (res.status === 'ongoing') {
-            const { progress } = _.find(res.users, {
-              id: userId!,
-            })!;
+            const { progress } = _.find(res.users, { id: res.you })!;
 
             // a racer who has already finished is watching the others come in
             typing = progress !== 1;
@@ -265,6 +270,7 @@ class Track extends Component<TrackProps, TrackState> {
         typed,
         rest,
         typing,
+        you,
         users,
         error,
         counter,
@@ -330,14 +336,20 @@ class Track extends Component<TrackProps, TrackState> {
             <Keypad />
           </div>
 
-          {users!.map(({ id, progress, transport }) => (
-            <p key={id} className={styles.user}>
-              <span className={styles.name}>{id}</span>
+          {users!.map(({
+            id, name, progress, transport,
+          }) => (
+            // the place, the time and the speed used to be three spans of hardcoded text here —
+            // 1st, 00:18:12, 158 chars/min — on class names no stylesheet answered for. what a
+            // racer's standing is comes with the results screen; until then the lane says
+            // nothing rather than saying the same wrong thing for everybody
+            <p
+              key={id}
+              className={classnames(styles.user, { [styles.you]: id === you })}
+            >
+              <span className={styles.name}>{name}</span>
               <span className={styles.road}>
                 <span className={styles.track}>
-                  <span className="place">1</span>
-                  <span className="time">00:18:12</span>
-                  <span className="speed">158 chars/min</span>
                   {/* the icon is one of the 30 names in server/utils/transports.mts
                       and the file is served from public/, so the url is fixed and the
                       bundler never sees it — there is nothing a stylesheet rule per
@@ -366,7 +378,7 @@ class Track extends Component<TrackProps, TrackState> {
 // in a flat route table a static segment wins over a dynamic one, so quick-start and laps keep
 // their own urls and this is an ordinary param — the length check the pattern used to do is here
 export const loader = ({ params }: Route.LoaderArgs) => {
-  if (params.raceId.length !== ID_LENGTH) {
+  if (params.raceId.length !== RACE_ID_LENGTH) {
     throw data(null, { status: 404 });
   }
 
@@ -378,9 +390,7 @@ export { default as ErrorBoundary } from 'components/NotFound/boundary';
 const Race = () => {
   const { raceId } = useParams();
 
-  const { id, anonymousToken, socket } = useSelector(({ user, fetch, race }) => ({
-    id: user.id,
-    anonymousToken: fetch.anonymousToken,
+  const { socket } = useSelector(({ race }) => ({
     socket: race.socket,
   }));
 
@@ -390,9 +400,6 @@ const Race = () => {
     <Track
       raceId={raceId!}
       parentUrl={base}
-      // a signed-in racer is known by their user id and everyone else by the token they
-      // were handed, which is what the server registers them under either way
-      userId={id || anonymousToken}
       // the parent sets the socket before it renders a race, so there is always one here
       socket={socket!}
       typeChar={typeChar}

@@ -3,6 +3,7 @@
 
 import type { Socket } from 'socket.io';
 
+import type { LanguageName } from '../../../../constants/languages/types.ts';
 import type Race from './Race.mts';
 
 // the handshake parser hangs the participant id and what kind of visitor it belongs
@@ -19,26 +20,45 @@ export type RaceStatus = 'created' | 'waiting at least one more racer'
 export interface RaceOptions {
   id: string;
   type: string;
-  language: string;
+  language: LanguageName;
   text: string;
+  // which catalogue row the text came from, so a finished race can be saved as a session the
+  // way a practice run is. the race takes its text from `texts` rather than a corpus of its
+  // own, which is what makes a race and a practice run comparable pieces of work
+  textId: number;
+  // how the store is told to forget a finished race. a callback rather than an import, so
+  // `Race` knows nothing about where races are kept — see store.mts
+  onEnd?: (race: Race) => void;
 }
 
 export interface RacerOptions {
-  id: string;
+  participant: string;
   type: RaceSocket['type'];
-  socket: RaceSocket;
+  // absent for a racer nobody is behind. no such racer exists yet; the field is optional
+  // because the bot that will be one has no socket to bind, and a Racer that requires one
+  // could not be it
+  socket?: RaceSocket;
   text: string;
   race: Race;
+  animal: string;
+  name: string;
   transport: string;
 }
 
 // one row of the leaderboard the client draws
 export interface RacerView {
+  // opaque, and scoped to this race. it used to be `participant` — the account id, or the
+  // anonymous cookie token the handshake accepts as identity — and that went out to every
+  // other racer in the room, which made a race a place to collect one
   id: string;
+  name: string;
   transport: string;
   start: number;
   end?: number;
   progress: number;
+  // the socket went away. they keep their lane and their progress, since that is a fact about
+  // the race, but nobody waits for them to finish
+  dropped?: boolean;
 }
 
 // what `move` broadcasts on top of the status
@@ -53,4 +73,7 @@ export interface RacerData extends MovePayload {
   typed: string;
   rest: string;
   users: RacerView[];
+  // which of `users` is the one asking. it used to match itself by its own account id, which
+  // it can no longer see, and being told is better than being able to work it out
+  you: string;
 }

@@ -3,8 +3,18 @@
 // `id` is what tells two keys carrying the same one apart
 
 // the two corpora, and the tag that links a layout to the syllables its lessons are drawn
-// from. a language is not a keyboard: russian has two layouts and both type the same russian
-export type LanguageName = 'english' | 'russian';
+// from. a language is not a keyboard: russian has two layouts and both type the same russian.
+//
+// a list rather than a bare union, because the names are needed at runtime too — the race
+// socket is handed one by a client and has to check it, and a check against a second copy of
+// the union is a check that can disagree with it
+export const LANGUAGE_NAMES = ['english', 'russian'] as const;
+
+export type LanguageName = typeof LANGUAGE_NAMES[number];
+
+export const isLanguageName = (value: string): value is LanguageName => (
+  (LANGUAGE_NAMES as readonly string[]).includes(value)
+);
 
 export type Finger = 'index' | 'middle' | 'ring' | 'pinky' | 'thumb';
 
@@ -53,14 +63,10 @@ export interface LanguageCorpus {
   // the learn mode's vocabulary. only english ships one, which is what makes that mode
   // english-only for now: a language with no list has nothing to build a lesson from
   learnWords?: string[];
-  // only english has any, and nothing reads them off here — the race socket requires
-  // the json directly
-  racesTexts?: string[];
 }
 
 export interface Language {
   name: LanguageName;
   nouns: Nouns;
   learnWords?: string[];
-  racesTexts?: string[];
 }

@@ -1,30 +1,25 @@
 import crypto from 'node:crypto';
 
 import { parseCookie } from 'cookie';
-import _ from 'lodash';
 
 import { ANONYMOUS_ID } from '../../../../constants/cookies.ts';
-import englishRacesTexts from '../../../../constants/languages/english/racesTexts.json' with { type: 'json' };
+import { isLanguageName } from '../../../../constants/languages/types.ts';
+import { RACE_ID_BYTES } from '../../../../constants/race.ts';
+import { pickText } from '../../../queries/texts.mts';
 import { getSessionUser } from '../../api/authenticate.mts';
 import Race from './Race.mts';
 import racesNamespace from './namespace.mts';
+import {
+  add, findById, findByParticipant, findOpen, remove,
+} from './store.mts';
 
 import type { RaceSocket, RacerData } from './types.mts';
 
-// only english has race texts so far, and a language without them yields undefined
-// here exactly as it did when this came through the bundled constants/languages
-const racesTexts: Record<string, string[]> = {
-  english: englishRacesTexts,
-};
-
-const races: Race[] = [];
-
-const findActiveRace = (participant: string) => (
-  _.find(races, race => (
-    _.some(race.racers, ({ id }) => id === participant)
-  ))
-);
-
+// a race takes its text from the catalogue, the same rows /practice draws on. it used to have a
+// corpus of its own — constants/languages/english/racesTexts.json, which held exactly one text
+// fifteen characters long — and the catalogue is better on every count: the check constraint
+// keeps a text between 100 and 200 characters, both languages have rows, and a race and a
+// practice run become comparable pieces of work rather than two different sizes of thing
 racesNamespace
   .on('connect', async baseSocket => {
     // the handshake below hangs the participant id and the kind of visitor it belongs
@@ -64,26 +59,26 @@ racesNamespace
 
     socket
       .on('get active race', (fn: (raceId?: string) => void) => {
-        let raceId: string | undefined;
+        const race = findByParticipant(socket.participant);
 
-        _.each(races, r => {
-          const p = _.find(r.racers, { id: socket.participant });
+        if (!race) {
+          fn();
 
-          if (p) {
-            raceId = r.id;
+          return;
+        }
 
-            if (p.socket !== socket) {
-              p.setSocket(socket);
-            }
+        const racer = race.getRacer(socket);
 
-            return false;
-          }
-        });
+        // the same visitor on a new socket: a reload, or a reconnect. the racer is still on
+        // the track, so it is the socket under them that is replaced rather than the racer
+        if (racer && racer.socket !== socket) {
+          racer.setSocket(socket);
+        }
 
-        fn(raceId);
+        fn(race.id);
       })
       .on('get race', (id: string, fn: (data: RacerData | string) => void) => {
-        const race = _.find(races, { id });
+        const race = findById(id);
 
         if (race) {
           let racer = race.getRacer(socket);
@@ -98,11 +93,17 @@ racesNamespace
           fn('Race is not exist');
         }
       })
-      .on('quick start', (language: string, fn: (data: string) => void) => {
-        const activeRace = findActiveRace(socket.participant);
-
-        if (activeRace) {
+      .on('quick start', async (language: string, fn: (data: string) => void) => {
+        if (findByParticipant(socket.participant)) {
           fn('Already have active race');
+
+          return;
+        }
+
+        // whatever the client says it is typing in, it says over a socket, so it is checked
+        // rather than passed to a query
+        if (!isLanguageName(language)) {
+          fn('Unknown language');
 
           return;
         }
@@ -110,32 +111,36 @@ racesNamespace
         // this used to match on status: 'waiting for participants', which the race
         // status machine never produces — so every quick start built its own race
         // and two players could not meet in one
-        let race = _.find(races, r => (
-          r.type === 'quick' && r.language === language && r.isOpen
-        ));
+        let race = findOpen('quick', language);
 
         if (!race) {
-          const text = _.sample(racesTexts[language]);
+          const text = await pickText({ language });
 
-          // only english has a corpus, and a race with no text is one nobody can
+          // the catalogue is seeded per language, and a race with no text is one nobody can
           // finish — the callback already carries the other refusals
           if (!text) {
-            fn('No races in this language yet');
+            fn('No texts in this language yet');
 
             return;
           }
 
-          const id = crypto.randomBytes(8)
-            .toString('hex');
+          // and again on this side of the await: two visitors pressing Start at the same
+          // moment both find nothing above, and without this they end up in a room each
+          race = findOpen('quick', language);
 
-          race = new Race({
-            id,
-            type: 'quick',
-            language,
-            text,
-          });
+          if (!race) {
+            race = new Race({
+              id: crypto.randomBytes(RACE_ID_BYTES)
+                .toString('hex'),
+              type: 'quick',
+              language,
+              text: text.content,
+              textId: text.id,
+              onEnd: remove,
+            });
 
-          races.push(race);
+            add(race);
+          }
         }
 
         race.addRacer(socket);
