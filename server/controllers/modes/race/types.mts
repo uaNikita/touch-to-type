@@ -53,8 +53,11 @@ export interface RacerView {
   id: string;
   name: string;
   transport: string;
-  start: number;
-  end?: number;
+  // milliseconds from the starting gun, and there only once they crossed the line — which is
+  // also the only thing that tells a finisher from a racer still going. it used to be `start`
+  // and `end`, two epoch timestamps: `start` was when the racer joined the *lobby*, so anybody
+  // who sat waiting for the countdown appeared to have taken that long over the text
+  time?: number;
   progress: number;
   // the socket went away. they keep their lane and their progress, since that is a fact about
   // the race, but nobody waits for them to finish

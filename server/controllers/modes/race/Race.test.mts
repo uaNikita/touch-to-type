@@ -124,6 +124,22 @@ describe('Race', () => {
     expect(race.status).toBe('endend');
   });
 
+  it('measures a finish from the gun rather than from when the racer joined', () => {
+    const { race, one } = ongoing();
+
+    vi.advanceTimersByTime(4000);
+
+    one.type(TEXT, () => {});
+
+    const [{ time }] = race.users;
+
+    // four seconds of typing, where ten had passed since the racer joined the lobby: the wire
+    // used to carry `start`, stamped on the way in, so both countdowns counted as time over
+    // the text and whoever waited longest looked slowest
+    expect(time).toBeGreaterThanOrEqual(4000);
+    expect(time).toBeLessThan(4200);
+  });
+
   it('stops waiting for a racer whose socket went away', () => {
     const { race, one, two } = ongoing();
 

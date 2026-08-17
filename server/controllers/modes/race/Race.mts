@@ -55,6 +55,11 @@ class Race {
 
   startDate: number;
 
+  // when the gun went off, and the anchor every racer's time is measured from. one clock for
+  // the whole field rather than one per racer: they are handed the same text at the same
+  // moment, and that is the whole of what makes two times in one race comparable
+  startedAt?: number;
+
   counter = 0;
 
   progress: number[] = [];
@@ -209,6 +214,8 @@ class Race {
 
     this.status = 'start';
 
+    this.startedAt = Date.now();
+
     this.move();
 
     this.status = 'ongoing';
@@ -350,11 +357,12 @@ class Race {
   }
 
   get users(): RacerView[] {
+    const { startedAt } = this;
+
     return this.racers.map(({
       id,
       name,
       transport,
-      start,
       end,
       dropped,
       typed,
@@ -362,9 +370,11 @@ class Race {
       id,
       name,
       transport,
-      start,
-      end,
       dropped,
+      // a racer cannot have finished before the gun, so one of these being absent means the
+      // other is too — but the clock is the race's and the finish is the racer's, so both are
+      // read rather than assumed
+      time: end && startedAt ? end - startedAt : undefined,
       progress: typed.length / this.text.length,
     }));
   }
