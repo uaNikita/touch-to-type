@@ -27,6 +27,9 @@ export interface RaceUser {
   // also how a finisher is told from a racer still going
   time?: number;
   dropped?: boolean;
+  // a pacemaker rather than a person. it is drawn on the lane rather than left to be worked
+  // out: a race that quietly pretends to be busier than it is has fooled you once you notice
+  bot?: boolean;
 }
 
 // a `move` always carries the status, plus whichever of the countdown and the racers the

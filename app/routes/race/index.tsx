@@ -17,11 +17,13 @@ const Block = () => {
           has to be said before the start, and once the text is moving the screen says it */}
       <ModeHead name="Race">The faster you type, the faster your animal runs</ModeHead>
 
-      {/* no bots: two racers are the minimum a race starts at and nothing fills the second
-          seat, so the line said something the mode cannot do */}
+      {/* what the visitor is agreeing to, and the pacemakers are said here rather than
+          discovered on the track — see BOT_FACTORS in constants/race.ts for why they are
+          not an opponent */}
       <p className={styles.info}>
         Press Start and you are put into a room that is waiting, or a new one is opened for you.
-        A race needs one other person to begin.
+        If nobody else turns up, pacemakers fill the empty lanes and run at about your speed —
+        so a race never waits on somebody else being here.
       </p>
 
       <button

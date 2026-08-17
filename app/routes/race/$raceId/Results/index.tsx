@@ -111,7 +111,10 @@ const Results = ({
                 picture rather than by reading four names back */}
             <Animal name={racer.animal} className={styles.animal} />
 
-            <span className={styles.name}>{racer.name}</span>
+            <span className={styles.name}>
+              {racer.name}
+              {racer.bot && <span className={styles.pacemaker}>pacemaker</span>}
+            </span>
 
             {racer.time
               ? (

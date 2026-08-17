@@ -259,16 +259,6 @@ class Track extends Component<TrackProps, TrackState> {
     typeChar(char, wrong);
   };
 
-  handleStart = () => {
-    const {
-      props: {
-        socket,
-      },
-    } = this;
-
-    socket.emit('start');
-  };
-
   // the line takes the focus by itself as this lands, since the countdown has just told the
   // racer to type — see `useTypingLoop`
   start = () => {
@@ -334,22 +324,16 @@ class Track extends Component<TrackProps, TrackState> {
       let statusContent;
 
       switch (status) {
+        // both of these used to be one screen with a Start game button on it. joining is the
+        // whole of asking for a race now, so what is left to say is what is being waited for —
+        // and that nobody is going to be left waiting indefinitely
         case 'created':
+        case 'waiting at least one more racer':
           statusContent = (
             <p className={styles.details}>
-              Waiting for other players…
-              {' '}
-              <button
-                type="button"
-                onClick={this.handleStart}
-              >
-                Start game
-              </button>
+              Waiting for racers — pacemakers will join if nobody does.
             </p>
           );
-          break;
-        case 'waiting at least one more racer':
-          statusContent = <p className={styles.details}>Waiting at least one more player...</p>;
           break;
         case 'waiting for racers':
           statusContent = <p className={styles.details}>Time to start: {counter}</p>;
@@ -396,7 +380,7 @@ class Track extends Component<TrackProps, TrackState> {
             )}
 
           {users!.map(({
-            id, name, progress, animal,
+            id, name, progress, animal, bot,
           }) => (
             // the place, the time and the speed used to be three spans of hardcoded text here —
             // 1st, 00:18:12, 158 chars/min — on class names no stylesheet answered for. what a
@@ -406,7 +390,10 @@ class Track extends Component<TrackProps, TrackState> {
               key={id}
               className={classnames(styles.user, { [styles.you]: id === you })}
             >
-              <span className={styles.name}>{name}</span>
+              <span className={styles.name}>
+                {name}
+                {bot && <span className={styles.pacemaker}>pacemaker</span>}
+              </span>
               <span className={styles.road}>
                 <span className={styles.track}>
                   {/* the drawing is inline, so it takes the lane's own colour: ink for the

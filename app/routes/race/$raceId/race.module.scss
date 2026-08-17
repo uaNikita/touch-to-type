@@ -47,6 +47,15 @@
   overflow: hidden;
 }
 
+// under the name rather than beside it: the lane is 200px wide and a name has first claim on
+// it. quiet, because it is a fact about the lane and not a warning about it
+.pacemaker {
+  display: block;
+  color: var(--tt-muted);
+  font-size: var(--tt-text-2xs);
+  font-style: normal;
+}
+
 .road {
   display: block;
   flex-basis: calc(100% - 200px);

@@ -82,6 +82,14 @@
   white-space: nowrap;
 }
 
+// beside the name here, where the row has the width the lane did not
+.pacemaker {
+  margin-left: var(--tt-space-2);
+  color: var(--tt-muted);
+  font-size: var(--tt-text-2xs);
+  font-style: normal;
+}
+
 // the same mark the lane carries, so the row and the lane are found the same way
 .you .name {
   color: var(--tt-gold);
