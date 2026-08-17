@@ -70,8 +70,9 @@ class Racer {
     // socket has to be put in it again
     socket.join(race.id);
 
+    // there is no 'start' here any more. it was the client's Start game button, and joining a
+    // race is now the whole of asking for one: `addRacer` opens the lobby and pacemakers fill it
     socket
-      .on('start', race.waitMinimumRacers.bind(race))
       .on('type', this.type.bind(this))
       .on('disconnect', () => {
         // a racer who came back on a new socket is not the one this listener belongs to —

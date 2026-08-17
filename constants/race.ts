@@ -70,6 +70,31 @@ export const rank = <T extends Standing>(racers: readonly T[]): T[] => (
   })
 );
 
+// how many lanes a lobby nobody came to is filled to. three rather than two because two lanes
+// read as a duel and the mode is a race, and rather than five because every lane past the third
+// is another pacemaker to wait for and none of them is a person
+export const FIELD = 3;
+
+// what a pacemaker runs at before it has seen the visitor type. it only matters for the first
+// few seconds of a race and it is deliberately unremarkable: roughly 36 wpm
+export const BOT_CPM = 180;
+
+// and what it runs at afterwards, as a multiple of the fastest human in the race. the first one
+// is under 1 on purpose — a race where every pacemaker beats you is a race that teaches you
+// nothing except that you are slow — and the rest are close enough above to be worth chasing.
+// they are fixed once, a few seconds in, rather than tracked: a pacemaker that keeps adjusting
+// is one you can neither beat nor lose to, and then the race is a decoration
+export const BOT_FACTORS = [0.92, 1.06, 1.18];
+
+// nobody types at 4 characters a minute, and nobody types at 900. a visitor who taps two keys
+// and stops would otherwise calibrate the field to a crawl
+const BOT_MIN_CPM = 90;
+const BOT_MAX_CPM = 700;
+
+export const botCpm = (humanCpm: number, factor: number) => Math.round(
+  Math.min(Math.max(humanCpm * factor, BOT_MIN_CPM), BOT_MAX_CPM),
+);
+
 const SUFFIXES: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' };
 
 // 1st, 2nd, 3rd, 4th — and 11th through 13th, which the last digit alone gets wrong

@@ -15,6 +15,7 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 
+import { FIELD } from '../../../../constants/race.ts';
 import Race from './Race.mts';
 import * as store from './store.mts';
 
@@ -38,6 +39,9 @@ const TO_THE_FLAG = 6100;
 const FINISH_GRACE = 1000 * 30;
 
 const RESULTS_GRACE = 1000 * 60;
+
+// how long a lobby holds before another pacemaker joins it — see FILL_EVERY in Race.mts
+const FILL_EVERY = 2000;
 
 // what Racer.setSocket needs and nothing more: somewhere to register a handler, a room to
 // join, and a way for the test to fire one back
@@ -109,6 +113,83 @@ describe('Race', () => {
     const { race } = ongoing();
 
     expect(race.status).toBe('ongoing');
+  });
+
+  it('fills a lobby nobody came to, and then runs it', () => {
+    const race = newRace();
+
+    join(race, fakeSocket('alone'));
+
+    // joining is the whole of asking for a race: there is no Start to press, so the lobby is
+    // already waiting by the time this returns
+    expect(race.status).toBe('waiting at least one more racer');
+
+    vi.advanceTimersByTime(FILL_EVERY);
+
+    expect(race.users).toHaveLength(2);
+    expect(race.users[1].bot).toBe(true);
+
+    // one pacemaker is not a field, and a pacemaker arriving deliberately does not start the
+    // race — otherwise the first one to turn up would end the filling
+    expect(race.status).toBe('waiting at least one more racer');
+
+    vi.advanceTimersByTime(FILL_EVERY);
+
+    expect(race.users).toHaveLength(FIELD);
+    expect(race.status).not.toBe('waiting at least one more racer');
+
+    vi.advanceTimersByTime(TO_THE_FLAG);
+
+    expect(race.status).toBe('ongoing');
+  });
+
+  it('leaves a lobby two people are in alone', () => {
+    const race = newRace();
+
+    join(race, fakeSocket('one'));
+    join(race, fakeSocket('two'));
+
+    vi.advanceTimersByTime(FILL_EVERY * 4);
+
+    // the second person is what a lobby is held open for, so it closed — and a race with people
+    // in it is not one to put a machine into
+    expect(race.users).toHaveLength(2);
+    expect(race.users.some(({ bot }) => bot)).toBe(false);
+  });
+
+  it('runs the pacemakers only once the gun goes off, and finishes with them', () => {
+    const race = newRace();
+
+    join(race, fakeSocket('alone'));
+
+    vi.advanceTimersByTime(FILL_EVERY * 2);
+
+    // still in the countdown: a pacemaker waits like everybody else
+    expect(race.users.every(({ progress }) => progress === 0)).toBe(true);
+
+    vi.advanceTimersByTime(TO_THE_FLAG);
+    vi.advanceTimersByTime(30000);
+
+    // TEXT is nineteen characters and the slowest pacemaker runs at 90 a minute at the least,
+    // so half a minute is long past enough for both of them to be over the line
+    expect(race.users.filter(({ bot }) => bot).every(({ time }) => time)).toBe(true);
+  });
+
+  it('keeps a pacemaker out of the results', () => {
+    const handed: RaceResult[][] = [];
+    const race = newRace(undefined, results => handed.push(results));
+
+    join(race, fakeSocket('account_1', 'user'));
+
+    vi.advanceTimersByTime(FILL_EVERY * 2 + TO_THE_FLAG);
+
+    race.end();
+
+    const [field] = handed;
+
+    // one row, for the one racer with an account — and the field is what it says: three lanes
+    expect(field.map(({ userId }) => userId)).toEqual(['account_1']);
+    expect(field[0].fieldSize).toBe(FIELD);
   });
 
   it('ends as soon as the last racer finishes', () => {

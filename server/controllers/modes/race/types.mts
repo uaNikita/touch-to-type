@@ -14,6 +14,10 @@ export interface RaceSocket extends Socket {
   type: 'user' | 'anonymous';
 }
 
+// and what a racer can be. 'bot' is the one a socket never carries: a pacemaker has no
+// handshake, and it is what keeps them out of `race_results` without a check of their own
+export type ParticipantType = RaceSocket['type'] | 'bot';
+
 // 'endend' is a typo, and load-bearing: it is the value every client compares against
 export type RaceStatus = 'created' | 'waiting at least one more racer'
   | 'waiting for racers' | 'final countdown' | 'start' | 'ongoing' | 'endend';
@@ -42,8 +46,8 @@ export interface RacerOptions {
   // it comes from calls it that: `Racer` has a `type()` method, and an option of that name is
   // silently dropped by the `_.defaults` the constructor is — which is fine for an option nobody
   // reads and a bug the moment one does. a saved result depends on this being right, and the bot
-  // that has no socket at all will be a third value of it
-  participantType: RaceSocket['type'];
+  // that has no socket at all is a third value of it
+  participantType: ParticipantType;
   // absent for a racer nobody is behind. no such racer exists yet; the field is optional
   // because the bot that will be one has no socket to bind, and a Racer that requires one
   // could not be it
@@ -74,6 +78,10 @@ export interface RacerView {
   // the socket went away. they keep their lane and their progress, since that is a fact about
   // the race, but nobody waits for them to finish
   dropped?: boolean;
+  // a pacemaker rather than a person, and the client says so on the lane. hiding it would make
+  // every race look busier than it is, and a visitor who works it out afterwards has been
+  // fooled rather than kept company
+  bot?: boolean;
 }
 
 // what `move` broadcasts on top of the status

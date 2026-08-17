@@ -1,6 +1,9 @@
 import _ from 'lodash';
 
-import { racerIdentity, rank } from '../../../../constants/race.ts';
+import {
+  BOT_FACTORS, FIELD, racerIdentity, rank,
+} from '../../../../constants/race.ts';
+import Bot from './Bot.mts';
 import racesNamespace from './namespace.mts';
 import Racer from './Racer.mts';
 
@@ -31,6 +34,12 @@ const IDLE = 1000 * 60 * 60;
 
 // how often the ongoing race re-reads every lane and broadcasts what moved
 const POLL = 500;
+
+// how long a lobby holds before another pacemaker joins it. it is the whole of the visitor's
+// wait, so it is short: two of these and the countdown is running, which puts a lone visitor
+// on the start line about ten seconds after they pressed Start. a real second racer arriving
+// starts the race immediately instead
+const FILL_EVERY = 2000;
 
 // the status machine, and `RaceStatus` in types.mts lists its states in the order this
 // walks them. every step broadcasts through `move`, so the client follows the same order
@@ -77,6 +86,8 @@ class Race {
 
   finishTimeout?: NodeJS.Timeout;
 
+  fillTimeout?: NodeJS.Timeout;
+
   resultsTimeout?: NodeJS.Timeout;
 
   constructor(options: RaceOptions) {
@@ -109,6 +120,13 @@ class Race {
     clearTimeout(this.countdownTimeout);
     clearTimeout(this.pollTimeout);
     clearTimeout(this.finishTimeout);
+    clearTimeout(this.fillTimeout);
+
+    this.racers.forEach(racer => {
+      if (racer instanceof Bot) {
+        racer.stop();
+      }
+    });
   }
 
   getRacer({ participant }: { participant: string }) {
@@ -218,6 +236,15 @@ class Race {
     this.status = 'start';
 
     this.startedAt = Date.now();
+
+    // the lobby is closed, so nothing else is joining it
+    clearTimeout(this.fillTimeout);
+
+    this.racers.forEach(racer => {
+      if (racer instanceof Bot) {
+        racer.run();
+      }
+    });
 
     this.move();
 
@@ -347,27 +374,29 @@ class Race {
   }
 
   addRacer(socket: RaceSocket) {
-    const { animal, name } = racerIdentity(
-      socket.participant,
-      this.racers.map(({ animal: taken }) => taken),
-    );
-
     const racer = new Racer({
       participant: socket.participant,
       participantType: socket.type,
       socket,
       text: this.text,
       race: this,
-      animal,
-      name,
+      ...this.identity(),
     });
 
     this.racers.push(racer);
 
+    // the first racer opens the lobby. it used to take a Start button, which meant a visitor
+    // arriving alone sat in a room that had not begun waiting for anybody — pressing Start to
+    // reach a race and then Start again to begin waiting for it
+    this.waitMinimumRacers();
+
+    // and a second *person* is what a lobby is held open for, so one arriving closes it
     if (this.status === 'waiting at least one more racer'
       && this.racers.length > 1) {
       this.waitRacers();
     }
+
+    this.armFill();
 
     this.move({
       users: this.users,
@@ -376,10 +405,88 @@ class Race {
     return racer;
   }
 
-  // the two lobby statuses: nobody is counting down yet, so a newcomer can still be
-  // added without joining a race that has already begun
+  // who the next racer is on this track, human or not
+  identity(seed?: string) {
+    return racerIdentity(
+      seed ?? String(this.racers.length),
+      this.racers.map(({ animal: taken }) => taken),
+    );
+  }
+
+  // a lobby nobody came to fills itself, one pacemaker at a time rather than all at once: they
+  // arrive the way people would, and a visitor watching a lane appear every couple of seconds is
+  // being shown what is happening rather than handed a field out of nowhere
+  armFill() {
+    clearTimeout(this.fillTimeout);
+
+    if (!this.isFilling || this.racers.length >= FIELD) {
+      return;
+    }
+
+    this.fillTimeout = setTimeout(() => this.addBot(), FILL_EVERY);
+  }
+
+  addBot() {
+    if (!this.isFilling || this.racers.length >= FIELD) {
+      return;
+    }
+
+    const index = this.racers.filter(racer => racer instanceof Bot).length;
+
+    this.racers.push(new Bot({
+      // no socket and no account, so nothing about this reaches the wire or a saved result —
+      // `results()` keeps a row for a 'user' and this is not one
+      participant: `${this.id}-pacemaker-${index}`,
+      participantType: 'bot',
+      text: this.text,
+      race: this,
+      factor: BOT_FACTORS[index] ?? BOT_FACTORS[BOT_FACTORS.length - 1],
+      ...this.identity(`${this.id}-pacemaker-${index}`),
+    }));
+
+    // deliberately not `racers.length > 1` the way a person arriving is: a pacemaker joining
+    // must not start the race, or the first one to turn up would end the filling and every
+    // lone visitor would race exactly one of them
+    if (this.racers.length >= FIELD) {
+      this.waitRacers();
+    }
+
+    this.move({ users: this.users });
+
+    this.armFill();
+  }
+
+  // the three statuses before the gun. `waiting for racers` is in it because that two-second
+  // count is *for* a late arrival — and because a racer leaving during it has not raced, so
+  // `dropRacer` should take their lane away rather than leave an abandoned one on the track
   get isOpen() {
+    return ['created', 'waiting at least one more racer', 'waiting for racers'].includes(this.status);
+  }
+
+  // and the narrower one, which is what pacemakers are added on: still nobody to race, and
+  // nothing counting down. it is deliberately *not* `isOpen` — the moment a second person
+  // arrives the race is a real one, and filling it would put a machine in a race with people
+  get isFilling() {
     return ['created', 'waiting at least one more racer'].includes(this.status);
+  }
+
+  // how fast the quickest person in this race is going, in characters a minute, or null before
+  // anybody has typed anything. it is what the pacemakers set themselves to — the quickest
+  // rather than the average, since a pacemaker slower than the field is not pacing anyone
+  get humanPace() {
+    const { startedAt } = this;
+
+    if (!startedAt) {
+      return null;
+    }
+
+    const elapsed = Date.now() - startedAt;
+
+    const typed = this.racers
+      .filter(racer => racer.participantType !== 'bot')
+      .reduce((most, racer) => Math.max(most, racer.typed.length), 0);
+
+    return elapsed > 0 && typed > 0 ? (typed * 60000) / elapsed : null;
   }
 
   // whether the race has anybody left to wait for. a dropped racer counts as done for this and
@@ -398,11 +505,14 @@ class Race {
       end,
       dropped,
       typed,
+      participantType,
     }) => ({
       id,
       name,
       animal,
       dropped,
+      // said out loud rather than hidden: see RacerView in types.mts
+      bot: participantType === 'bot' ? true : undefined,
       // a racer cannot have finished before the gun, so one of these being absent means the
       // other is too — but the clock is the race's and the finish is the racer's, so both are
       // read rather than assumed

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import animals from './animals.json';
 import {
-  ANIMALS, ordinal, racerIdentity, rank,
+  ANIMALS, BOT_FACTORS, botCpm, ordinal, racerIdentity, rank,
 } from './race';
 
 describe('racerIdentity', () => {
@@ -102,6 +102,28 @@ describe('rank', () => {
     // the lanes are drawn in join order and the result screen in finish order, off the same
     // array — so ranking may not be the thing that reorders the track
     expect(racers[0].name).toBe('later');
+  });
+});
+
+describe('botCpm', () => {
+  it('sets a pacemaker to a multiple of the pace it was shown', () => {
+    expect(botCpm(300, 1.06)).toBe(318);
+  });
+
+  it('puts the first pacemaker under the visitor', () => {
+    const [first] = BOT_FACTORS;
+
+    // the one thing about the field that is not decoration: a race where every pacemaker beats
+    // you is a race that teaches you nothing except that you are slow
+    expect(first).toBeLessThan(1);
+    expect(botCpm(300, first)).toBeLessThan(300);
+  });
+
+  it('refuses a pace nobody types at', () => {
+    // two keys and a stop would otherwise calibrate the whole field to a crawl, and a paste
+    // to something nobody could follow
+    expect(botCpm(4, 1)).toBeGreaterThan(50);
+    expect(botCpm(9000, 1)).toBeLessThan(1000);
   });
 });
 
