@@ -185,7 +185,7 @@ environment, and `vite.config.mjs` only has to say what is different about each:
 
 | Environment | Entry | Output | Notes |
 |---|---|---|---|
-| `client` | react-router's own `entry.client.tsx` | `build/client/assets/*-<hash>.{js,css}` + `public/` copied verbatim | one chunk per route, so a page loads what it needs; svgo pass over the copied images |
+| `client` | react-router's own `entry.client.tsx` | `build/client/assets/*-<hash>.{js,css}` + `public/` copied verbatim | one chunk per route, so a page loads what it needs; an svgo pass over `build/client/images`, which the thirty transport icons were the only inhabitants of — the plugin is guarded and does nothing while there are none |
 | `ssr` | `server/app.mts` | `build/server/index.js`, which exports `app` | deps stay external except `react-day-picker` |
 
 The ssr entry is **the express app**, not a react entry — that is the whole of why one module
@@ -428,11 +428,15 @@ store/          The zustand store: index.ts (factory), react.tsx (the react bind
 constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
                 learn.ts (the learn mode's thresholds and its progression rules),
                 texts.ts (the catalogue's vocabulary and length bounds),
+                race.ts (the id length, the forty animals, the identity and the ranking)
+                + animals.json (their drawings, which only components/Animal reads),
                 per-language keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
 static/         SCSS sources, and nothing else — the vendored fontawesome package went
                 with the webfont it was.
-public/         Copied to build/client/ verbatim: images, media, favicon.
+public/         Copied to build/client/ verbatim: the favicon and the metronome sample. There
+                is no images/ left in it — the racers' animals are drawings in
+                constants/animals.json, rendered inline by components/Animal.
 ```
 
 There is no `client/` any more: react-router's default `entry.client.tsx` does the hydrating,
@@ -557,9 +561,10 @@ seventeen drawings and nothing else. Don't reintroduce an icon font.
   `className={styles.foo}`. Class names are `[name]__[local]___[hash:base64:5]`; the client
   and SSR builds hash identically, which is what makes hydration match — don't change
   `css.modules.generateScopedName` for one build only. No dynamic key into a module is left:
-  the last was `styles[dataMessage.ending]` in the flying-words game, and `Race` had one for the
-  30 transport icons, which sets `backgroundImage` inline instead, since the url is fixed and
-  served from `public/`. Keep it that way — a key built at runtime is a class name no grep finds.
+  the last was `styles[dataMessage.ending]` in the flying-words game, and `Race` had one per
+  transport icon, which then set `backgroundImage` inline instead and now renders the drawing
+  itself — see [Race mode](#race-mode-work-in-progress). Keep it that way: a key built at runtime
+  is a class name no grep finds.
 - plain `*.scss` (and `static/styles/**`) → global. Use `className` for these, `classnames`
   when conditional. Both appear on one element in places — `routes/race/laps`'s button is
   `` `button ${styles.button}` ``.
@@ -1091,7 +1096,8 @@ nothing and only keeps the beat — its two controls are a settings row now, and
 whatever reads out on the left — its `statistic` prop, defaulting to the live hits/speed/typos
 trio), `ModeHead` (the mode's name at the top of its column, with the tagline rule below),
 `TypingText` (the line itself), `TypingSurface` (the focusable box it is drawn in — see
-[Typing loop](#typing-loop)) and `Slider` (a Radix Slider behind an
+[Typing loop](#typing-loop)), `Animal` (one of the forty racer drawings, by name — the one
+component that turns data into elements, and the Race mode is its only caller) and `Slider` (a Radix Slider behind an
 rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`, plus a
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
 slider gets no height from `static/styles/components/_slider.scss`; the consumer must set one.
@@ -1627,8 +1633,28 @@ cookie. The pick walks forward past animals already on the track: two racers sha
 two identical drawings in two lanes. `RacerView.id` is **opaque and race-scoped**; it used to be
 `participant` — the account id, or the anonymous cookie token the handshake accepts as identity —
 and that went out to every other racer in the room. `RacerData.you` is how a client now knows
-which lane is its own. The transport icons in `server/utils/transports.mts` are still what gets
-drawn, until the animal drawings land in `public/images/animals/`.
+which lane is its own.
+
+**The forty drawings are `constants/animals.json`, and `components/Animal` is what renders one.**
+That is a wrapper component where the [icons rule](#icons) says there should not be one, and the
+reason is that lucide's rule does not reach: an icon is `import { Flag }`, chosen where it is
+drawn, and an animal is chosen by the *server* — the name arrives over a socket, and no import
+takes a string. So the drawing has to be data, and something has to turn data into elements.
+
+**It is inlined rather than served from `public/images/`, for what `currentColor` then buys.** The
+lane's own colour reaches the animal by plain inheritance, so which lane is yours (gold) and which
+theme is on are both already answered — where an svg behind `background-image` is a separate
+document that no page variable can reach, and the alternative, `mask-image`, reads alpha only and
+paints a solid square wherever it is unsupported. The cost is ~38 kB of path data, which rolldown
+puts in a chunk of its own (`Animal-*.js`, ~13 kB gzipped) that only a visitor who opens the Race
+section loads. It also means Laps can draw thirty rows without thirty requests.
+
+The data is json for the reason the language corpora are: 39 kB of generated path strings is not
+a file `@stylistic/max-len` should be run over. `constants/race.test.ts` is what holds it to
+`ANIMALS` — a name with no drawing is an empty lane, and no build or typecheck can see one, since
+`Animal` takes a `string` on purpose (a name off a socket is not proof). `server/utils/transports.mts`
+and the thirty svgs in `public/images/transport/` are **deleted**; `RacerView.animal` replaced
+`RacerView.transport`, and the two are what the identity already carried.
 
 **A racer's time is the race's clock, not their own.** `Race.startedAt` is stamped when the gun
 goes off and `RacerView.time` is milliseconds from it — one anchor for the whole field, which is

@@ -167,9 +167,10 @@ const Block = () => (
 
       <p>
         Press <b>Start</b> and you are dropped into a room that is already waiting, or a new one
-        is opened for you. You race as an animal — Swift Otter, Bold Ibex, Quiet Hare — and it is
-        the same animal every time, so the others come to know you by it. Your vehicle slides
-        along its own dashed lane as you type, with a chequered flag at the end of it. Somebody
+        is opened for you. You race as an animal — Swift Otter, Bold Ibex, Quiet Hare — one of
+        forty, and the same one every time, so the others come to know you by it. It runs along
+        its own dashed lane as you type, with a chequered flag at the end of it; yours is the
+        lane drawn in gold, so you never have to hunt for it. Somebody
         presses <em>Start game</em>, then a short wait, then three-two-one in gold across the
         screen, and the text is live: one of the same passages Practice hands out, so a race is a
         real piece of typing rather than a sprint. Everyone’s progress updates twice a second, so
