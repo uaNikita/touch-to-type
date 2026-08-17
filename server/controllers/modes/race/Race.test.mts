@@ -12,7 +12,7 @@
 // socket.io server would mean an http server, and none of these questions need one.
 
 import {
-  beforeEach, describe, expect, it, vi,
+  afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 
 import Race from './Race.mts';
@@ -96,6 +96,13 @@ const ongoing = () => {
 describe('Race', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+  });
+
+  // handing the clock back matters here rather than being tidiness: vitest's own teardown runs
+  // on timers, and a file that finishes with fake ones still installed has been seen to fail the
+  // run with four errors out of `listOnTimeout` while every test in it passed
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('counts down to ongoing once a second racer joins', () => {
@@ -252,6 +259,13 @@ describe('Race', () => {
 describe('the store', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+  });
+
+  // handing the clock back matters here rather than being tidiness: vitest's own teardown runs
+  // on timers, and a file that finishes with fake ones still installed has been seen to fail the
+  // run with four errors out of `listOnTimeout` while every test in it passed
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('does not count a finished race as one you are in', () => {
