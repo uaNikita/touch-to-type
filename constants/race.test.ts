@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import animals from './animals.json';
 import {
   ANIMALS, ordinal, racerIdentity, rank,
 } from './race';
@@ -41,6 +42,26 @@ describe('racerIdentity', () => {
     const { animal } = racerIdentity('user_123', ANIMALS);
 
     expect(ANIMALS).toContain(animal);
+  });
+});
+
+// the drawings and the names are two halves of one contract, and nothing else holds them
+// together: a name with no drawing is an empty lane, which no build and no typecheck can see.
+// `components/Animal` takes a string on purpose — a name off a socket is not proof — so this is
+// where the forty we do ship are checked
+describe('animals.json', () => {
+  it('has a drawing for every animal a racer can be', () => {
+    const drawn = new Set(Object.keys(animals));
+
+    expect(ANIMALS.filter(animal => !drawn.has(animal))).toEqual([]);
+  });
+
+  it('draws something in each of them', () => {
+    const empty = Object.entries(animals)
+      .filter(([, { shapes }]) => !shapes.length)
+      .map(([name]) => name);
+
+    expect(empty).toEqual([]);
   });
 });
 
