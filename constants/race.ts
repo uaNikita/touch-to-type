@@ -103,8 +103,7 @@ const hash = (seed: string) => {
 // `taken` is the animals already on this track. two racers sharing one would be two identical
 // drawings in two lanes, which is the one thing a racer may not share, so the pick walks
 // forward from the seeded one until it finds a free animal. past forty racers every animal is
-// taken and the seeded one is handed out twice — a duplicate beats no racer, the way it does
-// for the transport icons.
+// taken and the seeded one is handed out twice — a duplicate beats no racer at all.
 export const racerIdentity = (seed: string, taken: readonly string[] = []): RacerIdentity => {
   const h = hash(seed);
   const from = h % ANIMALS.length;

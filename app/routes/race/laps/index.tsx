@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { format } from 'date-fns';
 
 import { ordinal } from 'constants/race';
+import Animal from 'components/Animal';
 
 import { getSessionUserFromRequest } from '../../../../server/controllers/api/authenticate.mts';
 import { getLaps } from '../../../../server/queries/race.mts';
@@ -82,13 +83,14 @@ const Block = ({ loaderData }: Route.ComponentProps) => {
             <span className={styles.field}>of {fieldSize}</span>
           </span>
 
+          {/* the animal is on the row because it can differ from race to race — the pick walks
+              past one already on the track — so "which one was I" is a real question. the
+              drawing rather than the word: it is the thing that was on the lane */}
+          <Animal name={animal} className={styles.animal} />
+
           <span className={styles.when}>
             {format(new Date(finishedAt), 'd MMM, HH:mm')}
           </span>
-
-          {/* the animal is on the row because it can differ from race to race — the pick walks
-              past one already on the track — so "which one was I" is a real question */}
-          <span className={styles.animal}>{animal}</span>
 
           <span className={styles.time}>
             {timeMs === null

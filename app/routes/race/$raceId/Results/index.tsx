@@ -3,6 +3,7 @@ import classnames from 'classnames';
 
 import { ordinal, rank } from 'constants/race';
 import { useSelector } from 'store/react';
+import Animal from 'components/Animal';
 
 import useQuickStart from '../../useQuickStart';
 
@@ -105,6 +106,11 @@ const Results = ({
             className={classnames(styles.row, { [styles.you]: racer.id === you })}
           >
             <span className={styles.rank}>{ordinal(index + 1)}</span>
+
+            {/* the same drawing that was in the lane, so a row is matched to a racer by the
+                picture rather than by reading four names back */}
+            <Animal name={racer.animal} className={styles.animal} />
+
             <span className={styles.name}>{racer.name}</span>
 
             {racer.time

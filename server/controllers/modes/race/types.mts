@@ -52,7 +52,6 @@ export interface RacerOptions {
   race: Race;
   animal: string;
   name: string;
-  transport: string;
 }
 
 // one row of the leaderboard the client draws
@@ -62,7 +61,10 @@ export interface RacerView {
   // other racer in the room, which made a race a place to collect one
   id: string;
   name: string;
-  transport: string;
+  // which of the forty drawings is theirs, and the name above carries the same word — so the
+  // picture and the name cannot say different animals. it was one of thirty transport icons,
+  // handed out at random and unrelated to anything about the racer
+  animal: string;
   // milliseconds from the starting gun, and there only once they crossed the line — which is
   // also the only thing that tells a finisher from a racer still going. it used to be `start`
   // and `end`, two epoch timestamps: `start` was when the racer joined the *lobby*, so anybody

@@ -10,6 +10,7 @@ import type { StoreActions } from 'store/types';
 
 import Loader from 'components/Loader';
 
+import Animal from 'components/Animal';
 import Keypad from 'components/Keypad';
 import TypingText from 'components/TypingText';
 
@@ -395,7 +396,7 @@ class Track extends Component<TrackProps, TrackState> {
             )}
 
           {users!.map(({
-            id, name, progress, transport,
+            id, name, progress, animal,
           }) => (
             // the place, the time and the speed used to be three spans of hardcoded text here —
             // 1st, 00:18:12, 158 chars/min — on class names no stylesheet answered for. what a
@@ -408,17 +409,16 @@ class Track extends Component<TrackProps, TrackState> {
               <span className={styles.name}>{name}</span>
               <span className={styles.road}>
                 <span className={styles.track}>
-                  {/* the icon is one of the 30 names in server/utils/transports.mts
-                      and the file is served from public/, so the url is fixed and the
-                      bundler never sees it — there is nothing a stylesheet rule per
-                      transport would add over setting it here */}
+                  {/* the drawing is inline, so it takes the lane's own colour: ink for the
+                      field and gold for yours, both from the rule beside .you. it used to be
+                      a background-image out of public/images/transport/, which is a separate
+                      document and could be handed no colour at all */}
                   <span
-                    className={styles.transport}
-                    style={{
-                      left: `${progress * 100}%`,
-                      backgroundImage: `url(/images/transport/${transport}.svg)`,
-                    }}
-                  />
+                    className={styles.runner}
+                    style={{ left: `${progress * 100}%` }}
+                  >
+                    <Animal name={animal} className={styles.animal} />
+                  </span>
                 </span>
               </span>
             </p>

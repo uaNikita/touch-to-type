@@ -15,7 +15,7 @@ const Block = () => {
     <>
       {/* the tagline is tied to the state, and this is the state it belongs to: what a race is
           has to be said before the start, and once the text is moving the screen says it */}
-      <ModeHead name="Race">The faster you type, the faster your car goes</ModeHead>
+      <ModeHead name="Race">The faster you type, the faster your animal runs</ModeHead>
 
       {/* no bots: two racers are the minimum a race starts at and nothing fills the second
           seat, so the line said something the mode cannot do */}

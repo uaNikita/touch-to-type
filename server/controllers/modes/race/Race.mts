@@ -1,7 +1,6 @@
 import _ from 'lodash';
 
 import { racerIdentity, rank } from '../../../../constants/race.ts';
-import transports from '../../../utils/transports.mts';
 import racesNamespace from './namespace.mts';
 import Racer from './Racer.mts';
 
@@ -348,14 +347,6 @@ class Race {
   }
 
   addRacer(socket: RaceSocket) {
-    const availableTransports = transports.filter(transport => (
-      !_.find(this.racers, { transport })
-    ));
-
-    // past thirty racers every icon is taken, and handing out a duplicate beats
-    // handing out none
-    const [fallback] = transports;
-
     const { animal, name } = racerIdentity(
       socket.participant,
       this.racers.map(({ animal: taken }) => taken),
@@ -369,7 +360,6 @@ class Race {
       race: this,
       animal,
       name,
-      transport: _.sample(availableTransports) ?? fallback,
     });
 
     this.racers.push(racer);
@@ -404,14 +394,14 @@ class Race {
     return this.racers.map(({
       id,
       name,
-      transport,
+      animal,
       end,
       dropped,
       typed,
     }) => ({
       id,
       name,
-      transport,
+      animal,
       dropped,
       // a racer cannot have finished before the gun, so one of these being absent means the
       // other is too — but the clock is the race's and the finish is the racer's, so both are

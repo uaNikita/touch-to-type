@@ -31,9 +31,10 @@
   align-items: center;
 }
 
-// which lane is yours, and gold as a text colour rather than a fill — the one thing on the
-// track that has to be findable without reading it
-.you .name {
+// which lane is yours, and the whole lane says it: the name and the drawing both take this,
+// since the animal is inline and painted in currentColor. that is what it is for — the one
+// thing on a track of five that has to be findable without reading anything
+.you .name, .you .runner {
   color: var(--tt-gold);
 }
 
@@ -90,19 +91,28 @@
   }
 }
 
-.transport {
-  width: 100px;
-  height: 50px;
+// the moving part of the lane. it is square where the transport icon was 100×50, because the
+// drawings are a 24×24 viewBox — a wide box would have left half a lane of air in front of
+// every animal and made the nose of it lie about the progress
+.runner {
+  width: 44px;
+  height: 44px;
   position: absolute;
   bottom: 0;
-  background-repeat: no-repeat;
-  background-size: contain;
-  background-position: bottom right;
+  // the drawing's leading edge is what sits at the progress mark, so the box hangs back
+  // from it rather than starting there
   transform: translateX(-100%);
+  color: var(--tt-ink);
   // matched to how often the server broadcasts progress, and linear rather than eased: a
   // lane's next position arrives every 500ms, so anything shorter animates for a moment and
   // then sits still for the rest of the tick, which reads as a twitch rather than as movement
   transition: left 500ms linear;
+}
+
+.animal {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 // the block above it already carries the gap, so this only says how far the lanes below sit

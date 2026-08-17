@@ -19,7 +19,9 @@ export type RaceStatus
 export interface RaceUser {
   id: string;
   name: string;
-  transport: string;
+  // which of the forty drawings in constants/animals.json is theirs. the name carries the same
+  // word, so the picture and the label cannot disagree
+  animal: string;
   progress: number;
   // milliseconds from the starting gun, and there only once they crossed the line — so it is
   // also how a finisher is told from a racer still going

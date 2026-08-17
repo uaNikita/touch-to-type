@@ -27,8 +27,6 @@ class Racer {
 
   declare name: string;
 
-  declare transport: string;
-
   // what the rest of the field is told this racer is. `participant` — the account id or the
   // anonymous cookie token — stays on this side of the wire: see RacerView in types.mts
   id: string;

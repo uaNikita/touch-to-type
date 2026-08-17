@@ -10,7 +10,7 @@
   display: grid;
   // place · when · animal · time, and then the text across the whole width beneath them: it is
   // the longest thing on the row and the least of what is being compared down the column
-  grid-template-columns: 5em 1fr auto auto;
+  grid-template-columns: 5em 22px 1fr auto;
   gap: var(--tt-space-1) var(--tt-space-3);
   align-items: baseline;
   border-bottom: 1px solid var(--tt-rule);
@@ -27,12 +27,16 @@
   font-size: var(--tt-text-2xs);
 }
 
-.when, .animal {
+.when {
   color: var(--tt-muted);
 }
 
 .animal {
-  font-style: italic;
+  width: 22px;
+  height: 22px;
+  display: block;
+  align-self: center;
+  color: var(--tt-ink);
 }
 
 .time {

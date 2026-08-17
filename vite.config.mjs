@@ -93,8 +93,10 @@ export default defineConfig({
   ],
 
   build: {
-    // every asset stays a real file: fonts are too big to inline anyway and the
-    // transport svgs are referenced by root-relative url, so base64 buys nothing
+    // every asset stays a real file rather than a data uri. what it was written for was the
+    // webfonts (too big to inline) and the transport svgs (reached by a root-relative url, so
+    // base64 bought nothing); both are gone, and the rule is kept because it is the one that
+    // makes an asset's url predictable — which is what public/ is for
     assetsInlineLimit: 0,
   },
 });

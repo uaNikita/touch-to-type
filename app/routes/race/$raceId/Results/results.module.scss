@@ -49,9 +49,9 @@
 .row {
   padding: var(--tt-space-2) 0;
   display: grid;
-  // place · name · time · speed, with the name taking whatever is left over so the three
-  // numbers stay in their columns down the whole field
-  grid-template-columns: 3.5em 1fr auto auto;
+  // place · animal · name · time · speed, with the name taking whatever is left over so the
+  // three numbers stay in their columns down the whole field
+  grid-template-columns: 3.5em 22px 1fr auto auto;
   gap: var(--tt-space-3);
   align-items: baseline;
   border-bottom: 1px solid var(--tt-rule);
@@ -60,6 +60,19 @@
 
 .rank {
   color: var(--tt-muted);
+}
+
+// it follows the row's colour like the lane's does, so your own row is gold throughout
+.animal {
+  width: 22px;
+  height: 22px;
+  display: block;
+  align-self: center;
+  color: var(--tt-ink);
+}
+
+.you .animal {
+  color: var(--tt-gold);
 }
 
 .name {
@@ -85,7 +98,7 @@
 
 // spans the two number columns, since there is one thing to say rather than two
 .unfinished {
-  grid-column: 3 / span 2;
+  grid-column: 4 / span 2;
 }
 
 .again {
