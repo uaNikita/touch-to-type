@@ -1,39 +1,107 @@
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
+import { format } from 'date-fns';
 
-import { Flag } from 'lucide-react';
+import { ordinal } from 'constants/race';
+
+import { getSessionUserFromRequest } from '../../../../server/controllers/api/authenticate.mts';
+import { getLaps } from '../../../../server/queries/race.mts';
+
+import type { Route } from './+types/index';
 
 import styles from './laps.module.scss';
 
-// placeholder markup — the list below is hardcoded and the tab is unfinished
-const Block = () => {
-  const navigate = useNavigate();
+// how many races back the page goes. it is a page about how you have been doing lately rather
+// than an archive, and there is no paging behind it yet
+const LAPS = 30;
 
-  const handleStart = () => {
-    navigate('/race');
-  };
+// your own races, most recent first. this tab was placeholder markup with a hardcoded list of
+// "available races" — a menu of rooms to join, from when a race was something you picked off a
+// list rather than something the server matches you into. what it is for now is the one thing a
+// race leaves behind, and the only reason a result is written down at all.
+//
+// null means there is no account, on the same terms as /statistic: a result belongs to whoever
+// raced it, and an anonymous racer's is on the screen at the flag and nowhere else
+export const loader = async ({ request }: Route.LoaderArgs) => {
+  const authUser = await getSessionUserFromRequest(request);
+
+  if (!authUser) {
+    return null;
+  }
+
+  return { laps: await getLaps(authUser.id, LAPS) };
+};
+
+// mm:ss — a lap is read down a column beside the others, so the tenths the result screen shows
+// would be three digits nobody is comparing
+const clock = (ms: number) => {
+  const seconds = Math.round(ms / 1000);
+
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
+
+const SignInRequired = () => (
+  <>
+    <p>
+      Races are kept with your account, so this is where they add up once you have one.
+    </p>
+    <p>
+      <Link to="/authorization/sign-in">Sign in</Link>
+      {' or '}
+      <Link to="/authorization/sign-up">create an account</Link>
+      .
+    </p>
+  </>
+);
+
+const Empty = () => (
+  <>
+    <p>No races yet.</p>
+    <p><Link to="/race">Line up for one</Link>.</p>
+  </>
+);
+
+const Block = ({ loaderData }: Route.ComponentProps) => {
+  if (!loaderData) {
+    return <SignInRequired />;
+  }
+
+  const { laps } = loaderData;
+
+  if (!laps.length) {
+    return <Empty />;
+  }
 
   return (
-    <>
-      <p><strong>Available races</strong></p>
-      <ul>
-        <li className={styles.item}>First race</li>
-        <li className={styles.item}>
-          test test test test test
+    <ol className={styles.laps}>
+      {laps.map(({
+        raceId, animal, place, fieldSize, timeMs, progress, finishedAt, text,
+      }) => (
+        <li key={raceId} className={styles.lap}>
+          <span className={styles.place}>
+            {ordinal(place)}
+            <span className={styles.field}>of {fieldSize}</span>
+          </span>
 
-          <button type="button" aria-label="Some text">
-            <Flag />
-          </button>
+          <span className={styles.when}>
+            {format(new Date(finishedAt), 'd MMM, HH:mm')}
+          </span>
+
+          {/* the animal is on the row because it can differ from race to race — the pick walks
+              past one already on the track — so "which one was I" is a real question */}
+          <span className={styles.animal}>{animal}</span>
+
+          <span className={styles.time}>
+            {timeMs === null
+              ? `${Math.round(progress * 100)}%`
+              : clock(timeMs)}
+          </span>
+
+          {/* what was being typed. a retired text leaves the row without one, and the row is
+              still a race that happened */}
+          {text && <span className={styles.text}>{text}</span>}
         </li>
-      </ul>
-
-      <button
-        type="button"
-        className={`button ${styles.button}`}
-        onClick={handleStart}
-      >
-        Add new race
-      </button>
-    </>
+      ))}
+    </ol>
   );
 };
 
