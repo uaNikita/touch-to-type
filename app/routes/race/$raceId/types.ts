@@ -1,0 +1,49 @@
+// the race protocol as the client sees it, and the server's own types.mts is the other half of
+// it. they are here rather than in the route module because the result screen beside it reads
+// the same payload, and a component may not import a route module — see CLAUDE.md.
+
+// the statuses Race.mts moves a race through. `endend` is
+// the string it sets — a typo, but the one the protocol carries
+export type RaceStatus
+  = | 'created'
+    | 'waiting at least one more racer'
+    | 'waiting for racers'
+    | 'final countdown'
+    | 'start'
+    | 'ongoing'
+    | 'endend';
+
+// one racer as Race.mts puts them on the wire. the id is opaque and scoped to this race — it
+// used to be the account id or the anonymous cookie token, which had no business being in a
+// broadcast
+export interface RaceUser {
+  id: string;
+  name: string;
+  transport: string;
+  progress: number;
+  // milliseconds from the starting gun, and there only once they crossed the line — so it is
+  // also how a finisher is told from a racer still going
+  time?: number;
+  dropped?: boolean;
+}
+
+// a `move` always carries the status, plus whichever of the countdown and the racers the
+// step it announces changed
+export interface MovePayload {
+  status: RaceStatus;
+  counter?: number;
+  users?: RaceUser[];
+}
+
+// the `get race` acknowledgement, which answers a message instead when there is no such
+// race. the counter comes with the two counting statuses and with no other
+export interface RacerData {
+  status: RaceStatus;
+  typed: string;
+  rest: string;
+  users: RaceUser[];
+  // which of `users` is this racer. the server says so rather than leaving it to be worked
+  // out, now that a racer's id on the wire is not anything the client knew beforehand
+  you: string;
+  counter?: number;
+}

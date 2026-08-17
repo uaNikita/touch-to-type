@@ -13,56 +13,16 @@ import Loader from 'components/Loader';
 import Keypad from 'components/Keypad';
 import TypingText from 'components/TypingText';
 
+import Results from './Results';
+
 import type { Route } from './+types/index';
+import type {
+  MovePayload, RaceStatus, RaceUser, RacerData,
+} from './types';
 
 import styles from './race.module.scss';
 
 const base = '/race';
-
-// the statuses Race.mts moves a race through. `endend` is
-// the string it sets — a typo, but the one the protocol carries
-type RaceStatus
-  = | 'created'
-    | 'waiting at least one more racer'
-    | 'waiting for racers'
-    | 'final countdown'
-    | 'start'
-    | 'ongoing'
-    | 'endend';
-
-// one racer as Race.mts puts them on the wire: `end` is there only once they finish, and
-// `dropped` once their socket has gone. the id is opaque and scoped to this race — it used to
-// be the account id or the anonymous cookie token, which had no business being in a broadcast
-interface RaceUser {
-  id: string;
-  name: string;
-  transport: string;
-  progress: number;
-  start: number;
-  end?: number;
-  dropped?: boolean;
-}
-
-// the `get race` acknowledgement, which answers a message instead when there is no such
-// race. the counter comes with the two counting statuses and with no other
-interface RacerData {
-  status: RaceStatus;
-  typed: string;
-  rest: string;
-  users: RaceUser[];
-  // which of `users` is this racer. the server says so rather than leaving it to be worked
-  // out, now that a racer's id on the wire is not anything the client knew beforehand
-  you: string;
-  counter?: number;
-}
-
-// a `move` always carries the status, plus whichever of the countdown and the racers the
-// step it announces changed
-interface MovePayload {
-  status: RaceStatus;
-  counter?: number;
-  users?: RaceUser[];
-}
 
 interface TrackProps {
   raceId: string;
@@ -70,6 +30,14 @@ interface TrackProps {
   socket: Socket;
   typeChar: StoreActions['typeChar'];
   setCharToType: StoreActions['setCharToType'];
+  // the race the visitor is in, which the mode's layout redirects them back to. a finished race
+  // is not one to be sent back into, so the flag is what clears it
+  setRace: StoreActions['setRace'];
+  // this racer's own keystrokes, live. they are read here rather than in the result screen
+  // because the session statistic is zeroed as the typing surface unmounts, and putting that
+  // screen up is what unmounts it — so the flag snapshots them on the way past
+  hits: number;
+  typos: number;
 }
 
 // null until the socket answers, and everything below reads it after that. `users` and
@@ -85,6 +53,9 @@ interface TrackState {
   typing: boolean;
   // this racer's own id in the race, so their lane can be told from the others'
   you: string | null;
+  // how much of what this racer typed was right, as of the flag. null after a reload of a
+  // finished race, where the keystrokes it would be counting are honestly gone
+  accuracy: number | null;
   users?: RaceUser[] | null;
   counter?: number | null;
 }
@@ -122,6 +93,7 @@ class Track extends Component<TrackProps, TrackState> {
     rest: null,
     typing: false,
     you: null,
+    accuracy: null,
     users: null,
     counter: null,
   };
@@ -145,10 +117,10 @@ class Track extends Component<TrackProps, TrackState> {
           let typing = false;
 
           if (res.status === 'ongoing') {
-            const { progress } = _.find(res.users, { id: res.you })!;
+            const { time } = _.find(res.users, { id: res.you })!;
 
             // a racer who has already finished is watching the others come in
-            typing = progress !== 1;
+            typing = !time;
           }
 
           this.setState({ ...res, typing });
@@ -257,7 +229,25 @@ class Track extends Component<TrackProps, TrackState> {
   };
 
   end = () => {
-    this.setState({ typing: false });
+    const {
+      props: {
+        setRace,
+        hits,
+        typos,
+      },
+    } = this;
+
+    this.setState({
+      typing: false,
+      accuracy: hits + typos > 0
+        ? Math.round((hits / (hits + typos)) * 100)
+        : null,
+    });
+
+    // the race is over, so it is no longer the one the visitor is *in* — and while the store
+    // still said it was, the mode's layout redirected them back here from anywhere under /race,
+    // which is what a rematch would have run into
+    setRace(null);
   };
 
   render() {
@@ -271,6 +261,7 @@ class Track extends Component<TrackProps, TrackState> {
         rest,
         typing,
         you,
+        accuracy,
         users,
         error,
         counter,
@@ -321,20 +312,36 @@ class Track extends Component<TrackProps, TrackState> {
         <>
           {statusContent}
 
-          {/* the caret only while the race is on: between the countdown and the finish there
-              is a text on screen but nobody is typing it */}
-          <TypingText
-            typed={typed ?? ''}
-            rest={rest ?? ''}
-            caret={status === 'ongoing'}
-            onType={this.typeChar}
-            enabled={typing}
-          />
+          {/* past the flag the line and the board have nothing left to do, and what the race
+              came to is worth the room they were taking. the lanes below stay either way —
+              they are the record of what happened, and the numbers are what it meant */}
+          {status === 'endend'
+            ? (
+              <Results
+                users={users!}
+                you={you!}
+                textLength={(typed?.length ?? 0) + (rest?.length ?? 0)}
+                accuracy={accuracy}
+              />
+            )
+            : (
+              <>
+                {/* the caret only while the race is on: between the countdown and the finish
+                    there is a text on screen but nobody is typing it */}
+                <TypingText
+                  typed={typed ?? ''}
+                  rest={rest ?? ''}
+                  caret={status === 'ongoing'}
+                  onType={this.typeChar}
+                  enabled={typing}
+                />
 
-          {/* Keypad takes no props, so the spacing this page wants goes around it */}
-          <div className={styles.keypad}>
-            <Keypad />
-          </div>
+                {/* Keypad takes no props, so the spacing this page wants goes around it */}
+                <div className={styles.keypad}>
+                  <Keypad />
+                </div>
+              </>
+            )}
 
           {users!.map(({
             id, name, progress, transport,
@@ -390,11 +397,16 @@ export { default as ErrorBoundary } from 'components/NotFound/boundary';
 const Race = () => {
   const { raceId } = useParams();
 
-  const { socket } = useSelector(({ race }) => ({
+  const { socket, hits, typos } = useSelector(({ race, main: { sessionStatistic } }) => ({
     socket: race.socket,
+
+    // a press records only the side it landed on, so the other key is missing and
+    // sumBy comes back NaN rather than zero
+    hits: _.sumBy(sessionStatistic.presses, 'hits') || 0,
+    typos: _.sumBy(sessionStatistic.presses, 'typos') || 0,
   }));
 
-  const { typeChar, setCharToType } = useActions();
+  const { typeChar, setCharToType, setRace } = useActions();
 
   return (
     <Track
@@ -404,6 +416,9 @@ const Race = () => {
       socket={socket!}
       typeChar={typeChar}
       setCharToType={setCharToType}
+      setRace={setRace}
+      hits={hits}
+      typos={typos}
     />
   );
 };
