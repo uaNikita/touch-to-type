@@ -6,11 +6,16 @@ import type Race from './Race.mts';
 import type { RaceSocket, RacerOptions } from './types.mts';
 
 class Racer {
-  // _.defaults fills these, so they are `declare` and nothing is emitted for them.
-  // a real field would be defined as undefined ahead of the constructor body, and
-  // for `type` that means shadowing the method of the same name further down —
-  // which is why the option has always been dropped rather than assigned
+  // _.defaults fills these, so they are `declare` and nothing is emitted for them: a real field
+  // declaration would be defined as undefined ahead of the constructor body, and `_.defaults`
+  // only fills what is undefined — so the option would be dropped and the field stay empty.
+  //
+  // that is also the trap the option below is named around. `_.defaults` walks the prototype
+  // too, so an option called `type` finds the `type()` method further down, is not undefined,
+  // and is dropped — silently, and for as long as nothing read it, harmlessly
   declare participant: string;
+
+  declare participantType: RacerOptions['participantType'];
 
   declare socket?: RaceSocket;
 

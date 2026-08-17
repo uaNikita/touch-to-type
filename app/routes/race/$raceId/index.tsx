@@ -38,6 +38,10 @@ interface TrackProps {
   // screen up is what unmounts it — so the flag snapshots them on the way past
   hits: number;
   typos: number;
+  // a finished run, filed as a typing session. it is written from here for the reason the
+  // server cannot write it: the client filters a typo out before it emits, so the race only
+  // ever saw the characters that were right and cannot answer for accuracy
+  processAddStatistic: StoreActions['processAddStatistic'];
 }
 
 // null until the socket answers, and everything below reads it after that. `users` and
@@ -56,6 +60,8 @@ interface TrackState {
   // how much of what this racer typed was right, as of the flag. null after a reload of a
   // finished race, where the keystrokes it would be counting are honestly gone
   accuracy: number | null;
+  // the catalogue row this race's text came from, which the saved session is filed against
+  textId: number | null;
   users?: RaceUser[] | null;
   counter?: number | null;
 }
@@ -65,6 +71,13 @@ interface TrackState {
 // stands at the keystroke — so it stays a class. `Track` renders it
 class Track extends Component<TrackProps, TrackState> {
   sentText = '';
+
+  // whether this run has been filed. there are two moments it can be — this racer's own last
+  // character, and the flag for one who never got there — and the first of them to arrive is
+  // the honest one, since `processAddStatistic` stamps the end as it is called: a racer who
+  // finished and then watched the field come in for half a minute did not spend that half
+  // minute typing
+  saved = false;
 
   debounceSocketEmitType = _.throttle(() => {
     const {
@@ -94,6 +107,7 @@ class Track extends Component<TrackProps, TrackState> {
     typing: false,
     you: null,
     accuracy: null,
+    textId: null,
     users: null,
     counter: null,
   };
@@ -174,6 +188,32 @@ class Track extends Component<TrackProps, TrackState> {
     }
   };
 
+  // one session per race, the way practice writes one per text and learn one per lesson. nobody
+  // awaits it, and a visitor without an account writes nothing — `processAddStatistic` is the one
+  // persisted thing whose client half is a no-op, since /statistic is behind an account.
+  //
+  // it files the run against the catalogue row, which has a consequence worth knowing: a text
+  // raced is a text `pickText` will not hand this account in practice until the round comes
+  // round again. that is the rule it already has — you have typed it — rather than a new one
+  save = () => {
+    const {
+      props: {
+        processAddStatistic,
+      },
+      state: {
+        textId,
+      },
+    } = this;
+
+    if (this.saved || textId === null) {
+      return;
+    }
+
+    this.saved = true;
+
+    processAddStatistic({ mode: 'race', textId });
+  };
+
   typeChar = (char: string) => {
     const {
       props: {
@@ -207,6 +247,12 @@ class Track extends Component<TrackProps, TrackState> {
       wrong = false;
 
       this.debounceSocketEmitType();
+
+      // the last character of the text: this racer has stopped typing, whatever the rest of
+      // the field is still doing, so this is the moment their run is worth
+      if (rest!.length === 1) {
+        this.save();
+      }
     }
 
     typeChar(char, wrong);
@@ -243,6 +289,11 @@ class Track extends Component<TrackProps, TrackState> {
         ? Math.round((hits / (hits + typos)) * 100)
         : null,
     });
+
+    // a racer who never reached the last character stopped typing here rather than there, and
+    // what they did type is still their typing. `save` writes once, so a finisher's run keeps
+    // the end it already has
+    this.save();
 
     // the race is over, so it is no longer the one the visitor is *in* — and while the store
     // still said it was, the mode's layout redirected them back here from anywhere under /race,
@@ -406,7 +457,9 @@ const Race = () => {
     typos: _.sumBy(sessionStatistic.presses, 'typos') || 0,
   }));
 
-  const { typeChar, setCharToType, setRace } = useActions();
+  const {
+    typeChar, setCharToType, setRace, processAddStatistic,
+  } = useActions();
 
   return (
     <Track
@@ -419,6 +472,7 @@ const Race = () => {
       setRace={setRace}
       hits={hits}
       typos={typos}
+      processAddStatistic={processAddStatistic}
     />
   );
 };

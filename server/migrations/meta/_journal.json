@@ -57,6 +57,13 @@
       "when": 1786896304707,
       "tag": "0007_game_sessions_become_races",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1786974547176,
+      "tag": "0008_aromatic_scream",
+      "breakpoints": true
     }
   ]
 }

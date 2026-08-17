@@ -4,6 +4,7 @@
 import type { Socket } from 'socket.io';
 
 import type { LanguageName } from '../../../../constants/languages/types.ts';
+import type { RaceResult } from '../../../queries/race.mts';
 import type Race from './Race.mts';
 
 // the handshake parser hangs the participant id and what kind of visitor it belongs
@@ -29,11 +30,20 @@ export interface RaceOptions {
   // how the store is told to forget a finished race. a callback rather than an import, so
   // `Race` knows nothing about where races are kept — see store.mts
   onEnd?: (race: Race) => void;
+  // and what the race came to, handed over at the flag on the same terms and for one more
+  // reason: a query import here would put a connection pool in the module graph of every test
+  // that constructs a race
+  onResults?: (results: RaceResult[]) => void;
 }
 
 export interface RacerOptions {
   participant: string;
-  type: RaceSocket['type'];
+  // what kind of thing the participant id belongs to. it is not called `type`, though the socket
+  // it comes from calls it that: `Racer` has a `type()` method, and an option of that name is
+  // silently dropped by the `_.defaults` the constructor is — which is fine for an option nobody
+  // reads and a bug the moment one does. a saved result depends on this being right, and the bot
+  // that has no socket at all will be a third value of it
+  participantType: RaceSocket['type'];
   // absent for a racer nobody is behind. no such racer exists yet; the field is optional
   // because the bot that will be one has no socket to bind, and a Racer that requires one
   // could not be it
@@ -75,6 +85,11 @@ export interface RacerData extends MovePayload {
   status: RaceStatus;
   typed: string;
   rest: string;
+  // which catalogue row the text came from, so the client can file the run as a typing session
+  // the way a practice run is. it goes down here rather than on a `move` because it is a fact
+  // about the race and cannot change, and it goes down at all because the session has to be
+  // written from the client: the server only ever saw the characters that were right
+  textId: number;
   users: RacerView[];
   // which of `users` is the one asking. it used to match itself by its own account id, which
   // it can no longer see, and being told is better than being able to work it out

@@ -1,11 +1,12 @@
 import _ from 'lodash';
 
-import { racerIdentity } from '../../../../constants/race.ts';
+import { racerIdentity, rank } from '../../../../constants/race.ts';
 import transports from '../../../utils/transports.mts';
 import racesNamespace from './namespace.mts';
 import Racer from './Racer.mts';
 
 import type { LanguageName } from '../../../../constants/languages/types.ts';
+import type { RaceResult } from '../../../queries/race.mts';
 import type {
   MovePayload,
   RaceOptions,
@@ -48,6 +49,8 @@ class Race {
   declare textId: number;
 
   declare onEnd?: (race: Race) => void;
+
+  declare onResults?: (results: RaceResult[]) => void;
 
   racers: Racer[];
 
@@ -120,6 +123,7 @@ class Race {
       status: this.status,
       typed: racer.typed,
       rest: racer.rest,
+      textId: this.textId,
       users: this.users,
       you: racer.id,
     };
@@ -286,6 +290,44 @@ class Race {
     }
   }
 
+  // what the race came to, per racer, and the half of a finished race only this side can work
+  // out: the place and the size of the field are facts about the whole track, where accuracy is
+  // a fact only the client saw — it filters a typo out before it emits, so what arrived here is
+  // by construction everything that was right. the client writes the session; this decides the
+  // result, and `onResults` is what does something with it.
+  //
+  // a callback rather than a query import, for the reason `onEnd` is one: this class has no
+  // business knowing whether results are kept, and importing the query would put a connection
+  // pool in the module graph of every test that constructs a race.
+  //
+  // anonymous racers are left out on the same terms typing sessions leave them out: /race/laps is
+  // behind an account, and what they get is the whole result on screen at the flag instead
+  results(): RaceResult[] {
+    const ranked = rank(this.users);
+    const { racers, id: raceId, textId } = this;
+
+    return ranked
+      .map((view, index) => {
+        const racer = racers.find(({ id }) => id === view.id);
+
+        if (racer?.participantType !== 'user') {
+          return null;
+        }
+
+        return {
+          userId: racer.participant,
+          raceId,
+          textId,
+          animal: racer.animal,
+          place: index + 1,
+          fieldSize: ranked.length,
+          timeMs: view.time,
+          progress: view.progress,
+        };
+      })
+      .filter(result => result !== null);
+  }
+
   end() {
     if (this.status === 'endend') {
       return;
@@ -295,7 +337,7 @@ class Race {
 
     this.status = 'endend';
 
-    // todo: save the race as a session per racer, and the result per race
+    this.onResults?.(this.results());
 
     this.move({ users: this.users });
 
@@ -321,7 +363,7 @@ class Race {
 
     const racer = new Racer({
       participant: socket.participant,
-      type: socket.type,
+      participantType: socket.type,
       socket,
       text: this.text,
       race: this,

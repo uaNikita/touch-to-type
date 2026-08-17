@@ -5,7 +5,9 @@ import { parseCookie } from 'cookie';
 import { ANONYMOUS_ID } from '../../../../constants/cookies.ts';
 import { isLanguageName } from '../../../../constants/languages/types.ts';
 import { RACE_ID_BYTES } from '../../../../constants/race.ts';
+import { saveRaceResults } from '../../../queries/race.mts';
 import { pickText } from '../../../queries/texts.mts';
+import log, { errorFields } from '../../../utils/log.mts';
 import { getSessionUser } from '../../api/authenticate.mts';
 import Race from './Race.mts';
 import racesNamespace from './namespace.mts';
@@ -13,7 +15,15 @@ import {
   add, findById, findByParticipant, findOpen, remove,
 } from './store.mts';
 
+import type { RaceResult } from '../../../queries/race.mts';
 import type { RaceSocket, RacerData } from './types.mts';
+
+// the flag is not held up by a write, so this is not awaited and a failure only gets logged —
+// the race is over either way, and every racer already has the result on their screen
+const keepResults = (results: RaceResult[]) => {
+  saveRaceResults(results)
+    .catch(error => log.error('race results not saved', errorFields(error)));
+};
 
 // a race takes its text from the catalogue, the same rows /practice draws on. it used to have a
 // corpus of its own — constants/languages/english/racesTexts.json, which held exactly one text
@@ -137,6 +147,7 @@ racesNamespace
               text: text.content,
               textId: text.id,
               onEnd: remove,
+              onResults: keepResults,
             });
 
             add(race);

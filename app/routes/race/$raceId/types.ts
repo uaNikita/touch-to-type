@@ -41,6 +41,8 @@ export interface RacerData {
   status: RaceStatus;
   typed: string;
   rest: string;
+  // the catalogue row the text came from, which is what a saved session is filed against
+  textId: number;
   users: RaceUser[];
   // which of `users` is this racer. the server says so rather than leaving it to be worked
   // out, now that a racer's id on the wire is not anything the client knew beforehand

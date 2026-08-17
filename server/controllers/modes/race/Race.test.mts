@@ -18,6 +18,10 @@ import {
 import Race from './Race.mts';
 import * as store from './store.mts';
 
+// erased at build, so the query module this names — and the connection pool behind it — never
+// enters the graph. that is the whole reason the results are handed to a callback rather than
+// written by `Race` itself
+import type { RaceResult } from '../../../queries/race.mts';
 import type { RaceSocket } from './types.mts';
 
 // hoisted above the imports above it, which is what lets Race be imported normally
@@ -37,12 +41,12 @@ const RESULTS_GRACE = 1000 * 60;
 
 // what Racer.setSocket needs and nothing more: somewhere to register a handler, a room to
 // join, and a way for the test to fire one back
-const fakeSocket = (participant: string) => {
+const fakeSocket = (participant: string, type: 'user' | 'anonymous' = 'anonymous') => {
   const handlers: Record<string, ((...args: unknown[]) => void)[]> = {};
 
   const socket = {
     participant,
-    type: 'anonymous' as const,
+    type,
     join: () => {},
     on(event: string, handler: (...args: unknown[]) => void) {
       handlers[event] = [...handlers[event] ?? [], handler];
@@ -63,13 +67,17 @@ const join = (race: Race, socket: FakeSocket) => (
   race.addRacer(socket as unknown as RaceSocket)
 );
 
-const newRace = (onEnd?: (race: Race) => void) => new Race({
+const newRace = (
+  onEnd?: (race: Race) => void,
+  onResults?: (results: RaceResult[]) => void,
+) => new Race({
   id: 'a'.repeat(16),
   type: 'quick',
   language: 'english',
   text: TEXT,
   textId: 1,
   onEnd,
+  onResults,
 });
 
 // a race with two racers, counted down and taking keystrokes
@@ -200,6 +208,36 @@ describe('Race', () => {
     const [{ name }, { name: other }] = race.users;
 
     expect(name).not.toBe(other);
+  });
+
+  it('hands over one result per signed-in racer at the flag', () => {
+    const handed: RaceResult[][] = [];
+    const race = newRace(undefined, results => handed.push(results));
+
+    const one = join(race, fakeSocket('account_1', 'user'));
+
+    join(race, fakeSocket('account_2', 'user'));
+    join(race, fakeSocket('tt_anonymous_id-value'));
+
+    race.waitMinimumRacers();
+
+    vi.advanceTimersByTime(TO_THE_FLAG);
+
+    one.type(TEXT, () => {});
+
+    vi.advanceTimersByTime(FINISH_GRACE);
+
+    expect(handed).toHaveLength(1);
+
+    const [field] = handed;
+
+    // the anonymous racer has no row — /race/laps is behind an account — and the racer who
+    // reached the flag is placed ahead of the one who did not
+    expect(field.map(({ userId, place }) => [userId, place]))
+      .toEqual([['account_1', 1], ['account_2', 2]]);
+
+    // …but they were still on the track: the field is how many raced, not how many were kept
+    expect(field[0].fieldSize).toBe(3);
   });
 
   it('keeps the participant off the wire', () => {

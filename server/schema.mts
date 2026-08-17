@@ -250,3 +250,47 @@ export const pressConfusions = pgTable('press_confusions', {
 }, table => [
   primaryKey({ columns: [table.sessionId, table.expected, table.actual] }),
 ]);
+
+// ---------------------------------------------------------------- races
+
+// one row per racer per race, and deliberately *not* a mode of `typing_sessions`: a session is
+// what one person typed, where a result is where they came in a field — the place and the size
+// of that field are facts about the race, and there is nowhere in a session to put them.
+//
+// the two are written by different halves of the app for the reason the split exists at all. the
+// session comes from the client, which is the only side that saw a typo, and this comes from
+// `Race.end()`, which is the only side that saw the whole field. neither can produce the other.
+export const raceResults = pgTable('race_results', {
+  id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+
+  userId: userId(),
+
+  // the race's own id, so the rows of one race group. not a foreign key: races live in memory
+  // and are forgotten a minute after the flag, so there is no table for this to point at
+  raceId: text('race_id').notNull(),
+
+  textId: integer('text_id').references(() => texts.id, { onDelete: 'set null' }),
+
+  // the animal they actually raced as, which is *not* derivable from the account id: the pick
+  // walks past any animal already on the track, so the same visitor can be a different one
+  animal: text('animal').notNull(),
+
+  place: integer('place').notNull(),
+  fieldSize: integer('field_size').notNull(),
+
+  // milliseconds from the starting gun, and null for a racer who never reached the flag —
+  // which is also what makes `progress` worth a column of its own
+  timeMs: integer('time_ms'),
+
+  // how much of the text they typed, 0 to 1. it is 1 for everyone who finished, and the only
+  // thing there is to say about everyone who did not
+  progress: real('progress').notNull(),
+
+  finishedAt: timestamp('finished_at', { withTimezone: true, precision: 3 }).notNull(),
+}, table => [
+  // a racer has one result per race. the write is a single insert per race, so this guards
+  // against a retry rather than against a race condition — and makes one possible later
+  unique('race_results_user_race').on(table.userId, table.raceId),
+  check('race_results_place', sql`${table.place} between 1 and ${table.fieldSize}`),
+  check('race_results_progress', sql`${table.progress} between 0 and 1`),
+]);
