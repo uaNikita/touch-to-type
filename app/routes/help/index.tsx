@@ -170,12 +170,21 @@ const Block = () => (
         is opened for you. You race as an animal — Swift Otter, Bold Ibex, Quiet Hare — one of
         forty, and the same one every time, so the others come to know you by it. It runs along
         its own dashed lane as you type, with a chequered flag at the end of it; yours is the
-        lane drawn in gold, so you never have to hunt for it. Somebody
-        presses <em>Start game</em>, then a short wait, then three-two-one in gold across the
-        screen, and the text is live: one of the same passages Practice hands out, so a race is a
-        real piece of typing rather than a sprint. Everyone’s progress updates twice a second, so
-        you can watch the others creep up on you. Refresh in the middle of it and you are put back
-        exactly where you were.
+        lane drawn in gold, so you never have to hunt for it. A short wait, then three-two-one in
+        gold across the screen, and the text is live: one of the same passages Practice hands out,
+        so a race is a real piece of typing rather than a sprint. Everyone’s progress updates
+        twice a second, so you can watch the others creep up on you. Refresh in the middle of it
+        and you are put back exactly where you were.
+      </p>
+
+      <p>
+        <strong>If nobody else turns up, pacemakers do.</strong> A lane or two fills itself while
+        you wait, marked <em>pacemaker</em> so you always know which lanes are people — we are not
+        going to pretend the room is busier than it is. They watch how fast you are going for the
+        first few seconds and then settle at about your speed, one of them a little under it on
+        purpose. So there is always something to chase and always something you can beat, and
+        after those first seconds they hold their pace: push and you take them, ease off and you
+        don’t. That is the whole trick, and it is not much of one.
       </p>
 
       <p>
@@ -194,9 +203,9 @@ const Block = () => (
       </p>
 
       <p className={styles.aside}>
-        <strong>Being straight with you: this mode is still being built.</strong> Nothing fills an
-        empty seat yet, so a race waits for a real person rather than putting you against the
-        machine. It works and it is good fun with a friend; on your own, open a second tab.
+        <strong>Being straight with you: a race lives only as long as it runs.</strong> The room
+        is held in memory, so a restart of the site takes any race in progress with it, and the
+        Laps list is what survives. Nothing else here is waiting to be finished.
       </p>
 
       <p className={styles.go}><Link to="/race">Line up</Link></p>

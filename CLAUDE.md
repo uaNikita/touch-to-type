@@ -20,7 +20,8 @@ one every race, and over the ranking, which the result screen and a saved result
 read the same way) and
 `server/controllers/modes/race/Race.test.mts` (over the race lifecycle, where every failure is
 a race that hangs rather than a value that comes out wrong — the only one of the five that is
-about *timers*, and it also pins which racers a finished race is written down for). None of them
+about *timers*, and it also pins who a finished race is written down for and when a lobby is
+filled with pacemakers rather than left to wait). None of them
 renders a component, and only the last reaches server code.
 Nothing else is covered: no component renders, no route, no live socket. Verification outside
 them is still manual — run the app, or at minimum `npm run lint`.
@@ -563,7 +564,7 @@ seventeen drawings and nothing else. Don't reintroduce an icon font.
   `css.modules.generateScopedName` for one build only. No dynamic key into a module is left:
   the last was `styles[dataMessage.ending]` in the flying-words game, and `Race` had one per
   transport icon, which then set `backgroundImage` inline instead and now renders the drawing
-  itself — see [Race mode](#race-mode-work-in-progress). Keep it that way: a key built at runtime
+  itself — see [Race mode](#race-mode). Keep it that way: a key built at runtime
   is a class name no grep finds.
 - plain `*.scss` (and `static/styles/**`) → global. Use `className` for these, `classnames`
   when conditional. Both appear on one element in places — `routes/race/laps`'s button is
@@ -1083,9 +1084,10 @@ the letters in the other, so in neither is there anything left to configure.
   on every keystroke. None of that is left. The rows in `texts` belong to nobody, cannot be
   browsed, added to or chosen from, and **the catalogue never reaches the client** — the server
   knows what has been typed and answers with one row. See [Practice mode](#practice-mode).
-- **`/race`** — multiplayer, Socket.IO: the same text against other people in real time.
-  Incomplete; see below. It is the third section the header offers, which it did not use to be —
-  the label sat on the flying-words game while this url went unlinked.
+- **`/race`** — multiplayer, Socket.IO: the same text against other people in real time, and
+  against pacemakers when nobody else is here. See [Race mode](#race-mode) —
+  what is left of it is the in-memory store. It is the third section the header offers, which it
+  did not use to be — the label sat on the flying-words game while this url went unlinked.
 
 Shared UI, all under `app/components/`: `Keypad` (on-screen keyboard highlighting
 pressed/wrong/next keys, in one of four treatments, with its own settings gear),
@@ -1578,7 +1580,11 @@ nothing else; the two real secrets (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never en
 layer, and the `secretKey` that signed the retired JWT pair is gone outright. Deploy target is
 Heroku (`Procfile`, `heroku-postbuild`).
 
-## Race mode (work in progress)
+## Race mode
+
+It was "(work in progress)" in this heading until the pacemakers landed, and what is left is one
+thing rather than a list: **races live in memory**, so a restart takes any race in progress with it
+and the mode cannot span two processes. `store.mts` is the seam that closes it.
 
 Socket.IO on namespace `/races`. The handshake asks `getSessionUser` for a better-auth session
 and falls back to the `tt_anonymous_id` cookie for someone watching without an account
@@ -1601,11 +1607,14 @@ one text fifteen characters long; the catalogue's check constraint keeps a text 
 race and a practice run become comparable pieces of work. `RaceOptions.textId` carries the row
 so a finished race can be saved as a session.
 
-Client→server events are **five, bound in two places**, which a reconnect has to respect:
+Client→server events are **four, bound in two places**, which a reconnect has to respect:
 `get active race`, `get race` and `quick start` are bound once at connect in `socket.mts`;
-`start` and `type` — the two a race actually runs on — are bound per racer in `Racer.setSocket`,
-so a visitor who has not joined cannot emit them. All five are callback-style, and `type`'s
-callback is how a wrong string is reported back.
+`type` — the one a race actually runs on — is bound per racer in `Racer.setSocket`, so a visitor
+who has not joined cannot emit it. All four are callback-style, and `type`'s
+callback is how a wrong string is reported back. There was a fifth, `start`, behind a **Start
+game** button: joining is the whole of asking for a race now — `addRacer` opens the lobby itself,
+because a visitor who pressed Start to reach a race should not have to press Start to begin
+waiting for it.
 Server→client: `registered`, `move` (status + optional counter/users), `error`.
 
 `Race` (`Race.mts`) is a status machine: `created` → `waiting at least one more racer` →
@@ -1625,6 +1634,41 @@ pins all of that, and it is the reason that file exists.
 minute is deliberate: the results are worth answering by id after the flag, so a reload of that
 page finds the race rather than an error — and nothing is waiting on it, since
 `findByParticipant` treats a finished race as over immediately.
+
+**A lobby nobody came to fills itself with pacemakers** (`Bot.mts`), which is what closed the last
+thing this mode was missing: a race used to need a second human to be there at the same moment,
+which for a mode nobody has heard of yet meant it needed one to never happen. A pacemaker is a
+`Racer` with no socket — which is why `RacerOptions.socket` has always been optional — driven by
+an interval, and it **types through `Racer.type`**, the same path a socket's characters take, so
+the finish, the deadline it arms for the rest of the field and every count downstream are the ones
+that already existed. The only thing it does that a person does not is decide *when*.
+
+Four decisions in it, and each is the one that keeps the mode from being a machine you lose to:
+
+- **They arrive one at a time** (`FILL_EVERY`, 2 s) up to `FIELD` (3), so a visitor watches lanes
+  appear rather than being handed a field. Two of those and the countdown runs, which puts a lone
+  visitor on the start line about ten seconds after Start.
+- **A pacemaker arriving does not start the race, and a person arriving does.** `addBot` calls
+  `waitRacers` only when the field is *full*; `addRacer` calls it on the second racer. Without
+  that asymmetry the first pacemaker to turn up would end the filling and every lone visitor
+  would race exactly one of them.
+- **`isFilling` is narrower than `isOpen` on purpose.** `isOpen` (which now includes
+  `waiting for racers`, so a racer leaving during that two-second count has their lane taken away
+  rather than abandoned on the track) is about joining; `isFilling` is `created` /
+  `waiting at least one more racer` only, because the moment a second *person* arrives the race is
+  a real one and putting a machine in it would be worse than an empty lane.
+- **Their speed is fixed once, a few seconds in, at a multiple of `Race.humanPace`** — the
+  quickest human in the race, since a pacemaker slower than the field paces nobody. `BOT_FACTORS`
+  in `constants/race.ts` carries the multiples and the reasoning: the first is **under 1**, so
+  there is always something a visitor can beat, and they are *fixed* rather than tracked, because
+  a pacemaker that keeps adjusting is one you can neither beat nor lose to and then the race is a
+  decoration. `botCpm` clamps a pace nobody types at.
+
+**`RacerView.bot` says so on the lane**, and that is not decoration either: a race that quietly
+pretends to be busier than it is has fooled the visitor the moment they notice. `participantType`
+is `'bot'`, which is also what keeps them out of `race_results` with no check of their own —
+`results()` keeps a row for a `'user'` and a pacemaker is not one. `fieldSize` **does** count them:
+you raced three lanes, and it is the same number the result screen showed you.
 
 **A racer's identity comes from `constants/race.ts`** — 40 animals, and a name that carries the
 animal ("Swift Otter"), seeded from whatever identifies the visitor for as long as they last, so
@@ -1710,9 +1754,10 @@ and the **Race again** button ask for a race through `app/routes/race/useQuickSt
 rematch is the same request, and a second copy of the refusal handling is how the two would come
 to disagree about what a refusal looks like.
 
-Unfinished here: `'endend'` is the literal status string used throughout (a typo, but load-bearing
-— don't rename it in isolation); and **there are no bots, so a race still needs a second human**,
-which is the one thing left between this mode and being finished. The mode's
+Unfinished here: `'endend'` is the literal status string used throughout (a typo, but
+load-bearing — don't rename it in isolation); and **races live in memory**, so a restart takes any
+race in progress with it and the mode cannot span two processes — which is the one thing left, and
+the one `store.mts` exists to make a change to a single module. The mode's
 debug `console.log`s are gone; output goes through `server/utils/log.mts` now, and the only two
 `console` calls left in `server/**` are the pool's error handler (with its `eslint-disable`) and
 the seed script, which is a CLI.
@@ -1735,7 +1780,7 @@ their language).
 
 `racesTexts.json` was a fourth, and is **deleted** rather than left on disk like `syllables.json`:
 nothing writes it, and what it held was a single fifteen-character string. The race mode reads the
-`texts` catalogue now — see [Race mode](#race-mode-work-in-progress).
+`texts` catalogue now — see [Race mode](#race-mode).
 
 `constants/languages/types.ts` is otherwise types-only, and carries one value for a reason:
 **`LANGUAGE_NAMES`, with `LanguageName` derived from it**, plus the `isLanguageName` guard. The
@@ -1783,15 +1828,13 @@ each key it drew so a word was never thrown twice; it never read a count either.
 - `components/NavLink.tsx`, `components/sections.tsx` and `components/useTypingLoop.ts` sit
   directly in `app/components/` rather than in a directory of their own — the
   one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
-- **The multiplayer race is now what the navigation offers, and it is unfinished.**
-  `components/sections.tsx` is the one place the four sections are written down — Learn ·
-  Practice · **Race** · Stats — and Race points at `/race` since the flying-words game it used
-  to point at was deleted. So the section a visitor clicks is the incomplete one: **nothing fills
-  the second seat**, so a race needs another human to be there at the same moment, and the races
-  themselves live in memory behind `store.mts`. That first one is the whole of what stands between
-  this mode and being finished — everything else it used to be missing it now has: it no longer
-  traps you (finishing one used to make every later race unreachable), it ends in a result screen
-  rather than in nothing, and both halves of a finished race are written down.
+- **The multiplayer race lives in memory, and that is the last thing about it that is unfinished.**
+  Races are a module-level array behind `store.mts`, so a restart takes any race in progress with
+  it and the mode cannot span two processes. Closing it is a redis-backed `store.mts` and nothing
+  else — which is what that module is for. Everything the mode used to be missing it now has: it
+  no longer traps you (finishing one used to make every later race unreachable), it fills its own
+  empty lanes with pacemakers rather than waiting on another human, it ends in a result screen,
+  and both halves of a finished race are written down.
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
   and the sessions are rows, so this costs a second construction and nothing else. It is why
