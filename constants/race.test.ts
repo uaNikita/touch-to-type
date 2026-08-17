@@ -1,11 +1,14 @@
 // the identity a racer is handed, and the two things about it that are load-bearing rather
 // than cosmetic: it is the same every race for the same visitor (which is what makes being the
 // Otter mean anything), and no two racers on one track can be the same animal (which is what
-// keeps two lanes from carrying the same drawing).
+// keeps two lanes from carrying the same drawing). plus the ranking, which is what the screen
+// after the flag is drawn from and what a saved result will have to agree with.
 
 import { describe, expect, it } from 'vitest';
 
-import { ANIMALS, racerIdentity } from './race';
+import {
+  ANIMALS, ordinal, racerIdentity, rank,
+} from './race';
 
 describe('racerIdentity', () => {
   it('gives the same animal to the same seed', () => {
@@ -38,5 +41,55 @@ describe('racerIdentity', () => {
     const { animal } = racerIdentity('user_123', ANIMALS);
 
     expect(ANIMALS).toContain(animal);
+  });
+});
+
+describe('rank', () => {
+  const named = (racers: { name: string; time?: number; progress: number }[]) => (
+    rank(racers).map(({ name }) => name)
+  );
+
+  it('orders finishers by the clock', () => {
+    expect(named([
+      { name: 'later', time: 40000, progress: 1 },
+      { name: 'sooner', time: 30000, progress: 1 },
+    ])).toEqual(['sooner', 'later']);
+  });
+
+  it('puts everyone who finished ahead of everyone who did not', () => {
+    expect(named([
+      { name: 'nearly there', progress: 0.98 },
+      { name: 'slowest finisher', time: 90000, progress: 1 },
+    ])).toEqual(['slowest finisher', 'nearly there']);
+  });
+
+  it('orders the rest by how far they got', () => {
+    expect(named([
+      { name: 'a tenth', progress: 0.1 },
+      { name: 'nine tenths', progress: 0.9 },
+    ])).toEqual(['nine tenths', 'a tenth']);
+  });
+
+  it('leaves the array it was handed alone', () => {
+    const racers = [
+      { name: 'later', time: 40000, progress: 1 },
+      { name: 'sooner', time: 30000, progress: 1 },
+    ];
+
+    rank(racers);
+
+    // the lanes are drawn in join order and the result screen in finish order, off the same
+    // array — so ranking may not be the thing that reorders the track
+    expect(racers[0].name).toBe('later');
+  });
+});
+
+describe('ordinal', () => {
+  it('spells a place', () => {
+    expect([1, 2, 3, 4].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th']);
+  });
+
+  it('does not read the teens off their last digit', () => {
+    expect([11, 12, 13, 21].map(ordinal)).toEqual(['11th', '12th', '13th', '21st']);
   });
 });

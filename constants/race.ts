@@ -40,6 +40,45 @@ export interface RacerIdentity {
   name: string;
 }
 
+// one racer as the ranking sees them, and nothing else about them
+export interface Standing {
+  // milliseconds from the starting gun, and there only once they crossed the line. it is the
+  // race's own clock rather than each racer's: they are handed the same text at the same
+  // moment, which is the whole of what makes two times in one race comparable
+  time?: number;
+  progress: number;
+}
+
+// how a race is ranked. whoever reached the flag is placed by when they reached it, and whoever
+// did not is placed behind all of them by how far they got — nine tenths of the text is ahead of
+// one tenth, and neither is ahead of anybody who finished.
+//
+// a rule rather than a sort written at the call site, because two places have to agree about it:
+// the client draws the result screen from it, and the row a finished race will be saved as has
+// to say the same thing the visitor was shown.
+export const rank = <T extends Standing>(racers: readonly T[]): T[] => (
+  [...racers].sort((a, b) => {
+    if (a.time !== undefined && b.time !== undefined) {
+      return a.time - b.time;
+    }
+
+    if (a.time !== undefined || b.time !== undefined) {
+      return a.time === undefined ? 1 : -1;
+    }
+
+    return b.progress - a.progress;
+  })
+);
+
+const SUFFIXES: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' };
+
+// 1st, 2nd, 3rd, 4th — and 11th through 13th, which the last digit alone gets wrong
+export const ordinal = (place: number) => {
+  const teen = place % 100;
+
+  return `${place}${teen > 10 && teen < 14 ? 'th' : SUFFIXES[place % 10] || 'th'}`;
+};
+
 // FNV-1a, and a hand-rolled hash rather than node's crypto because this module is isomorphic.
 // what it has to be is stable — the same visitor is the same animal every race, which is the
 // whole of what an identity is here — and it does not have to be unguessable: nothing is
