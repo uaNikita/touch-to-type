@@ -9,15 +9,19 @@ zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL 
 Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
 Russian typewriter layout).
 
-~15k lines of code (plus ~3k of scss), and **three test files**: `store/index.test.ts` (over
+~15k lines of code (plus ~3k of scss), and **five test files**: `store/index.test.ts` (over
 the store's actions, the layer SSR never reaches and the browser is otherwise the only way to),
 `constants/learn.test.ts` (over the learn mode's progression rules, which the browser and
-the server both run and so must not be able to disagree about) and
+the server both run and so must not be able to disagree about),
 `app/routes/statistic/rows.test.ts` (over the chart arithmetic, which has to agree with
 what postgres answers, and over the filter's two directions, which have to agree with each
-other). None of them renders a component or reaches a server. Nothing else is covered: no
-component renders, no route, no socket. Verification outside them is still manual — run the
-app, or at minimum `npm run lint`.
+other), `constants/race.test.ts` (over the identity a racer is handed, which has to be the same
+one every race) and
+`server/controllers/modes/race/Race.test.mts` (over the race lifecycle, where every failure is
+a race that hangs rather than a value that comes out wrong — the only one of the five that is
+about *timers*). None of them renders a component, and only the last reaches server code.
+Nothing else is covered: no component renders, no route, no live socket. Verification outside
+them is still manual — run the app, or at minimum `npm run lint`.
 
 **`vitest.config.mts` declares two projects, and the split is what decides
 `import.meta.env.SSR`.** Vitest derives the transform mode from the environment: node means
@@ -27,8 +31,10 @@ and one that asserted on it would pass without executing it. Anything isomorphic
 belongs to the **`browser`** project (jsdom, over `app/` `constants/` `store/` `utils/`), where
 `SSR` is false and those writes land in a real if virtual document — `store/index.test.ts` reads
 `document.cookie` back. **`server`** (node, over `server/**/*.test.mts`) is for the half node
-runs itself, where ssr semantics are the honest ones; nothing is in it yet. A new project must
-spread the shared `...aliases`, which is the one place a path alias can silently go missing.
+runs itself, where ssr semantics are the honest ones — the race lifecycle is what finally moved
+into it, since a status machine driven by timers is exactly the thing the browser project has
+no honest way to hold. A new project must spread the shared `...aliases`, which is the one place
+a path alias can silently go missing.
 
 **CI is `.github/workflows/ci.yml`**, on every push to master and every pull request: install
 with `--immutable`, then lint, typecheck, test and `react-router build`. Two things it does that
@@ -1006,8 +1012,11 @@ turned up instead.
 **A session is written when a run ends, and only then.** Each mode says which mode it is:
 `processAddStatistic({ mode, textId })`. Practice writes at the last character of its text,
 Learn at the end of each lesson (deliberately without zeroing, so a sitting stays one session
-that the upsert on `(user_id, started_at)` keeps bringing up to date). Race writes nothing yet —
-`Race.end()` still carries its `// todo: save race to database`. This replaced a write on every keystroke past the tenth second of a session, throttled to one request
+that the upsert on `(user_id, started_at)` keeps bringing up to date). Race writes nothing yet, and
+when it does it will be **from the client like the other two**, not from `Race.end()`: the server
+sees only the characters that were right, since the client filters a typo out before it emits, so
+it cannot answer for accuracy. `RaceOptions.textId` is there for that write.
+This replaced a write on every keystroke past the tenth second of a session, throttled to one request
 every two seconds — and the throttle went with it, because with one write per run it would
 *drop* the second of two runs finishing close together rather than smooth anything.
 
@@ -1201,7 +1210,7 @@ which is what makes one `typing_sessions` row mean the same thing in both modes.
 runs its pool dry well inside one lesson, which is what the refill exists for.
 
 **The vocabulary is `constants/languages/english/learnWords.json`**, ~630 common words, letters
-only. It hangs off the language the way `racesTexts.json` does, and **only english has one** —
+only. It hangs off the language the way `nouns.json` does, and **only english has one** —
 which is what makes the mode english-only for now: a russian layout has no word list, so the
 lesson comes back empty and the page says so rather than drilling letters that spell nothing.
 Adding a language means a word list and a letter order for it, and nothing else. Level one has
@@ -1558,8 +1567,23 @@ Heroku (`Procfile`, `heroku-postbuild`).
 Socket.IO on namespace `/races`. The handshake asks `getSessionUser` for a better-auth session
 and falls back to the `tt_anonymous_id` cookie for someone watching without an account
 (`server/controllers/modes/race/socket.mts`) — it used to decode a `tt_access` JWT and tell an
-expired one apart by its error name, where a session either exists or does not. Races live **in a
-module-level in-memory array** — they don't survive a restart and won't work across dynos.
+expired one apart by its error name, where a session either exists or does not.
+
+**Races live in `store.mts`, and that module is the seam rather than the storage.** Behind it is
+still a module-level array, so races don't survive a restart and won't work across dynos — but
+nothing outside that file knows it, which is what makes redis a change to one module instead of
+to `Race`. The two lookups carry the rules the array cannot, and both were bugs before they were
+functions: **`findByParticipant` ignores a finished race** (it used to answer with any race
+carrying you, and since nothing ever removed one, the first race a visitor ran locked them out of
+every other one for as long as the process lived), and `findOpen` only offers a race still in its
+lobby.
+
+**A race takes its text from the `texts` catalogue**, through `pickText` with no `userId` — the
+same rows `/practice` draws on. It had a corpus of its own, `racesTexts.json`, which held exactly
+one text fifteen characters long; the catalogue's check constraint keeps a text between 100 and
+200 characters, both languages have rows (so russian races work, which they never did), and a
+race and a practice run become comparable pieces of work. `RaceOptions.textId` carries the row
+so a finished race can be saved as a session.
 
 Client→server events are **five, bound in two places**, which a reconnect has to respect:
 `get active race`, `get race` and `quick start` are bound once at connect in `socket.mts`;
@@ -1570,14 +1594,38 @@ Server→client: `registered`, `move` (status + optional counter/users), `error`
 
 `Race` (`Race.mts`) is a status machine: `created` → `waiting at least one more racer` →
 `waiting for racers` (2 s countdown) → `final countdown` (3 s) → `start` → `ongoing`
-(polls progress every 500 ms) → `endend`. A `Racer` gets a random unused transport icon from
-`server/utils/transports.mts`. Idle races self-destruct after 1 hour.
+(polls progress every 500 ms) → `endend`. Idle races self-destruct after 1 hour.
+
+**There are five ways a race can end, and four of them exist because it used to have only one.**
+The last racer finishing is the obvious one. Then: a 30 s deadline armed by the *first* finisher
+(`racerFinished`), because otherwise a racer who walks away at forty percent leaves the whole
+field watching a track that never ends; every remaining racer having dropped (`dropRacer`); the
+last racer leaving a lobby; and the idle hour. **Every timer a race owns is a field so that
+`end` can stop it** — a countdown still in flight used to walk the machine on past the finish,
+into `ongoing`, after the race had been called. `server/controllers/modes/race/Race.test.mts`
+pins all of that, and it is the reason that file exists.
+
+`end()` then hands the race to `onEnd` after a minute, which is how the store forgets it. The
+minute is deliberate: the results are worth answering by id after the flag, so a reload of that
+page finds the race rather than an error — and nothing is waiting on it, since
+`findByParticipant` treats a finished race as over immediately.
+
+**A racer's identity comes from `constants/race.ts`** — 40 animals, and a name that carries the
+animal ("Swift Otter"), seeded from whatever identifies the visitor for as long as they last, so
+they are the same animal every race and being signed in is what makes that outlive a cleared
+cookie. The pick walks forward past animals already on the track: two racers sharing one would be
+two identical drawings in two lanes. `RacerView.id` is **opaque and race-scoped**; it used to be
+`participant` — the account id, or the anonymous cookie token the handshake accepts as identity —
+and that went out to every other racer in the room. `RacerData.you` is how a client now knows
+which lane is its own. The transport icons in `server/utils/transports.mts` are still what gets
+drawn, until the animal drawings land in `public/images/animals/`.
 
 Unfinished here: `'endend'` is the literal status string used throughout (a typo, but load-bearing
-— don't rename it in isolation); `Race.end()` has `// todo: save race to database`; the Laps tab
-is placeholder markup with a hardcoded list. The mode's debug `console.log`s are gone; output
-goes through `server/utils/log.mts` now, and the only two `console` calls left in `server/**` are
-the pool's error handler (with its `eslint-disable`) and the seed script, which is a CLI.
+— don't rename it in isolation); `Race.end()` still saves nothing; there are no bots, so a race
+still needs a second human; the Laps tab is placeholder markup with a hardcoded list. The mode's
+debug `console.log`s are gone; output goes through `server/utils/log.mts` now, and the only two
+`console` calls left in `server/**` are the pool's error handler (with its `eslint-disable`) and
+the seed script, which is a CLI.
 
 The sockets are the one part of `server/**` that stays on **node's** side of the vite split, and
 `index.mts` imports them rather than `app.mts`: they attach to the http server, which exists once
@@ -1591,9 +1639,18 @@ ordinary `:raceId` param, and `Race/Race`'s loader checks its length where the o
 ## Language corpora
 
 `constants/languages/<lang>/` holds `nouns.json`, `syllables.json` (frequency maps for lengths
-2/3/4), and — english only — `learnWords.json` and `racesTexts.json`, aggregated in
+2/3/4), and — english only — `learnWords.json`, aggregated in
 `constants/languages/index.ts` into `languages` (corpora) and `keyboards` (layouts tagged with
 their language).
+
+`racesTexts.json` was a fourth, and is **deleted** rather than left on disk like `syllables.json`:
+nothing writes it, and what it held was a single fifteen-character string. The race mode reads the
+`texts` catalogue now — see [Race mode](#race-mode-work-in-progress).
+
+`constants/languages/types.ts` is otherwise types-only, and carries one value for a reason:
+**`LANGUAGE_NAMES`, with `LanguageName` derived from it**, plus the `isLanguageName` guard. The
+race socket is handed a language by a client and has to check it, and a check written against a
+second copy of the union is a check that can disagree with it.
 
 **`syllables.json` is no longer imported by anything.** It was the syllable mode's material, and
 that mode is now Learn, which types real words; the aggregation in `index.ts` stopped picking it
@@ -1646,7 +1703,10 @@ each key it drew so a word was never thrown twice; it never read a count either.
   `components/sections.tsx` is the one place the four sections are written down — Learn ·
   Practice · **Race** · Stats — and Race points at `/race` since the flying-words game it used
   to point at was deleted. So the section a visitor clicks is the incomplete one: a race saves
-  no session, `Race.end()` still has its todo, and the races live in a module-level array.
+  no session, there is no results screen and no place to be told, nothing fills the second seat
+  so a race needs another human to be there at the same moment, and the races live in memory
+  behind `store.mts`. What it no longer does is trap you: finishing one used to make every later
+  race unreachable.
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
   and the sessions are rows, so this costs a second construction and nothing else. It is why
