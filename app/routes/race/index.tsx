@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import _ from 'lodash';
 
 import { useActions, useSelector } from 'store/react';
 import { keyboards } from 'constants/languages';
+import { RACE_ID_LENGTH } from 'constants/race';
 import ModeHead from 'components/ModeHead';
 
 import styles from './race-start.module.scss';
@@ -23,11 +25,21 @@ const Block = () => {
 
   const navigate = useNavigate();
 
+  const [error, setError] = useState<string | null>(null);
+
   const start = () => {
     const { language } = _.find(keyboards, { name: keyboard })!;
 
+    setError(null);
+
     socket!.emit('quick start', language, (data: string) => {
-      if (data === 'Already have active race') {
+      // every refusal comes back down the same callback as the race id would, and an id is the
+      // only sixteen-character answer there is. it used to check for one refusal by its wording
+      // and navigate to any other one, so a language with no texts in the catalogue put the
+      // visitor on /race/No%20texts… — which the race route then answered 404
+      if (data.length !== RACE_ID_LENGTH) {
+        setError(data);
+
         return;
       }
 
@@ -59,6 +71,8 @@ const Block = () => {
       >
         Start
       </button>
+
+      {error && <p className={styles.error}>{error}.</p>}
     </>
   );
 };
