@@ -186,15 +186,16 @@ const Block = () => (
       </p>
 
       <p>
-        You do need one other person: a race will not start with a single racer, and there are no
-        bots to fill the gap. A second browser tab counts, if you are curious and alone.
+        Signed in, a race is kept twice over: as a typing session like any other, so it counts
+        towards <Link to="/statistic">your stats</Link>, and as a result — where you came, out of
+        how many — under <b>Laps</b>. Without an account it is on the screen at the flag and
+        nowhere else.
       </p>
 
       <p className={styles.aside}>
-        <strong>Being straight with you: this mode is still being built.</strong> A race is not
-        yet recorded in your statistics — signed in or not, the result is on the screen at the
-        flag and nowhere else — and the Laps tab is a placeholder. It works and it is good fun
-        with a friend; just don’t count it as training yet.
+        <strong>Being straight with you: this mode is still being built.</strong> Nothing fills an
+        empty seat yet, so a race waits for a real person rather than putting you against the
+        machine. It works and it is good fun with a friend; on your own, open a second tab.
       </p>
 
       <p className={styles.go}><Link to="/race">Line up</Link></p>

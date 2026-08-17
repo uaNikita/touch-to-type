@@ -20,7 +20,8 @@ one every race, and over the ranking, which the result screen and a saved result
 read the same way) and
 `server/controllers/modes/race/Race.test.mts` (over the race lifecycle, where every failure is
 a race that hangs rather than a value that comes out wrong — the only one of the five that is
-about *timers*). None of them renders a component, and only the last reaches server code.
+about *timers*, and it also pins which racers a finished race is written down for). None of them
+renders a component, and only the last reaches server code.
 Nothing else is covered: no component renders, no route, no live socket. Verification outside
 them is still manual — run the app, or at minimum `npm run lint`.
 
@@ -890,10 +891,15 @@ What that leaves:
 
 **`declare` on a class field emits nothing**, and `Race` and `Racer` both need that: their
 constructors are `_.defaults(this, options)`, and a real field declaration would be defined as
-`undefined` ahead of the constructor body. For `Racer.type` that is not just noise — it would
-shadow the `type()` method of the same name, and `socket.on('type', this.type.bind(this))`
-would throw. The option has always been dropped rather than assigned; `declare` keeps it that
-way. Fields the constructor genuinely assigns are declared normally.
+`undefined` ahead of the constructor body — which is exactly what `_.defaults` skips, so the
+option would be dropped and the field stay empty. Fields the constructor genuinely assigns are
+declared normally.
+
+**`_.defaults` walks the prototype too, and that is a trap worth knowing about**: an option whose
+name matches a *method* is not undefined either, so it is dropped in silence. `RacerOptions` used
+to carry a `type` that `Racer.type()` swallowed this way; it was harmless only for as long as
+nothing read it, and the moment a saved result needed to know whether a racer had an account the
+field had to be renamed `participantType`. Don't name an option after a method.
 
 ### Destructuring
 
@@ -1013,10 +1019,13 @@ turned up instead.
 **A session is written when a run ends, and only then.** Each mode says which mode it is:
 `processAddStatistic({ mode, textId })`. Practice writes at the last character of its text,
 Learn at the end of each lesson (deliberately without zeroing, so a sitting stays one session
-that the upsert on `(user_id, started_at)` keeps bringing up to date). Race writes nothing yet, and
-when it does it will be **from the client like the other two**, not from `Race.end()`: the server
-sees only the characters that were right, since the client filters a typo out before it emits, so
-it cannot answer for accuracy. `RaceOptions.textId` is there for that write.
+that the upsert on `(user_id, started_at)` keeps bringing up to date). Race writes **from the
+client like the other two**, and not from `Race.end()`, which could not: the server sees only the
+characters that were right, since the client filters a typo out before it emits, so it cannot
+answer for accuracy. It writes at whichever comes first of this racer's own last character and the
+flag — `processAddStatistic` stamps the end as it is called, and a racer who finished and then
+watched the field come in for half a minute did not spend that half minute typing. `RaceOptions.textId`
+is what carries the row down, through `RacerData`.
 This replaced a write on every keystroke past the tenth second of a session, throttled to one request
 every two seconds — and the throttle went with it, because with one write per run it would
 *drop* the second of two runs finishing close together rather than smooth anything.
@@ -1477,7 +1486,7 @@ and `getSessionUserFromRequest(request)` for a loader, which is handed a web `Re
 already has them in the shape better-auth wants. Both go through one lookup.
 
 The routers hold almost no logic. The queries live in `server/queries/` — `statistic.mts`,
-`texts.mts`, `settings.mts`, `learn.mts` — and each was written and checked against real rows
+`texts.mts`, `settings.mts`, `learn.mts`, `race.mts` — and each was written and checked against real rows
 before anything routed to it. Two of them carry more than queries and say so in their own
 headers: **`learn.mts`** is the only place the shared arithmetic in `constants/learn.ts` is
 persisted, and **`settings.mts`** holds the two whitelists, which are the point of that module as
@@ -1512,7 +1521,7 @@ Schema: two files, and the split is deliberate. `server/authSchema.mts` holds be
 tables (`user`, `session`, `account`, `verification`) — its contract, regenerated when the
 library or its plugins change, so nothing of ours belongs in it. `server/schema.mts` holds ours
 (`user_settings`, `texts`, `typing_sessions`, `presses`, `press_confusions`, `learn_progress`,
-`learn_letters`), which hang off its
+`learn_letters`, `race_results`), which hang off its
 `user` by a `text` foreign key because better-auth generates string ids rather than uuids —
 except `texts`, which is shipped content and hangs off nobody.
 
@@ -1647,6 +1656,27 @@ reading it inside `Results` would read zero. The route reads it as a prop and `e
 before the re-render. After a reload of a finished race it is `null` and the figure is left out,
 which is honest: those keystrokes are gone.
 
+**A finished race is written down twice, by different halves of the app, and neither write can
+produce the other.** The *session* — what one person typed — goes from the client through
+`processAddStatistic({ mode: 'race', textId })`, because only the client saw a typo. The *result* —
+where they came in a field — comes from `Race.end()`, because only the server saw the whole field,
+and there is nowhere in a session row to put a place and a field size. `race_results` is that
+table: one row per racer per race, carrying the place, the field size, the time, the progress and
+the animal they raced as. The animal is stored rather than derived, because `racerIdentity` walks
+past one already on the track and so cannot be asked again afterwards. Anonymous racers get no row,
+on the same terms typing sessions leave them out.
+
+`Race` does not write it: `results()` computes the rows and `RaceOptions.onResults` hands them
+over, wired in `socket.mts` to `saveRaceResults`. **That is a callback rather than a query import
+for the reason `onEnd` is one, plus a measured one** — importing `queries/race.mts` into `Race.mts`
+put a connection pool in the module graph of `Race.test.mts`, and the suite went from 3.5 s to
+75 s. A `import type` from that module is fine; a value import is not.
+
+**`/race/laps` is the history, which is what closes the question of whether it should exist.** It
+was placeholder markup listing rooms to join, from when a race was something picked off a list.
+Its loader reads `getLaps` and it is behind an account like `/statistic` — same shape, a `null`
+loader answer and a sign-in page in place of the rows, at 200 rather than as a redirect.
+
 `end()` also calls `setRace(null)`, because a finished race is not one to be sent back into —
 while the store still said it was, `routes/race/layout.tsx` redirected the visitor back to it
 from anywhere under `/race`, which is what a rematch would have run into. Both the mode's page
@@ -1655,8 +1685,8 @@ rematch is the same request, and a second copy of the refusal handling is how th
 to disagree about what a refusal looks like.
 
 Unfinished here: `'endend'` is the literal status string used throughout (a typo, but load-bearing
-— don't rename it in isolation); `Race.end()` still saves nothing; there are no bots, so a race
-still needs a second human; the Laps tab is placeholder markup with a hardcoded list. The mode's
+— don't rename it in isolation); and **there are no bots, so a race still needs a second human**,
+which is the one thing left between this mode and being finished. The mode's
 debug `console.log`s are gone; output goes through `server/utils/log.mts` now, and the only two
 `console` calls left in `server/**` are the pool's error handler (with its `eslint-disable`) and
 the seed script, which is a CLI.
@@ -1727,21 +1757,15 @@ each key it drew so a word was never thrown twice; it never read a count either.
 - `components/NavLink.tsx`, `components/sections.tsx` and `components/useTypingLoop.ts` sit
   directly in `app/components/` rather than in a directory of their own — the
   one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
-- **`/race/laps` is a leftover, and the open question is whether it should exist.** It is
-  placeholder markup with a hardcoded list, and the only thing linking to it is the submenu it
-  sits in — which now has one real tab beside it, `/race` itself. Closes by either giving it
-  something to be or deleting it along with `routes/race/tabs.tsx`. The mode's settings are not
-  the reason to keep it: the header carries a gear to `/options`, and `ContextualSettings` opens
-  the same groups in place beside the line and the keypad.
 - **The multiplayer race is now what the navigation offers, and it is unfinished.**
   `components/sections.tsx` is the one place the four sections are written down — Learn ·
   Practice · **Race** · Stats — and Race points at `/race` since the flying-words game it used
-  to point at was deleted. So the section a visitor clicks is the incomplete one: a race saves
-  no session, nothing fills the second seat so a race needs another human to be there at the same
-  moment, and the races live in memory behind `store.mts`. What it no longer does is trap you
-  (finishing one used to make every later race unreachable) or end in nothing (the flag draws a
-  result screen now, which is on screen and nowhere else — there is no history to open, which is
-  the same missing write).
+  to point at was deleted. So the section a visitor clicks is the incomplete one: **nothing fills
+  the second seat**, so a race needs another human to be there at the same moment, and the races
+  themselves live in memory behind `store.mts`. That first one is the whole of what stands between
+  this mode and being finished — everything else it used to be missing it now has: it no longer
+  traps you (finishing one used to make every later race unreachable), it ends in a result screen
+  rather than in nothing, and both halves of a finished race are written down.
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
   and the sessions are rows, so this costs a second construction and nothing else. It is why
