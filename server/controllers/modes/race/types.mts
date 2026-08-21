@@ -14,13 +14,14 @@ export interface RaceSocket extends Socket {
   type: 'user' | 'anonymous';
 }
 
-// and what a racer can be. 'bot' is the one a socket never carries: a pacemaker has no
-// handshake, and it is what keeps them out of `race_results` without a check of their own
-export type ParticipantType = RaceSocket['type'] | 'bot';
+// and what a racer can be, which is what the handshake decided. it had a third value, 'bot',
+// for a racer with no handshake at all — the pacemakers that filled an empty lobby, and what
+// kept them out of `race_results` without a check of their own. a lobby counts itself down now
+export type ParticipantType = RaceSocket['type'];
 
 // 'endend' is a typo, and load-bearing: it is the value every client compares against
-export type RaceStatus = 'created' | 'waiting at least one more racer'
-  | 'waiting for racers' | 'final countdown' | 'start' | 'ongoing' | 'endend';
+export type RaceStatus = 'created' | 'waiting for racers'
+  | 'final countdown' | 'start' | 'ongoing' | 'endend';
 
 export interface RaceOptions {
   id: string;
@@ -45,13 +46,12 @@ export interface RacerOptions {
   // what kind of thing the participant id belongs to. it is not called `type`, though the socket
   // it comes from calls it that: `Racer` has a `type()` method, and an option of that name is
   // silently dropped by the `_.defaults` the constructor is — which is fine for an option nobody
-  // reads and a bug the moment one does. a saved result depends on this being right, and the bot
-  // that has no socket at all is a third value of it
+  // reads and a bug the moment one does. a saved result depends on this being right: only a
+  // 'user' gets a row
   participantType: ParticipantType;
-  // absent for a racer nobody is behind. no such racer exists yet; the field is optional
-  // because the bot that will be one has no socket to bind, and a Racer that requires one
-  // could not be it
-  socket?: RaceSocket;
+  // every racer is somebody. it was optional while a pacemaker was a `Racer` with nothing
+  // behind it, which is the one thing that could be constructed without one
+  socket: RaceSocket;
   text: string;
   race: Race;
   animal: string;
@@ -75,13 +75,16 @@ export interface RacerView {
   // who sat waiting for the countdown appeared to have taken that long over the text
   time?: number;
   progress: number;
-  // the socket went away. they keep their lane and their progress, since that is a fact about
-  // the race, but nobody waits for them to finish
+  // how many keystrokes they got wrong, as the client counted them. the server sees only the
+  // characters that were right — a typo never leaves the browser as text — so this number is
+  // reported rather than observed. that is what it is for: a figure on a lane, beside the speed
+  // it explains. nothing is decided by it, and a session is still written by the client that
+  // counted the keystrokes
+  errors: number;
+  // the socket went away mid-race. they keep their lane and their progress, since that is a
+  // fact about the race, but nobody waits for them to finish. before the gun there is no such
+  // thing: a racer who leaves a lobby is removed from it, lane and all
   dropped?: boolean;
-  // a pacemaker rather than a person, and the client says so on the lane. hiding it would make
-  // every race look busier than it is, and a visitor who works it out afterwards has been
-  // fooled rather than kept company
-  bot?: boolean;
 }
 
 // what `move` broadcasts on top of the status
@@ -104,4 +107,9 @@ export interface RacerData extends MovePayload {
   // which of `users` is the one asking. it used to match itself by its own account id, which
   // it can no longer see, and being told is better than being able to work it out
   you: string;
+  // milliseconds since the gun, and there only once it has gone off. an age rather than a
+  // timestamp on purpose: the client anchors its own clock to it, so a browser whose clock is
+  // ten minutes out still reads every lane's speed right. it is the whole of how a racer who
+  // reloaded mid-race knows what the field is running at
+  elapsed?: number;
 }

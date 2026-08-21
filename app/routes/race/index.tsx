@@ -1,42 +1,574 @@
-import ModeHead from 'components/ModeHead';
+import { Component, useEffect, useRef } from 'react';
+import _ from 'lodash';
+import type { Socket } from 'socket.io-client';
 
+import { useActions, useSelector } from 'store/react';
+import type { StoreActions } from 'store/types';
+
+import Loader from 'components/Loader';
+
+import Keypad from 'components/Keypad';
+import ModeHead from 'components/ModeHead';
+import TypingText from 'components/TypingText';
+
+import Lanes from './Lanes';
+import Results from './Results';
 import useQuickStart from './useQuickStart';
 
-import styles from './race-start.module.scss';
+import type {
+  MovePayload, RaceStatus, RaceUser, RacerData,
+} from './types';
 
-// the mode's own page, and the whole of what entering a race is: the server matches you into a
-// room that is waiting or opens a new one. it was `/race/quick-start` behind a redirect, from
-// when the section's own url belonged to a menu — there is nothing to choose between here, so
-// the url a visitor guesses is the one that starts a race
-const Block = () => {
+import styles from './race.module.scss';
+
+interface TrackProps {
+  raceId: string;
+  socket: Socket;
+  typeChar: StoreActions['typeChar'];
+  setCharToType: StoreActions['setCharToType'];
+  addTouch: StoreActions['addTouch'];
+
+  // this racer's own keystrokes, live. they are read here rather than in the result screen
+  // because the session statistic is zeroed as the typing surface unmounts, and putting that
+  // screen up is what unmounts it — so the flag snapshots them on the way past
+  hits: number;
+  typos: number;
+  // a finished run, filed as a typing session. it is written from here for the reason the
+  // server cannot write it: the client filters a typo out before it emits, so the race only
+  // ever saw the characters that were right and cannot answer for accuracy
+  processAddStatistic: StoreActions['processAddStatistic'];
+  // a rematch, and why it is handed in rather than asked for here: `useQuickStart` is a hook
+  // and this is a class. the button sits at the top of the screen after the flag, where the
+  // count was, so both of them are handled where the race's state is
+  startAgain: () => void;
+  startError: string | null;
+}
+
+// null until the socket answers, and everything below reads it after that. `users` and
+// `counter` are optional because a `move` brings only what its step changed, and
+// setState leaves the rest of the race where it stands
+interface TrackState {
+  status: RaceStatus | null;
+  error: string | null;
+  typed: string | null;
+  rest: string | null;
+  // whether the line takes keystrokes: between the countdown and this racer's own finish, and
+  // at no other point of a race they may be watching the rest of
+  typing: boolean;
+  // this racer's own id in the race, so their lane can be told from the others'
+  you: string | null;
+  // how much of what this racer typed was right, as of the flag. null after a reload of a
+  // finished race, where the keystrokes it would be counting are honestly gone
+  accuracy: number | null;
+  // the catalogue row this race's text came from, which the saved session is filed against
+  textId: number | null;
+  users?: RaceUser[] | null;
+  counter?: number | null;
+  // how long the race has been running, as of the last thing the server said. it is kept in
+  // state rather than read off the clock while rendering, so a lane's speed is exactly as old
+  // as the broadcast that moved it — and nothing here has to hold a timer of its own
+  elapsed: number | null;
+}
+
+// the race below is driven by the socket rather than by the store — status, text and the
+// other racers all arrive on a `move` event, and the handlers have to read the text as it
+// stands at the keystroke — so it stays a class. `Track` renders it
+class Track extends Component<TrackProps, TrackState> {
+  sentText = '';
+
+  // whether this run has been filed. there are two moments it can be — this racer's own last
+  // character, and the flag for one who never got there — and the first of them to arrive is
+  // the honest one, since `processAddStatistic` stamps the end as it is called: a racer who
+  // finished and then watched the field come in for half a minute did not spend that half
+  // minute typing
+  saved = false;
+
+  // when the gun went off, on this browser's own clock. it is anchored from the age the server
+  // reports rather than from a timestamp it sends, so a visitor whose clock is ten minutes out
+  // still reads the field's speeds right
+  gunAt: number | null = null;
+
+  debounceSocketEmitType = _.throttle(() => {
+    const {
+      props: {
+        socket,
+        typos,
+      },
+      state: {
+        typed,
+      },
+    } = this;
+
+    const forServer = typed!.slice(this.sentText.length, typed!.length);
+
+    this.sentText += forServer;
+
+    // the typo count rides along with the characters, and it is the only way the rest of the
+    // field can be told: a typo never leaves here as text, so what the race sees is by
+    // construction everything that was right. this is what fills the Errors column
+    socket.emit('type', forServer, typos, (error: string) => {
+      // eslint-disable-next-line no-console
+      console.error('error', error);
+    });
+  }, 300, { leading: false });
+
+  state: TrackState = {
+    status: null,
+    error: null,
+    typed: null,
+    rest: null,
+    typing: false,
+    you: null,
+    accuracy: null,
+    textId: null,
+    users: null,
+    counter: null,
+    elapsed: null,
+  };
+
+  componentDidMount() {
+    const {
+      props: {
+        raceId,
+        socket,
+      },
+    } = this;
+
+    socket
+      .emit('get race', raceId, ((res: RacerData | string) => {
+        if (_.isString(res)) {
+          this.setState({
+            error: res,
+          });
+        }
+        else {
+          let typing = false;
+
+          if (res.status === 'ongoing') {
+            const { time } = _.find(res.users, { id: res.you })!;
+
+            // a racer who has already finished is watching the others come in
+            typing = !time;
+          }
+
+          // a race already running tells us how long ago it started, which is what puts this
+          // browser's clock back on the race's after a reload. before the gun there is nothing
+          // to anchor and every figure on the track is a dash
+          if (res.elapsed) {
+            this.gunAt = Date.now() - res.elapsed;
+          }
+
+          this.setState({ ...res, typing, elapsed: res.elapsed ?? null });
+
+          this.sentText = res.typed || '';
+
+          socket.on('move', this.handleMove);
+        }
+      }));
+  }
+
+  componentWillUnmount = () => {
+    const {
+      props: {
+        socket,
+      },
+    } = this;
+
+    socket.off('move', this.handleMove);
+  };
+
+  handleMove = (obj: MovePayload) => {
+    const {
+      props: {
+        setCharToType,
+      },
+      state: {
+        status,
+        rest,
+      },
+    } = this;
+
+    if (status !== 'ongoing'
+      && obj.status === 'ongoing'
+      && rest![0]) {
+      setCharToType(rest![0]);
+    }
+
+    // the gun, and this is where the clock is anchored for everyone who saw it go off. a
+    // `move` is sent every half second while the field is moving, so re-reading the age here
+    // is what keeps the speeds on the lanes current without a timer of our own
+    if (obj.status === 'start') {
+      this.gunAt = Date.now();
+    }
+
+    this.setState({
+      ...obj,
+      elapsed: this.gunAt ? Date.now() - this.gunAt : null,
+    });
+
+    switch (obj.status) {
+      case 'start':
+        this.start();
+        break;
+
+      case 'endend':
+        this.end();
+        break;
+
+      default:
+    }
+  };
+
+  // one session per race, the way practice writes one per text and learn one per lesson. nobody
+  // awaits it, and a visitor without an account writes nothing — `processAddStatistic` is the one
+  // persisted thing whose client half is a no-op, since /statistic is behind an account.
+  //
+  // it files the run against the catalogue row, which has a consequence worth knowing: a text
+  // raced is a text `pickText` will not hand this account in practice until the round comes
+  // round again. that is the rule it already has — you have typed it — rather than a new one
+  save = () => {
+    const {
+      props: {
+        processAddStatistic,
+      },
+      state: {
+        textId,
+      },
+    } = this;
+
+    if (this.saved || textId === null) {
+      return;
+    }
+
+    this.saved = true;
+
+    processAddStatistic({ mode: 'race', textId });
+  };
+
+  typeChar = (char: string) => {
+    const {
+      props: {
+        typeChar,
+        setCharToType,
+        addTouch,
+      },
+      state: {
+        typed,
+        rest,
+      },
+    } = this;
+
+    let wrong = true;
+
+    // what the text asked for and what arrived, in that order — the typo is charged to the key
+    // nobody could type rather than to whichever neighbour turned up instead. this mode was the
+    // one that never did it, so a race counted no keystrokes at all: its accuracy at the flag
+    // was always missing and the session it filed was empty
+    if (rest![0]) {
+      addTouch(rest![0], char);
+    }
+
+    if (rest![0] === char) {
+      const newStrings = {
+        typed: typed! + rest![0],
+        rest: rest!.substring(1),
+      };
+
+      this.setState(newStrings);
+
+      let charToType: string | null = null;
+
+      if (newStrings.rest[0]) {
+        [charToType] = newStrings.rest;
+      }
+
+      setCharToType(charToType);
+
+      wrong = false;
+
+      this.debounceSocketEmitType();
+
+      // the last character of the text: this racer has stopped typing, whatever the rest of
+      // the field is still doing, so this is the moment their run is worth
+      if (rest!.length === 1) {
+        this.save();
+      }
+    }
+    // a typo advances nobody, so nothing about the race changed — but it is a number the rest
+    // of the field is shown, and this is what carries it up. not once the text is done: there
+    // are no characters left to send it with, and the race would answer 'All typed'
+    else if (rest!.length) {
+      this.debounceSocketEmitType();
+    }
+
+    typeChar(char, wrong);
+  };
+
+  // the line takes the focus by itself as this lands, since the countdown has just told the
+  // racer to type — see `useTypingLoop`
+  start = () => {
+    this.setState({ typing: true });
+  };
+
+  end = () => {
+    const {
+      props: {
+        hits,
+        typos,
+      },
+    } = this;
+
+    this.setState({
+      typing: false,
+      accuracy: hits + typos > 0
+        ? Math.round((hits / (hits + typos)) * 100)
+        : null,
+    });
+
+    // a racer who never reached the last character stopped typing here rather than there, and
+    // what they did type is still their typing. `save` writes once, so a finisher's run keeps
+    // the end it already has
+    this.save();
+
+    // and the store keeps saying this is the visitor's race, finished or not. it used to be
+    // cleared here, because the mode's layout redirected anyone with a race back into it — with
+    // the race no longer a url of its own there is nothing to redirect, and clearing it would
+    // send the page straight off to ask for another one, over the top of the result
+  };
+
+  // what the room is doing, in the words each state earns. one mechanism for all of them — a
+  // sentence, and the count beside it where there is one to show. it lives level with the mode's
+  // name rather than down by the lanes: a count is about what happens next, and among the lanes
+  // it reads as part of what is happening now
+  waiting() {
+    const { status, counter, users } = this.state;
+
+    switch (status) {
+      // the lobby's clock, and it counts to the gun rather than to the end of its own stage —
+      // so the number runs straight on into the three-two-one below without resetting. the words
+      // are the only thing that changes when somebody arrives, and the number dropping with them
+      // is the good news
+      case 'created':
+      case 'waiting for racers':
+        return (
+          <span className={styles.what}>
+            {users && users.length > 1 ? 'Starts in' : 'Waiting for racers'}
+            {typeof counter === 'number' && <span className={styles.count}>{counter}</span>}
+          </span>
+        );
+
+      // the same clock, and the words are what changed: this one is counting the race in rather
+      // than counting anybody else in
+      case 'final countdown':
+        return (
+          <span className={styles.what}>
+            {counter === 0
+              ? <span className={styles.count}>Go</span>
+              : <>Starts in<span className={styles.count}>{counter}</span></>}
+          </span>
+        );
+
+      // the lanes are the screen once the text is live, and after the flag they are the record.
+      // neither has anything for this row to add
+      default:
+        return null;
+    }
+  }
+
+  render() {
+    const {
+      props: {
+        startAgain,
+        startError,
+      },
+      state: {
+        status,
+        typed,
+        rest,
+        typing,
+        you,
+        accuracy,
+        users,
+        error,
+        elapsed,
+      },
+    } = this;
+
+    // the socket knows of no such race — the id in the store outlived the process that had it,
+    // which a restart does. there is nowhere to go back to now that the mode is one url, so
+    // what is offered is the only thing that helps: another race
+    if (error) {
+      return (
+        <div className={styles.refused}>
+          <p className={styles.error}>{error}.</p>
+
+          <button type="button" className="button" onClick={startAgain}>
+            Start a race
+          </button>
+        </div>
+      );
+    }
+
+    if (!status) {
+      return <Loader className={styles.loader} size="30" />;
+    }
+
+    const finished = status === 'endend';
+
+    // whether the lanes are a standing yet. 'start' is the gun itself, which lasts one
+    // broadcast, and before it there is no place and no speed to put in a column
+    const started = ['start', 'ongoing', 'endend'].includes(status);
+
+    return (
+      <>
+        <ModeHead
+          name="Race"
+          aside={(
+            <div className={styles.state}>
+              {this.waiting()}
+
+              {/* where the count was, because it answers the same question: what happens next.
+                  it asks for a race the same way the mode's own page does — see useQuickStart */}
+              {finished && (
+                <button type="button" className="button" onClick={startAgain}>
+                  Race again
+                </button>
+              )}
+            </div>
+          )}
+        >
+          The faster you type, the faster your animal runs
+        </ModeHead>
+
+        {/* the lanes are the screen: waiting, racing and finished are what happens in them
+            rather than three screens of their own, which is why nothing about the table moves
+            at the gun or at the flag */}
+        <Lanes
+          users={users!}
+          you={you!}
+          textLength={(typed?.length ?? 0) + (rest?.length ?? 0)}
+          elapsed={elapsed}
+          started={started}
+          finished={finished}
+        />
+
+        {/* past the flag the line and the board have nothing left to do, and what the race came
+            to is worth the room they were taking */}
+        {finished
+          ? <Results users={users!} you={you!} accuracy={accuracy} error={startError} />
+          : (
+            <>
+              {/* the caret only while the race is on: between the countdown and the finish
+                  there is a text on screen but nobody is typing it */}
+              {/* no veil, and this is the one mode that turns it off. losing the focus mid-race
+                  is worth knowing about, but the lanes above the line are still running and a
+                  panel over the text hides the race the visitor looked away from — and it is
+                  advice they cannot act on without losing more time still */}
+              <TypingText
+                typed={typed ?? ''}
+                rest={rest ?? ''}
+                caret={status === 'ongoing'}
+                onType={this.typeChar}
+                enabled={typing}
+                veil={false}
+              />
+
+              {/* Keypad takes no props, so the spacing this page wants goes around it */}
+              <div className={styles.keypad}>
+                <Keypad />
+              </div>
+            </>
+          )}
+      </>
+    );
+  }
+}
+
+// the mode, and the whole of it: one url, and asking for a race, waiting in it, running it and
+// reading what it came to are states rather than pages.
+//
+// the race id used to be a url segment. it bought nothing the store does not have — a reload
+// finds the visitor's race through `get active race` rather than through the address bar — and
+// the one thing it did do was a hole: `get race` put anybody holding the id into the race,
+// whatever its status, so a shared link joined a stranger to a race already three quarters run.
+// there is no Start button either: choosing Race is the whole of asking for one
+const Race = () => {
+  const {
+    socket, activeRace, hits, typos,
+  } = useSelector(({ race, main: { sessionStatistic } }) => ({
+    socket: race.socket,
+    activeRace: race.active,
+
+    // a press records only the side it landed on, so the other key is missing and
+    // sumBy comes back NaN rather than zero
+    hits: _.sumBy(sessionStatistic.presses, 'hits') || 0,
+    typos: _.sumBy(sessionStatistic.presses, 'typos') || 0,
+  }));
+
+  const {
+    typeChar, setCharToType, addTouch, processAddStatistic,
+  } = useActions();
+
   const { start, error } = useQuickStart();
 
-  return (
-    <>
-      {/* the tagline is tied to the state, and this is the state it belongs to: what a race is
-          has to be said before the start, and once the text is moving the screen says it */}
-      <ModeHead name="Race">The faster you type, the faster your animal runs</ModeHead>
+  // asked once per visit, and only when the visitor is not already in one — the layout has
+  // resolved that before this renders. `start` is a fresh function every render, so the effect
+  // re-runs and this is what keeps it from asking for a second race each time it does
+  const asked = useRef(false);
 
-      {/* what the visitor is agreeing to, and the pacemakers are said here rather than
-          discovered on the track — see BOT_FACTORS in constants/race.ts for why they are
-          not an opponent */}
-      <p className={styles.info}>
-        Press Start and you are put into a room that is waiting, or a new one is opened for you.
-        If nobody else turns up, pacemakers fill the empty lanes and run at about your speed —
-        so a race never waits on somebody else being here.
-      </p>
+  useEffect(() => {
+    if (asked.current || activeRace) {
+      return;
+    }
 
-      <button
-        type="button"
-        className="button"
-        onClick={start}
-      >
-        Start
-      </button>
+    asked.current = true;
 
-      {error && <p className={styles.error}>{error}.</p>}
-    </>
-  );
+    start();
+  }, [start, activeRace]);
+
+  if (activeRace) {
+    return (
+      <Track
+        // a rematch is a new race on the same page, so react would otherwise keep this instance
+        // and never ask the socket about the one the visitor was just put in. the key is also
+        // what unmounts the typing surface, which is what zeroes the session statistic between
+        // one race and the next
+        key={activeRace}
+        raceId={activeRace}
+        // the layout sets the socket before it renders anything under it
+        socket={socket!}
+        typeChar={typeChar}
+        setCharToType={setCharToType}
+        addTouch={addTouch}
+        hits={hits}
+        typos={typos}
+        processAddStatistic={processAddStatistic}
+        startAgain={start}
+        startError={error}
+      />
+    );
+  }
+
+  // no race and a reason why: no texts in this language, or one the server would not open. the
+  // button is the only one in the mode before the flag — with the asking done on arrival, a
+  // refused visitor would otherwise be left on a page that has stopped and offers nothing
+  if (error) {
+    return (
+      <>
+        <ModeHead name="Race">The faster you type, the faster your animal runs</ModeHead>
+
+        <div className={styles.refused}>
+          <p className={styles.error}>{error}.</p>
+
+          <button type="button" className="button" onClick={start}>
+            Try again
+          </button>
+        </div>
+      </>
+    );
+  }
+
+  return <Loader className={styles.loader} size="30" />;
 };
 
-export default Block;
+export default Race;

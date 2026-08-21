@@ -10,9 +10,10 @@ import {
 // not a path segment, so the tabs and the page they frame can nest without the url doing so.
 //
 // every file below is under routes/, whose directories are named after the urls they answer —
-// so this table and the tree beside it say the same thing twice on purpose. the two names that
-// are not a url segment are `layout.tsx` (a component around its children) and `tabs.tsx` (the
-// submenu over a mode's settings, which the mode's own page deliberately sits outside of).
+// so this table and the tree beside it say the same thing twice on purpose. the one name that is
+// not a url segment is `layout.tsx`, a component around its children: a section's submenu and
+// the pages it frames. race had a second one, `tabs.tsx`, only because its own layout was
+// spoken for by the socket — and it went with the submenu it drew.
 export default [
   route('robots.txt', 'routes/robots-txt.ts'),
 
@@ -60,19 +61,22 @@ export default [
     route('practice', 'routes/practice/index.tsx'),
     route('practice/next', 'routes/practice/next.ts'),
 
-    // the socket decides whether the tabs are reachable at all, so the mode is a layout over
-    // both. `race/:raceId` no longer has to be read off the pathname by hand: a static segment
-    // outranks a dynamic one here, so the tabs win their own urls.
+    // the socket decides whether either of these is reachable at all, so the mode is a layout
+    // over both.
     //
-    // `race` itself is the page that starts a race rather than a redirect at a tab: the mode
-    // has one way in, and a url that only bounced somewhere else was the section behaving like
-    // a menu. the flying-words game that used to sit at /game is gone entirely
+    // `race` is the whole mode and not a menu in front of it: opening it asks the server for a
+    // room and the same page then waits, runs and reports. it was `race/:raceId` for the race
+    // itself, and the id bought nothing the store does not already have — a reload finds the
+    // visitor's race by asking the socket, not by reading the address bar. What it did buy was
+    // a hole: anybody holding the id was put into that race whatever its status.
+    //
+    // there is no submenu over these, and so no `tabs.tsx`: `race/laps` is off the menu for now
+    // and reachable by url alone, which left one tab — and one tab is a submenu saying nothing.
+    // Learn and Practice have none for their own reasons. The flying-words game that used to
+    // sit at /game is gone entirely
     layout('routes/race/layout.tsx', [
-      route('race/:raceId', 'routes/race/$raceId/index.tsx'),
-      layout('routes/race/tabs.tsx', [
-        route('race', 'routes/race/index.tsx'),
-        route('race/laps', 'routes/race/laps/index.tsx'),
-      ]),
+      route('race', 'routes/race/index.tsx'),
+      route('race/laps', 'routes/race/laps/index.tsx'),
     ]),
 
     // rendered in place rather than redirected to: a 301 onto an error page tells a crawler

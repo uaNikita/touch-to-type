@@ -11,6 +11,10 @@ interface ModeHeadProps {
   // session — anything about starting out is a lie by the third level, and the mode's own
   // screen says it better by then. without one the name takes the link on its line instead
   children?: ReactNode;
+  // the one thing a mode may put beside its name, on the right of the same row. Race is what
+  // it is for: a race has a state the lanes below it cannot say — what is being waited for —
+  // and it belongs level with the name rather than down among the thing it is about
+  aside?: ReactNode;
 }
 
 // the name of the mode at the top of its column. the typing screens were the only ones in the
@@ -24,20 +28,24 @@ interface ModeHeadProps {
 // the link goes to the mode's own section rather than to the list of them, and the id is built
 // out of the name because that is what /help names its sections after — a mode renamed on one
 // side only lands the visitor at the top of the page, which is the failure worth having
-const ModeHead = ({ name, children }: ModeHeadProps) => {
+const ModeHead = ({ name, children, aside }: ModeHeadProps) => {
   const help = `/help#${name.toLowerCase()}`;
 
   return (
-    <div className={classNames(styles.intro, { [styles.head]: !children })}>
-      <span className={styles.name}>{name}</span>
+    <div className={styles.intro}>
+      <div className={classNames(styles.what, { [styles.head]: !children })}>
+        <span className={styles.name}>{name}</span>
 
-      {children
-        ? (
-          <span className={styles.sub}>
-            {children} — <Link to={help}>how it works</Link>
-          </span>
-        )
-        : <Link to={help}>how it works</Link>}
+        {children
+          ? (
+            <span className={styles.sub}>
+              {children} — <Link to={help}>how it works</Link>
+            </span>
+          )
+          : <Link to={help}>how it works</Link>}
+      </div>
+
+      {aside}
     </div>
   );
 };

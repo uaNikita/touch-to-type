@@ -1,0 +1,32 @@
+// after the flag, and under the lanes rather than over them: the table has already said who
+// came in where and how fast, so what is here is only what it could not say.
+
+.results {
+  width: var(--tt-col-width);
+  margin: var(--tt-space-5) auto 0;
+  text-align: center;
+}
+
+// the gap to the lane next to yours — the smallest one there is, and the one worth another go
+// at. it is the biggest line here because it is the only one that is about what to do next
+.gap {
+  font-size: var(--tt-text-lg);
+  color: var(--tt-ink);
+}
+
+.accuracy {
+  margin-top: var(--tt-space-2);
+  color: var(--tt-muted);
+  font-size: var(--tt-text-sm);
+}
+
+.keep {
+  margin-top: var(--tt-space-3);
+  color: var(--tt-muted);
+  font-size: var(--tt-text-sm);
+}
+
+.error {
+  margin-top: var(--tt-space-3);
+  color: var(--tt-error);
+}

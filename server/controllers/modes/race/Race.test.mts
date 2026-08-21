@@ -15,7 +15,7 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 
-import { FIELD } from '../../../../constants/race.ts';
+import { CAPACITY } from '../../../../constants/race.ts';
 import Race from './Race.mts';
 import * as store from './store.mts';
 
@@ -32,16 +32,21 @@ vi.mock('./namespace.mts', () => ({
 
 const TEXT = 'the quick brown fox';
 
-// enough to walk the two countdowns: two seconds of waiting for racers, then four of the
-// final three-two-one — see waitRacers and finalCountdown
-const TO_THE_FLAG = 6100;
+// enough to walk the three-two-one the lobby hands over to — see finalCountdown. there used to
+// be a two-second stage in front of it and this was six seconds long
+const TO_THE_FLAG = 4100;
 
 const FINISH_GRACE = 1000 * 30;
 
 const RESULTS_GRACE = 1000 * 60;
 
-// how long a lobby holds before another pacemaker joins it — see FILL_EVERY in Race.mts
-const FILL_EVERY = 2000;
+// the lobby's two clocks — see OPEN and GRACE in Race.mts
+const OPEN = 15000;
+
+const GRACE = 5000;
+
+// two racers arriving together: the short clock, then three-two-one
+const TO_THE_LINE = GRACE + TO_THE_FLAG;
 
 // what Racer.setSocket needs and nothing more: somewhere to register a handler, a room to
 // join, and a way for the test to fire one back
@@ -84,15 +89,14 @@ const newRace = (
   onResults,
 });
 
-// a race with two racers, counted down and taking keystrokes
+// a race with two racers, counted down and taking keystrokes. two is not a full field, so the
+// lobby has to run out before the countdowns start
 const ongoing = () => {
   const race = newRace();
   const one = join(race, fakeSocket('one'));
   const two = join(race, fakeSocket('two'));
 
-  race.waitMinimumRacers();
-
-  vi.advanceTimersByTime(TO_THE_FLAG);
+  vi.advanceTimersByTime(TO_THE_LINE);
 
   return { race, one, two };
 };
@@ -115,91 +119,171 @@ describe('Race', () => {
     expect(race.status).toBe('ongoing');
   });
 
-  it('fills a lobby nobody came to, and then runs it', () => {
+  it('runs a lobby nobody else came to, alone', () => {
     const race = newRace();
 
     join(race, fakeSocket('alone'));
 
-    // joining is the whole of asking for a race: there is no Start to press, so the lobby is
-    // already waiting by the time this returns
-    expect(race.status).toBe('waiting at least one more racer');
+    // joining is the whole of asking for a race: there is no Start to press, so the long clock
+    // is already running by the time this returns
+    expect(race.status).toBe('waiting for racers');
 
-    vi.advanceTimersByTime(FILL_EVERY);
+    vi.advanceTimersByTime(OPEN - 1000);
 
-    expect(race.users).toHaveLength(2);
-    expect(race.users[1].bot).toBe(true);
+    // still holding the door open, and this is what a lone visitor's race depends on — it is
+    // what the pacemakers used to be for
+    expect(race.status).toBe('waiting for racers');
 
-    // one pacemaker is not a field, and a pacemaker arriving deliberately does not start the
-    // race — otherwise the first one to turn up would end the filling
-    expect(race.status).toBe('waiting at least one more racer');
-
-    vi.advanceTimersByTime(FILL_EVERY);
-
-    expect(race.users).toHaveLength(FIELD);
-    expect(race.status).not.toBe('waiting at least one more racer');
-
-    vi.advanceTimersByTime(TO_THE_FLAG);
+    vi.advanceTimersByTime(1000 + TO_THE_FLAG);
 
     expect(race.status).toBe('ongoing');
+    expect(race.users).toHaveLength(1);
   });
 
-  it('leaves a lobby two people are in alone', () => {
+  it('starts on the short clock once there is somebody to race', () => {
     const race = newRace();
 
     join(race, fakeSocket('one'));
     join(race, fakeSocket('two'));
 
-    vi.advanceTimersByTime(FILL_EVERY * 4);
+    vi.advanceTimersByTime(GRACE - 1000);
 
-    // the second person is what a lobby is held open for, so it closed — and a race with people
-    // in it is not one to put a machine into
-    expect(race.users).toHaveLength(2);
-    expect(race.users.some(({ bot }) => bot)).toBe(false);
+    expect(race.status).toBe('waiting for racers');
+
+    vi.advanceTimersByTime(1000 + TO_THE_FLAG);
+
+    // well inside the long clock: two people in a room are a race, and what is left to wait for
+    // is stragglers rather than company
+    expect(race.status).toBe('ongoing');
   });
 
-  it('runs the pacemakers only once the gun goes off, and finishes with them', () => {
+  it('never lets an arrival push the start past the long clock', () => {
     const race = newRace();
 
-    join(race, fakeSocket('alone'));
+    join(race, fakeSocket('one'));
 
-    vi.advanceTimersByTime(FILL_EVERY * 2);
+    vi.advanceTimersByTime(OPEN - 2000);
 
-    // still in the countdown: a pacemaker waits like everybody else
-    expect(race.users.every(({ progress }) => progress === 0)).toBe(true);
+    // the short clock would ask for five more seconds, and it does not get them: `openAt` is
+    // set once and never moved, which is what makes a trickle of arrivals unable to hold the
+    // start line at all
+    join(race, fakeSocket('two'));
 
-    vi.advanceTimersByTime(TO_THE_FLAG);
-    vi.advanceTimersByTime(30000);
+    vi.advanceTimersByTime(2000 + TO_THE_FLAG);
 
-    // TEXT is nineteen characters and the slowest pacemaker runs at 90 a minute at the least,
-    // so half a minute is long past enough for both of them to be over the line
-    expect(race.users.filter(({ bot }) => bot).every(({ time }) => time)).toBe(true);
+    expect(race.status).toBe('ongoing');
   });
 
-  it('keeps a pacemaker out of the results', () => {
+  it('takes the short clock away when the room drops back to one', () => {
+    const race = newRace();
+
+    join(race, fakeSocket('one'));
+
+    const two = join(race, fakeSocket('two'));
+
+    vi.advanceTimersByTime(2000);
+
+    race.dropRacer(two);
+
+    // the short clock was waiting for stragglers to a race, and there is no race to straggle to
+    // any more — so the five seconds it had left do not fire
+    vi.advanceTimersByTime(GRACE + TO_THE_FLAG);
+
+    expect(race.status).toBe('waiting for racers');
+
+    vi.advanceTimersByTime(OPEN);
+
+    expect(race.status).not.toBe('waiting for racers');
+  });
+
+  it('starts at once on a full room', () => {
+    const race = newRace();
+
+    for (let i = 0; i < CAPACITY; i += 1) {
+      join(race, fakeSocket(`racer_${i}`));
+    }
+
+    // nobody left to wait for, so neither clock has anything to say
+    expect(race.status).toBe('final countdown');
+  });
+
+  it('shuts the door before the gun rather than at it', () => {
+    const race = newRace();
+
+    join(race, fakeSocket('one'));
+    join(race, fakeSocket('two'));
+
+    vi.advanceTimersByTime(GRACE);
+
+    // three-two-one is still a status nobody has raced in, so `isOpen` is true and a racer
+    // leaving now loses their lane — but handing a newcomer a text a second before the gun is
+    // the worst thing the mode can do to them, and that is the other predicate
+    expect(race.status).toBe('final countdown');
+    expect(race.isOpen).toBe(true);
+    expect(race.isJoinable).toBe(false);
+  });
+
+  it('shuts the door on a full room', () => {
+    const race = newRace();
+
+    for (let i = 0; i < CAPACITY; i += 1) {
+      join(race, fakeSocket(`racer_${i}`));
+    }
+
+    expect(race.isJoinable).toBe(false);
+  });
+
+  it('takes the lane of a racer who leaves before the gun', () => {
+    const race = newRace();
+
+    const one = join(race, fakeSocket('one'));
+    join(race, fakeSocket('two'));
+
+    race.dropRacer(one);
+
+    // they never raced, so there is no lane of theirs to abandon on the track — and the animal
+    // goes back into circulation
+    expect(race.users).toHaveLength(1);
+    expect(race.users[0].dropped).toBeFalsy();
+  });
+
+  it('ends a lobby the last racer walked out of', () => {
+    const race = newRace();
+
+    const alone = join(race, fakeSocket('alone'));
+
+    race.dropRacer(alone);
+
+    expect(race.status).toBe('endend');
+  });
+
+  it('keeps an anonymous racer out of the results', () => {
     const handed: RaceResult[][] = [];
     const race = newRace(undefined, results => handed.push(results));
 
     join(race, fakeSocket('account_1', 'user'));
+    join(race, fakeSocket('nobody'));
 
-    vi.advanceTimersByTime(FILL_EVERY * 2 + TO_THE_FLAG);
+    vi.advanceTimersByTime(TO_THE_LINE);
 
     race.end();
 
     const [field] = handed;
 
-    // one row, for the one racer with an account — and the field is what it says: three lanes
+    // one row, for the one racer with an account — and the field is what it says: two lanes,
+    // because that is what they raced
     expect(field.map(({ userId }) => userId)).toEqual(['account_1']);
-    expect(field[0].fieldSize).toBe(FIELD);
+    expect(field[0].fieldSize).toBe(2);
   });
 
   it('ends as soon as the last racer finishes', () => {
     const { race, one, two } = ongoing();
 
-    one.type(TEXT, () => {});
+    one.type(TEXT, 0, () => {});
 
     expect(race.status).toBe('ongoing');
 
-    two.type(TEXT, () => {});
+    two.type(TEXT, 0, () => {});
 
     expect(race.status).toBe('endend');
   });
@@ -207,7 +291,7 @@ describe('Race', () => {
   it('gives the rest of the field a deadline once the first racer finishes', () => {
     const { race, one } = ongoing();
 
-    one.type(TEXT, () => {});
+    one.type(TEXT, 0, () => {});
 
     vi.advanceTimersByTime(FINISH_GRACE - 1);
 
@@ -225,7 +309,7 @@ describe('Race', () => {
 
     vi.advanceTimersByTime(4000);
 
-    one.type(TEXT, () => {});
+    one.type(TEXT, 0, () => {});
 
     const [{ time }] = race.users;
 
@@ -239,7 +323,7 @@ describe('Race', () => {
   it('stops waiting for a racer whose socket went away', () => {
     const { race, one, two } = ongoing();
 
-    one.type(TEXT, () => {});
+    one.type(TEXT, 0, () => {});
 
     race.dropRacer(two);
 
@@ -276,14 +360,12 @@ describe('Race', () => {
     join(race, fakeSocket('one'));
     join(race, fakeSocket('two'));
 
-    race.waitMinimumRacers();
-
     race.end();
 
-    vi.advanceTimersByTime(TO_THE_FLAG);
+    vi.advanceTimersByTime(TO_THE_LINE);
 
-    // the countdown was mid-flight, and it used to carry the machine through 'final countdown'
-    // and into 'ongoing' after the race had already been called
+    // the lobby's clock was mid-flight, and a countdown left running used to carry the machine
+    // through 'final countdown' and into 'ongoing' after the race had already been called
     expect(race.status).toBe('endend');
   });
 
@@ -307,11 +389,9 @@ describe('Race', () => {
     join(race, fakeSocket('account_2', 'user'));
     join(race, fakeSocket('tt_anonymous_id-value'));
 
-    race.waitMinimumRacers();
+    vi.advanceTimersByTime(TO_THE_LINE);
 
-    vi.advanceTimersByTime(TO_THE_FLAG);
-
-    one.type(TEXT, () => {});
+    one.type(TEXT, 0, () => {});
 
     vi.advanceTimersByTime(FINISH_GRACE);
 

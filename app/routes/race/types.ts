@@ -6,7 +6,6 @@
 // the string it sets — a typo, but the one the protocol carries
 export type RaceStatus
   = | 'created'
-    | 'waiting at least one more racer'
     | 'waiting for racers'
     | 'final countdown'
     | 'start'
@@ -23,13 +22,16 @@ export interface RaceUser {
   // word, so the picture and the label cannot disagree
   animal: string;
   progress: number;
+  // how many keystrokes they got wrong. every client counts its own and sends the total up, so
+  // this is what the lane says rather than something the race worked out — the server only ever
+  // saw the characters that were right
+  errors: number;
   // milliseconds from the starting gun, and there only once they crossed the line — so it is
   // also how a finisher is told from a racer still going
   time?: number;
+  // the socket went away mid-race. before the gun there is no such thing — a racer who leaves
+  // a lobby is removed from it, lane and all
   dropped?: boolean;
-  // a pacemaker rather than a person. it is drawn on the lane rather than left to be worked
-  // out: a race that quietly pretends to be busier than it is has fooled you once you notice
-  bot?: boolean;
 }
 
 // a `move` always carries the status, plus whichever of the countdown and the racers the
@@ -53,4 +55,8 @@ export interface RacerData {
   // out, now that a racer's id on the wire is not anything the client knew beforehand
   you: string;
   counter?: number;
+  // how long ago the gun went off. it is an age rather than a timestamp so that the client can
+  // anchor its own clock to it — which is what lets a racer who reloaded mid-race read the
+  // field's speeds, and what keeps a browser whose clock is wrong from showing nonsense
+  elapsed?: number;
 }

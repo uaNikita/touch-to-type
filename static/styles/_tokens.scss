@@ -19,6 +19,8 @@
   --tt-gold: #b68235;        // caret, progress, outlines
   --tt-gold-text: #7d5411;   // gold at text size, where the outline weight is too light
   --tt-gold-tint: #fff3e4;   // hover wash
+  --tt-silver: #83807c;      // second place — the cup on a race lane, and gold is first
+  --tt-bronze: #8a5334;      // …and third
   --tt-error: #9e4a32;       // mistyped character
   --tt-ok: #3f6b4a;          // the one green: a delta going the right way
   --tt-track: #d7d3d3;       // progress track
@@ -72,6 +74,21 @@
   --tt-fing-3-line: oklch(0.63 0.11 245);
   --tt-fing-4-line: oklch(0.63 0.11 305);
 
+  // the racers, and the one place in the app where a colour *is* an identity: four lanes have
+  // to be told apart at a glance, and the drawing on each of them is a line at 36px rather than
+  // a wash behind text — so these are at rule weight, like the finger `-line` set above.
+  //
+  // four rather than five because the fifth lane is yours and yours is gold, which is the one
+  // thing on a track that has to be findable without reading anything. the hues are spread
+  // right around the wheel and deliberately away from gold's ~85, and they are all at one
+  // lightness for the same reason the fingers are: no lane is allowed to shout over the caret.
+  // the lane's rule under the animal is the same colour mixed towards the ground — see
+  // `--lane` in the race's own stylesheet, where how far is a drawing decision
+  --tt-racer-1: oklch(0.58 0.14 25);    // warm red
+  --tt-racer-2: oklch(0.56 0.11 155);   // green
+  --tt-racer-3: oklch(0.57 0.12 240);   // blue
+  --tt-racer-4: oklch(0.57 0.13 320);   // magenta
+
   // the temperature treatment: left hand warm, right hand cool, and the strength of the
   // finger is saturation — index densest, pinky nearly the ground. which hand to move is
   // then legible before the letter has been read.
@@ -115,6 +132,8 @@
   --tt-gold: #e1ad66;
   --tt-gold-text: #e1ad66;
   --tt-gold-tint: rgba(225, 173, 102, 0.14);
+  --tt-silver: #bab6b0;
+  --tt-bronze: #bd7f52;
   --tt-error: #c97a5f;
   --tt-ok: #7fae8b;
   --tt-track: #444141;
@@ -133,6 +152,13 @@
   --tt-fing-2-line: oklch(0.70 0.10 128);
   --tt-fing-3-line: oklch(0.71 0.10 245);
   --tt-fing-4-line: oklch(0.71 0.10 305);
+
+  // the same four hues lifted to the dark ground's lightness rather than inverted, which is
+  // what the finger set above does and for the same reason
+  --tt-racer-1: oklch(0.74 0.13 25);
+  --tt-racer-2: oklch(0.73 0.10 155);
+  --tt-racer-3: oklch(0.73 0.11 240);
+  --tt-racer-4: oklch(0.73 0.12 320);
   --tt-warm-1: oklch(0.40 0.085 32);
   --tt-warm-2: oklch(0.36 0.062 32);
   --tt-warm-3: oklch(0.32 0.042 32);

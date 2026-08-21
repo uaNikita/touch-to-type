@@ -1,17 +1,14 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import _ from 'lodash';
 
 import { keyboards } from 'constants/languages';
 import { RACE_ID_LENGTH } from 'constants/race';
 import { useActions, useSelector } from 'store/react';
 
-const base = '/race';
-
-// asking the server for a race, and what to do with either answer. two callers ask for exactly
-// the same thing — the mode's own page, and the button after the flag — because a rematch is not
-// a different request, and one of them holding a second copy of the refusal handling is how the
-// two would come to disagree about what a refusal looks like
+// asking the server for a race, and what to do with either answer. three callers ask for exactly
+// the same thing — the mode's page on arrival, its Try again after a refusal, and Race again
+// after the flag — because a rematch is not a different request, and a second copy of the
+// refusal handling is how two of them would come to disagree about what a refusal looks like
 const useQuickStart = () => {
   const { keyboard, socket } = useSelector(({ user, race }) => ({
     keyboard: user.keyboard,
@@ -19,8 +16,6 @@ const useQuickStart = () => {
   }));
 
   const { setRace } = useActions();
-
-  const navigate = useNavigate();
 
   const [error, setError] = useState<string | null>(null);
 
@@ -40,11 +35,9 @@ const useQuickStart = () => {
         return;
       }
 
+      // and that is the whole of entering a race: the mode is one url, so putting the id in the
+      // store *is* the navigation. it used to be followed by `navigate('/race/' + id)`
       setRace(data);
-
-      // the id is a segment of its own now — it used to share one with a `race-` prefix,
-      // which a route param is not allowed to do
-      navigate(`${base}/${data}`);
     });
   };
 

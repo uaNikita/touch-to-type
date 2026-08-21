@@ -1,9 +1,6 @@
 import _ from 'lodash';
 
-import {
-  BOT_FACTORS, FIELD, racerIdentity, rank,
-} from '../../../../constants/race.ts';
-import Bot from './Bot.mts';
+import { CAPACITY, racerIdentity, rank } from '../../../../constants/race.ts';
 import racesNamespace from './namespace.mts';
 import Racer from './Racer.mts';
 
@@ -35,11 +32,24 @@ const IDLE = 1000 * 60 * 60;
 // how often the ongoing race re-reads every lane and broadcasts what moved
 const POLL = 500;
 
-// how long a lobby holds before another pacemaker joins it. it is the whole of the visitor's
-// wait, so it is short: two of these and the countdown is running, which puts a lone visitor
-// on the start line about ten seconds after they pressed Start. a real second racer arriving
-// starts the race immediately instead
-const FILL_EVERY = 2000;
+// the lobby runs on two clocks, and the whole of the start rule is that the race goes off at
+// whichever comes first — plus a full room, which has nothing left to wait for.
+
+// the long one: the most anybody waits, measured from when the room opened, and **never
+// extended**. that is what makes a trickle of arrivals structurally unable to hold the start
+// line, with no cap bolted on beside it. it is also the "nobody came, run it alone" trigger, so
+// every second of it is paid by every lone visitor to buy a chance that a second one turns up —
+// fifteen while the site is this quiet, and the one number here worth tuning on real traffic
+const OPEN = 15;
+
+// the short one: two people in a room is already a race, so what is left to wait for is
+// stragglers rather than company. armed by the second racer, wound back by every one after
+// them, and taken away again if the room drops back to one
+const GRACE = 5;
+
+// what the counter has to add to reach the gun: `finalCountdown` runs 3 · 2 · 1 · Go. without it
+// the number resets from 1 back to 3 at the handover, which reads as the start slipping away
+const TO_THE_GUN = 3;
 
 // the status machine, and `RaceStatus` in types.mts lists its states in the order this
 // walks them. every step broadcasts through `move`, so the client follows the same order
@@ -73,7 +83,9 @@ class Race {
 
   counter = 0;
 
-  progress: number[] = [];
+  // the last thing the poll broadcast, so it can tell a tick that changed something from one
+  // that did not — see `lanesState`
+  lanes: number[] = [];
 
   // every timer this race has running, and they are fields so that `end` can stop them. a
   // countdown that kept ticking after the race was over used to walk the status machine on
@@ -86,7 +98,13 @@ class Race {
 
   finishTimeout?: NodeJS.Timeout;
 
-  fillTimeout?: NodeJS.Timeout;
+  lobbyTimeout?: NodeJS.Timeout;
+
+  // the two deadlines, as epoch milliseconds. `openAt` is set once when the room opens and is
+  // never moved; `graceAt` only exists while there is somebody to race
+  openAt?: number;
+
+  graceAt?: number;
 
   resultsTimeout?: NodeJS.Timeout;
 
@@ -120,13 +138,7 @@ class Race {
     clearTimeout(this.countdownTimeout);
     clearTimeout(this.pollTimeout);
     clearTimeout(this.finishTimeout);
-    clearTimeout(this.fillTimeout);
-
-    this.racers.forEach(racer => {
-      if (racer instanceof Bot) {
-        racer.stop();
-      }
-    });
+    clearTimeout(this.lobbyTimeout);
   }
 
   getRacer({ participant }: { participant: string }) {
@@ -149,6 +161,13 @@ class Race {
       result.counter = this.counter;
     }
 
+    // how long ago the gun went off, so a racer who reloaded can put their own clock back on
+    // the race's — see RacerData.elapsed. it is not on a `move`, which is sent every half
+    // second: a client that saw the start already has the anchor
+    if (this.startedAt) {
+      result.elapsed = Date.now() - this.startedAt;
+    }
+
     return result;
   }
 
@@ -164,49 +183,53 @@ class Race {
     });
   }
 
-  waitMinimumRacers() {
-    // a race past 'created' has already begun counting down, so joining it changes nothing
-    if (this.status === 'created') {
-      this.status = 'waiting at least one more racer';
-
-      if (this.racers.length < 2) {
-        this.move();
-      }
-      else {
-        this.waitRacers();
-      }
-    }
-  }
-
-  waitRacers() {
-    if (this.status !== 'waiting at least one more racer') {
+  // the lobby's own clock, and the only thing that reads the two deadlines. it re-reads them
+  // every second rather than trusting a timer to have been right, so an arrival or a departure
+  // can move the answer simply by changing a deadline and calling this again.
+  //
+  // what it broadcasts is seconds to the *gun*, not to the end of the lobby — the visitor is
+  // waiting to type, and the stage they are waiting in is our business rather than theirs
+  lobbyTick() {
+    if (this.status !== 'waiting for racers') {
       return;
     }
 
-    this.status = 'waiting for racers';
+    clearTimeout(this.lobbyTimeout);
 
-    this.counter = 2;
+    // nobody left to wait for
+    if (this.racers.length >= CAPACITY) {
+      this.finalCountdown();
 
-    const go = () => {
-      this.move({ counter: this.counter });
+      return;
+    }
 
-      if (this.counter > 0) {
-        this.counter -= 1;
+    const deadline = Math.min(this.openAt!, this.graceAt ?? Infinity);
+    const left = Math.ceil((deadline - Date.now()) / 1000);
 
-        this.countdownTimeout = setTimeout(go, 1000);
-      }
-      else {
-        this.finalCountdown();
-      }
-    };
+    if (left <= 0) {
+      this.finalCountdown();
 
-    go();
+      return;
+    }
+
+    this.counter = left + TO_THE_GUN;
+
+    this.move({ counter: this.counter });
+
+    this.lobbyTimeout = setTimeout(() => this.lobbyTick(), 1000);
   }
 
+  // three-two-one, and the door is shut: `isJoinable` stops here, so nobody is put into a race
+  // a second from its own gun. there used to be another two-second stage in front of this, and
+  // the lobby's clock is that beat now
   finalCountdown() {
     if (this.status !== 'waiting for racers') {
       return;
     }
+
+    // the lobby is over however it ended — a deadline reached or the room filling — and a tick
+    // of it still in flight would broadcast a count belonging to this countdown
+    clearTimeout(this.lobbyTimeout);
 
     this.status = 'final countdown';
 
@@ -238,26 +261,20 @@ class Race {
     this.startedAt = Date.now();
 
     // the lobby is closed, so nothing else is joining it
-    clearTimeout(this.fillTimeout);
-
-    this.racers.forEach(racer => {
-      if (racer instanceof Bot) {
-        racer.run();
-      }
-    });
+    clearTimeout(this.lobbyTimeout);
 
     this.move();
 
     this.status = 'ongoing';
-    this.progress = this.usersProgress;
+    this.lanes = this.lanesState;
 
     this.move();
 
     const go = () => {
-      const newProgress = this.usersProgress;
+      const state = this.lanesState;
 
-      if (!_.isEqual(this.progress, newProgress)) {
-        this.progress = newProgress;
+      if (!_.isEqual(this.lanes, state)) {
+        this.lanes = state;
 
         this.move({
           users: this.users,
@@ -290,11 +307,20 @@ class Race {
     }
   }
 
-  // a racer's socket went away. in the lobby they were never really in the race, so they go
-  // entirely — a name nobody is behind would hold the countdown up and keep an animal out of
-  // circulation. mid-race they keep their lane and their progress, since that is a fact about
-  // the race and the others are still being ranked against it; what changes is that the field
-  // stops waiting for them to finish
+  // a racer's socket went away, and which of the two things that means depends on whether the
+  // gun has gone off. before it they were never really in the race, so they go entirely — a
+  // name nobody is behind would keep an animal out of circulation and stand on the grid as a
+  // lane that never moves. after it they keep their lane and their progress, since that is a
+  // fact about the race and the others are still ranked against it; what changes is that the
+  // field stops waiting for them.
+  //
+  // this matters more than it did. while a lobby filled itself with pacemakers a race always
+  // had somebody in it, and now the last racer leaving is an ordinary thing rather than an
+  // edge: an empty lobby ends here, and a track everybody has left or finished ends below.
+  //
+  // a departure can only ever bring the start *forward*. `openAt` never moves, and the short
+  // clock is taken away when the room drops back to one — the thing it was waiting for was
+  // stragglers to a race, and there is no race to be a straggler to any more
   dropRacer(racer: Racer) {
     if (this.isOpen) {
       this.racers = this.racers.filter(one => one !== racer);
@@ -304,6 +330,12 @@ class Race {
 
         return;
       }
+
+      if (this.racers.length < 2) {
+        this.graceAt = undefined;
+      }
+
+      this.lobbyTick();
     }
     else {
       racer.dropped = true;
@@ -385,18 +417,23 @@ class Race {
 
     this.racers.push(racer);
 
-    // the first racer opens the lobby. it used to take a Start button, which meant a visitor
-    // arriving alone sat in a room that had not begun waiting for anybody — pressing Start to
-    // reach a race and then Start again to begin waiting for it
-    this.waitMinimumRacers();
-
-    // and a second *person* is what a lobby is held open for, so one arriving closes it
-    if (this.status === 'waiting at least one more racer'
-      && this.racers.length > 1) {
-      this.waitRacers();
+    // the first racer opens the lobby, and starts the one clock that is never moved again. it
+    // used to take a Start button, which meant a visitor arriving alone sat in a room that had
+    // not begun waiting for anybody — pressing Start to reach a race and then Start again to
+    // begin waiting for it
+    if (this.status === 'created') {
+      this.status = 'waiting for racers';
+      this.openAt = Date.now() + OPEN * 1000;
     }
 
-    this.armFill();
+    // and everybody after the first winds the short one back rather than starting the race. a
+    // second racer used to set it going on the spot, which meant a third arriving a second later
+    // found the door shut and opened an empty room of their own
+    if (this.racers.length > 1) {
+      this.graceAt = Date.now() + GRACE * 1000;
+    }
+
+    this.lobbyTick();
 
     this.move({
       users: this.users,
@@ -413,80 +450,21 @@ class Race {
     );
   }
 
-  // a lobby nobody came to fills itself, one pacemaker at a time rather than all at once: they
-  // arrive the way people would, and a visitor watching a lane appear every couple of seconds is
-  // being shown what is happening rather than handed a field out of nowhere
-  armFill() {
-    clearTimeout(this.fillTimeout);
-
-    if (!this.isFilling || this.racers.length >= FIELD) {
-      return;
-    }
-
-    this.fillTimeout = setTimeout(() => this.addBot(), FILL_EVERY);
-  }
-
-  addBot() {
-    if (!this.isFilling || this.racers.length >= FIELD) {
-      return;
-    }
-
-    const index = this.racers.filter(racer => racer instanceof Bot).length;
-
-    this.racers.push(new Bot({
-      // no socket and no account, so nothing about this reaches the wire or a saved result —
-      // `results()` keeps a row for a 'user' and this is not one
-      participant: `${this.id}-pacemaker-${index}`,
-      participantType: 'bot',
-      text: this.text,
-      race: this,
-      factor: BOT_FACTORS[index] ?? BOT_FACTORS[BOT_FACTORS.length - 1],
-      ...this.identity(`${this.id}-pacemaker-${index}`),
-    }));
-
-    // deliberately not `racers.length > 1` the way a person arriving is: a pacemaker joining
-    // must not start the race, or the first one to turn up would end the filling and every
-    // lone visitor would race exactly one of them
-    if (this.racers.length >= FIELD) {
-      this.waitRacers();
-    }
-
-    this.move({ users: this.users });
-
-    this.armFill();
-  }
-
-  // the three statuses before the gun. `waiting for racers` is in it because that two-second
-  // count is *for* a late arrival — and because a racer leaving during it has not raced, so
-  // `dropRacer` should take their lane away rather than leave an abandoned one on the track
+  // every status before the gun, which is every status a racer can leave without having raced —
+  // so `dropRacer` takes their lane away rather than leaving an abandoned one on the track.
+  // three-two-one is in it for that reason: somebody who walks off a start line was never in
+  // the race
   get isOpen() {
-    return ['created', 'waiting at least one more racer', 'waiting for racers'].includes(this.status);
+    return ['created', 'waiting for racers', 'final countdown'].includes(this.status);
   }
 
-  // and the narrower one, which is what pacemakers are added on: still nobody to race, and
-  // nothing counting down. it is deliberately *not* `isOpen` — the moment a second person
-  // arrives the race is a real one, and filling it would put a machine in a race with people
-  get isFilling() {
-    return ['created', 'waiting at least one more racer'].includes(this.status);
-  }
-
-  // how fast the quickest person in this race is going, in characters a minute, or null before
-  // anybody has typed anything. it is what the pacemakers set themselves to — the quickest
-  // rather than the average, since a pacemaker slower than the field is not pacing anyone
-  get humanPace() {
-    const { startedAt } = this;
-
-    if (!startedAt) {
-      return null;
-    }
-
-    const elapsed = Date.now() - startedAt;
-
-    const typed = this.racers
-      .filter(racer => racer.participantType !== 'bot')
-      .reduce((most, racer) => Math.max(most, racer.typed.length), 0);
-
-    return elapsed > 0 && typed > 0 ? (typed * 60000) / elapsed : null;
+  // and whether a newcomer may be put in, which is a narrower question than the one above and
+  // was the same predicate until it was wrong: `isOpen` says nobody has raced yet, and that is
+  // still true a second before the gun — when handing somebody a text they have no time to read
+  // is the worst thing the mode can do to them. the door shuts when the start is decided
+  get isJoinable() {
+    return ['created', 'waiting for racers'].includes(this.status)
+      && this.racers.length < CAPACITY;
   }
 
   // whether the race has anybody left to wait for. a dropped racer counts as done for this and
@@ -505,14 +483,13 @@ class Race {
       end,
       dropped,
       typed,
-      participantType,
+      typos,
     }) => ({
       id,
       name,
       animal,
       dropped,
-      // said out loud rather than hidden: see RacerView in types.mts
-      bot: participantType === 'bot' ? true : undefined,
+      errors: typos,
       // a racer cannot have finished before the gun, so one of these being absent means the
       // other is too — but the clock is the race's and the finish is the racer's, so both are
       // read rather than assumed
@@ -521,10 +498,15 @@ class Race {
     }));
   }
 
-  get usersProgress() {
-    return this.racers.map(({ typed }) => (
-      typed.length / this.text.length
-    ));
+  // what the poll compares one tick against the last, and the whole of why it is a lane's
+  // typos as well as its progress: a racer stuck on a hard key is not moving, and without the
+  // second half of this their error count would sit still on everybody else's screen until
+  // they got past it
+  get lanesState() {
+    return this.racers.flatMap(({ typed, typos }) => [
+      typed.length / this.text.length,
+      typos,
+    ]);
   }
 }
 

@@ -70,30 +70,15 @@ export const rank = <T extends Standing>(racers: readonly T[]): T[] => (
   })
 );
 
-// how many lanes a lobby nobody came to is filled to. three rather than two because two lanes
-// read as a duel and the mode is a race, and rather than five because every lane past the third
-// is another pacemaker to wait for and none of them is a person
-export const FIELD = 3;
+// how many lanes a waiting room shows. two rather than three because one empty lane beside you
+// reads as room for somebody and two read as nobody came — and the table grows from there as
+// people arrive. it is a drawing decision and nothing else: the room holds more than this
+export const LANES = 2;
 
-// what a pacemaker runs at before it has seen the visitor type. it only matters for the first
-// few seconds of a race and it is deliberately unremarkable: roughly 36 wpm
-export const BOT_CPM = 180;
-
-// and what it runs at afterwards, as a multiple of the fastest human in the race. the first one
-// is under 1 on purpose — a race where every pacemaker beats you is a race that teaches you
-// nothing except that you are slow — and the rest are close enough above to be worth chasing.
-// they are fixed once, a few seconds in, rather than tracked: a pacemaker that keeps adjusting
-// is one you can neither beat nor lose to, and then the race is a decoration
-export const BOT_FACTORS = [0.92, 1.06, 1.18];
-
-// nobody types at 4 characters a minute, and nobody types at 900. a visitor who taps two keys
-// and stops would otherwise calibrate the field to a crawl
-const BOT_MIN_CPM = 90;
-const BOT_MAX_CPM = 700;
-
-export const botCpm = (humanCpm: number, factor: number) => Math.round(
-  Math.min(Math.max(humanCpm * factor, BOT_MIN_CPM), BOT_MAX_CPM),
-);
+// and how many people one race holds. five rather than three because the failure mode at low
+// traffic is not a crowded race — it is two visitors who were both here and got put in separate
+// rooms, which is exactly what a fourth arrival at a cap of three does
+export const CAPACITY = 5;
 
 const SUFFIXES: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' };
 
@@ -153,3 +138,17 @@ export const racerIdentity = (seed: string, taken: readonly string[] = []): Race
     name: `${adjective} ${animal[0].toUpperCase()}${animal.slice(1)}`,
   };
 };
+
+// mm:ss.d — a race is over in well under a minute, so the tenth of a second is the digit that
+// decides two racers finishing together, and the minutes column is there for the ones that
+// don't. /race/laps rounds to whole seconds instead, and says beside itself why
+export const raceClock = (ms: number) => {
+  const seconds = ms / 1000;
+
+  return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`;
+};
+
+// characters per minute — the unit the whole mode reads out, so nobody's number changes units
+// at the flag. it is worked out from the race's own clock rather than from a count of
+// keystrokes, which is what makes it answerable for every lane and not only for this one
+export const cpm = (characters: number, ms: number) => Math.round((characters * 60000) / ms);

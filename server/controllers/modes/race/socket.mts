@@ -68,11 +68,14 @@ racesNamespace
     }
 
     socket
-      .on('get active race', (fn: (raceId?: string) => void) => {
+      .on('get active race', (fn: (raceId: string | null) => void) => {
         const race = findByParticipant(socket.participant);
 
+        // null rather than no argument at all: the client tells "no race" from "not asked yet"
+        // by this value, and an ack called with nothing hands it `undefined`, which is the
+        // second of those — so the whole section sat on its loader for ever
         if (!race) {
-          fn();
+          fn(null);
 
           return;
         }
@@ -87,21 +90,22 @@ racesNamespace
 
         fn(race.id);
       })
+      // reading the race the visitor is already in, and nothing else. it used to `addRacer`
+      // anybody it did not recognise, which the legitimate path never reached — `quick start`
+      // has already added them by the time the id comes back — so the only thing that branch
+      // ever did was let a shared url put a stranger into a race, at any status: three quarters
+      // through it, or after the flag. putting somebody in a race is `quick start`'s job alone
       .on('get race', (id: string, fn: (data: RacerData | string) => void) => {
         const race = findById(id);
+        const racer = race?.getRacer(socket);
 
-        if (race) {
-          let racer = race.getRacer(socket);
-
-          if (!racer) {
-            racer = race.addRacer(socket);
-          }
-
-          fn(race.getRacerData(racer));
-        }
-        else {
+        if (!race || !racer) {
           fn('Race is not exist');
+
+          return;
         }
+
+        fn(race.getRacerData(racer));
       })
       .on('quick start', async (language: string, fn: (data: string) => void) => {
         if (findByParticipant(socket.participant)) {

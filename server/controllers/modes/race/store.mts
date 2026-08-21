@@ -35,9 +35,10 @@ export const findByParticipant = (participant: string) => races.find(race => (
   && race.racers.some(racer => racer.participant === participant)
 ));
 
-// somewhere to put a newcomer: the same kind of race, in their language, still in its lobby
+// somewhere to put a newcomer: the same kind of race, in their language, with the door still
+// open and a seat free — see `isJoinable`, which is deliberately narrower than `isOpen`
 export const findOpen = (type: string, language: LanguageName) => races.find(race => (
   race.type === type
   && race.language === language
-  && race.isOpen
+  && race.isJoinable
 ));

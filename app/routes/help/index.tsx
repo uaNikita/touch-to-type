@@ -166,46 +166,55 @@ const Block = () => (
       </h3>
 
       <p>
-        Press <b>Start</b> and you are dropped into a room that is already waiting, or a new one
-        is opened for you. You race as an animal — Swift Otter, Bold Ibex, Quiet Hare — one of
+        Open <Link to="/race">Race</Link> and you are already in one: a room that was waiting, or
+        a new one opened for you. There is nothing to press — you chose the mode, and being asked
+        to confirm it is a door that opens onto another door. You race as an animal — Swift Otter,
+        Bold Ibex, Quiet Hare — one of
         forty, and the same one every time, so the others come to know you by it. It runs along
-        its own dashed lane as you type, with a chequered flag at the end of it; yours is the
-        lane drawn in gold, so you never have to hunt for it. A short wait, then three-two-one in
-        gold across the screen, and the text is live: one of the same passages Practice hands out,
-        so a race is a real piece of typing rather than a sprint. Everyone’s progress updates
-        twice a second, so you can watch the others creep up on you. Refresh in the middle of it
-        and you are put back exactly where you were.
+        its own lane as you type, each one in its own colour — and yours is the gold one, so you
+        never have to hunt for it. There is an empty lane drawn beside you from the start, so the
+        next person to arrive fills a row that was already there rather than shifting the whole
+        screen under you. Up to five of you can be in one race.
+        Beside each lane is where they are placed, how fast they are going and how many keys they
+        have got wrong — the same three things all the way through, so nothing about the table
+        moves at the gun or at the flag. The count is up beside the word <b>Race</b>: first what
+        is being waited for and for how long, then <em>Starts in</em>, then the text is live. It
+        is one of the same passages Practice hands out, so a race is a real piece of typing
+        rather than a sprint.
+        Everyone’s progress updates twice a second, so you can watch the others creep up on you.
+        Refresh in the middle of it and you are put back exactly where you were.
       </p>
 
       <p>
-        <strong>If nobody else turns up, pacemakers do.</strong> A lane or two fills itself while
-        you wait, marked <em>pacemaker</em> so you always know which lanes are people — we are not
-        going to pretend the room is busier than it is. They watch how fast you are going for the
-        first few seconds and then settle at about your speed, one of them a little under it on
-        purpose. So there is always something to chase and always something you can beat, and
-        after those first seconds they hold their pace: push and you take them, ease off and you
-        don’t. That is the whole trick, and it is not much of one.
+        <strong>If nobody else turns up, the race runs anyway.</strong> The room holds the door
+        open for fifteen seconds — you can watch the count — and then goes with whoever is in it,
+        which for now is usually just you. Somebody arriving cuts that short rather than
+        extending it: the room has a race in it now, so it waits five seconds for stragglers and
+        goes. Either way nobody waits longer than the fifteen. Alone it is a lap against the
+        clock: you get your speed, your errors and your time, and no cup for beating nobody.
       </p>
 
       <p>
-        At the flag you get your place, your time, your speed and how much of it you got right,
-        and under that the whole field with everyone’s time. The one gap we show you is the gap to
-        the lane next to yours — that is the one worth another go at, and knowing you were forty
-        seconds off the front helps nobody. Nobody is called last. <b>Race again</b> puts you
-        straight into the next room.
+        At the flag the lanes stop being a race and become the result: everybody keeps their name,
+        their speed and their errors, and a cup goes to the first three of a field that had
+        somebody to beat. Under it, the one gap we
+        show you is the gap to the lane next to yours — that is the one worth another go at, and
+        knowing you were forty seconds off the front helps nobody. Nobody is called last.
+        <b>Race again</b>, where the count was, puts you straight into the next room.
       </p>
 
       <p>
         Signed in, a race is kept twice over: as a typing session like any other, so it counts
         towards <Link to="/statistic">your stats</Link>, and as a result — where you came, out of
-        how many — under <b>Laps</b>. Without an account it is on the screen at the flag and
-        nowhere else.
+        how many. There is no page for those yet; for now the flag is where you read one, and
+        without an account it is there and nowhere else.
       </p>
 
       <p className={styles.aside}>
         <strong>Being straight with you: a race lives only as long as it runs.</strong> The room
-        is held in memory, so a restart of the site takes any race in progress with it, and the
-        Laps list is what survives. Nothing else here is waiting to be finished.
+        is held in memory, so a restart of the site takes any race in progress with it. The result
+        it was heading for survives; the race does not. Nothing else here is waiting to be
+        finished.
       </p>
 
       <p className={styles.go}><Link to="/race">Line up</Link></p>

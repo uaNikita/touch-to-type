@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Navigate, Outlet, useParams } from 'react-router';
+import { Outlet } from 'react-router';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
 import _ from 'lodash';
@@ -12,10 +12,8 @@ import type { Route } from './+types/index';
 
 import styles from './races.module.scss';
 
-const base = '/race';
-
-// the whole mode, tabs and race alike, sits under this — the socket is what decides which of
-// them a visitor may see, and it has to be open before either can render
+// the whole mode sits under this — the socket has to be open before anything below it can
+// render, and whether the visitor is already in a race is the first thing it asks
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.race);
 
 const Block = () => {
@@ -26,14 +24,18 @@ const Block = () => {
 
   const { setRace, setSocket } = useActions();
 
-  const { raceId } = useParams();
   const socketRef = useRef<Socket>(null);
 
   useEffect(() => {
+    // the ack carries the race id, or null when the server knows of none. `?? null` because
+    // an ack is only as good as the server that sent it, and the difference between null and
+    // undefined is the difference between "no race" and the loader below
+    const askForActiveRace = (target: Socket) => {
+      target.emit('get active race', (id?: string | null) => setRace(id ?? null));
+    };
+
     if (socket) {
-      // the ack carries the race id, and nothing at all when the server knows of none —
-      // which its json encoding turns into the null the loading check below looks for
-      socket.emit('get active race', (id: string | null) => setRace(id));
+      askForActiveRace(socket);
 
       return;
     }
@@ -41,9 +43,7 @@ const Block = () => {
     const getData = () => {
       setSocket(socketRef.current!);
 
-      socketRef.current!.emit('get active race', (id: string | null) => {
-        setRace(id);
-      });
+      askForActiveRace(socketRef.current!);
     };
 
     // this used to refresh the access token and reconnect when the socket answered
@@ -61,15 +61,15 @@ const Block = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // undefined is "not asked yet", where null is "no race" — the page below has to tell them
+  // apart, since one of them means ask for one
   if (_.isUndefined(activeRace)) {
     return <Loader className={styles.loader} size="30" />;
   }
 
-  // already racing, and looking at something else — the tabs are not reachable until it ends
-  if (activeRace && raceId !== activeRace) {
-    return <Navigate to={`${base}/${activeRace}`} replace />;
-  }
-
+  // there used to be a `<Navigate>` here, sending anybody with a race back to its own url from
+  // anywhere else in the mode. the race has no url of its own any more, so there is nothing to
+  // send them to: /race renders whichever race they are in
   return <Outlet />;
 };
 

@@ -6,6 +6,16 @@
 .intro {
   width: var(--tt-col-width);
   margin: 40px auto 0;
+  display: flex;
+  gap: var(--tt-space-4);
+  align-items: flex-start;
+}
+
+// the name and the tagline, which take the row unless a mode has put something on the right
+// of it. `min-width: 0` so that the tagline wraps rather than pushing that something off
+.what {
+  flex: 1;
+  min-width: 0;
 }
 
 // a mode whose name says enough takes the link on the name's own line — two lines where one

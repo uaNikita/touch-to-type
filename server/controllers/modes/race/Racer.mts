@@ -17,7 +17,7 @@ class Racer {
 
   declare participantType: RacerOptions['participantType'];
 
-  declare socket?: RaceSocket;
+  declare socket: RaceSocket;
 
   declare text: string;
 
@@ -44,6 +44,11 @@ class Racer {
   // their socket went away mid-race. they keep their lane, but the field stops waiting for them
   dropped: boolean;
 
+  // how many keystrokes they got wrong. it is told to us rather than seen: a typo is filtered
+  // out in the browser before anything is emitted, so what arrives here is by construction
+  // only the characters that were right. see RacerView.errors for what the number is good for
+  typos: number;
+
   constructor(options: RacerOptions) {
     _.defaults(this, options);
 
@@ -54,10 +59,9 @@ class Racer {
     this.rest = this.text;
     this.start = Date.now();
     this.dropped = false;
+    this.typos = 0;
 
-    if (this.socket) {
-      this.setSocket(this.socket);
-    }
+    this.setSocket(this.socket);
   }
 
   setSocket(socket: RaceSocket) {
@@ -71,7 +75,8 @@ class Racer {
     socket.join(race.id);
 
     // there is no 'start' here any more. it was the client's Start game button, and joining a
-    // race is now the whole of asking for one: `addRacer` opens the lobby and pacemakers fill it
+    // race is now the whole of asking for one: `addRacer` opens the lobby and it counts itself
+    // down from there
     socket
       .on('type', this.type.bind(this))
       .on('disconnect', () => {
@@ -83,8 +88,11 @@ class Racer {
       });
   }
 
-  type(string: string, callback: (error: string) => void) {
+  // the typo count sits between the characters and the ack because socket.io wants the ack last
+  type(string: string, typos: number, callback: (error: string) => void) {
     const { race } = this;
+
+    this.typos = typos;
 
     if (race.status !== 'ongoing') {
       callback('Race is not ongoing');

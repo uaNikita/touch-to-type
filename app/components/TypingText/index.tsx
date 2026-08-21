@@ -27,6 +27,9 @@ interface TypingTextProps {
   // Race is on screen for a while before it is typed into: the text arrives with the race and
   // the countdown has to finish first
   enabled?: boolean;
+  // whether the line says so when it loses the focus — see TypingSurface. Race turns it off:
+  // the lanes above the line are still moving, and a panel over the text hides the race
+  veil?: boolean;
   // what to show when there is nothing to type: a loader, or a sentence saying why
   children?: ReactNode;
 }
@@ -94,7 +97,7 @@ const nodes = (text: string, mark: string) => text.split(/([ \n])/).map((part, i
 // which is what lets one setting choose between a hairline, a filled block, a box and an
 // underline: all four are that character painted differently
 const TypingText = ({
-  typed, rest, caret = true, settings = true, onType, enabled = true, children,
+  typed, rest, caret = true, settings = true, onType, enabled = true, veil = true, children,
 }: TypingTextProps) => {
   const line = useSelector(({ user }) => user.line);
 
@@ -210,6 +213,7 @@ const TypingText = ({
       <TypingSurface
         onType={onType}
         enabled={enabled}
+        veil={veil}
         label="Typing line"
         className={classNames(styles.root, {
           [styles.marks]: whitespace,

@@ -20,8 +20,10 @@ one every race, and over the ranking, which the result screen and a saved result
 read the same way) and
 `server/controllers/modes/race/Race.test.mts` (over the race lifecycle, where every failure is
 a race that hangs rather than a value that comes out wrong — the only one of the five that is
-about *timers*, and it also pins who a finished race is written down for and when a lobby is
-filled with pacemakers rather than left to wait). None of them
+about *timers*, and it also pins who a finished race is written down for, and the lobby's two
+clocks: that a race nobody else joined starts anyway, that a second racer brings the start
+forward rather than pushing it back, that no arrival can push it past the long clock, and that a
+racer leaving takes both their lane and the short clock with them). None of them
 renders a component, and only the last reaches server code.
 Nothing else is covered: no component renders, no route, no live socket. Verification outside
 them is still manual — run the app, or at minimum `npm run lint`.
@@ -236,11 +238,13 @@ the server bundle. Its own dependencies (`date-fns`, `@date-fns/tz`) stay extern
 `react-router.config.ts` sets `appDirectory: 'app'`, and `app/` holds three things: `root.tsx`,
 `routes.ts`, and the two directories the tree is split into. `routes/` is where a page *lives* —
 not a re-export pointing at one somewhere else — and its directories are named after the urls
-they answer, so `app/routes.ts` and the tree beside it say the same thing twice on purpose. Two
-filenames in there are not url segments: `layout.tsx` (a component around its children, which
-`layout()` adds without a path) and `tabs.tsx` (a mode's settings submenu, which the mode's own
-page deliberately sits outside of). A param directory is written `$raceId`, react-router's own
-spelling, though nothing resolves it by convention — `app/routes.ts` names every file explicitly.
+they answer, so `app/routes.ts` and the tree beside it say the same thing twice on purpose. One
+filename in there is not a url segment: `layout.tsx`, a component around its children, which
+`layout()` adds without a path — a section's submenu and the pages it frames are both that. There
+was a second, `tabs.tsx`, and only race ever had one, because its own `layout.tsx` was spoken for
+by the socket; it went out with the submenu it drew. A param directory would be written
+`$raceId`, react-router's own spelling, though nothing resolves it by convention and there is
+none left in the tree — `app/routes.ts` names every file explicitly.
 
 **`appDirectory` may not be `'.'` again, and that is the expensive kind of load-bearing.**
 react-router watches `[root, appDirectory]`, and its ignore rule keeps any path whose directory
@@ -412,7 +416,7 @@ app/            The app directory react-router is pointed at.
                   the store, and StoreContext around the whole tree.
   routes.ts       The url surface, flat. The only place a path is written down.
   routes/         One directory per url, named after it. A page is index.tsx with the
-                  framework exports beside it; layout.tsx and tabs.tsx are the frames.
+                  framework exports beside it; layout.tsx is the frame.
                   robots-txt.ts and practice/next.ts are resource routes — loader, no
                   component. A route's own parts stay nested under it in PascalCase.
   components/     Everything reused across routes. One directory per component holding
@@ -429,7 +433,8 @@ store/          The zustand store: index.ts (factory), react.tsx (the react bind
 constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
                 learn.ts (the learn mode's thresholds and its progression rules),
                 texts.ts (the catalogue's vocabulary and length bounds),
-                race.ts (the id length, the forty animals, the identity and the ranking)
+                race.ts (the id length, the forty animals, the identity, the ranking
+                and the two figures a lane reads out)
                 + animals.json (their drawings, which only components/Animal reads),
                 per-language keyboard/corpus data.
 utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
@@ -478,7 +483,7 @@ comparison, so returning a fresh object each call is fine as long as its values 
 `useActions` does not subscribe at all: the bag is built once per store and never changes
 identity, which also makes an action safe in a dependency array.
 
-**One class component is left, and it has no container.** `routes/race/$raceId` is imperative
+**One class component is left, and it has no container.** `Track`, in `routes/race`, is imperative
 in a way hooks would only disguise — a socket that carries the whole race state, and handlers
 that must read it as it stands at the keystroke. The file therefore holds two components: the
 class, and a small function component around it that does the store reading and renders it.
@@ -501,12 +506,13 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
   so a tabs component and the page it frames nest in the tree without the url nesting. The
   thirteen nested `<Routes>` blocks this replaced are what forced the two workarounds below,
   and both went with them.
-- **A loader is how a route says a url makes no sense.** `throw data(null, { status: 404 })` in
-  `routes/race/$raceId` (an id that is not 16 characters) does what a v5 pattern param used to:
-  `/race/nope` never renders anything. `components/NotFound/boundary.tsx` is re-exported as
-  `ErrorBoundary` there, so the 404 page is drawn in place with the header and the footer still
-  around it. `Modes/Text/Text` did the same for a `:textId` that was not digits; the practice mode
-  has no per-text url at all now, so `/practice` is the whole of it and nothing is left to reject.
+- **A loader is how a route says a url makes no sense**, and nothing in the tree needs to say it
+  any more. `routes/race/$raceId` threw `data(null, { status: 404 })` for an id that was not 16
+  characters, which is what a v5 pattern param used to do, and re-exported
+  `components/NotFound/boundary.tsx` as `ErrorBoundary` so the 404 was drawn in place. `Modes/Text/Text`
+  did the same for a `:textId` that was not digits. **There is no dynamic segment left**: practice
+  has no per-text url and a race has no url of its own, so `/race/anything` is caught by the
+  catch-all below like any other typo.
 - **`route('*')` renders `NotFound` in place with a real 404.** Its loader *returns*
   `data(null, { status: 404 })` rather than throwing — that url is a match, not an error. It is
   not a redirect for the same reason it never was: a 301 onto an error page tells a crawler the
@@ -519,10 +525,10 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
   react context because v7's `StaticRouter` had no `context` prop, is gone; so is
   `blocks/PrivateRoute`, whose job the `settings` layout's loader now does against the session
   rather than against the store.
-- **A param still may not share a segment with static text**, but a flat tree makes that moot:
-  a static segment outranks a dynamic one, so `race/quick-start` and `race/laps` keep their own
-  urls beside `race/:raceId`, and the id no longer has to be read off `pathname` with a regex.
-  The url shape changed with it — `/race/race-<id>` is `/race/<id>`.
+- **A param still may not share a segment with static text**, and there is no longer a param
+  anywhere to test it against. The rule is why `race-:raceId(.{16})` existed in v5 and why the
+  id had to be read off `pathname` with a regex; a flat tree made that an ordinary `:raceId`,
+  and then the id left the url altogether — see [Race mode](#race-mode).
 - **No `withRouter`.** `useLocation` / `useNavigate` / `useParams` / `useSearchParams` only, so
   a component that reads the router is a function component. `history.push(x)` is `navigate(x)`
   and `history.replace(x)` is `navigate(x, { replace: true })`.
@@ -588,7 +594,9 @@ used to sit in the middle of that list live in `_base.scss`.
 first in the manifest, and a literal hex anywhere else is a bug: it can only be right in one
 of the two themes. The roles come from `design/touchtotype.css` — `--tt-bg` · `--tt-surface`
 · `--tt-ink` · `--tt-ahead` · `--tt-chrome` · `--tt-muted` · `--tt-gold` · `--tt-gold-text` ·
-`--tt-gold-tint` · `--tt-error` · `--tt-ok` · `--tt-track` · `--tt-raise` · `--tt-rule` ·
+`--tt-gold-tint` · `--tt-silver` · `--tt-bronze` · `--tt-racer-1…4` · `--tt-error` · `--tt-ok` ·
+`--tt-track` ·
+`--tt-raise` · `--tt-rule` ·
 `--tt-key` · `--tt-shadow`, plus the fonts, the radii, the column width and a six-step space
 scale. One set of names, two sets of values: light on `:root`, dark under `[data-theme='dark']`.
 Two of those are not flat colours: `--tt-shadow` is a whole `box-shadow` value (the modal, the
@@ -943,9 +951,9 @@ back to the ids that must be pressed, adding the opposite-hand Shift when it req
 
 **A keystroke is only typing while the surface has focus, and there are no exceptions.**
 `components/TypingSurface` is the box that rule lives in: it takes `onType`, `enabled`, a
-`label` and a `className`, calls `useTypingLoop` for the props its `<div>` wears, and draws the
-veil — *Click or press Enter to activate…* — over whatever it contains while it does not hold
-focus. `components/TypingText` (Learn, Practice, Race) is the only box wearing it now; the
+`label`, a `veil` and a `className`, calls `useTypingLoop` for the props its `<div>` wears, and
+draws the veil — *Click or press Enter to activate…* — over whatever it contains while it does
+not hold focus. `components/TypingText` (Learn, Practice, Race) is the only box wearing it now; the
 flying-words game's play area was the other, and was why it is a component rather than markup
 inside the line. It stays one — the split is the focus rule's own, not the game's.
 
@@ -963,6 +971,12 @@ so a finished session's hits and typos don't follow the visitor into the next on
 - **`enabled` is whether it takes keystrokes yet**, and it stays focusable either way, so a
   countdown ending never moves the tab order under the visitor. Race is enabled between the
   countdown and its own finish, Learn and Practice always.
+- **`veil` is whether losing the focus is worth saying out loud, and Race is the one mode that
+  says no.** A lesson has nothing happening that the message could get in the way of; a race has
+  lanes above the line still running, so a panel over the text hides the thing the visitor looked
+  back at — and it is advice they cannot act on without losing more time still. Everything else
+  about being idle is unchanged either way: the click and the Enter that focus the surface back
+  belong to the loop, not to the veil.
 - **Being typable takes the focus**, whether that is the countdown or a lesson simply
   being on screen — opening one is the whole of asking to type. It is `focus({ preventScroll:
   true })`, which is what the objection to focusing on load was actually about: without it the
@@ -994,8 +1008,8 @@ This was `Modes/ContentArea`, a base class each mode's typing area extended. Ret
 is what let those modes become function components.
 
 All three modes are now the `index.tsx` of the route that answers them — `routes/home` for learn,
-`routes/practice`, and `routes/race/$raceId` for a race, since `/race` itself is where a race is
-started rather than typed. The mode's own file *is* the typing area. Whatever sits beside one
+`routes/practice`, and `routes/race` — which is the whole of that mode, asking for a race
+included. The mode's own file *is* the typing area. Whatever sits beside one
 may not be called `Index`: such a directory sits beside its parent's own `index.tsx`, Windows
 resolves `./Index` to that file instead, and the mode then imports itself and answers 500.
 Nothing catches it but a request, since both Vite builds succeed.
@@ -1055,16 +1069,32 @@ and it is the socket.io one. Sessions already written under `mode: 'game'` are r
 migration `0007` — see [Domain vocabulary](#domain-vocabulary) for why the value is renamed
 rather than left.
 
-**Race is a parent with children**, because the socket decides whether any of them is reachable:
-`routes/race/layout.tsx` wraps every url under the mode, opens the `/races` connection and puts
-it in the store, holds a `Loader` until the active race resolves, and `<Navigate>`s a visitor
-already racing to their own race. `/race` is the mode's own page — the button that asks the
-server for a room and is answered with one that is waiting or a new one — and the typing area is
-`/race/:raceId`. It was a redirect to `/race/quick-start` while the section behaved like a menu;
-the tab is still in `routes/race/tabs.tsx`'s submenu and now points at `/race` itself.
+**Race is a layout over one page and one url.** `routes/race/layout.tsx` opens the `/races`
+connection, puts it in the store, asks whether the visitor is already racing and holds a `Loader`
+until that resolves — `undefined` is "not asked yet" and `null` is "no race", and the page below
+needs to tell them apart because one of them means ask for one.
 
-Learn and Practice have no tabs at all: the server picks the text in one and the progress picks
-the letters in the other, so in neither is there anything left to configure.
+**`/race` is then the whole mode**: asking, waiting, racing and reading the result are states of
+one page rather than pages of their own. Opening the url is the ask — there is no **Start**
+button, which was the second press of one intention, since choosing Race is the whole of asking
+for a race. The paragraph beside that button went too: it explained the mode to somebody who had
+already opted into it, and /help says it at length. The url was a redirect to `/race/quick-start`
+before either of those, when the section behaved like a menu.
+
+The one answer that is not a race — no texts in a language, or a race the visitor is somehow
+already in — draws the mode's name, the server's own wording and a **Try again** button. That is
+the only button in the section before the flag: with the asking done on arrival, a refused
+visitor would otherwise be left on a page that has stopped and offers nothing. The ask is guarded
+by a ref rather than by an empty dependency array, because `useQuickStart`'s `start` is a new
+function every render.
+
+**No mode has tabs now.** Learn and Practice never did — the server picks the text in one and the
+progress picks the letters in the other, so in neither is there anything left to configure — and
+race's submenu went when `/race/laps` came off the menu: what was left was one tab, which is a
+submenu saying nothing. `routes/race/tabs.tsx` is deleted with it, and laps is reachable by url
+alone for now. It is still a real page and still the only reader of `race_results`; what it needs
+before it earns a link back is a figure a lap can be compared by — see [Race
+mode](#race-mode).
 
 - **`/`** — the learn mode: the alphabet a letter at a time, drilled where the visitor is
   weakest. **It is the home page**, and lives at `app/routes/home/` because a directory under
@@ -1085,7 +1115,7 @@ the letters in the other, so in neither is there anything left to configure.
   browsed, added to or chosen from, and **the catalogue never reaches the client** — the server
   knows what has been typed and answers with one row. See [Practice mode](#practice-mode).
 - **`/race`** — multiplayer, Socket.IO: the same text against other people in real time, and
-  against pacemakers when nobody else is here. See [Race mode](#race-mode) —
+  or alone against the clock when nobody else is here. See [Race mode](#race-mode) —
   what is left of it is the in-memory store. It is the third section the header offers, which it
   did not use to be — the label sat on the flying-words game while this url went unlinked.
 
@@ -1096,7 +1126,8 @@ pressed/wrong/next keys, in one of four treatments, with its own settings gear),
 (what a group is built out of), `TypingActions` (the readout, and a metronome that renders
 nothing and only keeps the beat — its two controls are a settings row now, and
 whatever reads out on the left — its `statistic` prop, defaulting to the live hits/speed/typos
-trio), `ModeHead` (the mode's name at the top of its column, with the tagline rule below),
+trio), `ModeHead` (the mode's name at the top of its column, with the tagline rule below, plus an
+`aside` slot on the right of that row — Race is what it is for and its only caller),
 `TypingText` (the line itself), `TypingSurface` (the focusable box it is drawn in — see
 [Typing loop](#typing-loop)), `Animal` (one of the forty racer drawings, by name — the one
 component that turns data into elements, and the Race mode is its only caller) and `Slider` (a Radix Slider behind an
@@ -1582,7 +1613,7 @@ Heroku (`Procfile`, `heroku-postbuild`).
 
 ## Race mode
 
-It was "(work in progress)" in this heading until the pacemakers landed, and what is left is one
+It was "(work in progress)" in this heading until a lone visitor could race, and what is left is one
 thing rather than a list: **races live in memory**, so a restart takes any race in progress with it
 and the mode cannot span two processes. `store.mts` is the seam that closes it.
 
@@ -1612,14 +1643,23 @@ Client→server events are **four, bound in two places**, which a reconnect has 
 `type` — the one a race actually runs on — is bound per racer in `Racer.setSocket`, so a visitor
 who has not joined cannot emit it. All four are callback-style, and `type`'s
 callback is how a wrong string is reported back. There was a fifth, `start`, behind a **Start
-game** button: joining is the whole of asking for a race now — `addRacer` opens the lobby itself,
-because a visitor who pressed Start to reach a race should not have to press Start to begin
-waiting for it.
+game** button: joining is the whole of asking for a race now — `addRacer` opens the lobby itself.
+That button was the second of two, and both are gone for one reason: opening the section is the
+whole of asking, so nothing between the url and the start line is a decision anybody is making.
 Server→client: `registered`, `move` (status + optional counter/users), `error`.
 
-`Race` (`Race.mts`) is a status machine: `created` → `waiting at least one more racer` →
-`waiting for racers` (2 s countdown) → `final countdown` (3 s) → `start` → `ongoing`
-(polls progress every 500 ms) → `endend`. Idle races self-destruct after 1 hour.
+**`type` carries a typo count beside the characters, and it is the one number on the wire that is
+reported rather than observed.** A typo never leaves the browser as text — the client sends only
+what was right — so the count is the only way the *rest of the field* can be shown an error
+column at all, which the design's lanes have. It sits between the string and the ack because
+socket.io wants the ack last, so every caller passes one and `Bot` passes a zero. It also means
+the client emits on a wrong keystroke, which it never used to: nothing about the race moved, but
+the number did. What it is **not** is a record — nothing is decided by it, and a session is still
+written by the client that counted the keystrokes.
+
+`Race` (`Race.mts`) is a status machine: `created` → `waiting for racers` (the lobby's two
+clocks) → `final countdown` (3 · 2 · 1 · Go) → `start` → `ongoing` (polls progress every 500 ms)
+→ `endend`. Idle races self-destruct after 1 hour.
 
 **There are five ways a race can end, and four of them exist because it used to have only one.**
 The last racer finishing is the obvious one. Then: a 30 s deadline armed by the *first* finisher
@@ -1635,40 +1675,64 @@ minute is deliberate: the results are worth answering by id after the flag, so a
 page finds the race rather than an error — and nothing is waiting on it, since
 `findByParticipant` treats a finished race as over immediately.
 
-**A lobby nobody came to fills itself with pacemakers** (`Bot.mts`), which is what closed the last
-thing this mode was missing: a race used to need a second human to be there at the same moment,
-which for a mode nobody has heard of yet meant it needed one to never happen. A pacemaker is a
-`Racer` with no socket — which is why `RacerOptions.socket` has always been optional — driven by
-an interval, and it **types through `Racer.type`**, the same path a socket's characters take, so
-the finish, the deadline it arms for the rest of the field and every count downstream are the ones
-that already existed. The only thing it does that a person does not is decide *when*.
+**The lobby runs on two clocks, and the start rule is whichever fires first.** It used to fill
+the empty lanes with pacemakers instead — `Bot.mts`, a `Racer` with no socket driven by an
+interval, calibrated to a multiple of the fastest human in the room. That is all deleted:
+`Bot.mts`, `BOT_CPM`, `BOT_FACTORS`, `botCpm`, `Race.humanPace`, `isFilling`, `armFill`,
+`addBot`, the `'bot'` member of `ParticipantType` and `RacerView.bot`. A clock the visitor can
+watch beats a field they will later work out was machinery.
 
-Four decisions in it, and each is the one that keeps the mode from being a machine you lose to:
+| | value | what it is for | moved by an arrival? |
+|---|---|---|---|
+| `OPEN` | 15 s from when the room opened | the longest anybody waits, and the "nobody came, run it alone" trigger | **never** |
+| `GRACE` | 5 s, armed by the second racer | there is a race to be had, so what is left to wait for is stragglers | yes, wound back by each |
+| `CAPACITY` | 5 | the room is full and there is nothing left to wait for | — |
 
-- **They arrive one at a time** (`FILL_EVERY`, 2 s) up to `FIELD` (3), so a visitor watches lanes
-  appear rather than being handed a field. Two of those and the countdown runs, which puts a lone
-  visitor on the start line about ten seconds after Start.
-- **A pacemaker arriving does not start the race, and a person arriving does.** `addBot` calls
-  `waitRacers` only when the field is *full*; `addRacer` calls it on the second racer. Without
-  that asymmetry the first pacemaker to turn up would end the filling and every lone visitor
-  would race exactly one of them.
-- **`isFilling` is narrower than `isOpen` on purpose.** `isOpen` (which now includes
-  `waiting for racers`, so a racer leaving during that two-second count has their lane taken away
-  rather than abandoned on the track) is about joining; `isFilling` is `created` /
-  `waiting at least one more racer` only, because the moment a second *person* arrives the race is
-  a real one and putting a machine in it would be worse than an empty lane.
-- **Their speed is fixed once, a few seconds in, at a multiple of `Race.humanPace`** — the
-  quickest human in the race, since a pacemaker slower than the field paces nobody. `BOT_FACTORS`
-  in `constants/race.ts` carries the multiples and the reasoning: the first is **under 1**, so
-  there is always something a visitor can beat, and they are *fixed* rather than tracked, because
-  a pacemaker that keeps adjusting is one you can neither beat nor lose to and then the race is a
-  decoration. `botCpm` clamps a pace nobody types at.
+`lobbyTick` is the only thing that reads them: it re-derives the answer from the deadlines every
+second rather than trusting a timer, so an arrival or a departure moves the start by changing a
+deadline and calling it again. Three things follow:
 
-**`RacerView.bot` says so on the lane**, and that is not decoration either: a race that quietly
-pretends to be busier than it is has fooled the visitor the moment they notice. `participantType`
-is `'bot'`, which is also what keeps them out of `race_results` with no check of their own —
-`results()` keeps a row for a `'user'` and a pacemaker is not one. `fieldSize` **does** count them:
-you raced three lanes, and it is the same number the result screen showed you.
+- **`OPEN` never moving is what makes a trickle of arrivals structurally unable to hold the
+  start line.** There was a `LOBBY_MAX` bolted on beside a single reset-on-arrival clock to fix
+  exactly that, and it is gone: the long clock *is* the cap.
+- **A departure can only bring the start forward.** `dropRacer` takes `graceAt` away when the
+  room drops back to one — the thing it was waiting for was stragglers to a race, and there is
+  no race to straggle to any more.
+- **The counter counts to the gun, not to the end of the lobby.** `TO_THE_GUN` is what
+  `lobbyTick` adds, so the number runs straight into `finalCountdown`'s three-two-one instead of
+  resetting from 1 back to 3, which reads as the start slipping away. The only thing that
+  changes when a second racer arrives is the wording — *Waiting for racers* becomes *Starts in* —
+  and the number dropping with it is the good news.
+
+**`isOpen` and `isJoinable` are two questions that were one predicate, and that was a bug.**
+`isOpen` asks whether a racer has raced yet, which is still true a second before the gun — that
+is what decides whether `dropRacer` takes their lane away or leaves it on the track. `isJoinable`
+asks whether a newcomer may be put in, and it stops at `final countdown` and at `CAPACITY`:
+handing somebody a text a second before the gun is the worst thing the mode can do to them.
+`findOpen` reads the second one.
+
+**`CAPACITY` is 5, and the reason is not that a bigger race is more fun.** The failure mode at
+low traffic is two visitors who were both here and got put in separate rooms, which is exactly
+what a fourth arrival at a cap of three does. `LANES` (2) is a different number doing a different
+job: how many lanes a *waiting* room draws. One empty lane beside you reads as room for somebody
+and two read as nobody came, so the table starts at two and grows — which means a seat is only
+waiting in advance for the second racer, and a third makes the table jump. That is the right way
+round; the jump is rare and it is good news.
+
+**A race of one is a lap against the clock, and it is drawn as one.** The lanes give a solo
+finisher their time, speed and errors, and `Lanes` withholds the cup — a gold trophy for beating
+nobody is the kind of flattery that makes a visitor trust the rest of the screen less.
+`fieldSize` in `race_results` is 1, which the `place between 1 and fieldSize` check is happy with.
+
+**What a solo race is actually buying is worth being clear about, because it is not company.**
+Two visitors can never both be sitting in separate empty rooms — `findOpen` puts the second into
+the first's. What they can do is miss each other in *time*: the joinable window is `OPEN` out of
+a whole cycle of lobby plus a minute or two of typing, so two people who are both around meet
+maybe one attempt in eight. A solo race does not fix that; what it fixes is that the first
+visitor is still on the site at all when the second arrives, typing for a minute rather than
+leaving after thirty seconds of an empty screen. Presence is bought at the cost of availability,
+and **Race again** is the only thing that converts one back into the other — which is a reason
+not to bury it.
 
 **A racer's identity comes from `constants/race.ts`** — 40 animals, and a name that carries the
 animal ("Swift Otter"), seeded from whatever identifies the visitor for as long as they last, so
@@ -1708,19 +1772,73 @@ longest for the countdown appeared to have taken that long over the text. `time`
 also how a finisher is told from a racer still going, so it replaced both fields rather than
 joining them.
 
-**`/race/:raceId` draws the result screen in place of the line, and `constants/race.ts` owns the
-ranking.** `rank` places finishers by the clock and everyone else behind them by how far they
-got; `ordinal` spells the place. Both are there rather than in the component because a saved
-result will have to say the same thing the visitor was shown. What the screen is written to is
-one rule — **a race may not be a place to lose**: everybody keeps their name, time and speed
-whatever place they came, nobody is labelled last, and the only gap shown is the gap to the lane
-*directly ahead* (the smallest one there is, and the one worth another go at) rather than to the
-winner. `app/routes/race/$raceId/Results/` holds it, and the wire types it shares with the route
-module moved to `types.ts` beside them, since a component may not import a route module.
+**The lanes are the screen, and waiting, racing and finishing are what happens in them.** That is
+the design (`design/race.dc.html`) and it is what the mode is built on now: one table —
+place · racer · progress · speed · errors — that never changes shape, so nothing about it moves at
+the gun or at the flag. `app/routes/race/Lanes/` is all three states, and four things in
+it are decisions rather than markup:
+
+- **A lane is a hairline with a fill on it.** The dashed road and the chequered flags at each end
+  went with the redesign: at three lanes to a screen the flags were the loudest thing on it, and
+  the fill already says where everybody is.
+- **Every lane has a colour, and it is the racer's rather than the row's.** `--tt-racer-1…4` are
+  four hues at rule weight, spread around the wheel and away from gold's ~85, all at one
+  lightness so no lane shouts over the caret — the same convention the finger `-line` set
+  follows. The lane wears one custom property, `--lane`: the animal takes it whole and the road
+  under it is `color-mix`ed back to 55%, because the drawing is what the eye is meant to find
+  and a rule as loud as it would make every lane two things to look at. **Yours is gold whichever
+  lane it is**, and that rule is written after the four so it wins on source order — the same
+  "a state outranks a finger" shape the keypad uses. The index is a `data-lane` attribute and it
+  is the racer's position in the server's order, not the row's: the rows re-sort at the flag, and
+  a lane changing colour there would read as a different racer.
+- **The animal is placed *inside* the track**, `calc(progress * (100% - var(--mark)))`, rather
+  than centred on the progress point. Centred, a 36px drawing hangs half over each end — so the
+  nose would claim a progress the fill under it does not show.
+- **Empty seats are drawn while the race is open**, up to `LANES` (2) and no further. A second
+  racer then fills a row that was already there instead of pushing the text and the keyboard
+  down the page; past that the table grows, which is rare and is good news.
+- **The rows keep the server's order while the race is on and are sorted once at the flag.** A
+  place is read out of `rank` either way, so the numbers are live; it is the *rows* that hold
+  still, because a table re-sorting under you mid-word is one more thing to follow.
+
+**Speed is a lane's own number, and the race's clock is what makes that possible.** `RacerData`
+carries `elapsed` — how long ago the gun went off — and the client anchors its own clock to it.
+An age rather than a timestamp on purpose: a browser whose clock is ten minutes out still reads
+every lane right, and a racer who reloaded mid-race gets the anchor back. It is re-read on each
+`move` rather than on a timer of its own, so a figure on a lane is exactly as old as the broadcast
+that moved it.
+
+**The count sits beside the mode's name, in every state.** It was 160px of gold across the middle
+of the screen, which put it in front of the lanes it was counting down to. `ModeHead` grew an
+`aside` for it — the one thing a mode may put on the right of its own name — and the **Race
+again** button takes the same place after the flag, because it answers the same question: what
+happens next.
+
+**`constants/race.ts` owns the ranking and the two figures.** `rank` places finishers by the clock
+and everyone else behind them by how far they got; `ordinal` spells a place, `raceClock` a time and
+`cpm` a speed. They are there rather than in the component because a saved result has to say the
+same thing the visitor was shown.
+
+**What is left over after the flag is one sentence, and one rule decides it** — **a race may not
+be a place to lose**. The table already carries everybody's place, speed and errors, so
+`Results/` is only what the table cannot say: the gap to the lane *directly ahead* (the smallest
+one there is, and the one worth another go at) rather than to the winner, the accuracy, and the
+offer of an account. Nobody is labelled last and there is no "you were beaten by" anywhere. The
+podium this replaced showed the field a second time; the design's own note says so.
+
+The wire types the result screen shares with the route module are in `types.ts` beside them, since
+a component may not import a route module.
+
+**The race mode never called `addTouch`, and that was a real bug rather than a design.** Learn and
+Practice both tally through it; race's own `onType` did not, so `main.sessionStatistic` stayed
+empty for a whole race — the accuracy at the flag was *always* missing, and the session a race
+filed recorded no keystrokes at all. The handler tallies now, `(rest[0], char)`, which is also
+what feeds the typo count going up the wire.
 
 **Accuracy is snapshotted at the flag, and that is not a style choice.** The server cannot compute
-it — the client filters a typo out before it emits, so the race only ever saw the characters that
-were right — so it comes from `main.sessionStatistic`. But putting the result screen up unmounts
+it — the client filters a typo out before it emits, and the count it does send up is a number for
+a lane rather than an accounting — so it comes from `main.sessionStatistic`. But putting the
+result screen up unmounts
 `TypingText`, and `useTypingLoop` zeroes the session statistic when the surface unmounts, so
 reading it inside `Results` would read zero. The route reads it as a prop and `end()` snapshots it
 before the re-render. After a reload of a finished race it is `null` and the figure is left out,
@@ -1742,17 +1860,24 @@ for the reason `onEnd` is one, plus a measured one** — importing `queries/race
 put a connection pool in the module graph of `Race.test.mts`, and the suite went from 3.5 s to
 75 s. A `import type` from that module is fine; a value import is not.
 
-**`/race/laps` is the history, which is what closes the question of whether it should exist.** It
-was placeholder markup listing rooms to join, from when a race was something picked off a list.
-Its loader reads `getLaps` and it is behind an account like `/statistic` — same shape, a `null`
-loader answer and a sign-in page in place of the rows, at 200 rather than as a redirect.
+**`/race/laps` is the history, and it is off the menu for now** — reachable by url and by nothing
+else, which is what took race's submenu with it. It was placeholder markup listing rooms to join,
+from when a race was something picked off a list. Its loader reads `getLaps` and it is behind an
+account like `/statistic` — same shape, a `null` loader answer and a sign-in page in place of the
+rows, at 200 rather than as a redirect. It stays because it is the only reader of `race_results`:
+without it that table, `saveRaceResults`, `getLaps` and `onResults` are all a write into nowhere.
+Two things are worth fixing before it earns a link back — a lap's **time** is only comparable
+within one text, where a **speed** (which `cpm` will work out from the time and the text's length)
+is comparable across all of them; and a first place out of a field of one is not a ranking, so a
+lap should say how many lanes it was won from the way the result screen does.
 
 `end()` also calls `setRace(null)`, because a finished race is not one to be sent back into —
 while the store still said it was, `routes/race/layout.tsx` redirected the visitor back to it
-from anywhere under `/race`, which is what a rematch would have run into. Both the mode's page
-and the **Race again** button ask for a race through `app/routes/race/useQuickStart.ts`: a
-rematch is the same request, and a second copy of the refusal handling is how the two would come
-to disagree about what a refusal looks like.
+from anywhere under `/race`, which is what a rematch would have run into. All three ways into a
+race go through `app/routes/race/useQuickStart.ts` — the mode's page asking on arrival, its
+**Try again** after a refusal, and **Race again** after the flag. A rematch is not a different
+request, and a second copy of the refusal handling is how the two would come to disagree about
+what a refusal looks like.
 
 Unfinished here: `'endend'` is the literal status string used throughout (a typo, but
 load-bearing — don't rename it in isolation); and **races live in memory**, so a restart takes any
@@ -1767,9 +1892,29 @@ The sockets are the one part of `server/**` that stays on **node's** side of the
 and only in the bootstrap. That is also why `server/database.mts` caches its pool on `globalThis`
 — the sockets reach `auth.mts` and through it the pool, from the other graph.
 
-A race url is `/race/<id>` now, not `/race/race-<id>`: with a flat route table the id is an
-ordinary `:raceId` param, and `Race/Race`'s loader checks its length where the old
-`race-:raceId(.{16})` pattern did.
+**A race has no url of its own, and the mode is the single `/race`.** The id was a segment for a
+while — `/race/race-<id>` in v5, then an ordinary `:raceId` — and it bought nothing the store
+does not have: `race.active` is what the page renders, and a reload finds the visitor's race by
+asking `get active race` rather than by reading the address bar. What the segment *did* buy was a
+hole. `get race` called `addRacer` on anybody it did not recognise, a branch the legitimate path
+never reaches — `quick start` has already added them by the time the id comes back — so its only
+live effect was that a shared link put a stranger into a race at any status, three quarters run
+or already over. `get race` now reads a race the caller is in and refuses otherwise; putting
+somebody in one is `quick start`'s job alone.
+
+Three things went with the segment: the layout's `<Navigate>` (there is nothing to redirect to),
+the loader's length check and its `ErrorBoundary` (an unknown `/race/…` is the catch-all's now),
+and `useQuickStart`'s `navigate` — putting the id in the store *is* the navigation.
+
+**`end()` no longer clears the race, and that reversed with the url.** It called `setRace(null)`
+because the layout redirected anybody with a race back into it; with no redirect, clearing it
+would send the page off to ask for another race over the top of the result the visitor is
+reading. The finished race stays the active one until **Race again** replaces it, and the next
+mount of the layout finds none — `findByParticipant` ignores a finished race.
+
+The cost, and it is the whole cost: **reloading the result screen loses it.** The id used to find
+the finished race for a minute after the flag (`RESULTS_GRACE`). The accuracy was already gone on
+a reload, so what is lost is a place and a time, for sixty seconds.
 
 ## Language corpora
 
@@ -1832,9 +1977,9 @@ each key it drew so a word was never thrown twice; it never read a count either.
   Races are a module-level array behind `store.mts`, so a restart takes any race in progress with
   it and the mode cannot span two processes. Closing it is a redis-backed `store.mts` and nothing
   else — which is what that module is for. Everything the mode used to be missing it now has: it
-  no longer traps you (finishing one used to make every later race unreachable), it fills its own
-  empty lanes with pacemakers rather than waiting on another human, it ends in a result screen,
-  and both halves of a finished race are written down.
+  no longer traps you (finishing one used to make every later race unreachable), it runs for one
+  visitor rather than waiting on a second, it ends in a result screen, and both halves of a
+  finished race are written down.
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
   and the sessions are rows, so this costs a second construction and nothing else. It is why

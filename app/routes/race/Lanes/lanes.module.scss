@@ -1,0 +1,168 @@
+// the lanes, in the three states a race has. the columns are fixed so that nothing moves
+// between them: the same table waits, runs and reports, and the design is built on that —
+// four hairline rows read as a race where a bordered panel reads as a table.
+
+// the same column the name above and the line below stand in, so the first character of a
+// racer's name lines up with the first character of the text
+.lanes {
+  width: var(--tt-col-width);
+  margin: var(--tt-space-5) auto 0;
+}
+
+.lane {
+  padding: var(--tt-space-3) 0;
+  display: grid;
+  // place · racer · track · speed · errors. the widths are em rather than the mock's px, so a
+  // visitor who has set a larger browser font gets wider columns instead of a clipped name
+  grid-template-columns: 2.6em 12em 1fr 5.2em 4.4em;
+  gap: var(--tt-space-3);
+  align-items: center;
+  border-bottom: 1px solid var(--tt-rule);
+  font-size: var(--tt-text-sm);
+  color: var(--tt-chrome);
+}
+
+// the place gets room for a cup beside the number once there is one to draw
+.placed .lane {
+  grid-template-columns: 4.4em 12em 1fr 5.2em 4.4em;
+}
+
+.head {
+  padding: 0 0 var(--tt-space-2);
+}
+
+.label {
+  font-size: var(--tt-text-2xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tt-chrome);
+}
+
+.pos {
+  display: flex;
+  gap: var(--tt-space-1);
+  align-items: center;
+  font-size: var(--tt-text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.cup {
+  flex: 0 0 auto;
+}
+
+// three metals, and the cup is the only coloured thing on the row: the table has already said
+// who came in where, so nothing is laid over it
+.gold {
+  color: var(--tt-gold);
+}
+
+.silver {
+  color: var(--tt-silver);
+}
+
+.bronze {
+  color: var(--tt-bronze);
+}
+
+.name {
+  font-style: italic;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+// what a lane is, where that is not a person or not still racing. quiet, because it is a fact
+// about the lane and not a warning about it
+.note {
+  margin-left: var(--tt-space-2);
+  color: var(--tt-muted);
+  font-size: var(--tt-text-2xs);
+  font-style: normal;
+}
+
+// a hairline, and the whole of the road. the flag and the dashes went with the mock: at four
+// lanes to a screen the chequered blocks at each end were the loudest thing on it
+.track {
+  height: 1px;
+  position: relative;
+  background: var(--tt-rule);
+
+  // how wide the drawing on it is. the mark is placed inside the track rather than centred on
+  // the point, so the animal is whole at both ends and its nose cannot claim a progress the
+  // fill below it does not show
+  --mark: 36px;
+}
+
+// the road behind the animal, in the animal's own colour. mixed towards the ground rather than
+// drawn at full strength: the drawing is what the eye is meant to find, and a rule as loud as it
+// would make every lane two things to look at. the mix is the drawing decision — the colour
+// itself is the lane's and comes from _tokens.scss
+.fill {
+  height: 3px;
+  position: absolute;
+  top: -1px;
+  left: 0;
+  background: color-mix(in srgb, var(--lane, var(--tt-track)) 55%, transparent);
+}
+
+.mark {
+  width: var(--mark);
+  height: var(--mark);
+  position: absolute;
+  top: 50%;
+  display: block;
+  transform: translateY(-50%);
+  color: var(--lane, var(--tt-chrome));
+  // matched to how often the server broadcasts progress, and linear rather than eased: a lane's
+  // next position arrives every 500ms, so anything shorter animates for a moment and then sits
+  // still for the rest of the tick, which reads as a twitch rather than as movement
+  transition: left 500ms linear;
+}
+
+.animal {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.figure {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+// a per cent where a speed would be: they stopped along the way, and there is no time to
+// divide by
+.quiet {
+  color: var(--tt-muted);
+}
+
+// a lane's own colour, and the whole lane reads it out of one custom property: the animal takes
+// it at full strength and the road under it mixed back. the index is a `data-` attribute rather
+// than a class for the reason the keypad's finger is one — it is data the row already carries,
+// and it keeps these four lines readable next to the state that outranks them
+.lane[data-lane='0'] { --lane: var(--tt-racer-1); }
+.lane[data-lane='1'] { --lane: var(--tt-racer-2); }
+.lane[data-lane='2'] { --lane: var(--tt-racer-3); }
+.lane[data-lane='3'] { --lane: var(--tt-racer-4); }
+
+// and yours is gold, whichever lane it is — so this comes after the four above, which it ties
+// with on specificity. it is the one thing on a track that has to be findable without reading
+// anything, and the ink on the row says the same thing a second way
+.lane.you {
+  --lane: var(--tt-gold);
+  color: var(--tt-ink);
+}
+
+// a seat nobody is in yet. the lane is drawn before anyone sits in it, so a racer arriving
+// fills a row that was already there instead of pushing the text down the page
+.open {
+  color: var(--tt-muted);
+  .name {
+    color: var(--tt-muted);
+  }
+}
+
+.empty {
+  background: none;
+  border-top: 1px dashed var(--tt-rule);
+}
