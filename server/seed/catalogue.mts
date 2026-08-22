@@ -2,23 +2,30 @@
 //
 // this is content rather than schema, so it is a script and not a migration — a migration would
 // mean a new one every time a text is added, and drizzle's journal is a poor place to keep
-// prose. it refuses to run over a catalogue that already has rows: `typing_sessions.text_id`
-// points at these ids, and re-seeding on top would quietly rewrite what a visitor has typed.
+// prose. it refuses to run over a catalogue that already has rows unless you say `--replace`:
+// `typing_sessions.text_id` points at these ids, and re-seeding on top would quietly rewrite
+// what a visitor has typed.
+//
+// every row here is a sentence somebody might be glad to have read. that is the whole rule the
+// catalogue is written to, and it is a rule about the race as much as about practice: the two
+// modes draw on the same rows, and a race is the one place a visitor is handed a text while
+// somebody else is watching them type it. there used to be a third kind here, `random-words` —
+// a line of nouns joined out of the scraped corpus — and what it actually produced was
+// `losing best bhva depicted michaud vancouver`: scraped proper nouns and fragments, with
+// nothing to follow and nothing to remember. a drill of that shape is what the learn mode is
+// for, and its words come from a curated list.
 //
 // node runs this file itself, so every relative import names its extension and nothing here
 // goes through an alias.
 
-import fs from 'node:fs';
-import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-
-import _ from 'lodash';
 
 import db, { closeDatabase } from '../database.mts';
 import { texts } from '../schema.mts';
 
-import { TEXT_MAX_LENGTH, TEXT_MIN_LENGTH } from '../../constants/texts.ts';
+import { TEXT_MAX_LENGTH, TEXT_MIN_LENGTH, TEXT_SOURCES } from '../../constants/texts.ts';
 import type { TextSource } from '../../constants/texts.ts';
+import { LANGUAGE_NAMES } from '../../constants/languages/types.ts';
 import type { LanguageName } from '../../constants/languages/types.ts';
 
 interface Seed {
@@ -27,117 +34,220 @@ interface Seed {
   language: LanguageName;
 }
 
-// unattributed on purpose. `source` says what kind of writing a text is, which is all the mode
-// needs, and a wrong name under a right sentence is worse than no name at all
-const quotes = [
-  'A journey of a thousand miles begins with a single step, and the traveller who never sets '
-  + 'out will always be standing exactly where they started.',
+// one group per source, and the type is what makes a new source impossible to half-add: adding a
+// value to TEXT_SOURCES without writing anything under it is a typecheck error here rather than
+// a language that quietly has fewer texts than the other one
+type Groups = Record<TextSource, string[]>;
 
-  'We are what we repeatedly do. Excellence, then, is not an act but a habit, built out of the '
-  + 'small and unremarkable things nobody thinks to applaud.',
+// quotes are unattributed on purpose. `source` says what kind of writing a text is, which is all
+// the mode needs, and a wrong name under a right sentence is worse than no name at all.
+// motivational and facts are written for this app, so there is nothing to attribute
+const english: Groups = {
+  quotes: [
+    'A journey of a thousand miles begins with a single step, and the traveller who never sets '
+    + 'out will always be standing exactly where they started.',
 
-  'The only way to do great work is to love what you do, and the only way to find that out is '
-  + 'to keep doing things until something refuses to let go of you.',
+    'We are what we repeatedly do. Excellence, then, is not an act but a habit, built out of the '
+    + 'small and unremarkable things nobody thinks to applaud.',
 
-  'Knowing yourself is the beginning of all wisdom, and the part of it that takes longest, '
-  + 'because there is nobody less willing to be honest with you than you.',
+    'The only way to do great work is to love what you do, and the only way to find that out is '
+    + 'to keep doing things until something refuses to let go of you.',
 
-  'Fall seven times and stand up eight. The counting matters less than the standing, and the '
-  + 'standing gets easier every time you find out that it is possible.',
+    'Knowing yourself is the beginning of all wisdom, and the part of it that takes longest, '
+    + 'because there is nobody less willing to be honest with you than you.',
 
-  'It is not that I am so clever, only that I stay with problems longer. Most of what looks '
-  + 'like talent is simply refusing to walk away at the difficult part.',
+    'Fall seven times and stand up eight. The counting matters less than the standing, and the '
+    + 'standing gets easier every time you find out that it is possible.',
 
-  'The best time to plant a tree was twenty years ago. The second best time is now, and the '
-  + 'second best time has never once stopped being available to anyone.',
+    'It is not that I am so clever, only that I stay with problems longer. Most of what looks '
+    + 'like talent is simply refusing to walk away at the difficult part.',
 
-  'What we know is a drop, and what we do not know is an ocean. The pleasant surprise is that '
-  + 'the drop keeps growing for as long as you are willing to swim.',
-];
+    'The best time to plant a tree was twenty years ago. The second best time is now, and the '
+    + 'second best time has never once stopped being available to anyone.',
 
-// written for this app rather than quoted from anywhere, so there is nothing to attribute
-const motivational = [
-  'Speed is a side effect. Aim at the right key every single time and the pace arrives on its '
-  + 'own, quietly, some week when you were not measuring it.',
+    'What we know is a drop, and what we do not know is an ocean. The pleasant surprise is that '
+    + 'the drop keeps growing for as long as you are willing to swim.',
 
-  'Your hands learn while you are bored. The dull middle of a drill is not the part to skip; it '
-  + 'is the part where the work is actually happening.',
+    'The obstacle is the way, which sounds like a riddle right up until the day you notice that '
+    + 'the difficult part of a thing is also the only door into it.',
 
-  'Slow down until the mistakes stop, then stay there a while. Accuracy practised badly is a '
-  + 'habit you will have to unlearn twice before it goes.',
+    'Perfection is not attainable, but if you chase perfection you will catch excellence, and '
+    + 'excellence turns out to be plenty for very nearly everything.',
 
-  'Look at the screen, not at your fingers. It feels worse for about a week and then it feels '
-  + 'like nothing at all, which is exactly the point of it.',
+    'A ship in harbour is safe, but that is not what ships are built for, and on a long enough '
+    + 'view it is not what anybody else is built for either.',
 
-  'One difficult letter is worth ten easy ones. Find the key that makes you hesitate and give '
-  + 'it the time you were about to spend on the ones you know.',
+    'Nothing worth having comes without some kind of fight. You have to go through the years '
+    + 'when nothing is working to arrive at the ones where it does.',
+  ],
 
-  'Nobody types well on the first day, and nobody types badly forever. The only thing that '
-  + 'separates those two sentences is a number of unremarkable afternoons.',
+  motivational: [
+    'Speed is a side effect. Aim at the right key every single time and the pace arrives on its '
+    + 'own, quietly, some week when you were not measuring it.',
 
-  'Rest is part of the training. Hands that ache learn nothing, and a short walk has fixed more '
-  + 'plateaus than another hour of the same drill ever has.',
+    'Your hands learn while you are bored. The dull middle of a drill is not the part to skip; it '
+    + 'is the part where the work is actually happening.',
 
-  'The keyboard does not care how you feel about it today. Sit down, type one passage properly, '
-  + 'and let that be enough for the day if it needs to be.',
-];
+    'Slow down until the mistakes stop, then stay there a while. Accuracy practised badly is a '
+    + 'habit you will have to unlearn twice before it goes.',
 
-// how many word drills to generate per language
-const RANDOM_WORD_TEXTS = 12;
+    'Look at the screen, not at your fingers. It feels worse for about a week and then it feels '
+    + 'like nothing at all, which is exactly the point of it.',
 
-// a drill rather than a sentence: words from the scraped corpus, joined until the line is long
-// enough to be a real run. the corpus is a frequency map and nothing here reads the frequency,
-// which is the same choice utils/generateLearnLesson makes
-const wordsLine = (pool: string[]): string => {
-  let line = '';
+    'One difficult letter is worth ten easy ones. Find the key that makes you hesitate and give '
+    + 'it the time you were about to spend on the ones you know.',
 
-  while (line.length < TEXT_MIN_LENGTH) {
-    const next = line ? `${line} ${_.sample(pool)!}` : _.sample(pool)!;
+    'Nobody types well on the first day, and nobody types badly forever. The only thing that '
+    + 'separates those two sentences is a number of unremarkable afternoons.',
 
-    // one more word would take it past the ceiling. starting over beats cutting a word in
-    // half, and with words this short it happens rarely enough not to matter
-    if (next.length > TEXT_MAX_LENGTH) {
-      return wordsLine(pool);
-    }
+    'Rest is part of the training. Hands that ache learn nothing, and a short walk has fixed more '
+    + 'plateaus than another hour of the same drill ever has.',
 
-    line = next;
-  }
+    'The keyboard does not care how you feel about it today. Sit down, type one passage properly, '
+    + 'and let that be enough for the day if it needs to be.',
 
-  return line;
+    'Progress is not a straight line and nobody ever promised that it would be. A bad session is '
+    + 'data, and the next one is where you get to spend it.',
+
+    'Type the word, not the letters. Once a common word travels as one movement, whole sentences '
+    + 'begin arriving faster than you could spell them out.',
+
+    'Comfort is where the practice stops working. Push the pace until it feels slightly wrong, '
+    + 'hold it there, and let your accuracy catch up with you.',
+
+    'Ten minutes today beats an hour next Sunday. Hands remember how often far better than they '
+    + 'remember how long, and they forgive a short session.',
+  ],
+
+  facts: [
+    'Honey never spoils. Archaeologists have opened jars sealed in Egyptian tombs three thousand '
+    + 'years ago and found the contents perfectly edible.',
+
+    'An octopus has three hearts and blue blood. Two of them pump to the gills and the third to '
+    + 'the body, and it stops beating whenever the animal swims.',
+
+    'A day on Venus is longer than its year. The planet turns so slowly that it finishes a whole '
+    + 'orbit of the sun before it completes a single rotation.',
+
+    'Sharks are older than trees. They had been swimming for a hundred million years before the '
+    + 'first thing any of us would call a tree stood up on land.',
+
+    'The Eiffel Tower grows in summer. Iron expands in the heat, so the top of it stands some '
+    + 'fifteen centimetres higher in July than it does in January.',
+
+    'Lake Baikal holds a fifth of all the unfrozen fresh water on earth, and it is deep enough to '
+    + 'swallow the tallest building anybody has ever managed to build.',
+
+    'A cloud can weigh several hundred tonnes. It floats not because the water in it stopped '
+    + 'being water, but because the air underneath it is heavier still.',
+
+    'The moon is drifting away from us by about four centimetres a year, so every eclipse you '
+    + 'have watched was a little larger than the ones your grandchildren get.',
+
+    'Sound travels roughly four times faster in water than in air, which is how one whale can '
+    + 'hold a conversation with another a hundred kilometres away.',
+
+    'Your stomach replaces its own lining every few days. Without that, the acid it holds would '
+    + 'start digesting the organ producing it inside of a week.',
+
+    'Wombats leave cube-shaped droppings. The animal packs them into that shape so that they sit '
+    + 'on a rock or a log without rolling off, which is how it marks its ground.',
+
+    'Bananas are berries and strawberries are not. Botany draws its lines around the way a fruit '
+    + 'forms, and almost nothing in the supermarket agrees with it.',
+  ],
 };
 
-// read with fs rather than imported: node wants an import attribute for json, and a seed script
-// is not worth the ceremony. cwd is the project root for every way this is started
-const nounsFor = (language: LanguageName): string[] => {
-  const file = path.join(process.cwd(), 'constants', 'languages', language, 'nouns.json');
+// russian is written rather than translated, for the same reason the quotes are unattributed: a
+// sentence carried across a language by hand reads like neither of them. only letters, commas
+// and full stops, which is every punctuation mark both russian layouts actually have a key for
+const russian: Groups = {
+  quotes: [
+    'Дорога в тысячу ли начинается с первого шага, и тот, кто так и не вышел из дома, навсегда '
+    + 'останется ровно там, откуда собирался идти.',
 
-  return Object.keys(JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, number>);
+    'Мы есть то, что мы делаем постоянно. Мастерство складывается не из поступков, а из '
+    + 'привычки, собранной из мелочей, которым никто не догадывается аплодировать.',
+
+    'Упади семь раз, поднимись восемь. Считать не так важно, как вставать, а вставать становится '
+    + 'легче каждый раз, когда выясняется, что это возможно.',
+
+    'Лучшее время посадить дерево было двадцать лет назад. Второе лучшее время сейчас, и оно '
+    + 'остается свободным каждый день, сколько бы лет ни прошло.',
+
+    'Наше знание похоже на каплю, а незнание на целый океан. Приятно тут одно, что капля '
+    + 'растет ровно столько, сколько человек согласен плавать.',
+
+    'Познание себя начинает всякую мудрость и остается самой долгой ее частью, ведь нет '
+    + 'никого, кто менее охотно говорит вам правду, чем вы сами.',
+
+    'Дело не в том, что я так умен. Просто я остаюсь с задачей дольше остальных, и почти все, что '
+    + 'похоже на талант, сводится к отказу уйти на трудном месте.',
+
+    'Хорошо получается только то, что любишь, а узнать, что именно, можно только если '
+    + 'перебирать занятия, пока одно из них не откажется вас отпускать.',
+  ],
+
+  motivational: [
+    'Скорость приходит как побочный эффект. Попадайте в нужную клавишу каждый раз, и темп '
+    + 'появится сам, в одну из недель, когда вы перестанете его измерять.',
+
+    'Руки учатся, пока вам скучно. Скучную середину упражнения не стоит пропускать, именно '
+    + 'там и происходит вся работа, а не в тех местах, которые кажутся полезными.',
+
+    'Замедляйтесь, пока ошибки не закончатся, и оставайтесь там подольше. Плохо выученная точность '
+    + 'станет привычкой, которую придется разучивать дважды.',
+
+    'Смотрите на экран, а не на пальцы. Примерно неделю будет хуже, а потом станет никак, и '
+    + 'ровно ради этого все и затевалось.',
+
+    'Одна трудная буква стоит десяти простых. Найдите клавишу, на которой вы медлите, и отдайте ей '
+    + 'время, которое собирались потратить на знакомые.',
+
+    'В первый день хорошо не печатает никто, и плохо не печатает никто вечно. Между этими двумя '
+    + 'фразами лежит некоторое число ничем не примечательных вечеров.',
+
+    'Отдых входит в тренировку. Уставшие руки не учатся ничему, а короткая прогулка вылечила '
+    + 'больше плато, чем еще один час того же упражнения.',
+
+    'Клавиатуре все равно, что вы о ней сегодня думаете. Сядьте, наберите один текст аккуратно, и '
+    + 'пусть на сегодня этого будет достаточно.',
+  ],
+
+  facts: [
+    'Мед не портится. Археологи открывали сосуды, запечатанные в египетских усыпальницах три '
+    + 'тысячи лет назад, и содержимое оказывалось вполне съедобным.',
+
+    'У осьминога три сердца и синяя кровь. Два качают ее к жабрам, третье к телу, и оно '
+    + 'останавливается всякий раз, когда осьминог плывет.',
+
+    'Сутки на Венере длиннее года. Планета вращается так медленно, что успевает обойти солнце '
+    + 'раньше, чем завершает один поворот вокруг своей оси.',
+
+    'Акулы старше деревьев. Они плавали уже сотню миллионов лет, когда на суше встало первое '
+    + 'растение, которое мы согласились бы назвать деревом.',
+
+    'Байкал держит пятую часть всей незамерзшей пресной воды на земле, и он достаточно глубок, '
+    + 'чтобы спрятать в себе самое высокое здание, какое сумели построить люди.',
+
+    'Эйфелева башня летом выше. Железо расширяется в жару, и вершина стоит примерно на пятнадцать '
+    + 'сантиметров выше в июле, чем в январе.',
+
+    'Облако весит несколько сотен тонн. Оно держится не потому, что вода в нем перестала быть '
+    + 'водой, а потому, что воздух под ним еще тяжелее.',
+
+    'Луна отходит от нас примерно на четыре сантиметра в год. Каждое затмение, которое вы видели, '
+    + 'было чуть больше того, что достанется вашим внукам.',
+  ],
 };
 
-export const catalogue = (): Seed[] => {
-  const english: Seed[] = [
-    ...quotes.map(content => ({ content, source: 'quotes' as const, language: 'english' as const })),
-    ...motivational.map(content => ({
-      content,
-      source: 'motivational' as const,
-      language: 'english' as const,
-    })),
-  ];
+const groupsFor: Record<LanguageName, Groups> = { english, russian };
 
-  // russian gets word drills and nothing else for now: the corpus is scraped and the prose above
-  // is not translated, so there is nothing honest to put under the other two sources yet
-  const words = (['english', 'russian'] as const).flatMap(language => {
-    const pool = nounsFor(language);
-
-    return _.times(RANDOM_WORD_TEXTS, (): Seed => ({
-      content: wordsLine(pool),
-      source: 'random-words',
-      language,
-    }));
-  });
-
-  return [...english, ...words];
-};
+export const catalogue = (): Seed[] => LANGUAGE_NAMES.flatMap(
+  language => TEXT_SOURCES.flatMap(
+    source => groupsFor[language][source].map((content): Seed => ({ content, source, language })),
+  ),
+);
 
 // the same bounds as the check constraint on the column. failing here names the offending text;
 // failing in postgres names the constraint and leaves you counting characters by hand
@@ -161,14 +271,28 @@ const seed = async () => {
 
   const existing = await db.$count(texts);
 
-  if (existing) {
+  // `--replace` is how a catalogue that has grown reaches a database that already has the old
+  // one. it is not the default because of what the delete costs: `text_id` is `on delete set
+  // null` in both `typing_sessions` and `race_results`, so every past session forgets which
+  // text it was typed on — which the statistic does not mind and `pickText` does, since a
+  // visitor is then offered texts they have already been through
+  const replace = process.argv.includes('--replace');
+
+  if (existing && !replace) {
     // eslint-disable-next-line no-console
     console.log(
-      `texts already has ${existing} row(s) — nothing done. empty the table first if you mean `
-      + 'to replace the catalogue, and remember that typing_sessions.text_id points at these ids.',
+      `texts already has ${existing} row(s) — nothing done. pass --replace to swap the catalogue `
+      + 'out, and note that past sessions will lose which text they were typed on.',
     );
 
     return;
+  }
+
+  if (existing) {
+    await db.delete(texts);
+
+    // eslint-disable-next-line no-console
+    console.log(`removed ${existing} old text(s).`);
   }
 
   await db.insert(texts).values(rows);

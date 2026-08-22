@@ -54,7 +54,7 @@ export const texts = pgTable('texts', {
   // layouts type the same russian
   language: text('language').$type<LanguageName>().notNull(),
 }, table => [
-  check('texts_source', sql`${table.source} in ('quotes', 'motivational', 'random-words')`),
+  check('texts_source', sql`${table.source} in ('quotes', 'motivational', 'facts')`),
   check('texts_language', sql`${table.language} in ('english', 'russian')`),
   // the bounds the mode is built around, kept here rather than in the seed's good
   // intentions. constants/texts.ts names the same two numbers for the client

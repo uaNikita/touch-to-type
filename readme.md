@@ -52,8 +52,11 @@ npm run db-seed
 npm start
 ```
 
-`db-seed` fills the practice catalogue. It is a separate step because those texts are content
-rather than schema; skip it and `/practice` has nothing to hand you.
+`db-seed` fills the catalogue that `/practice` and `/race` both draw on. It is a separate step
+because those texts are content rather than schema; skip it and neither mode has anything to
+hand you. Once it is filled it stays filled: when the texts themselves change, run
+`npm run db-seed -- --replace`, which empties the table first and so leaves past sessions
+without a text.
 
 Open **http://localhost:5550**. The server is listening in ~3 seconds and the first request
 takes another ~5 — Vite transforms the whole tree for SSR, and the server opens the pool and
@@ -90,7 +93,7 @@ otherwise resolve two different copies of `react-router`, and every page would a
 | `npm run start-prod` | serve the built bundle on the same port |
 | `npm run db-generate` | write a migration into `server/migrations/` from the schema |
 | `npm run db-migrate` | apply the pending migrations |
-| `npm run db-seed` | fill the practice catalogue; refuses to run over a non-empty table |
+| `npm run db-seed` | fill the text catalogue; refuses to run over a non-empty table unless you add `-- --replace` |
 | `npm run db-studio` | drizzle's table browser |
 | `npm run parser` | rescrape the noun corpus (and the unused syllable one) — takes 10 minutes and **overwrites** them |
 
@@ -147,7 +150,7 @@ the first — `production.cjs` expects Heroku variables and crashes without them
 | the server won't listen, or can't reach postgres, right after you set `NODE_ENV=production` | that switches the config to `production.cjs`, which expects Heroku's variables — unset, they give an undefined host and a `NaN` port |
 | every page 500s with `Invalid context value provided to handleRequest` | `--conditions development` is missing — run through `npm start`, not bare `node` |
 | a missing `build/server/index.js` | `SERVE_BUILD=1` without a build; run `npm run build` |
-| `/practice` never hands you a text | the catalogue is empty — run `npm run db-seed` |
+| `/practice` or `/race` never hands you a text | the catalogue is empty — run `npm run db-seed` |
 | `import type { Route } from './+types/…'` cannot be resolved | run `npm run typecheck`, which regenerates `.react-router/types` first |
 | page renders but typing does nothing | likely a hydration mismatch — check the browser console |
 | the browser says the site can't be reached, and the log has said `listening` at some point | the process was restarted after that line, and a restart closes the port for as long as it takes Vite to come back up. Check the log for `Restarting` — nothing in `npm start` should be doing that any more |

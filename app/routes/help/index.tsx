@@ -138,10 +138,12 @@ const Block = () => (
 
       <p>
         Learn drills the letters; Practice is where you put them back together into English. The
-        app hands you a passage — a quote, a short piece written for this app, or a plain drill
-        of ordinary words — and the moment you type the last character the next one is already on
-        its way. There is no list to browse and no button to press in between. That is on
-        purpose: choosing what to type is one more decision between you and typing.
+        app hands you a passage — a quote, a line written for this app, or something that is
+        simply true and worth knowing — and the moment you type the last character the next one
+        is already on its way. Every one of them is meant to be worth having read, in Race as
+        much as here, since a race hands the same passage to everybody in it. There is no list to
+        browse and no button to press in between. That is on purpose: choosing what to type is one
+        more decision between you and typing.
       </p>
 
       <p>
@@ -154,7 +156,8 @@ const Block = () => (
         Signed in, the catalogue remembers where you have been: you won’t be handed a passage you
         have already typed until you have been through all of them, and then it starts the round
         over rather than telling you it has run out. Switch your layout to Russian and the texts
-        follow — word drills for now, since the written pieces are English.
+        follow: written in Russian rather than translated out of the English ones, and using only
+        the letters, commas and full stops both Russian layouts have a key for.
       </p>
 
       <p className={styles.go}><Link to="/practice">Open Practice</Link></p>

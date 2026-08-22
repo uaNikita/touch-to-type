@@ -7,7 +7,7 @@
 
 import type { LanguageName } from './languages/types';
 
-export const TEXT_SOURCES = ['quotes', 'motivational', 'random-words'] as const;
+export const TEXT_SOURCES = ['quotes', 'motivational', 'facts'] as const;
 
 export type TextSource = typeof TEXT_SOURCES[number];
 

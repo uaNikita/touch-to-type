@@ -64,6 +64,13 @@
       "when": 1786974547176,
       "tag": "0008_aromatic_scream",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1787377480647,
+      "tag": "0009_goofy_screwball",
+      "breakpoints": true
     }
   ]
 }

@@ -1299,7 +1299,7 @@ exactly as the learn mode does — see [Typing loop](#typing-loop).
 **The catalogue is content the app ships, and it belongs to nobody.** `texts` holds
 `content` / `source` / `language` and no owner: `user_id` and the caret position went with the
 crud, and `user_settings.text_selected_id` with them. Three check constraints on the table are
-the contract — `source` in `quotes | motivational | random-words`, `language` in
+the contract — `source` in `quotes | motivational | facts`, `language` in
 `english | russian`, and `char_length(content) between 100 and 200`. The bounds are what make
 "save on completion" a sane rule, and `constants/texts.ts` names the same two numbers for the
 client.
@@ -1321,10 +1321,27 @@ text. It was a fixed 200px box with `perfect-scrollbar` and a gradient mask top 
 because a visitor's own text could be thousands of characters; 200 is the ceiling now, so there
 is nothing to scroll.
 
-`npm run db-seed` fills the catalogue (`server/seed/catalogue.mts`) — quotes and motivational
-prose written out in the file, word drills generated from `nouns.json` per language. Its header
-says why it is a script rather than a migration, and why it refuses to run over a non-empty
-table.
+`npm run db-seed` fills the catalogue (`server/seed/catalogue.mts`), and **every row in it is
+prose somebody might be glad to have read** — quotes, motivational lines written for this app,
+and a page of things that are simply true and worth knowing: sixty rows across the two
+languages. That is a rule about the race as much as about practice, since the two modes draw on
+the same rows and a race is the one place a text is handed to somebody while other people watch
+them type it. There was a third source, **`random-words`**, generated out of `nouns.json` — and
+what it actually produced was `losing best bhva depicted michaud vancouver`: scraped proper
+nouns and fragments, with nothing to follow and nothing to remember. It is deleted rather than
+regenerated from a better word list, because a drill of that shape is what the learn mode is
+for and its words come from a curated one — and `nouns.json` itself went with it, along with
+the scraper that wrote it. See [Language data](#language-data). Migration `0009` drops the old rows and tightens the
+check — the delete is hand-written, for the reason `0002`'s is. Russian is written rather than
+translated, and carries only letters, commas and full stops, which is every mark both russian
+layouts have a key for.
+
+The seed's header says why it is a script rather than a migration, and why it refuses to run
+over a non-empty table without **`--replace`** — which is how a catalogue that has grown
+reaches a database holding the old one. Not the default because of what the delete costs:
+`text_id` is `on delete set null` in `typing_sessions` and `race_results`, so a past session
+keeps its keystrokes and forgets which text they were, and `pickText` then offers texts the
+visitor has already been through.
 
 ## Statistic page
 
@@ -1636,7 +1653,9 @@ same rows `/practice` draws on. It had a corpus of its own, `racesTexts.json`, w
 one text fifteen characters long; the catalogue's check constraint keeps a text between 100 and
 200 characters, both languages have rows (so russian races work, which they never did), and a
 race and a practice run become comparable pieces of work. `RaceOptions.textId` carries the row
-so a finished race can be saved as a session.
+so a finished race can be saved as a session. **What is in those rows is a race decision as much
+as a practice one** — every one of them is prose worth reading, and the word drills that used to
+be a third of the catalogue are deleted; see [Practice mode](#practice-mode).
 
 Client→server events are **four, bound in two places**, which a reconnect has to respect:
 `get active race`, `get race` and `quick start` are bound once at connect in `socket.mts`;
