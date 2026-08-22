@@ -166,6 +166,18 @@ The app serves on **port 5550**, and in development the HMR websocket shares it.
 Package manager: **Yarn 4.18** (`.yarnrc.yml`, `nodeLinker: node-modules`), with `yarn.lock`
 committed and no zero-installs.
 
+**There is one `resolutions` entry, and package.json cannot say why, so it says it here.**
+`@esbuild-kit/core-utils/esbuild` is pinned to `^0.25.4` to get GHSA-67mh-4wv8-2f99 (esbuild
+`<=0.24.2`: any website can read a response out of its dev server) off the tree. It arrived
+through `drizzle-kit`, which still depends on `@esbuild-kit/esm-loader` — deprecated, merged
+into `tsx`, which drizzle-kit *also* depends on and actually uses: nothing in its shipped code
+references `@esbuild-kit` at all, so the vulnerable esbuild was installed and never loaded.
+Pinning is not a workaround for a broken upgrade, then — 0.31.10 is the current release and it
+still carries the dead dependency. The pin also makes the tree *smaller*: core-utils now shares
+the 0.25 esbuild drizzle-kit was already on, so the whole 0.18 copy is gone. Drop the entry when
+drizzle-kit drops the dependency, and check with `yarn npm audit --recursive`; the two
+`@esbuild-kit` lines it still prints are deprecation notices rather than vulnerabilities.
+
 `engines` asks for **Node ≥ 24.8**, and every part of that is load-bearing: nothing polyfills
 `fetch` any more; eslint 10 refuses to run below `^20.19 || ^22.13 || >=24`; and **type
 stripping runs `.ts` directly, unflagged and without a warning**, which is what lets
