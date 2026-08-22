@@ -17,8 +17,7 @@
     "db-generate": "drizzle-kit generate --config=drizzle.config.mts",
     "db-migrate": "drizzle-kit migrate --config=drizzle.config.mts",
     "db-seed": "node server/seed/catalogue.mts",
-    "db-studio": "drizzle-kit studio --config=drizzle.config.mts",
-    "parser": "node utils/parser.mts"
+    "db-studio": "drizzle-kit studio --config=drizzle.config.mts"
   },
   "keywords": [
     "touch",
@@ -69,7 +68,6 @@
     "@react-router/express": "^8.3.0",
     "@react-router/node": "^8.3.0",
     "better-auth": "^1.6.25",
-    "cheerio": "^1.0.0-rc.5",
     "classnames": "^2.2.6",
     "config": "^4",
     "cookie": "^2",

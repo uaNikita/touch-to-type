@@ -2,8 +2,9 @@
 // records: `key` is a physical key, `character` is a printable symbol one can type, and
 // `id` is what tells two keys carrying the same one apart
 
-// the two corpora, and the tag that links a layout to the syllables its lessons are drawn
-// from. a language is not a keyboard: russian has two layouts and both type the same russian.
+// the languages the app knows, and the tag that links a layout to the word list its lessons
+// are drawn from. a language is not a keyboard: russian has two layouts and both type the
+// same russian.
 //
 // a list rather than a bare union, because the names are needed at runtime too — the race
 // socket is handed one by a client and has to check it, and a check against a second copy of
@@ -49,17 +50,8 @@ export interface TaggedKeyboard extends Keyboard {
   language: LanguageName;
 }
 
-// the scraped noun corpus, keyed by the noun and holding how often the parser saw it.
-// nothing reads the frequency — the practice catalogue's word drills are seeded from the keys
-// alone, and the flying-words game that drew from it the same way is gone.
-//
-// `syllables.json` sits beside it on disk and utils/parser.mts still writes it, but nothing
-// imports it any more: the syllable mode is what read it, and the learn mode types real words
-export type Nouns = Record<string, number>;
-
 export interface LanguageCorpus {
   keyboards: Keyboard[];
-  nouns: Nouns;
   // the learn mode's vocabulary. only english ships one, which is what makes that mode
   // english-only for now: a language with no list has nothing to build a lesson from
   learnWords?: string[];
@@ -67,6 +59,5 @@ export interface LanguageCorpus {
 
 export interface Language {
   name: LanguageName;
-  nouns: Nouns;
   learnWords?: string[];
 }

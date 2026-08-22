@@ -95,7 +95,6 @@ otherwise resolve two different copies of `react-router`, and every page would a
 | `npm run db-migrate` | apply the pending migrations |
 | `npm run db-seed` | fill the text catalogue; refuses to run over a non-empty table unless you add `-- --replace` |
 | `npm run db-studio` | drizzle's table browser |
-| `npm run parser` | rescrape the noun corpus (and the unused syllable one) — takes 10 minutes and **overwrites** them |
 
 ## Layout
 
@@ -107,8 +106,8 @@ app/         root.tsx (the document, the store's loader, the store context aroun
 server/      the node bootstrap, the Express app (also the SSR build's entry),
              controllers/api/ (routers), queries/ (drizzle), the schemas, migrations, seed/
 store/       the zustand store: the factory, the react binding, one file per slice
-constants/   initial state, page copy and meta tags, keyboard layouts, language corpora
-utils/       isomorphic helpers + the Wikipedia parser
+constants/   initial state, page copy and meta tags, keyboard layouts, learn vocabulary
+utils/       isomorphic helpers
 static/      SCSS sources — the global sheet and the per-component partials
 public/      copied to build/client/ verbatim — images, media, favicon
 types/       ambient declarations: stylesheets, vite's client types

@@ -437,7 +437,7 @@ constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
                 and the two figures a lane reads out)
                 + animals.json (their drawings, which only components/Animal reads),
                 per-language keyboard/corpus data.
-utils/          Shared helpers (isomorphic) + the Wikipedia parser (node-only).
+utils/          Shared helpers, all isomorphic.
 static/         SCSS sources, and nothing else — the vendored fontawesome package went
                 with the webfont it was.
 public/         Copied to build/client/ verbatim: the favicon and the metronome sample. There
@@ -839,7 +839,7 @@ each one is load-bearing:
 | extension | where | why not plain `.ts` |
 |---|---|---|
 | `.ts` / `.tsx` | `app/` `constants/` `store/` `utils/`, and `react-router.config.ts` at the root | — |
-| `.mts` | every file in `server/**`, plus `utils/parser.mts` and `vitest.config.mts` | node runs `server/index.mts` itself, stripping the types, and the rest of `server/**` keeps the extension so nothing at the filename lies about which half of the tree a file is in — even though most of it goes through vite now, as the ssr build's graph |
+| `.mts` | every file in `server/**`, plus `vitest.config.mts` | node runs `server/index.mts` itself, stripping the types, and the rest of `server/**` keeps the extension so nothing at the filename lies about which half of the tree a file is in — even though most of it goes through vite now, as the ssr build's graph |
 | `.cjs` | `server/config/default.cjs`, `server/config/production.cjs` | the only CommonJS left. The `config` package resolves these two by name and `require`s them, so they cannot be ESM. `allowJs` exists for them and for nothing else |
 
 `constants/languages/types.ts` holds the domain vocabulary below as real types — `Key`,
@@ -1259,8 +1259,8 @@ which is what makes one `typing_sessions` row mean the same thing in both modes.
 runs its pool dry well inside one lesson, which is what the refill exists for.
 
 **The vocabulary is `constants/languages/english/learnWords.json`**, ~630 common words, letters
-only. It hangs off the language the way `nouns.json` does, and **only english has one** —
-which is what makes the mode english-only for now: a russian layout has no word list, so the
+only. It hangs off the language, and **only english has one** — which is what makes the mode
+english-only for now: a russian layout has no word list, so the
 lesson comes back empty and the page says so rather than drilling letters that spell nothing.
 Adding a language means a word list and a letter order for it, and nothing else. Level one has
 only ~15 words to draw on (`e t a o i` spells very little), and that is the floor of the design
@@ -1935,41 +1935,45 @@ The cost, and it is the whole cost: **reloading the result screen loses it.** Th
 the finished race for a minute after the flag (`RESULTS_GRACE`). The accuracy was already gone on
 a reload, so what is lost is a place and a time, for sixty seconds.
 
-## Language corpora
+## Language data
 
-`constants/languages/<lang>/` holds `nouns.json`, `syllables.json` (frequency maps for lengths
-2/3/4), and — english only — `learnWords.json`, aggregated in
-`constants/languages/index.ts` into `languages` (corpora) and `keyboards` (layouts tagged with
-their language).
+`constants/languages/<lang>/` holds the keyboard layouts and — english only —
+`learnWords.json`, the learn mode's vocabulary. `constants/languages/index.ts` aggregates those
+into `languages` (the word lists) and `keyboards` (layouts tagged with their language), and the
+russian entry in `languages` carries nothing but its name. That is the honest shape rather than
+an omission: a language with no word list has nothing to build a lesson from, which is what
+makes Learn english-only for now.
 
-`racesTexts.json` was a fourth, and is **deleted** rather than left on disk like `syllables.json`:
-nothing writes it, and what it held was a single fifteen-character string. The race mode reads the
-`texts` catalogue now — see [Race mode](#race-mode).
+**Two scraped corpora sat beside them and both are deleted, along with the scraper.**
+`syllables.json` (frequency maps for lengths 2/3/4) was the syllable mode's material and went
+unread when that mode became Learn, which types real words; `nouns.json` went when the practice
+catalogue's word drills did — see [Practice mode](#practice-mode) for what a line of its keys
+actually looked like. Dropping them from the aggregation took ~470 kB and ~170 kB of literal keys
+out of the client bundle; deleting the four files took 657 kB out of the repository. **Nothing
+ever read the frequency in either of them** — the drills took the keys alone, and the
+flying-words game before them cloned the map per game to delete each key it drew, so that a word
+was never thrown twice. The learn mode's list is a flat array with no counts at all: a word's
+weight there comes from the visitor's mastery, not from how common the word is.
+
+`utils/parser.mts` (`npm run parser`) is what wrote them — `Special:Random` off en/ru Wikipedia
+for ten minutes, keeping syllables seen >2 times and nouns >3 — and it is gone with them, which
+takes `cheerio`, its only consumer, out of `package.json`. **What made that a deletion rather
+than a file left on disk is that it was never a command you could rely on**: it sent no
+`User-Agent` and did not back off, which earned a `429` with a `Retry-After` of ~17 minutes
+inside half a minute of testing, and it only wrote on the success path, so a run that failed
+throughout wrote nothing. `racesTexts.json` and `server/getSyllables.js` — an older,
+syllable-only copy writing to a stale path — went before it. Adding a language now means a
+layout and, for Learn, a word list, and neither of those is scraped.
 
 `constants/languages/types.ts` is otherwise types-only, and carries one value for a reason:
 **`LANGUAGE_NAMES`, with `LanguageName` derived from it**, plus the `isLanguageName` guard. The
 race socket is handed a language by a client and has to check it, and a check written against a
 second copy of the union is a check that can disagree with it.
 
-**`syllables.json` is no longer imported by anything.** It was the syllable mode's material, and
-that mode is now Learn, which types real words; the aggregation in `index.ts` stopped picking it
-up, which takes ~470 kB of literal keys out of the client bundle. The files stay on disk because
-`utils/parser.mts` still writes them, and rescraping them is a separate decision from dropping
-them.
-
-`utils/parser.mts` (`npm run parser`) regenerates `syllables.json` and `nouns.json` by scraping
-`Special:Random` from en/ru Wikipedia for 10 minutes, keeping syllables seen >2 times and nouns
->3 times. It **overwrites** those files — but only on the success path, so a run that fails
-throughout writes nothing. It sends no `User-Agent` and does not back off, which is enough to
-earn a `429` with a `Retry-After` of ~17 minutes in half a minute of testing; the whole run is
-then wasted. `server/getSyllables.js` used to sit beside it as an older, syllable-only copy
-writing to a stale path (`constants/syllables.json`); nothing required it and it is gone.
-
-Both corpora are frequency maps, and nothing reads the frequency: the practice catalogue's word
-drills are seeded out of `nouns.json`'s keys, and the learn mode's word list is a flat array with
-no counts at all — a word's weight there comes from the visitor's mastery, not from how common
-the word is. The flying-words game was the other reader, and cloned the map per game to delete
-each key it drew so a word was never thrown twice; it never read a count either.
+**If a large json is ever imported into `LanguageCorpus`, assert it at the import rather than
+leaving it to `satisfies` on the object literal.** Checking 150 kB of literal keys inside the
+larger literal took `tsc --noEmit` from 3.6 seconds to 83, and an assertion is the same
+guarantee in the same one place for free.
 
 ## Known issues
 

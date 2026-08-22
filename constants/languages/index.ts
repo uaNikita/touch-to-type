@@ -1,5 +1,3 @@
-import _ from 'lodash';
-
 import type { Language, TaggedKeyboard } from './types';
 
 import english from './english/index';
@@ -7,15 +5,17 @@ import russian from './russian/index';
 
 // the corpora, flat and named. the keyboards come out of the same modules but as their
 // own list, tagged with the language they belong to — that tag is the only link between
-// a layout and the words a lesson for it is drawn from
+// a layout and the words a lesson for it is drawn from.
+//
+// one entry carries nothing at all, and that is the honest shape: the learn mode's word
+// list is the only corpus anything reads now, and only english ships one
 export const languages: Language[] = [
   {
     name: 'english',
-    ..._.pick(english, ['nouns', 'learnWords']),
+    learnWords: english.learnWords,
   },
   {
     name: 'russian',
-    ..._.pick(russian, ['nouns']),
   },
 ];
 
