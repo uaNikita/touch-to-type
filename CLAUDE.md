@@ -438,8 +438,9 @@ constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
                 + animals.json (their drawings, which only components/Animal reads),
                 per-language keyboard/corpus data.
 utils/          Shared helpers, all isomorphic.
-static/         SCSS sources, and nothing else — the vendored fontawesome package went
-                with the webfont it was.
+static/         SCSS sources, and fonts/ — the seven woff2 files the three faces are
+                served from. Nothing else: the vendored fontawesome package went with
+                the webfont it was.
 public/         Copied to build/client/ verbatim: the favicon and the metronome sample. There
                 is no images/ left in it — the racers' animals are drawings in
                 constants/animals.json, rendered inline by components/Animal.
@@ -588,7 +589,25 @@ rule silently, so the class had never reached the stylesheet and it is gone now.
 `static/styles/` holds the global sheet. `main.scss` is the only entry point there and is a
 plain `@use` manifest; every other file is a `_`-prefixed partial, and the `@use` order *is*
 the cascade order. Sass requires `@use` before any rule, which is why the element styles that
-used to sit in the middle of that list live in `_base.scss`.
+used to sit in the middle of that list live in `_base.scss`. `_fonts.scss` is the one entry
+whose position in that list means nothing — `@font-face` declares a face rather than painting
+anything — and it is second only so that `tokens` stays first.
+
+**The three faces are ours, and `_fonts.scss` is generated: `npm run fonts` (`scripts/fonts.mts`)
+writes it and the seven woff2 files under `static/fonts/`.** They came off Google's CDN behind
+a `<link>` in `root.tsx` until they didn't, and what the move buys is one fewer
+render-blocking request on an origin we do not control — it cost a preconnect, a css round
+trip and only then the font, and it told that origin who was reading. Three things about the
+result are decisions, and the script's header carries all three: **one file per family and
+subset with a weight *range*** (Google serves a variable woff2 clipped to the weights asked
+for and hands the same file back for each of them, so `400 600` replaces three blocks and
+Inter's 500 is interpolated rather than fetched); **only the subsets something renders** —
+latin and cyrillic, plus greek for Inter alone, because the delta on `/statistic` is the one
+greek character in the tree and `unicode-range` makes an unfetched subset free at runtime but
+not in the repository; and **Google's ranges verbatim**, since they are what makes that true.
+This is 330 kB of text faces the app draws every word with, which is a different thing from
+the 2.6 MB of icon webfonts that went with fontawesome — that rule is about icons and still
+stands. A fourth face belongs in the script rather than beside it.
 
 **`_tokens.scss` is the design system, and the only place a colour is written down.** It is
 first in the manifest, and a literal hex anywhere else is a bug: it can only be right in one
@@ -1502,7 +1521,7 @@ Two kinds of head content, and the split is what it always was:
 
 | what | where | why |
 |---|---|---|
-| `charset`, `viewport`, the Google Fonts link, `data-theme` on `<html>` | `app/root.tsx`'s `Layout` | never varies by route |
+| `charset`, `viewport`, `data-theme` on `<html>` | `app/root.tsx`'s `Layout` | never varies by route |
 | `title`, `description`, `og:*`, `twitter:card`, `canonical` | `pageMeta` | per route, and must follow client-side navigation |
 
 `canonical` and `og:url` are absolute, so `pageMeta` needs the public origin, and it reads it

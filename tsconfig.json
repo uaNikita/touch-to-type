@@ -59,6 +59,7 @@
     ".react-router/types/**/*",
     "app",
     "constants",
+    "scripts",
     "store",
     "server",
     "types",

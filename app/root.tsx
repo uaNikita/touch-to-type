@@ -47,14 +47,6 @@ export const Layout = ({ children }: { children: ReactNode }) => {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
-        {/* Inter for the interface, Source Serif 4 for the typing line's serif mode. the
-            design's stylesheet pulls both with an @import, which would block the render
-            behind our own css rather than beside it */}
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
-        />
         <Meta />
         <Links />
       </head>

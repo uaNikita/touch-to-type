@@ -95,6 +95,7 @@ otherwise resolve two different copies of `react-router`, and every page would a
 | `npm run db-migrate` | apply the pending migrations |
 | `npm run db-seed` | fill the text catalogue; refuses to run over a non-empty table unless you add `-- --replace` |
 | `npm run db-studio` | drizzle's table browser |
+| `npm run fonts` | refetch the three webfaces and rewrite `static/styles/_fonts.scss` — only needed when the request in `scripts/fonts.mts` changes |
 
 ## Layout
 
@@ -108,7 +109,8 @@ server/      the node bootstrap, the Express app (also the SSR build's entry),
 store/       the zustand store: the factory, the react binding, one file per slice
 constants/   initial state, page copy and meta tags, keyboard layouts, learn vocabulary
 utils/       isomorphic helpers
-static/      SCSS sources — the global sheet and the per-component partials
+static/      SCSS sources — the global sheet and the per-component partials — and fonts/
+scripts/     one-off tooling: fonts.mts, which fetches the three faces
 public/      copied to build/client/ verbatim — images, media, favicon
 types/       ambient declarations: stylesheets, vite's client types
 ```
