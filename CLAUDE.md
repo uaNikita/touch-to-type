@@ -648,9 +648,40 @@ labels leave the caps.
 The typing line is the one exception and is deliberately px: it is measured against the words in
 front of the visitor rather than against the chrome around them, and it is theirs to set rather
 than the interface's — though there is no size control in `LineSettings` yet.
-`typing-text.module.scss` carries the number and what the design mock's own value means. The
+`typing-text.module.scss` carries the number and what the design mock's own value means, as
+`calc(34px * var(--tt-line-scale))` — see the reading modes below for what multiplies it. The
 three keyboards keep their px sizes for the same reason they keep their colours — they are
 outside the system by decision.
+
+**The line has three reading modes and they are one family tree.** `sans` is Inter, the face the
+interface is already in; `serif` is Source Serif 4 and `mono` is Source Code Pro, which share a
+designer and a skeleton, so the third mode is a different width rather than a fourth voice. Each
+is a token beside the others (`--tt-font-line`, `--tt-font-line-serif`, `--tt-font-line-mono`),
+and `[data-line-font='<mode>']` — on the line's **column**, not the document, since the
+interface stays on Inter whatever the setting says — swaps `--tt-font-line` to one of them.
+**`sans` deliberately has no rule of its own**: it is what the token already holds, which is also
+what makes a stored value nobody recognises render as sans rather than unstyled.
+
+Mono needs two corrections and both ride on that same rule, because both are consequences of the
+face rather than of the mode:
+
+- **`--tt-line-scale: 0.92`.** Mono sets wider per character, so at an equal nominal size the
+  line reads noticeably larger than the other two. It is a factor rather than a size so that
+  what it corrects is whatever the line is set at rather than the setting itself — the line
+  reads `calc(34px * var(--tt-line-scale))`. It is not the `font-size: 0.92em` it reads as for a
+  mechanical reason: the attribute is on the column, and an `em` in the line's own `font-size`
+  resolves against its **parent** — the column, at the document's 16px — not against the line.
+- **`--tt-line-space: 1ch`.** The whitespace mark *replaces* the space rather than sitting under
+  it (see `nodes` in `components/TypingText`), so the box standing in for it carries a width —
+  0.34em, about what the two proportional faces advance a space by. On a grid that is wrong in
+  the one place it shows, and `1ch` is the advance of `0`, which in a monospace face is the
+  advance of everything: it is right for any mono face rather than measured out of this one.
+
+Nothing else needed touching, and the one thing worth checking was the caret: the smooth mode
+measures the current character's own box (`offsetLeft`/`offsetWidth`) rather than assuming an
+advance, so a fixed one makes it steadier and not redundant — the box is still the character's
+and a line wrap still moves it. All four cursor shapes draw on that box too, which is why they
+line up in a mode nobody drew them against.
 
 Three rules the design turns on, and each of them is why a token exists rather than a colour:
 

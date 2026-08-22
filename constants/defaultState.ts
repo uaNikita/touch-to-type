@@ -74,7 +74,10 @@ export type Theme = 'light' | 'dark';
 // setting, so the toggle in the typing bar can put a chosen bar back rather than a default
 // bullet
 export interface LineSettings {
-  font: 'sans' | 'serif';
+  // three reading modes, one family tree: Inter, and Source Serif 4 beside Source Code Pro,
+  // which share a designer and a skeleton. the stack behind each and mono's own size
+  // correction are in `_tokens.scss`; a value nothing recognises reads as `sans`
+  font: 'sans' | 'serif' | 'mono';
   weight: 400 | 600;
   whitespace: boolean;
   whitespaceMark: 'bar' | 'bullet';

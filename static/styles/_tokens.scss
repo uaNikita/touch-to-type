@@ -32,7 +32,16 @@
   --tt-font-display: 'Inter', system-ui, sans-serif;
   --tt-font-text: 'Inter', system-ui, sans-serif;
   --tt-font-line: 'Inter', system-ui, sans-serif;          // the typing line, sans mode
-  --tt-font-line-serif: 'Source Serif 4', Georgia, serif;  // …and its serif mode
+  --tt-font-line-serif: 'Source Serif 4', Georgia, serif;  // …its serif mode
+  --tt-font-line-mono: 'Source Code Pro', ui-monospace, monospace;  // …and its mono mode
+
+  // what the line multiplies its own size by. 1 for the two proportional faces; the mono
+  // rule below is the only thing that ever changes it
+  --tt-line-scale: 1;
+  // and how wide the box standing in for a space is, since the mark replaces the character
+  // rather than sitting under it. 0.34em is about what Inter and Source Serif 4 advance a
+  // space by — one number for the two of them, because neither is on a grid to break
+  --tt-line-space: 0.34em;
 
   // the type scale: rem from the 16px browser root, ~1.2 between steps. **every interface size
   // comes from here** — a literal px font-size is as much a bug as a literal hex. rem rather
@@ -169,9 +178,29 @@
   --tt-cool-4: oklch(0.28 0.022 232);
 }
 
-// the serif reading mode of the typing line. the attribute goes on the line's own element
-// rather than on the document: it is the text being typed that changes face, and the
-// interface around it stays on Inter whatever the setting says
+// the reading modes of the typing line. the attribute goes on the line's own column rather
+// than on the document: it is the text being typed that changes face, and the interface
+// around it stays on Inter whatever the setting says.
+//
+// `sans` needs no rule of its own — it is what `--tt-font-line` already holds, which is also
+// what makes a stored setting nobody recognises render as sans rather than unstyled
 [data-line-font='serif'] {
   --tt-font-line: var(--tt-font-line-serif);
+}
+
+// mono sets wider per character, so at an equal nominal size the line reads noticeably
+// larger than the other two. the correction rides on the same rule that picks the stack —
+// one place — and it is a factor rather than a size, so what it corrects is whatever size
+// the line is set at rather than the setting itself.
+//
+// it is a factor and not the `font-size: 0.92em` it reads as for a mechanical reason: this
+// attribute sits on the column, and an `em` in the line's own font-size resolves against
+// its parent — the column, at the document's 16px — rather than against the line's 34px
+[data-line-font='mono'] {
+  --tt-font-line: var(--tt-font-line-mono);
+  --tt-line-scale: 0.92;
+  // `1ch` is the advance of `0`, which in a monospace face is the advance of everything —
+  // so the space the mark stands in for is exactly as wide as the letters around it, and it
+  // stays that way for any mono face rather than for a number measured out of this one
+  --tt-line-space: 1ch;
 }

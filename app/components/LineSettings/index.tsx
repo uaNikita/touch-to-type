@@ -51,6 +51,7 @@ const LineSettings = () => {
           options={[
             { value: 'sans', label: 'Inter' },
             { value: 'serif', label: 'Source Serif 4' },
+            { value: 'mono', label: 'Source Code Pro' },
           ]}
         />
       </Setting>

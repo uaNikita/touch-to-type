@@ -24,7 +24,9 @@
   position: relative;
   width: 100%;
   font-family: var(--tt-font-line);
-  font-size: 34px;
+  // the scale is 1 in every mode but mono, which needs 0.92 to read at the same size as
+  // the other two — `_tokens.scss` says why it arrives as a factor
+  font-size: calc(34px * var(--tt-line-scale));
   letter-spacing: 0.03em;
   // it used to be centred, which moved every character on the line each time a word ended
   text-align: left;
@@ -154,7 +156,7 @@
 
 .space {
   display: inline-block;
-  width: 0.34em;
+  width: var(--tt-line-space);
   text-align: center;
 }
 

@@ -131,7 +131,7 @@ export const userSettings = pgTable('user_settings', {
   // value outside the set would draw nothing at all, so it is refused here as well as in the
   // controller's whitelist — the two are not the same guard: one is what this app writes,
   // the other is what the column is allowed to hold
-  check('user_settings_line_font', sql`${table.lineFont} in ('sans', 'serif')`),
+  check('user_settings_line_font', sql`${table.lineFont} in ('sans', 'serif', 'mono')`),
   check('user_settings_line_weight', sql`${table.lineWeight} in (400, 600)`),
   check('user_settings_line_whitespace_mark', sql`${table.lineWhitespaceMark} in ('bar', 'bullet')`),
   check('user_settings_line_caret', sql`${table.lineCaret} in ('line', 'block', 'box', 'underline')`),

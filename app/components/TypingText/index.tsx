@@ -143,7 +143,9 @@ const TypingText = ({
 
     window.addEventListener('resize', measure);
 
-    // Inter and Source Serif 4 are fetched, so the first measurement can be of the fallback
+    // all three faces are fetched, so the first measurement can be of the fallback. a mono
+    // face makes this steadier rather than redundant: the advance is fixed, but the box is
+    // still the character's own and a wrap still moves it
     document.fonts?.ready.then(measure).catch(() => {});
 
     return () => window.removeEventListener('resize', measure);

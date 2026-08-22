@@ -234,11 +234,12 @@ const Block = () => (
 
     <ul>
       <li>
-        <strong>Beside the text.</strong> The font and its weight, whether spaces are marked and
-        with what, the shape of the caret — block, box, line or underline — and whether it jumps
-        to the next character or slides there. And the metronome: a beat to type to, anywhere
-        from twice a second to once every two seconds. It waits for your first keystroke before
-        it starts, and pauses when you leave the window.
+        <strong>Beside the text.</strong> The font and its weight — Inter, Source Serif 4, or
+        Source Code Pro, where every character takes up the same width — whether spaces are
+        marked and with what, the shape of the caret — block, box, line or underline — and
+        whether it jumps to the next character or slides there. And the metronome: a beat to
+        type to, anywhere from twice a second to once every two seconds. It waits for your
+        first keystroke before it starts, and pauses when you leave the window.
       </li>
       <li>
         <strong>Beside the keyboard.</strong> Which layout you are on — English, Russian, or the

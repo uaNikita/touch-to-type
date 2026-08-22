@@ -1,0 +1,2 @@
+ALTER TABLE "user_settings" DROP CONSTRAINT "user_settings_line_font";--> statement-breakpoint
+ALTER TABLE "user_settings" ADD CONSTRAINT "user_settings_line_font" CHECK ("user_settings"."line_font" in ('sans', 'serif', 'mono'));
