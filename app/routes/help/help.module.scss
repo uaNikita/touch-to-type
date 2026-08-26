@@ -1,12 +1,31 @@
-// the one page in the app that is read rather than typed at, so it is set in a measure the way
-// the modes are set in a column — 72ch is about where a line stops being comfortable, and prose
-// running the full 1440px of the layout is not prose.
+// the one page in the app that is read rather than typed at, and the only one laid out in two
+// columns: the prose takes whatever width the layout gives it, and the contents ride down the
+// right of it.
 //
-// nothing here is a new idea: the heading sizes are the type scale's, the air is the space
+// nothing else here is a new idea: the heading sizes are the type scale's, the air is the space
 // scale's, and the mode blocks below repeat ModeHead's own name-over-tagline shape on purpose,
 // so a mode's section here looks like the screen it explains
+
+// there is no breakpoint here and there is none anywhere else in the app — the layout is 770px
+// at its narrowest, so a narrow window squeezes the prose rather than losing the rail: the
+// prose track takes everything left over and the rail keeps a floor of 9rem
+.page {
+  display: grid;
+  grid-template-columns: 1fr minmax(9rem, 13rem);
+  gap: var(--tt-space-6);
+  // the rail is only as tall as its own links, which is what it needs to be to stick. a
+  // stretched grid item is as tall as the prose beside it and so has nowhere to move to
+  align-items: start;
+}
+
+// the reader's place in the page follows them down it. the offset is the air a heading would
+// have had above it anyway, so the rail lines up with the prose rather than with the window
+.rail {
+  position: sticky;
+  top: var(--tt-space-5);
+}
+
 .help {
-  max-width: 72ch;
   padding-bottom: var(--tt-space-6);
   h1 {
     margin-bottom: var(--tt-space-4);
@@ -56,16 +75,6 @@
   line-height: 1.55;
 }
 
-// the contents, as a row rather than a list: six links that fit on one line are a row, and a
-// bulleted stack of them would look like the first section of the page
-.jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--tt-space-2) var(--tt-space-4);
-  margin-top: var(--tt-space-4);
-  font-size: var(--tt-text-sm);
-}
-
 // one per mode, and the left rule is what makes three of them read as a set. the id sits on
 // this block rather than on its heading so that the heading itself is inside the frame when a
 // mode's own "how it works" link lands here
@@ -113,4 +122,42 @@
 .sendOff {
   margin-top: var(--tt-space-5);
   color: var(--tt-muted);
+}
+
+// a piece of the app standing in for a paragraph about it. the caption is what a figure like
+// this needs and a picture would not: it says the thing above is the reader's own, drawn from
+// their own settings, rather than a screenshot of somebody else's
+.figure {
+  margin: var(--tt-space-5) 0;
+  figcaption {
+    margin-top: var(--tt-space-3);
+    font-size: var(--tt-text-sm);
+    color: var(--tt-chrome);
+  }
+}
+
+// the three faces the line can be set in, each setting the same words. `data-line-font` is the
+// attribute TypingText puts on its own column and the rules behind it are in _tokens.scss, so
+// these are the real faces at the real correction — mono's 0.92 factor included — rather than a
+// second copy of any of that
+.fonts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: var(--tt-space-3) var(--tt-space-4);
+  margin: var(--tt-space-5) 0;
+}
+
+.face {
+  font-size: var(--tt-text-sm);
+  color: var(--tt-chrome);
+}
+
+// the size is the specimen's own rather than the line's 34px — this is three faces to compare,
+// not a line to type — but the tracking is the line's, since that is part of how a face reads
+.specimen {
+  font-family: var(--tt-font-line);
+  font-size: calc(28px * var(--tt-line-scale));
+  line-height: 1.2;
+  letter-spacing: 0.03em;
 }
