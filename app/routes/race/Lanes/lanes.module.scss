@@ -22,7 +22,8 @@
   color: var(--tt-chrome);
 }
 
-// the place gets room for a cup beside the number once there is one to draw
+// room for a cup beside the number, from the gun rather than from the first finish: a cup goes up
+// with each racer's own line-crossing, and a column that widened under them would move every lane
 .placed .lane {
   grid-template-columns: 4.4em 12em 1fr 5.2em 4.4em;
 }

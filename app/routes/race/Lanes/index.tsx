@@ -73,8 +73,11 @@ const Lanes = ({
   // jump is rare and it is good news
   const open = started ? 0 : Math.max(0, LANES - users.length);
 
+  // the cup room in the place column is reserved at the gun rather than when the first cup
+  // appears: they go up one racer at a time, and a column widening under them would move every
+  // lane on the screen mid-word
   return (
-    <div className={classnames(styles.lanes, { [styles.placed]: finished })}>
+    <div className={classnames(styles.lanes, { [styles.placed]: started && users.length > 1 })}>
       <div className={classnames(styles.lane, styles.head)}>
         <span className={styles.label}>Pos</span>
         <span className={styles.label}>Racer</span>
@@ -98,10 +101,13 @@ const Lanes = ({
             data-lane={lane(id)}
           >
             <span className={styles.pos}>
-              {/* no cup in a race of one. finishing alone is worth the time and the speed
-                  beside it, and a gold trophy for beating nobody is the kind of flattery that
-                  makes a visitor trust the rest of the screen less */}
-              {finished && at < 4 && users.length > 1 && (
+              {/* the cup goes up with the racer's own finish rather than with the flag: their
+                  place is final the moment they cross the line, since anybody still typing can
+                  only finish later, and `rank` puts a later time behind an earlier one.
+
+                  no cup in a race of one though — a gold trophy for beating nobody is the kind
+                  of flattery that makes a visitor trust the rest of the screen less */}
+              {time !== undefined && at < 4 && users.length > 1 && (
                 <Trophy className={classnames(styles.cup, METALS[at - 1])} />
               )}
               {started ? at : '—'}

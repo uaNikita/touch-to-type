@@ -198,9 +198,10 @@ const Block = () => (
       </p>
 
       <p>
-        At the flag the lanes stop being a race and become the result: everybody keeps their name,
-        their speed and their errors, and a cup goes to the first three of a field that had
-        somebody to beat. Under it, the one gap we
+        A cup goes up the moment you cross the line — first, second or third, in a field that had
+        somebody to beat. Your place is settled there and then: whoever is still typing can only
+        finish behind you. At the flag the lanes stop being a race and become the result, and
+        everybody keeps their name, their speed and their errors. Under it, the one gap we
         show you is the gap to the lane next to yours — that is the one worth another go at, and
         knowing you were forty seconds off the front helps nobody. Nobody is called last.
         <b>Race again</b>, where the count was, puts you straight into the next room.

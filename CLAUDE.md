@@ -1881,6 +1881,12 @@ it are decisions rather than markup:
 - **The rows keep the server's order while the race is on and are sorted once at the flag.** A
   place is read out of `rank` either way, so the numbers are live; it is the *rows* that hold
   still, because a table re-sorting under you mid-word is one more thing to follow.
+- **The cup goes up with a racer's own finish, not with the flag.** A place is final the moment
+  they cross the line — anybody still typing can only finish later, and `rank` puts a later time
+  behind an earlier one — so the news is worth having then rather than after the last lane comes
+  in. The room for it in the place column is reserved at the gun (`.placed`, which is why the
+  class is on `started` rather than on `finished`): cups arrive one racer at a time, and a column
+  widening under them would move every lane on the screen mid-word.
 
 **Speed is a lane's own number, and the race's clock is what makes that possible.** `RacerData`
 carries `elapsed` — how long ago the gun went off — and the client anchors its own clock to it.
