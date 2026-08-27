@@ -275,9 +275,13 @@
 }
 
 // the two token treatments say their states again after the wash, for the same reason
-// classic does: a background set by the finger would otherwise outrank one set by a state
+// classic does: a background set by the finger would otherwise outrank one set by a state.
+// [data-key] carries weight rather than selecting anything — every key has one — because
+// temperature matches a finger two attributes deep ([data-hand] and [data-finger]) and so
+// outranks a state written at the wash's one attribute. Without it a pressed or mistyped key
+// there kept its warm/cool wash, and the keystroke read as nothing having happened
 .wash:not(.noFingers), .temperature:not(.noFingers) {
-  .key {
+  .key[data-key] {
     &.toType {
       background: var(--tt-gold-tint);
     }
