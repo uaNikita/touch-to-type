@@ -460,17 +460,12 @@ class Track extends Component<TrackProps, TrackState> {
             <>
               {/* the caret only while the race is on: between the countdown and the finish
                   there is a text on screen but nobody is typing it */}
-              {/* no veil, and this is the one mode that turns it off. losing the focus mid-race
-                  is worth knowing about, but the lanes above the line are still running and a
-                  panel over the text hides the race the visitor looked away from — and it is
-                  advice they cannot act on without losing more time still */}
               <TypingText
                 typed={typed ?? ''}
                 rest={rest ?? ''}
                 caret={status === 'ongoing'}
                 onType={this.typeChar}
                 enabled={typing}
-                veil={false}
               />
 
               {/* Keypad takes no props, so the spacing this page wants goes around it */}

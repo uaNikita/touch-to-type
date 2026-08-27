@@ -9,6 +9,8 @@ import styles from './contextual-settings.module.scss';
 interface ContextualSettingsProps {
   // what the panel is about, and what the button says it will open
   title: string;
+  // whether this panel is the typing line's own furniture. see the attribute below
+  typingChrome?: boolean;
   children: ReactNode;
 }
 
@@ -19,18 +21,24 @@ interface ContextualSettingsProps {
 //
 // the panel is open or closed for as long as the page lasts and no longer. it is not a
 // preference: what it holds is, and each of those saves itself
-const ContextualSettings = ({ title, children }: ContextualSettingsProps) => {
+const ContextualSettings = ({ title, typingChrome = false, children }: ContextualSettingsProps) => {
   const [open, setOpen] = useState(false);
+
+  // the typing loop reads this off `relatedTarget` when the surface is blurred, and it is what
+  // holds the veil down: a visitor reaching for the settings of the very line they are typing
+  // has not stopped typing, and *Click or press Enter to activate…* has nothing to tell them.
+  //
+  // opt-in rather than on every panel, because that argument only runs for the line's own
+  // settings. the keyboard's gear is a column away, and the focus going there stops the line
+  // taking keystrokes exactly as leaving for anything else does — so it has to say so. it did
+  // not, and a lesson quietly stopped answering — see components/useTypingLoop
+  const chrome = typingChrome ? { 'data-typing-chrome': '' } : {};
 
   return (
     <>
-      {/* the attribute is for the typing loop: this panel sits beside a surface rather than
-          inside it, so opening it blurs the line. a visitor reaching for the settings of the
-          thing they are typing has not stopped typing, and the veil has nothing to tell them —
-          see components/useTypingLoop */}
       <button
         type="button"
-        data-typing-chrome=""
+        {...chrome}
         className={classNames(styles.gear, { [styles.open]: open })}
         onClick={() => setOpen(!open)}
         aria-expanded={open}
@@ -41,7 +49,7 @@ const ContextualSettings = ({ title, children }: ContextualSettingsProps) => {
       </button>
 
       {open && (
-        <div data-typing-chrome="" className={styles.block}>
+        <div {...chrome} className={styles.block}>
           {/* no close button of its own: the gear that opened the panel is right beside it
               and closes it again, and a second control for the same thing is one more piece
               of chrome over a screen that is meant to be nearly empty */}

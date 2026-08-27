@@ -14,8 +14,10 @@ type OnType = (character: string) => void;
 type FocusState = null | 'in' | 'chrome' | 'out';
 
 // the gear beside the surface and the panel it opens, which `components/ContextualSettings`
-// marks. they are the settings of the very thing being typed, so the focus going there is not
-// the focus being lost
+// marks when it is passed `typingChrome`. they are the settings of the very thing being typed,
+// so the focus going there is not the focus being lost. only the line's own panel is marked:
+// the keyboard's gear is a column away and takes the keystrokes with it like anything else,
+// so leaving for that one does draw the veil
 const CHROME = '[data-typing-chrome]';
 
 interface TypingLoopOptions {

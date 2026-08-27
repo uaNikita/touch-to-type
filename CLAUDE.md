@@ -1013,7 +1013,7 @@ back to the ids that must be pressed, adding the opposite-hand Shift when it req
 
 **A keystroke is only typing while the surface has focus, and there are no exceptions.**
 `components/TypingSurface` is the box that rule lives in: it takes `onType`, `enabled`, a
-`label`, a `veil` and a `className`, calls `useTypingLoop` for the props its `<div>` wears, and
+`label` and a `className`, calls `useTypingLoop` for the props its `<div>` wears, and
 draws the veil — *Click or press Enter to activate…* — over whatever it contains while it does
 not hold focus. `components/TypingText` (Learn, Practice, Race) is the only box wearing it now; the
 flying-words game's play area was the other, and was why it is a component rather than markup
@@ -1033,12 +1033,13 @@ so a finished session's hits and typos don't follow the visitor into the next on
 - **`enabled` is whether it takes keystrokes yet**, and it stays focusable either way, so a
   countdown ending never moves the tab order under the visitor. Race is enabled between the
   countdown and its own finish, Learn and Practice always.
-- **`veil` is whether losing the focus is worth saying out loud, and Race is the one mode that
-  says no.** A lesson has nothing happening that the message could get in the way of; a race has
-  lanes above the line still running, so a panel over the text hides the thing the visitor looked
-  back at — and it is advice they cannot act on without losing more time still. Everything else
-  about being idle is unchanged either way: the click and the Enter that focus the surface back
-  belong to the loop, not to the veil.
+- **Every mode draws the veil, Race included, and there is no way to turn it off.** There was
+  one — a `veil` prop, and Race was its only caller — on the grounds that the lanes above the
+  line are still running and a panel over the text hides the race the visitor looked back at.
+  What it actually hid was a line that had quietly stopped taking keystrokes, which is the one
+  thing a racer needs told: the focus can be anywhere and nothing is being typed. Late news
+  beats none, so the opt-out is gone from `TypingSurface` and from `TypingText` with it.
+  Recovering is unchanged and belongs to the loop rather than to the veil — a click, or Enter.
 - **Being typable takes the focus**, whether that is the countdown or a lesson simply
   being on screen — opening one is the whole of asking to type. It is `focus({ preventScroll:
   true })`, which is what the objection to focusing on load was actually about: without it the
@@ -1051,9 +1052,13 @@ so a finished session's hits and typos don't follow the visitor into the next on
   at, server or first client. `'chrome'` is the focus sitting in the gear or its panel, which
   `ContextualSettings` marks with `data-typing-chrome` and the loop reads off `relatedTarget`:
   those are the settings of the very line being typed, so reaching for them is not giving up on
-  it. Only `'out'` draws the veil. It used to be a plain boolean, so *Click or press Enter to
-  activate…* was in the html of every page load and appeared again the moment the settings were
-  opened.
+  it. Only `'out'` draws the veil. **The mark is opt-in — `typingChrome`, passed by
+  `TypingText` and by nothing else** — because that argument only runs for the line's own panel:
+  the keyboard's gear is a column away and takes the keystrokes with it exactly as leaving for
+  anything else does, so it has to draw the veil. While every panel carried the mark, opening
+  the keyboard's settings stopped the lesson answering with nothing on screen saying so. It
+  used to be a plain boolean, so *Click or press Enter to activate…* was in the html of every
+  page load and appeared again the moment the settings were opened.
 - The loop holds the element's only ref. It used to be an option, for a caller that had to
   measure the box — the flying-words game placed its words against it — and went with that mode.
 
