@@ -21,7 +21,10 @@
   --tt-gold-tint: #fff3e4;   // hover wash
   --tt-silver: #83807c;      // second place — the cup on a race lane, and gold is first
   --tt-bronze: #8a5334;      // …and third
-  --tt-error: #9e4a32;       // mistyped character
+  // a red rather than the brick this was: at hue 37 and gold's own chroma it was 4 ΔE from
+  // --tt-bronze (0.9 under protanopia) and read as one more warm decorative colour. hue 25 at
+  // 0.16 says error; the lightness is unchanged, so it still shouts at nobody
+  --tt-error: #af3433;       // mistyped character, and a wrong key on the board
   --tt-ok: #3f6b4a;          // the one green: a delta going the right way
   --tt-track: #d7d3d3;       // progress track
   --tt-rule: rgba(32, 31, 29, 0.16);
@@ -143,7 +146,7 @@
   --tt-gold-tint: rgba(225, 173, 102, 0.14);
   --tt-silver: #bab6b0;
   --tt-bronze: #bd7f52;
-  --tt-error: #c97a5f;
+  --tt-error: #df6862;
   --tt-ok: #7fae8b;
   --tt-track: #444141;
   --tt-rule: rgba(243, 242, 242, 0.14);
