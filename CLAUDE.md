@@ -267,10 +267,12 @@ config and invalidates the ssr module graph *mid-render*. `react-router.config.t
 measurements. The built server was never affected — it constructs no watcher.
 
 Components live beside the routes in `app/components/`, reached through the one alias that
-points into `app/`. A component may not import a route module, which is what the two thin route
-modules in the tree are for: `routes/authorization/sign-in` and `routes/not-found` own the
-metadata and the status and hand the drawing to `components/SignInForm` and `components/NotFound`,
-because the header's drop-down renders the one and `components/NotFound/boundary.tsx` the other.
+points into `app/`. A component may not import a route module, which is what the one thin route
+module left in the tree is for: `routes/not-found` owns the status and hands the drawing to
+`components/NotFound`, because `components/NotFound/boundary.tsx` renders it as well. There was
+a second — `routes/authorization/sign-in` handed its form to `components/SignInForm`, because the
+header rendered the same one in a drop-down — and the form moved into the route module when that
+drop-down went, so all four authorization pages are now written where they are answered.
 
 `react-router typegen` (which `npm run typecheck` runs first) writes a mirror of the route tree
 into `.react-router/types`: one `+types/` directory per route module, plus the declaration for
