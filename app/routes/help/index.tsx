@@ -246,9 +246,11 @@ const Block = () => (
 
       <ul>
         <li>
-          <strong>Speed</strong> is words per minute, counting a word as five characters. That is
-          the convention every typing test uses, so the number means the same here as it does
-          anywhere else. Everything you press counts towards it, spaces and typos included.
+          <strong>Speed</strong> is words per minute, a word being any five characters rather than
+          a word you would recognise — the convention every typing test uses, so that a passage of
+          long words and one of short words come out comparable. Spaces count towards it; a key you
+          got wrong does not. It has already cost you the time it took to press, and the accuracy
+          below is where a typo is charged.
         </li>
         <li>
           <strong>Accuracy</strong> is how much of that one run you landed first time. Spaces
@@ -256,11 +258,11 @@ const Block = () => (
           is that run alone — not your history, and not an average of anything.
         </li>
         <li>
-          <strong>Score</strong> is the two put together, and it is weighted rather than fair:
-          how many words you typed, times your speed, times your accuracy <em>cubed</em>. The
-          cube is the whole opinion in the number — 90% accurate is worth about three quarters of
-          the points, 80% barely half. Typing fast and wrong is not an achievement here, and this
-          is where the app says so out loud.
+          <strong>Score</strong> is the two put together, and it is weighted rather than fair: how
+          many words you got down, times how fast you got them down, times your accuracy. Accuracy
+          is inside all three of those, which is what makes it the whole opinion in the number —
+          90% accurate is worth about three quarters of the points, 80% barely half. Typing fast
+          and wrong is not an achievement here, and this is where the app says so out loud.
         </li>
         <li>
           <strong>Passages</strong> is Practice only, and it is the odd one out: not a reading of

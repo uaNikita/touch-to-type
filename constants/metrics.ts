@@ -16,26 +16,34 @@ export interface Run {
 }
 
 export interface RunMetrics {
-  // words per minute, a word being five characters — the convention every typing test uses,
-  // and why this is not the `cpm` the race reads out
+  // words per minute, a word being five characters that landed — the convention every typing
+  // test uses, and why this is not the `cpm` the race reads out
   wpm: number;
   accuracy: number;
   score: number;
 }
 
-// accuracy is cubed, so 90% is worth ~73% of the score and 80% barely half. that is the whole
-// editorial position of the number: in a tutor, typing fast and wrong is not an achievement.
-// the `words` factor is what makes a longer run worth more than a short one
+// `words` and `wpm` are both already net of typos, so accuracy is in this product three times
+// over and the factor below is only the third of them. that is the `accuracy ** 3` this used
+// to spell out against gross figures, to the character — 90% accurate is still worth ~73% of
+// the score and 80% barely half, which is the whole editorial position of the number: in a
+// tutor, typing fast and wrong is not an achievement. the `words` factor is what makes a
+// longer run worth more than a short one
 export const scoreOf = (words: number, wpm: number, accuracy: number): number => (
-  Math.round(words * wpm * (accuracy / 100) ** 3)
+  Math.round(words * wpm * (accuracy / 100))
 );
 
 export const metricsOf = ({ typed, mistakes, ms }: Run): RunMetrics => {
-  const words = typed / 5;
+  // a typo is not typing: the caret stays put and the character has to be pressed again, so
+  // what a run got through is the keystrokes that landed. that is the numerator every other
+  // tutor's headline speed uses, and it means a wrong key costs the time it took rather than
+  // being charged twice — the accuracy beside the speed is where it is charged
+  const landed = typed - mistakes;
+  const words = landed / 5;
 
   // a run with no elapsed time is not infinitely fast: it is a run nobody typed
   const wpm = ms > 0 ? words / (ms / 60_000) : 0;
-  const accuracy = typed > 0 ? ((typed - mistakes) / typed) * 100 : 100;
+  const accuracy = typed > 0 ? (landed / typed) * 100 : 100;
 
   return {
     wpm,

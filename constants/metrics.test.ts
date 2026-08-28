@@ -20,11 +20,30 @@ describe('run metrics', () => {
     expect(metricsOf({ typed: 200, mistakes: 10, ms: MINUTE }).accuracy).toBe(95);
   });
 
+  it('leaves a typo out of the speed but not out of the accuracy', () => {
+    // 200 keystrokes in the minute, 20 of them wrong: 180 landed, so 36 words rather than 40
+    const run = metricsOf({ typed: 200, mistakes: 20, ms: MINUTE });
+
+    expect(run.wpm).toBe(36);
+    expect(run.accuracy).toBe(90);
+  });
+
+  it('charges 90% accuracy about a quarter of the score', () => {
+    const clean = metricsOf({ typed: 200, mistakes: 0, ms: MINUTE });
+    const sloppy = metricsOf({ typed: 200, mistakes: 20, ms: MINUTE });
+
+    // accuracy reaches the score three times over — through the words, through the speed and
+    // once explicitly — so the same keystrokes at 90% are worth 0.9³ of them at 100%. this is
+    // the number `scoreOf` used to get from an explicit cube, and the point of pinning it is
+    // that the two spellings are not obviously the same one
+    expect(sloppy.score / clean.score).toBeCloseTo(0.729, 3);
+  });
+
   it('charges the score for inaccuracy far harder than for slowness', () => {
     const fast = metricsOf({ typed: 200, mistakes: 20, ms: MINUTE });
     const careful = metricsOf({ typed: 200, mistakes: 0, ms: MINUTE * 1.25 });
 
-    expect(fast.wpm, 'a quarter faster').toBeGreaterThan(careful.wpm);
+    expect(fast.wpm, 'ahead on the clock').toBeGreaterThan(careful.wpm);
     expect(fast.accuracy).toBe(90);
 
     // same characters, and the careful run is slower — but it scores higher, which is the

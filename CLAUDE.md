@@ -1234,7 +1234,8 @@ it just lands at the top of the page. `routes/help/Contents` lists the same ids 
 page's rail; a section added to one and not the other is invisible in it. It is also the one
 page written to be *read*: friendly rather than
 terse, and every number in it (five letters at level one, 22 levels, mastery at 80, 100–200
-characters a passage, accuracy cubed in the score) is the number `constants/learn.ts`,
+characters a passage, 90% accuracy worth ~three quarters of the score) is the number
+`constants/learn.ts`,
 `constants/texts.ts` and `constants/metrics.ts` actually use, so a threshold changed there is a
 sentence to change here. `#numbers` is the one section that is neither a mode nor a page — it is
 where speed, accuracy, the score and practice's passage count are explained once for the two
@@ -1377,6 +1378,17 @@ are `routes/home/Metrics`'s — practice passes its own to the same component.
 says: `metricsOf` is about keystrokes and a clock, which is the same question whatever produced
 the characters, where everything in `learn.ts` is about what a lesson *unlocked*. The score is
 the one figure that does not travel — see [Practice mode](#practice-mode) for why.
+
+**Speed counts only the keystrokes that landed**, which is what every other tutor's headline
+number counts and what this one did not: `typed` grows on a miss too, so a run used to be
+credited with the keys it got wrong. A typo already costs the time it took, and the accuracy
+beside the speed is where it is charged. **`scoreOf`'s explicit `accuracy` factor is the old
+cube spelled differently rather than a change of position** — `words` and `wpm` are both net of
+typos now, so accuracy reaches the product three times over and the score is the number it
+always was, to the character. `constants/metrics.test.ts` pins that ratio at 0.729 for exactly
+that reason: the two spellings are not obviously the same one. It also puts this figure and
+`/statistic`'s speed chart on one definition at last — that chart is `hits / minutes`, so the
+two now differ by the five and the window they cover and by nothing else.
 
 **The progress reaches the page through hydration, not a fetch.** `hydrationPayload` carries
 `learn` beside the settings, so the level and every letter's score are in hand before the render
