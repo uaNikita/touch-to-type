@@ -1,6 +1,7 @@
 import type { Socket } from 'socket.io-client';
 
-import type { LessonMetrics, LetterMastery, LetterTally } from './learn';
+import type { LetterMastery, LetterTally } from './learn';
+import type { RunMetrics } from './metrics';
 
 // the five slices seeded from here. `main` is the sixth and is not in this file: nothing
 // merges into it from outside, so the store is where it is described
@@ -134,6 +135,22 @@ export interface PracticeState {
   id: number | null;
   typed: string;
   rest: string;
+  // every keystroke of the passage in progress, spaces and typos included, and when the first
+  // of them landed — the same shape the learn mode's lesson keeps, for the same reason: the
+  // session statistic spans the whole sitting and so cannot answer for one passage
+  run: {
+    startedAt: number | null;
+    typed: number;
+    mistakes: number;
+  };
+  // the last finished passage and the one before it. two are kept because a figure on its own
+  // does not say which way it is going, and neither is persisted — "how did that one go
+  // compared to the last" is a question about this sitting
+  metrics: RunMetrics | null;
+  previous: RunMetrics | null;
+  // how many passages this sitting has finished, which is the one figure here that is about
+  // the sitting rather than about a single run
+  passages: number;
 }
 
 // what the learn mode has to remember between lessons. `level` and `letters` are the
@@ -160,8 +177,8 @@ export interface LearnState {
   // the last finished lesson and the one before it, which is the only reason two are kept: a
   // number on its own does not say whether it is going the right way. they are not persisted —
   // "how did that go compared to the last one" is a question about this sitting
-  metrics: LessonMetrics | null;
-  previous: LessonMetrics | null;
+  metrics: RunMetrics | null;
+  previous: RunMetrics | null;
 }
 
 export interface RaceState {
@@ -228,6 +245,14 @@ export const defaults: DefaultState = {
     typed: '',
 
     rest: '',
+
+    run: { startedAt: null, typed: 0, mistakes: 0 },
+
+    metrics: null,
+
+    previous: null,
+
+    passages: 0,
   },
   learn: {
     // the first level, with nothing typed yet. a signed-in visitor's own progress replaces

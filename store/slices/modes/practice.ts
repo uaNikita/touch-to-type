@@ -12,6 +12,7 @@ import _ from 'lodash';
 
 import { defaults } from 'constants/defaultState';
 import type { PracticeState } from 'constants/defaultState';
+import { metricsOf } from 'constants/metrics';
 
 import type { PracticeActions, Slice, SliceApi } from '../../types';
 
@@ -26,11 +27,20 @@ export default (
   clearPracticeState: () => reset(initialState()),
 
   // the caret at the start and the session statistic zeroed, so a run is always measured from
-  // its own first keystroke rather than from whatever the previous one left behind
+  // its own first keystroke rather than from whatever the previous one left behind.
+  //
+  // a patch rather than a reset, and that is the whole of what `metrics`, `previous` and
+  // `passages` need to survive the next passage arriving: they are the reading the visitor is
+  // looking at while typing it
   startPractice: ({ id, content }) => {
     get().zeroingStatic();
 
-    reset({ id, typed: '', rest: content });
+    patch({
+      id,
+      typed: '',
+      rest: content,
+      run: { startedAt: null, typed: 0, mistakes: 0 },
+    });
   },
 
   updatePracticeCharToType: () => {
@@ -40,7 +50,7 @@ export default (
   },
 
   typePracticeMode: character => {
-    const { id, rest } = get().practice;
+    const { id, rest, run } = get().practice;
     const charToType = rest[0];
 
     // the run is over and the next text has not arrived yet: the keypad still answers a
@@ -59,6 +69,16 @@ export default (
     // missed rather than to the one that turned up in its place
     get().addTouch(charToType, character);
 
+    // the metrics count every keystroke of *this passage*, spaces and typos included, and the
+    // clock starts on the first of them — where the session's own clock spans the sitting
+    patch({
+      run: {
+        startedAt: run.startedAt ?? Date.now(),
+        typed: run.typed + 1,
+        mistakes: run.mistakes + (hit ? 0 : 1),
+      },
+    });
+
     if (!hit) {
       return;
     }
@@ -73,6 +93,18 @@ export default (
     // the component asks for the next text at the same moment, which is why that request
     // carries the finished id rather than trusting this to have landed
     if (rest.length === 1) {
+      const { startedAt, typed, mistakes } = get().practice.run;
+
+      // the reading rolls one along: what was current becomes what the next passage is measured
+      // against. a passage nobody typed leaves both alone — nothing happened to report
+      if (startedAt !== null) {
+        patch(practice => ({
+          previous: practice.metrics,
+          metrics: metricsOf({ typed, mistakes, ms: Date.now() - startedAt }),
+          passages: practice.passages + 1,
+        }));
+      }
+
       get().processAddStatistic({ mode: 'practice', textId: id });
     }
   },

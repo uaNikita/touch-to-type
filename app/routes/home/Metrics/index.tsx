@@ -1,75 +1,33 @@
-import classNames from 'classnames';
-
 import { useSelector } from 'store/react';
-import type { LessonMetrics } from 'constants/learn';
-
-import styles from './metrics.module.scss';
+import Metrics from 'components/Metrics';
+import type { MetricTile } from 'components/Metrics';
 
 // how the last lesson went, and whether that is better or worse than the one before it. it
-// replaces the hits/typos pair the other modes read out: those two numbers are the same fact
-// twice — the accuracy below is what they were being read for.
+// replaces the hits/typos pair the race reads out: those two numbers are the same fact twice —
+// the accuracy here is what they were being read for.
 //
-// these are the *last finished* lesson's figures rather than a live reading, and that is the
-// point of them: a lesson is the unit of work here, so it is the unit worth comparing. a live
-// score would climb through the lesson and its delta would mean nothing until the end anyway.
-interface Tile {
-  key: keyof LessonMetrics;
-  label: string;
-  format: (value: number) => string;
-}
+// the score is a lesson's own figure and is honest here because every lesson is the same
+// hundred characters; practice reports the same run without it, for exactly that reason
+const TILES = [
+  { key: 'wpm', label: 'Speed, wpm', format: (value: number) => value.toFixed(1) },
+  { key: 'accuracy', label: 'Accuracy', format: (value: number) => `${value.toFixed(2)}%` },
+  { key: 'score', label: 'Score', format: (value: number) => String(value) },
+] as const;
 
-const TILES: Tile[] = [
-  { key: 'wpm', label: 'Speed, wpm', format: value => value.toFixed(1) },
-  { key: 'accuracy', label: 'Accuracy', format: value => `${value.toFixed(2)}%` },
-  { key: 'score', label: 'Score', format: value => String(value) },
-];
-
-// the arrow carries the direction and the colour only agrees with it, so nothing here is told
-// apart by colour alone
-const Delta = ({ value, format }: { value: number; format: (value: number) => string }) => {
-  const rounded = format(Math.abs(value));
-
-  // a change too small to show at the tile's own precision is not a change worth an arrow
-  if (Number(rounded.replace(/[^\d.]/g, '')) === 0) {
-    return null;
-  }
-
-  const up = value > 0;
-
-  return (
-    <span className={classNames(styles.delta, up ? styles.up : styles.down)}>
-      {up ? '↑' : '↓'}
-      {' '}
-      {rounded}
-    </span>
-  );
-};
-
-const Metrics = () => {
+const LearnMetrics = () => {
   const { metrics, previous } = useSelector(({ learn }) => ({
     metrics: learn.metrics,
     previous: learn.previous,
   }));
 
-  return (
-    <dl className={styles.root}>
-      {TILES.map(({ key, label, format }) => (
-        <div key={key} className={styles.tile}>
-          <dt className={styles.label}>{label}</dt>
+  const tiles: MetricTile[] = TILES.map(({ key, label, format }) => ({
+    label,
+    format,
+    value: metrics ? metrics[key] : null,
+    previous: previous ? previous[key] : null,
+  }));
 
-          <dd className={styles.value}>
-            {/* a dash until a lesson has been finished, the same way the other modes' speed
-                reads one before the first keystroke */}
-            {metrics ? format(metrics[key]) : '–'}
-
-            {metrics && previous
-              ? <Delta value={metrics[key] - previous[key]} format={format} />
-              : null}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <Metrics tiles={tiles} />;
 };
 
-export default Metrics;
+export default LearnMetrics;

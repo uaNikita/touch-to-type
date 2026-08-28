@@ -11,6 +11,7 @@ import Actions from 'components/TypingActions';
 import Keypad from 'components/Keypad';
 import ModeHead from 'components/ModeHead';
 import TypingText from 'components/TypingText';
+import Metrics from './Metrics';
 
 import type { PracticeText } from '../../../server/queries/texts.mts';
 import type { Route } from './+types/index';
@@ -86,7 +87,7 @@ const Practice = () => {
     <>
       <ModeHead name="Practice">Any text, no limits</ModeHead>
 
-      <Actions />
+      <Actions statistic={<Metrics />} />
 
       <TypingText typed={typed} rest={rest} onType={typePracticeMode}>
         {waiting}

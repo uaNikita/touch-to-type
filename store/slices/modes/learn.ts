@@ -16,8 +16,9 @@ import _ from 'lodash';
 import { anonymousState, generateLearnLesson } from 'utils';
 import { defaults } from 'constants/defaultState';
 import type { LearnState } from 'constants/defaultState';
-import { applyLesson, lettersForLevel, metricsOf } from 'constants/learn';
+import { applyLesson, lettersForLevel } from 'constants/learn';
 import type { LetterTally } from 'constants/learn';
+import { metricsOf } from 'constants/metrics';
 import { keyboards } from 'constants/languages';
 
 import type { LearnActions, Slice, SliceApi } from '../../types';

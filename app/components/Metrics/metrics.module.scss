@@ -1,6 +1,6 @@
-// sits where the other modes' hits/speed/typos readout does, in the same row as the
-// hidden-characters toggle and the metronome. the design's stat block: a small uppercase
-// label over a large tabular figure, the label first because it is what you are looking for
+// sits where the race's hits/speed/typos readout does, at the left of the bar over the line.
+// the design's stat block: a small uppercase label over a large tabular figure, the label
+// first because it is what you are looking for
 .root {
   display: flex;
   align-items: flex-end;

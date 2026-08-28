@@ -123,10 +123,9 @@ const Block = () => (
         <p>
           The row of caps above the line is the whole alphabet: what is open, what is still locked
           and waiting, and how each letter is going. Hover any one of them for its exact score.
-          Under the line, after each finished lesson, three numbers land — <b>speed</b> in words
-          per minute, <b>accuracy</b>, and a <b>score</b>, each with an arrow against your previous
-          lesson. The score cubes accuracy on purpose: 90% accurate is worth about three quarters
-          of the points, and 80% barely half. Fast and wrong is deliberately not a result here.
+          Above the caps, after each finished lesson, three numbers land — <b>speed</b>,{' '}
+          <b>accuracy</b> and a <b>score</b>, each with an arrow against the lesson before.{' '}
+          <Link to="#numbers">What each of them means</Link> is written out below.
         </p>
 
         <p className={styles.aside}>
@@ -165,6 +164,13 @@ const Block = () => (
           over rather than telling you it has run out. Switch your layout to Russian and the texts
           follow: written in Russian rather than translated out of the English ones, and using only
           the letters, commas and full stops both Russian layouts have a key for.
+        </p>
+
+        <p>
+          Finish a passage and three numbers land above the line — your <b>speed</b>, your{' '}
+          <b>accuracy</b>, and how many <b>passages</b> you have been through this sitting, the
+          two rates each with an arrow against the passage before. There is no score here, and{' '}
+          <Link to="#numbers">the section on the numbers</Link> says why.
         </p>
 
         <p className={styles.go}><Link to="/practice">Open Practice</Link></p>
@@ -230,6 +236,59 @@ const Block = () => (
 
         <p className={styles.go}><Link to="/race">Line up</Link></p>
       </section>
+
+      <h2 id="numbers">Speed, accuracy, score and passages</h2>
+
+      <p>
+        Learn and Practice both put a small row of numbers above the line, and they fill in when
+        you finish a run — a lesson in one, a passage in the other — with an arrow showing which
+        way each has moved since the run before. Until you have finished one, the readings are
+        dashes rather than zeros: nothing has happened yet, and a zero would be a claim about you.
+      </p>
+
+      <ul>
+        <li>
+          <strong>Speed</strong> is words per minute, counting a word as five characters. That is
+          the convention every typing test uses, so the number means the same here as it does
+          anywhere else. Everything you press counts towards it, spaces and typos included, and
+          the clock starts on your first keystroke rather than when the page opened — so thinking
+          for a minute before you begin costs you nothing.
+        </li>
+        <li>
+          <strong>Accuracy</strong> is how much of that one run you landed first time. Spaces
+          count, and a wrong key counts once however long you then take to find the right one. It
+          is that run alone — not your history, and not an average of anything.
+        </li>
+        <li>
+          <strong>Score</strong> is the two put together, and it is weighted rather than fair:
+          how many words you typed, times your speed, times your accuracy <em>cubed</em>. The
+          cube is the whole opinion in the number — 90% accurate is worth about three quarters of
+          the points, 80% barely half. Typing fast and wrong is not an achievement here, and this
+          is where the app says so out loud.
+        </li>
+        <li>
+          <strong>Passages</strong> is Practice only, and it is the odd one out: not a reading of
+          the run you just did, but a count of how many you have finished since you opened the
+          mode. It sits where Learn puts the score, and it has no arrow beside it — work done
+          only goes one way, and an arrow that could only ever point up says nothing.
+        </li>
+      </ul>
+
+      <p>
+        Which is why Practice shows no score. A lesson is always the same size — a hundred
+        characters, less whatever the last word would have overrun by — so two of them can be
+        held against each other. A practice passage is anything from 100 to 200, and the score
+        grows with length: it would go up when the catalogue handed you a long one rather than
+        when you typed better. Counting the passages is the honest thing to put there instead,
+        because it only claims to say how much you have done, not how well.
+      </p>
+
+      <p>
+        All of it is about the sitting you are in. Reload the page and the row starts over —
+        dashes again, and the count back at zero. It is a reading, not a record. What is kept for
+        the long view goes to <Link to="/statistic">your statistics</Link>, and that needs an
+        account.
+      </p>
 
       <h2 id="settings">Make it yours</h2>
 

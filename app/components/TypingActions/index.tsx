@@ -6,9 +6,9 @@ import Metronome from './Metronome';
 import styles from './actions.module.scss';
 
 interface ActionsProps {
-  // what the left of the bar reads out. the hits/speed/typos trio is the default because it is
-  // what three of the four modes want; Learn passes its own, since a lesson's speed, accuracy
-  // and score say what those counters were being read for and say it per lesson
+  // what the left of the bar reads out. the live hits/speed/typos trio is the default, and Race
+  // is what is left taking it — Learn and Practice each pass their own, because both measure a
+  // finished run, and a run's accuracy is what those two counters were being read for
   statistic?: ReactNode;
 }
 

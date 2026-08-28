@@ -9,17 +9,19 @@ zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL 
 Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
 Russian typewriter layout).
 
-~15k lines of code (plus ~3k of scss), and **five test files**: `store/index.test.ts` (over
+~15k lines of code (plus ~3k of scss), and **six test files**: `store/index.test.ts` (over
 the store's actions, the layer SSR never reaches and the browser is otherwise the only way to),
 `constants/learn.test.ts` (over the learn mode's progression rules, which the browser and
 the server both run and so must not be able to disagree about),
+`constants/metrics.test.ts` (over what a finished run is reported as, which Learn and Practice
+both read out and so must mean the same thing in either),
 `app/routes/statistic/rows.test.ts` (over the chart arithmetic, which has to agree with
 what postgres answers, and over the filter's two directions, which have to agree with each
 other), `constants/race.test.ts` (over the identity a racer is handed, which has to be the same
 one every race, and over the ranking, which the result screen and a saved result both have to
 read the same way) and
 `server/controllers/modes/race/Race.test.mts` (over the race lifecycle, where every failure is
-a race that hangs rather than a value that comes out wrong — the only one of the five that is
+a race that hangs rather than a value that comes out wrong — the only one of the six that is
 about *timers*, and it also pins who a finished race is written down for, and the lobby's two
 clocks: that a race nobody else joined starts anyway, that a second racer brings the start
 forward rather than pushing it back, that no arrival can push it past the long clock, and that a
@@ -446,6 +448,8 @@ store/          The zustand store: index.ts (factory), react.tsx (the react bind
                 StoreContext, useSelector, useActions), slices/ (data + actions per slice).
 constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
                 learn.ts (the learn mode's thresholds and its progression rules),
+                metrics.ts (what a finished run of typing is reported as — speed,
+                accuracy, score — which Learn and Practice both read out),
                 texts.ts (the catalogue's vocabulary and length bounds),
                 race.ts (the id length, the forty animals, the identity, the ranking
                 and the two figures a lane reads out)
@@ -1205,7 +1209,9 @@ pressed/wrong/next keys, in one of four treatments, with its own settings gear),
 (what a group is built out of), `TypingActions` (the readout, and a metronome that renders
 nothing and only keeps the beat — its two controls are a settings row now, and
 whatever reads out on the left — its `statistic` prop, defaulting to the live hits/speed/typos
-trio), `ModeHead` (the mode's name at the top of its column, with the tagline rule below, plus an
+trio, which is Race's), `Metrics` (the stat block Learn and Practice pass instead: a label over
+a figure per tile with the change against the run before it, and the tiles are the caller's,
+since what a run is worth is the mode's own business), `ModeHead` (the mode's name at the top of its column, with the tagline rule below, plus an
 `aside` slot on the right of that row — Race is what it is for and its only caller),
 `TypingText` (the line itself), `TypingSurface` (the focusable box it is drawn in — see
 [Typing loop](#typing-loop)), `Animal` (one of the forty racer drawings, by name — the one
@@ -1222,12 +1228,17 @@ because the title `/` carries is the site's own even when the page under it is a
 **`/help` is where every rule a mode does not state on screen is written out**, which is what
 lets a typing screen stay empty: `ModeHead` carries the only link to it and builds the target as
 `/help#<name lowercased>`, so `app/routes/help/`'s section ids (`learn` · `practice` · `race`,
-plus `modes` · `basics` · `settings` · `stats` · `account`) are a contract with the mode names
-rather than decoration. Rename a mode on one side only and the link still resolves — it just
-lands at the top of the page. It is also the one page written to be *read*: friendly rather than
+plus `modes` · `basics` · `numbers` · `settings` · `stats` · `account`) are a contract with the
+mode names rather than decoration. Rename a mode on one side only and the link still resolves —
+it just lands at the top of the page. `routes/help/Contents` lists the same ids and is the
+page's rail; a section added to one and not the other is invisible in it. It is also the one
+page written to be *read*: friendly rather than
 terse, and every number in it (five letters at level one, 22 levels, mastery at 80, 100–200
-characters a passage) is the number `constants/learn.ts` and `constants/texts.ts` actually use,
-so a threshold changed there is a sentence to change here.
+characters a passage, accuracy cubed in the score) is the number `constants/learn.ts`,
+`constants/texts.ts` and `constants/metrics.ts` actually use, so a threshold changed there is a
+sentence to change here. `#numbers` is the one section that is neither a mode nor a page — it is
+where speed, accuracy, the score and practice's passage count are explained once for the two
+modes that read them out, and where the reason practice has no score is written down.
 
 **`/options` has two tabs, one per thing there is to set.** `/options/keypad` is the keyboard —
 the layout (`keyboard`) and how much the drawing of it gives away (`design` · `labels` ·
@@ -1357,9 +1368,15 @@ statistic cannot answer for one lesson: `main.sessionStatistic.start` spans the 
 purpose, since that is what one `typing_sessions` row is. `run` counts every keystroke including
 spaces, where the mastery tally is letters only.
 
-`components/TypingActions` takes an optional `statistic` node for this, defaulting to the hits/speed/typos
-trio the other three modes read out. Learn does not show those two counters: the accuracy above
-is what they were being read for.
+`components/TypingActions` takes an optional `statistic` node for this, defaulting to the
+hits/speed/typos trio the race reads out. Learn does not show those two counters: the accuracy
+above is what they were being read for. The drawing is `components/Metrics` and the three tiles
+are `routes/home/Metrics`'s — practice passes its own to the same component.
+
+**The arithmetic is `constants/metrics.ts`**, not `constants/learn.ts`, and the split is what it
+says: `metricsOf` is about keystrokes and a clock, which is the same question whatever produced
+the characters, where everything in `learn.ts` is about what a lesson *unlocked*. The score is
+the one figure that does not travel — see [Practice mode](#practice-mode) for why.
 
 **The progress reaches the page through hydration, not a fetch.** `hydrationPayload` carries
 `learn` beside the settings, so the level and every letter's score are in hand before the render
@@ -1399,6 +1416,20 @@ The area itself is shaped like the learn mode's (`routes/home`) — a plain bloc
 text. It was a fixed 200px box with `perfect-scrollbar` and a gradient mask top and bottom,
 because a visitor's own text could be thousands of characters; 200 is the ceiling now, so there
 is nothing to scroll.
+
+**The readout is the learn mode's stat block, not the live trio**, for the same reason it is
+there: a passage is the unit of work, so it is the unit worth a figure, and the panel reports
+the *last finished* one with the change against the one before it. `routes/practice/Metrics`
+selects, `components/Metrics` draws, and `metricsOf` (`constants/metrics.ts`) is the same
+arithmetic Learn runs.
+
+**Two tiles are Learn's and the third is not, and both halves of that are deliberate.** Speed
+and accuracy carry over; the **score** does not, because a passage is anything from 100 to 200
+characters and `scoreOf` multiplies by length — the number would climb with whatever the
+catalogue handed over rather than with the typing. What takes its place is **Passages**, how
+many have been finished this sitting, which is the one figure on the row that is about the
+sitting rather than about a run, and so is also the one with no delta beside it. None of the
+three is persisted, exactly as in Learn.
 
 `npm run db-seed` fills the catalogue (`server/seed/catalogue.mts`), and **every row in it is
 prose somebody might be glad to have read** — quotes, motivational lines written for this app,

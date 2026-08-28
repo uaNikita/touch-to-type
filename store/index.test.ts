@@ -374,7 +374,9 @@ describe('the practice mode', () => {
 
     const state = store.getState();
 
-    expect(state.practice).toStrictEqual({ id: 7, typed: '', rest: 'hello' });
+    expect(state.practice).toMatchObject({ id: 7, typed: '', rest: 'hello' });
+    expect(state.practice.run, 'and it is measured from its own first keystroke')
+      .toStrictEqual({ startedAt: null, typed: 0, mistakes: 0 });
     expect(state.main.sessionStatistic.presses, 'the previous run does not follow this one in')
       .toStrictEqual([]);
   });
@@ -386,11 +388,11 @@ describe('the practice mode', () => {
     store.getState().startPractice({ id: 7, content: 'hello' });
 
     store.getState().typePracticeMode('h');
-    expect(store.getState().practice).toStrictEqual({ id: 7, typed: 'h', rest: 'ello' });
+    expect(store.getState().practice).toMatchObject({ id: 7, typed: 'h', rest: 'ello' });
 
     store.getState().typePracticeMode('x');
     expect(store.getState().practice, 'a miss moves the caret nowhere')
-      .toStrictEqual({ id: 7, typed: 'h', rest: 'ello' });
+      .toMatchObject({ id: 7, typed: 'h', rest: 'ello' });
   });
 
   it('charges a typo to the character the text asked for', () => {
@@ -407,6 +409,47 @@ describe('the practice mode', () => {
       { character: 'h', typos: 1, totalMs: 0 },
     ]);
     expect(confusions).toStrictEqual([{ expected: 'h', actual: 'j', count: 1 }]);
+  });
+
+  it('reports the finished passage and keeps the one before it to compare against', () => {
+    vi.useFakeTimers();
+
+    try {
+      const store = makeStore();
+
+      store.getState().init();
+
+      const typeWholePassage = (content: string) => {
+        store.getState().startPractice({ id: 7, content });
+
+        content.split('').forEach(character => {
+          vi.advanceTimersByTime(200);
+
+          store.getState().typePracticeMode(character);
+        });
+      };
+
+      typeWholePassage('hello');
+
+      const first = store.getState().practice;
+
+      expect(first.metrics!.accuracy, 'typed clean').toBe(100);
+      expect(first.metrics!.wpm).toBeGreaterThan(0);
+      expect(first.previous, 'nothing to compare a first passage against').toBeNull();
+      expect(first.passages).toBe(1);
+
+      // the next passage arriving is a patch rather than a reset, which is what leaves the
+      // reading on screen while it is being typed
+      typeWholePassage('again');
+
+      const second = store.getState().practice;
+
+      expect(second.previous, 'the reading rolls one along').toStrictEqual(first.metrics);
+      expect(second.passages).toBe(2);
+    }
+    finally {
+      vi.useRealTimers();
+    }
   });
 
   // the run is the unit of work, and its end is the only thing that writes a session. it used
@@ -507,7 +550,7 @@ describe('the user slice', () => {
     expect(state.main.sessionStatistic.presses).toStrictEqual([]);
     expect(state.fetch.anonymousToken).toBeNull();
     expect(state.practice, 'the run in progress goes with everything else')
-      .toStrictEqual({ id: null, typed: '', rest: '' });
+      .toStrictEqual(defaults.practice);
   });
 });
 

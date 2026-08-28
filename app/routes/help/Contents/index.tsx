@@ -18,6 +18,7 @@ const SECTIONS = [
   { id: 'learn', label: 'Learn', mode: true },
   { id: 'practice', label: 'Practice', mode: true },
   { id: 'race', label: 'Race', mode: true },
+  { id: 'numbers', label: 'The numbers' },
   { id: 'settings', label: 'Settings' },
   { id: 'stats', label: 'Your stats' },
   { id: 'account', label: 'Your account' },
