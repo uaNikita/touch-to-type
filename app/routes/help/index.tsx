@@ -123,9 +123,9 @@ const Block = () => (
         <p>
           The row of caps above the line is the whole alphabet: what is open, what is still locked
           and waiting, and how each letter is going. Hover any one of them for its exact score.
-          Above the caps, after each finished lesson, three numbers land — <b>speed</b>,{' '}
-          <b>accuracy</b> and a <b>score</b>, each with an arrow against the lesson before.{' '}
-          <Link to="#numbers">What each of them means</Link> is written out below.
+          Above the caps, at the end of every lesson, three numbers land — <b>speed</b>,{' '}
+          <b>accuracy</b> and a <b>score</b>. <Link to="#numbers">What each of them means</Link>
+          {' '}is written out below.
         </p>
 
         <p className={styles.aside}>
@@ -146,10 +146,8 @@ const Block = () => (
           Learn drills the letters; Practice is where you put them back together into English. The
           app hands you a passage — a quote, a line written for this app, or something that is
           simply true and worth knowing — and the moment you type the last character the next one
-          is already on its way. Every one of them is meant to be worth having read, in Race as
-          much as here, since a race hands the same passage to everybody in it. There is no list to
-          browse and no button to press in between. That is on purpose: choosing what to type is one
-          more decision between you and typing.
+          is already on its way. There is no list to browse and no button to press in between:
+          choosing what to type is one more decision between you and typing.
         </p>
 
         <p>
@@ -162,15 +160,14 @@ const Block = () => (
           Signed in, the catalogue remembers where you have been: you won’t be handed a passage you
           have already typed until you have been through all of them, and then it starts the round
           over rather than telling you it has run out. Switch your layout to Russian and the texts
-          follow: written in Russian rather than translated out of the English ones, and using only
-          the letters, commas and full stops both Russian layouts have a key for.
+          follow: written in Russian rather than translated, and using only the letters, commas
+          and full stops both Russian layouts have a key for.
         </p>
 
         <p>
           Finish a passage and three numbers land above the line — your <b>speed</b>, your{' '}
-          <b>accuracy</b>, and how many <b>passages</b> you have been through this sitting, the
-          two rates each with an arrow against the passage before. There is no score here, and{' '}
-          <Link to="#numbers">the section on the numbers</Link> says why.
+          <b>accuracy</b>, and how many <b>passages</b> you have been through this sitting. There
+          is no score here, and <Link to="#numbers">the section on the numbers</Link> says why.
         </p>
 
         <p className={styles.go}><Link to="/practice">Open Practice</Link></p>
@@ -183,22 +180,25 @@ const Block = () => (
 
         <p>
           Open <Link to="/race">Race</Link> and you are already in one: a room that was waiting, or
-          a new one opened for you. There is nothing to press — you chose the mode, and being asked
-          to confirm it is a door that opens onto another door. You race as an animal — Swift Otter,
-          Bold Ibex, Quiet Hare — one of
-          forty, and the same one every time, so the others come to know you by it. It runs along
-          its own lane as you type, each one in its own colour — and yours is the gold one, so you
-          never have to hunt for it. There is an empty lane drawn beside you from the start, so the
-          next person to arrive fills a row that was already there rather than shifting the whole
-          screen under you. Up to five of you can be in one race.
-          Beside each lane is where they are placed, how fast they are going and how many keys they
-          have got wrong — the same three things all the way through, so nothing about the table
-          moves at the gun or at the flag. The count is up beside the word <b>Race</b>: first what
-          is being waited for and for how long, then <em>Starts in</em>, then the text is live. It
-          is one of the same passages Practice hands out, so a race is a real piece of typing
-          rather than a sprint.
-          Everyone’s progress updates twice a second, so you can watch the others creep up on you.
-          Refresh in the middle of it and you are put back exactly where you were.
+          a new one opened for you. There is nothing to press — choosing the mode is the whole of
+          asking. You race as an animal — Swift Otter, Bold Ibex, Quiet Hare — one of forty, and
+          the same one every time, so the others come to know you by it.
+        </p>
+
+        <p>
+          Your animal runs along its own lane as you type, each one in its own colour — and yours
+          is the gold one, so you never have to hunt for it. Beside every lane is where that racer
+          is placed, how fast they are going and how many keys they have got wrong: the same three
+          things all the way through, so nothing about the table moves at the gun or at the flag.
+          Up to five of you can be in one race, and there is an empty lane waiting from the start.
+        </p>
+
+        <p>
+          The count is up beside the word <b>Race</b>: first what is being waited for and for how
+          long, then <em>Starts in</em>, then the text is live — one of the same passages Practice
+          hands out, so a race is a real piece of typing rather than a sprint. Everyone’s progress
+          updates twice a second, so you can watch the others creep up on you. Refresh in the
+          middle and you are put back exactly where you were.
         </p>
 
         <p>
@@ -206,32 +206,30 @@ const Block = () => (
           open for fifteen seconds — you can watch the count — and then goes with whoever is in it,
           which for now is usually just you. Somebody arriving cuts that short rather than
           extending it: the room has a race in it now, so it waits five seconds for stragglers and
-          goes. Either way nobody waits longer than the fifteen. Alone it is a lap against the
-          clock: you get your speed, your errors and your time, and no cup for beating nobody.
+          goes. Alone it is a lap against the clock: you get your speed, your errors and your
+          time, and no cup for beating nobody.
         </p>
 
         <p>
           A cup goes up the moment you cross the line — first, second or third, in a field that had
           somebody to beat. Your place is settled there and then: whoever is still typing can only
-          finish behind you. At the flag the lanes stop being a race and become the result, and
-          everybody keeps their name, their speed and their errors. Under it, the one gap we
-          show you is the gap to the lane next to yours — that is the one worth another go at, and
-          knowing you were forty seconds off the front helps nobody. Nobody is called last.
-          <b>Race again</b>, where the count was, puts you straight into the next room.
+          finish behind you. Under the lanes, the one gap we show you is the gap to the lane next
+          to yours — that is the one worth another go at, and knowing you were forty seconds off
+          the front helps nobody. Nobody is called last. <b>Race again</b>, where the count was,
+          puts you straight into the next room.
         </p>
 
         <p>
           Signed in, a race is kept twice over: as a typing session like any other, so it counts
           towards <Link to="/statistic">your stats</Link>, and as a result — where you came, out of
-          how many. There is no page for those yet; for now the flag is where you read one, and
-          without an account it is there and nowhere else.
+          how many. There is no page for those yet, so the flag is where you read one.
         </p>
 
         <p className={styles.aside}>
           <strong>Being straight with you: a race lives only as long as it runs.</strong> The room
-          is held in memory, so a restart of the site takes any race in progress with it. The result
-          it was heading for survives; the race does not. Nothing else here is waiting to be
-          finished.
+          is held in memory, so a restart of the site takes any race in progress with it, and a
+          race that goes that way is not written down anywhere. Races that reach the flag are
+          kept. Nothing else here is waiting to be finished.
         </p>
 
         <p className={styles.go}><Link to="/race">Line up</Link></p>
@@ -250,9 +248,7 @@ const Block = () => (
         <li>
           <strong>Speed</strong> is words per minute, counting a word as five characters. That is
           the convention every typing test uses, so the number means the same here as it does
-          anywhere else. Everything you press counts towards it, spaces and typos included, and
-          the clock starts on your first keystroke rather than when the page opened — so thinking
-          for a minute before you begin costs you nothing.
+          anywhere else. Everything you press counts towards it, spaces and typos included.
         </li>
         <li>
           <strong>Accuracy</strong> is how much of that one run you landed first time. Spaces
@@ -269,25 +265,31 @@ const Block = () => (
         <li>
           <strong>Passages</strong> is Practice only, and it is the odd one out: not a reading of
           the run you just did, but a count of how many you have finished since you opened the
-          mode. It sits where Learn puts the score, and it has no arrow beside it — work done
-          only goes one way, and an arrow that could only ever point up says nothing.
+          mode, with no arrow beside it — work done only goes one way. It sits where Learn puts
+          the score, because a passage is anything from 100 to 200 characters and the score grows
+          with length: it would go up when the catalogue handed you a long one rather than when
+          you typed better. Counting them only claims to say how much you have done, not how well.
         </li>
       </ul>
 
       <p>
-        Which is why Practice shows no score. A lesson is always the same size — a hundred
-        characters, less whatever the last word would have overrun by — so two of them can be
-        held against each other. A practice passage is anything from 100 to 200, and the score
-        grows with length: it would go up when the catalogue handed you a long one rather than
-        when you typed better. Counting the passages is the honest thing to put there instead,
-        because it only claims to say how much you have done, not how well.
+        <strong>The clock is that run’s own.</strong> It starts on your first keystroke of the
+        lesson or the passage in front of you — not when the page opened, and not when you sat
+        down — and stops on its last character. Thinking for a minute before you start costs you
+        nothing.
+      </p>
+
+      <p>
+        What it does not do is pause. Click away in the middle and the veil goes up over the line,
+        but the clock behind it keeps running — so a run you walked out on reads slow when you
+        come back and finish it. Nothing is lost by that: the next one is timed from scratch, and
+        one slow reading is all it costs.
       </p>
 
       <p>
         All of it is about the sitting you are in. Reload the page and the row starts over —
-        dashes again, and the count back at zero. It is a reading, not a record. What is kept for
-        the long view goes to <Link to="/statistic">your statistics</Link>, and that needs an
-        account.
+        dashes again, and the count back at zero. It is a reading, not a record; what is kept for
+        the long view goes to <Link to="/statistic">your statistics</Link>.
       </p>
 
       <h2 id="settings">Make it yours</h2>
@@ -305,7 +307,7 @@ const Block = () => (
           Source Code Pro, where every character takes up the same width — whether spaces are
           marked and with what, the shape of the caret — block, box, line or underline — and
           whether it jumps to the next character or slides there. And the metronome: a beat to
-          type to, anywhere from twice a second to once every two seconds. It waits for your
+          type to, anywhere from three a second to one every two seconds. It waits for your
           first keystroke before it starts, and pauses when you leave the window.
         </li>
         <li>
@@ -345,12 +347,12 @@ const Block = () => (
 
       <p>
         It opens with two short lists rather than a
-        chart: <b>Missed most</b> and <b>Slowest to reach</b>. Five keys each, and deliberately two
-        orderings rather than one combined score — a key you keep mistyping and a key you keep
-        hunting for are different problems, and only you know which of them is worth an evening. A
-        key needs at least ten presses before it is judged. Under the lists are four charts — hits
-        and typos by character and by session, speed over time split by mode, and how long you sat
-        — and you can filter all of it by mode, by keyboard and by date.
+        chart: <b>Missed most</b> and <b>Slowest to reach</b>. Five keys each, and two orderings
+        rather than one score — a key you keep mistyping and a key you keep hunting for are
+        different problems, and only you know which of them is worth an evening. A key needs at
+        least ten presses before it is judged. Under the lists are four charts — hits and typos by
+        character and by session, speed over time split by mode, and how long you sat — and you
+        can filter all of it by mode, by keyboard and by date.
       </p>
 
       <p>
