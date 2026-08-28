@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useActions } from 'store/react';
 
@@ -50,6 +50,16 @@ interface SurfaceProps {
 const elsewhere = (target: EventTarget | null) => !(target instanceof Element)
   || !!target.closest('a, button, input, textarea, select, [contenteditable], .drop-down');
 
+// a field the keystroke is being written into. narrower than `elsewhere` on purpose: a button
+// answers to two keys, where these answer to every one of them
+const editable = (target: EventTarget | null) => !(target instanceof Element)
+  || !!target.closest('input, textarea, select, [contenteditable]');
+
+// the four fields a keystroke is read through, which a native event and a React one both have.
+// the loop reads keystrokes from its own element and, while the settings beside the line hold
+// the focus, from the document — so the reading has to be the same one in both places
+type Keystroke = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey'>;
+
 // what a keystroke types, or nothing at all. `e.key` is the character the visitor's layout
 // produces, which is what a typing tutor is asking about — it replaced `e.which` on a
 // `keypress`, both deprecated, and both of which report a code point that a dead key, an IME
@@ -57,7 +67,7 @@ const elsewhere = (target: EventTarget | null) => !(target instanceof Element)
 //
 // a key that is not a character is the whole of what is left out: Shift, Tab, the arrows, and
 // for now Backspace and Escape, which nothing here has asked for yet
-const characterOf = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+const characterOf = (e: Keystroke) => {
   // a shortcut is not typing. AltGr arrives as ctrl+alt on windows and does type, which is why
   // ctrl alone is what disqualifies a keystroke
   if (e.metaKey || (e.ctrlKey && !e.altKey)) {
@@ -108,7 +118,9 @@ const useTypingLoop = (
   // an `_.once` built in the constructor, and the ref gives it the same lifetime
   const started = useRef(false);
 
-  const startTyping = () => {
+  // a `useCallback` for the document listener below, which depends on it: the effect would
+  // otherwise resubscribe on every render
+  const startTyping = useCallback(() => {
     if (started.current) {
       return;
     }
@@ -116,7 +128,7 @@ const useTypingLoop = (
     started.current = true;
 
     setStartTypingTime(Date.now());
-  };
+  }, [setStartTypingTime]);
 
   const keyDownHandler = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (!onType || !enabled || elsewhere(e.target)) {
@@ -157,29 +169,54 @@ const useTypingLoop = (
     }),
   };
 
-  // the other half of the veil's offer: a click focuses the surface by itself, and this is what
-  // makes Enter do it too, so the keyboard alone gets back to typing. it listens only while the
-  // surface is idle, and the Enter that activates never reaches the lesson — the surface has no
-  // focus at that moment, so its own handler is nowhere near the event
+  // the two ways back into typing that the surface's own handler cannot hear, because in both
+  // of them the focus is somewhere else. it listens only while the surface is idle.
+  //
+  // Enter is the veil's own offer, so that the keyboard alone gets back to typing. it never
+  // reaches the lesson — the surface has no focus at the moment it fires.
+  //
+  // a character is the other, and it is what makes the settings beside the line typable rather
+  // than only unveiled: the panel is this box's own furniture, so pressing a letter in it means
+  // the visitor is typing again rather than still adjusting. the focus comes back with the
+  // keystroke, so only the first one is ever caught here — everything after it lands on the
+  // surface as usual, spaces included
   useEffect(() => {
     if (!typable || active) {
       return undefined;
     }
 
-    const activate = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || elsewhere(e.target)) {
+    const resume = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !elsewhere(e.target)) {
+        e.preventDefault();
+
+        surface.current?.focus();
+
         return;
       }
 
-      e.preventDefault();
+      if (focus !== 'chrome' || editable(e.target)) {
+        return;
+      }
+
+      const character = characterOf(e);
+
+      // Enter and Space are how a keyboard reaches the buttons in that panel, and a key cannot
+      // belong to both. everything else there answers to no key at all
+      if (!character || character === '\n' || character === ' ') {
+        return;
+      }
 
       surface.current?.focus();
+
+      startTyping();
+
+      onType?.(character);
     };
 
-    document.addEventListener('keydown', activate);
+    document.addEventListener('keydown', resume);
 
-    return () => document.removeEventListener('keydown', activate);
-  }, [typable, active, surface]);
+    return () => document.removeEventListener('keydown', resume);
+  }, [typable, active, surface, focus, onType, startTyping]);
 
   // being typable takes the focus, whether that is the countdown ending in Race or a lesson
   // simply being on screen. opening one is the whole of asking to type, so making

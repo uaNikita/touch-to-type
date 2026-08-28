@@ -1040,13 +1040,23 @@ so a finished session's hits and typos don't follow the visitor into the next on
   thing a racer needs told: the focus can be anywhere and nothing is being typed. Late news
   beats none, so the opt-out is gone from `TypingSurface` and from `TypingText` with it.
   Recovering is unchanged and belongs to the loop rather than to the veil — a click, or Enter.
+- **`'chrome'` is not only unveiled, it is typable, and it has to be both.** No veil while the
+  focus is in the line's own settings panel is a promise that the line is still listening, and
+  it was not: a click on the gear left the text looking active with nothing landing on it. So a
+  character pressed in that panel types and brings the focus back with it — one keystroke
+  through the document listener, and everything after it lands on the surface as usual, spaces
+  included. **Enter and Space are left out**: they are how a keyboard reaches the buttons in
+  that panel, and a key cannot belong to both. The keyboard's panel is a column away and is
+  veiled rather than typable, which is the same rule read the other way round.
 - **Being typable takes the focus**, whether that is the countdown or a lesson simply
   being on screen — opening one is the whole of asking to type. It is `focus({ preventScroll:
   true })`, which is what the objection to focusing on load was actually about: without it the
   browser drags the surface to the top of the window as the page settles.
-- The only thing on `document` is the Enter that focuses an idle surface back. It ignores Enter
-  pressed on a control that answers to it (`a`, `button`, a field, `.drop-down`), and cannot
-  leak into the lesson, since the surface has no focus at the moment it fires.
+- **`document` carries the two ways back that the surface itself cannot hear**, and nothing
+  else. The Enter that focuses an idle surface back ignores Enter pressed on a control that
+  answers to it (`a`, `button`, a field, `.drop-down`), and cannot leak into the lesson, since
+  the surface has no focus at the moment it fires. The other is a character pressed while the
+  focus is in the line's own settings — see the bullet below.
 - **The veil is not in the server markup, and the loop's focus state is four-valued to keep it
   out.** `null` is a surface the focus has never been in — which is what every render is looking
   at, server or first client. `'chrome'` is the focus sitting in the gear or its panel, which
