@@ -43,6 +43,11 @@ export default (
     });
   },
 
+  // a passage nobody has started typing has no clock to move
+  discountPracticeRun: ms => patch(practice => (practice.run.startedAt === null ? {} : {
+    run: { ...practice.run, startedAt: practice.run.startedAt + ms },
+  })),
+
   updatePracticeCharToType: () => {
     const { rest } = get().practice;
 

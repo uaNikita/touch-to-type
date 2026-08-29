@@ -282,10 +282,10 @@ const Block = () => (
       </p>
 
       <p>
-        What it does not do is pause. Click away in the middle and the veil goes up over the line,
-        but the clock behind it keeps running — so a run you walked out on reads slow when you
-        come back and finish it. Nothing is lost by that: the next one is timed from scratch, and
-        one slow reading is all it costs.
+        It stops when the line does. Click away, or switch to another window, and the veil goes
+        up over the line — the clock waits behind it and picks up where it left off when you come
+        back. What it cannot see is you sitting in front of an open lesson and not typing: nothing
+        left the line, so that time is still yours to account for.
       </p>
 
       <p>

@@ -129,6 +129,10 @@ export interface MainActions {
   pressWrongKeys: (ids: string[]) => void;
   unPressWrongKeys: (ids: string[]) => void;
   setStartTypingTime: (time: number) => void;
+  // the surface was not listening for `ms`, so nothing measuring typing may charge it. every
+  // running clock is pushed forward by it rather than a pause being held anywhere, which is
+  // what keeps `end - start`, `now - startedAt` and `now - lastAt` the subtractions they are
+  discountAwayTime: (ms: number) => void;
   setIdsCharToType: (ids: string[]) => void;
   // both characters, because a miss is a fact about two of them: `expected` is what the
   // lesson asked for and is what the typo is charged to, `actual` is what arrived and is
@@ -182,6 +186,8 @@ export interface PracticeActions {
   // begins a run: the caret at the start of this text, and the session statistic zeroed
   startPractice: (text: Pick<CatalogueText, 'id' | 'content'>) => void;
   updatePracticeCharToType: () => void;
+  // pushes this passage's clock forward past time the surface was not listening
+  discountPracticeRun: (ms: number) => void;
   typePracticeMode: (character: string) => void;
 }
 
@@ -196,6 +202,8 @@ export interface LearnActions {
   // the progress the server has just recomputed, replacing the browser's optimistic copy
   setLearnProgress: (progress: LearnProgress) => void;
   setCurrentLesson: (lesson: string) => void;
+  // pushes this lesson's clock forward past time the surface was not listening
+  discountLearnRun: (ms: number) => void;
   // builds one from the letters the level has unlocked, weighted by where the visitor is weak
   generateLearnLessonForLevel: () => string;
   typeOnLesson: () => void;

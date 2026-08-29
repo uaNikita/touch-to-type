@@ -52,6 +52,11 @@ export default (
 
   setLearnProgress: ({ level, letters }) => patch({ level, letters }),
 
+  // a lesson nobody has started typing has no clock to move
+  discountLearnRun: ms => patch(learn => (learn.run.startedAt === null ? {} : {
+    run: { ...learn.run, startedAt: learn.run.startedAt + ms },
+  })),
+
   // a new lesson zeroes what the last one counted, but not `metrics` and `previous`: those are
   // the reading the visitor is looking at while typing this one
   setCurrentLesson: lesson => patch({

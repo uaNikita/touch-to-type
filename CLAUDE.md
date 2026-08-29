@@ -1078,6 +1078,22 @@ so a finished session's hits and typos don't follow the visitor into the next on
 - The loop holds the element's only ref. It used to be an option, for a caller that had to
   measure the box — the flying-words game placed its words against it — and went with that mode.
 
+**Time the surface was not listening is discounted from every clock, and the mechanism is a
+shift rather than a pause.** `discountAwayTime(ms)` pushes `sessionStatistic.start`, its
+`lastAt` and the active mode's `run.startedAt` forward by what the focus was away for, so
+`end - start`, `now - lastAt` and `now - startedAt` all stay the plain subtraction they already
+were and there is no paused state to get stuck in. The loop is the only thing that measures it,
+off the blur that takes the focus out — and **`'chrome'` is deliberately not away**, since a
+character pressed in the line's own settings types. A race is unaffected either way: its clock is
+`Race.startedAt` on the server, which is what stops a racer winning by minimising the window.
+
+Focus is the exact half of the question and not the whole of it: **a visitor who walks off
+without touching the window blurs nothing**, so that time is still charged. What would catch them
+is a cap on the gap between two keystrokes — five seconds or so, past which nobody is reaching
+for a key — and it is not written yet. It belongs in `addTouch`, where `presses.totalMs` has the
+same hole and a worse one, since that figure is summed across sessions and drives *Slowest to
+reach* on `/statistic` forever.
+
 **The loop reads `keydown` and `e.key`, and neither is negotiable.** It was `keypress` with
 `e.which`, both deprecated, and both of which report a code point rather than the character the
 visitor's layout produced — a dead key, an IME and every non-latin layout have no honest answer

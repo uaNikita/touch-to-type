@@ -97,7 +97,7 @@ const useTypingLoop = (
   onType?: OnType,
   { enabled = true, label = 'Typing area' }: TypingLoopOptions = {},
 ) => {
-  const { setStartTypingTime, zeroingStatic } = useActions();
+  const { setStartTypingTime, zeroingStatic, discountAwayTime } = useActions();
 
   // the element's only ref. it was an option once, for a caller that had to measure the box —
   // the flying-words game placed its words against it, and that mode is gone
@@ -117,6 +117,11 @@ const useTypingLoop = (
   // the first keystroke of a mount starts the clock and no later one moves it. this was
   // an `_.once` built in the constructor, and the ref gives it the same lifetime
   const started = useRef(false);
+
+  // when the focus left for something that is not this box's own settings, and so when the
+  // clocks stopped. a ref rather than state: nothing renders differently for it, and the focus
+  // coming back has to read the moment it left rather than a render's worth of it
+  const leftAt = useRef<number | null>(null);
 
   // a `useCallback` for the document listener below, which depends on it: the effect would
   // otherwise resubscribe on every render
@@ -162,10 +167,28 @@ const useTypingLoop = (
       role: 'application' as AriaRole,
       'aria-label': label,
       onKeyDown: keyDownHandler,
-      onFocus: () => setFocus('in'),
-      onBlur: (e: ReactFocusEvent<HTMLDivElement>) => (
-        setFocus(e.relatedTarget?.closest(CHROME) ? 'chrome' : 'out')
-      ),
+      onFocus: () => {
+        if (leftAt.current !== null) {
+          discountAwayTime(Date.now() - leftAt.current);
+
+          leftAt.current = null;
+        }
+
+        setFocus('in');
+      },
+      onBlur: (e: ReactFocusEvent<HTMLDivElement>) => {
+        const chrome = !!e.relatedTarget?.closest(CHROME);
+
+        // the settings beside the line are a place a keystroke still types, so the clocks keep
+        // running for them. everywhere else the box has stopped listening, and time it was not
+        // listening for is not time anybody spent typing — a window switch blurs the element
+        // too, so this covers leaving the tab as much as clicking away
+        if (!chrome) {
+          leftAt.current = Date.now();
+        }
+
+        setFocus(chrome ? 'chrome' : 'out');
+      },
     }),
   };
 

@@ -52,6 +52,33 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     sessionStatistic: { ...main.sessionStatistic, start: time },
   })),
 
+  // a keystroke is only typing while the surface has focus, so the time it did not have any
+  // is not time anybody spent typing. the clocks are moved rather than stopped: there is no
+  // paused state to get stuck in, and every reader of them goes on subtracting two timestamps.
+  //
+  // the line's own settings panel is deliberately not part of this — a character pressed there
+  // types, so its clock has no business stopping. see `useTypingLoop`, which decides that
+  discountAwayTime: ms => {
+    if (ms <= 0) {
+      return;
+    }
+
+    patch(main => {
+      const { start, lastAt } = main.sessionStatistic;
+
+      return {
+        sessionStatistic: {
+          ...main.sessionStatistic,
+          start: start === undefined ? undefined : start + ms,
+          lastAt: lastAt === undefined ? undefined : lastAt + ms,
+        },
+      };
+    });
+
+    get().discountLearnRun(ms);
+    get().discountPracticeRun(ms);
+  },
+
   setIdsCharToType: ids => patch({ idCharsToType: ids }),
 
   // the touch is charged to `expected`, the character the lesson asked for, because that is

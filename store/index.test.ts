@@ -491,6 +491,43 @@ describe('the practice mode', () => {
   });
 });
 
+// a keystroke is only typing while the surface has focus, so time it did not have any is not
+// time to charge anybody for. three different readers subtract two timestamps to get a duration,
+// and pushing the earlier one forward is what keeps all three of them plain subtraction
+describe('time the surface was not listening', () => {
+  it('pushes the session, the run and the last keystroke forward together', () => {
+    const store = makeStore();
+
+    store.getState().init();
+    store.getState().startPractice({ id: 7, content: 'hi' });
+    store.getState().setStartTypingTime(1_000);
+    store.getState().typePracticeMode('h');
+
+    const { lastAt } = store.getState().main.sessionStatistic;
+    const { startedAt } = store.getState().practice.run;
+
+    store.getState().discountAwayTime(30_000);
+
+    const { main, practice } = store.getState();
+
+    expect(main.sessionStatistic.start, 'what /statistic divides by').toBe(31_000);
+    expect(main.sessionStatistic.lastAt, 'what the next keystroke is timed from')
+      .toBe(lastAt! + 30_000);
+    expect(practice.run.startedAt, 'the speed of this passage').toBe(startedAt! + 30_000);
+  });
+
+  it('leaves a run nobody has started alone', () => {
+    const store = makeStore();
+
+    store.getState().init();
+    store.getState().startPractice({ id: 7, content: 'hi' });
+
+    store.getState().discountAwayTime(30_000);
+
+    expect(store.getState().practice.run.startedAt).toBeNull();
+  });
+});
+
 // what seeds every store: hydrateStore merges the defaults with an anonymous visitor's cookie
 // before serialising, and setUserState merges the same way on the way in
 describe('mergeState', () => {
