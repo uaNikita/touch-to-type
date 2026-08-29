@@ -2,7 +2,7 @@ import { FormProvider } from 'react-hook-form';
 import _ from 'lodash';
 
 import { useActions, useSelector } from 'store/react';
-import type { FetchResponse } from 'store/types';
+import type { FetchResponse } from 'utils/api';
 
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';

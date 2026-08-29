@@ -14,6 +14,9 @@ import type {
 import type { LearnProgress, LetterTally } from 'constants/learn';
 import type { Key } from 'constants/languages/types';
 import type { CatalogueText } from 'constants/texts';
+// the api types live with the client that produces them rather than here: a response shape is
+// not the store's, and utils/api needs no store to be imported
+import type { FetchResponse, RequestParams, ResponseData } from 'utils/api';
 
 // mergeState is a deep merge, so anything handed to a set<Slice>State is partial all the
 // way down. an array is left whole rather than made partial, which is the other half of
@@ -53,23 +56,6 @@ export interface MainState {
 }
 
 // ---------------------------------------------------------------- fetch
-
-// the api's json body. typing it per endpoint is its own job, and there is nothing to
-// derive it from while the server is still javascript
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type ResponseData = any;
-
-export interface FetchResponse<T = ResponseData> {
-  data: T;
-  ok: boolean;
-  status: number;
-}
-
-export interface RequestParams {
-  method?: string;
-  headers?: Record<string, string>;
-  body?: unknown;
-}
 
 // what GET /api/user answers with, and what server/index.mts builds directly during ssr.
 // one branch per store slice, so setData hands each straight to its own setter — the old
@@ -204,14 +190,15 @@ export interface LearnActions {
   setCurrentLesson: (lesson: string) => void;
   // pushes this lesson's clock forward past time the surface was not listening
   discountLearnRun: (ms: number) => void;
-  // builds one from the letters the level has unlocked, weighted by where the visitor is weak
-  generateLearnLessonForLevel: () => string;
   typeOnLesson: () => void;
   updateLearnCharToType: () => void;
   typeLearnMode: (character: string) => void;
   // folds the finished lesson's tally into the scores, persists it, and starts the next one
   processFinishLearnLesson: (tally: LetterTally[]) => Promise<unknown>;
-  initLessons: () => void;
+  // builds one from the letters the level has unlocked, weighted by where the visitor is weak,
+  // and makes it the lesson in hand. also how a layout change replaces a lesson spelled in the
+  // language that is no longer being typed
+  startNewLesson: () => void;
 }
 
 export interface RaceActions {

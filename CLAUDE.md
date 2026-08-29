@@ -32,7 +32,8 @@ them is still manual — run the app, or at minimum `npm run lint`.
 
 **`vitest.config.mts` declares two projects, and the split is what decides
 `import.meta.env.SSR`.** Vitest derives the transform mode from the environment: node means
-ssr, and the store's two isomorphic guards (`processAction`, `fetchJSON`) then short-circuit —
+ssr, and the two isomorphic guards (`processAction` in the store, `requestJSON` in
+`utils/api.ts`) then short-circuit —
 so under a single node project no test could reach the half of the store that writes a cookie,
 and one that asserted on it would pass without executing it. Anything isomorphic therefore
 belongs to the **`browser`** project (jsdom, over `app/` `constants/` `store/` `utils/`), where
@@ -416,10 +417,10 @@ the flag, and `defaultsWhichCanBeOverwrittenByLS` was what got merged in its abs
 are gone with the collecting, and so is `FromLocalStorage` in `app/root.tsx`, which restored the
 branch on mount. Anything an anonymous visitor keeps now fits in the cookie by construction.
 
-**`processAction` and `fetchJSON` both do nothing when `import.meta.env.SSR`, and that is
+**`processAction` and `requestJSON` both do nothing when `import.meta.env.SSR`, and that is
 load-bearing.** `init()` runs during SSR and generates a lesson, which goes through
 `processAction` — and for a signed-in visitor `user.email` is set by then, so a render used to
-try to *persist* it. That only ever appeared to work because `fetch.ts` rewrote the relative url
+try to *persist* it. That only ever appeared to work because the client rewrote the relative url
 to `http://localhost:5550` and the unauthenticated request 401'd. With the rewrite gone, node's
 `fetch` rejected the relative url and the unhandled rejection took the process down. A render
 must not write; those two guards are what says so.
@@ -455,7 +456,9 @@ constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
                 and the two figures a lane reads out)
                 + animals.json (their drawings, which only components/Animal reads),
                 per-language keyboard/corpus data.
-utils/          Shared helpers, all isomorphic.
+utils/          Shared helpers, all isomorphic. api.ts is the http client — request in,
+                response out, and no store — and session.ts builds the row one finished run
+                is written down as. Neither holds state, which is the point of both.
 static/         SCSS sources, and fonts/ — the seven woff2 files the three faces are
                 served from. Nothing else: the vendored fontawesome package went with
                 the webfont it was.
@@ -806,6 +809,18 @@ done on purpose:
 
 The one thing already in the store that breaks that last rule is `race.socket`, a live
 Socket.IO client — it is only ever set in the browser, so it never reaches `renderToString`.
+
+**Only what touches state belongs in a slice, and the store is being walked back towards
+that.** An action name is global across all six slices (below), so every function that becomes
+one costs a name nothing else may take — and most of what does not touch state does not need
+one. Three things have moved out so far and each names the shape: the http client is
+`utils/api.ts` (request in, response out), the row a finished run is filed as is
+`utils/session.ts`, and what the level and the scores spell is `lessonFor` in
+`store/slices/modes/learn.ts` — a plain exported function beside the factory rather than an
+action, since it reads state and writes none. `store/index.test.ts` calls that one directly,
+which is the test the change is for: a derivation should not need a store to be exercised.
+The rule for a new one: if it neither patches a slice nor decides *when* something is
+persisted, it is a module, not an action.
 
 **Slice modules** (`store/slices/*.ts`) each default-export a factory taking
 `{ patch, reset, get }` and returning **its data under its own slice key plus its actions,
@@ -1288,7 +1303,7 @@ across two pages the gear beside the board could answer neither. `/options` redi
 `/options/keypad`, and `static/styles/components/_keyboard.scss` went with the page, since that
 diagram was the only thing that ever wore those class names. Changing the layout is the one
 setting here that reaches further than its own paint: it calls `getKeysFromKeyboard` and
-`initLessons`, because the keys the whole app types against and the language a lesson is
+`startNewLesson`, because the keys the whole app types against and the language a lesson is
 spelled from both follow it.
 
 **Neither page owns its settings.** `components/LineSettings` and `components/KeypadSettings`
@@ -1689,6 +1704,14 @@ the session behind the request and hangs the account on `req.authUser`. Sessions
 `session`, so authenticating is a lookup rather than a signature check and a logout is a delete.
 `fetchJSON` in `store/slices/fetch.ts` sends the cookie and clears all app data on a 401 —
 prefer it over raw `fetch`. There is nothing to retry: better-auth renews its own session.
+
+**The request itself is `utils/api.ts` and the store holds only what a response *means*.**
+`requestJSON` builds the request, parses the answer and hands both back; `fetchJSON` is the
+seven lines around it that put a message on screen and clear the app on a 401. The split is the
+rule the store is being walked towards — what is not state does not live in a slice — and what
+it buys immediately is that anything may import the client without reaching for a store first.
+The api's own types (`FetchResponse`, `RequestParams`, `ResponseData`) moved with it and are
+no longer in `store/types.ts`.
 
 The same module exports the two ways in: `getSessionUser(headers)` for express's node headers,
 and `getSessionUserFromRequest(request)` for a loader, which is handed a web `Request` and so

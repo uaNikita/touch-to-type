@@ -27,7 +27,7 @@ const Learn = () => {
   }));
 
   const {
-    typeLearnMode, updateLearnCharToType, setCurrentLesson, generateLearnLessonForLevel,
+    typeLearnMode, updateLearnCharToType, startNewLesson,
   } = useActions();
 
   // the lesson in hand was built for the layout that was active when it was built, and its
@@ -42,8 +42,8 @@ const Learn = () => {
 
     lastKeyboard.current = keyboard;
 
-    setCurrentLesson(generateLearnLessonForLevel());
-  }, [keyboard, setCurrentLesson, generateLearnLessonForLevel]);
+    startNewLesson();
+  }, [keyboard, startNewLesson]);
 
   // the keypad has to light the character the lesson is waiting for — before the first
   // keystroke, and after every one that lands

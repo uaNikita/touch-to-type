@@ -227,7 +227,7 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
   init: () => {
     get().getKeysFromKeyboard();
 
-    get().initLessons();
+    get().startNewLesson();
   },
 
   // /api/user answers in slice shape, so each branch goes straight to its own setter. the

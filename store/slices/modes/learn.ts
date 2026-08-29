@@ -26,6 +26,27 @@ import type { LearnActions, Slice, SliceApi } from '../../types';
 // cloned so that live state and constants/defaultState never share a nested object
 const initialState = (): LearnState => _.cloneDeep(defaults.learn);
 
+// what the level and the scores spell on the layout currently chosen. a derivation rather
+// than an action: it reads state and writes none, so it has no business in the action bag —
+// `startNewLesson` is what puts the answer in the store.
+//
+// the keyboard's language rather than its name, the same way practice asks for a text:
+// russian's two layouts type the same russian. a layout with no word list answers with an
+// empty lesson, and the page says so rather than drilling letters that spell nothing
+export const lessonFor = (keyboard: string, { level, letters }: LearnState): string => {
+  const language = _.find(keyboards, { name: keyboard })?.language;
+
+  if (!language) {
+    return '';
+  }
+
+  return generateLearnLesson({
+    language,
+    letters: lettersForLevel(level),
+    mastery: letters,
+  });
+};
+
 const addToTally = (tally: LetterTally[], character: string, hit: boolean): LetterTally[] => {
   const index = tally.findIndex(entry => entry.character === character);
   const scored = { typed: 1, mistakes: hit ? 0 : 1 };
@@ -64,25 +85,6 @@ export default (
     tally: [],
     run: { startedAt: null, typed: 0, mistakes: 0 },
   }),
-
-  // the keyboard's language rather than its name, the same way practice asks for a text:
-  // russian's two layouts type the same russian. a layout with no word list answers with an
-  // empty lesson, and the page says so rather than drilling letters that spell nothing
-  generateLearnLessonForLevel: () => {
-    const { user, learn } = get();
-
-    const language = _.find(keyboards, { name: user.keyboard })?.language;
-
-    if (!language) {
-      return '';
-    }
-
-    return generateLearnLesson({
-      language,
-      letters: lettersForLevel(learn.level),
-      mastery: learn.letters,
-    });
-  },
 
   typeOnLesson: () => patch(({ lesson: { typed, rest } }) => ({
     lesson: { typed: typed + rest[0], rest: rest.substring(1) },
@@ -189,10 +191,10 @@ export default (
     // the next lesson is built from the progress in hand rather than from what the server is
     // about to confirm: waiting on a request would leave the visitor with nothing to type,
     // and the two answers differ only if something else wrote in between
-    get().setCurrentLesson(get().generateLearnLessonForLevel());
+    get().startNewLesson();
 
     return saved;
   },
 
-  initLessons: () => get().setCurrentLesson(get().generateLearnLessonForLevel()),
+  startNewLesson: () => get().setCurrentLesson(lessonFor(get().user.keyboard, get().learn)),
 });

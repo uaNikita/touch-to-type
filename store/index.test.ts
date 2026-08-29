@@ -11,7 +11,9 @@ import { ANONYMOUS_STATE } from 'constants/cookies';
 import { anonymousState, mergeState } from 'utils';
 
 import { createAppStore, serialize } from './index';
-import type { AppStore, RequestParams, Store } from './types';
+import { lessonFor } from './slices/modes/learn';
+import type { AppStore, Store } from './types';
+import type { RequestParams } from 'utils/api';
 
 // the same seed a first-time visitor gets
 const makeStore = (): AppStore => createAppStore(mergeState({}, defaults));
@@ -371,7 +373,7 @@ describe('the learn mode', () => {
     // one lesson is a sample, so both figures are the average of several: the weighting is a
     // preference between words, not a guarantee about any single draw
     const averageShare = () => _.mean(
-      _.times(40, () => share(store.getState().generateLearnLessonForLevel())),
+      _.times(40, () => share(lessonFor(store.getState().user.keyboard, store.getState().learn))),
     );
 
     // the letters are not evenly spread through english, so the comparison is against this

@@ -1,8 +1,9 @@
 import _ from 'lodash';
 
 import { defaults } from 'constants/defaultState';
-import type { Session, UserState } from 'constants/defaultState';
+import type { UserState } from 'constants/defaultState';
 import { anonymousState, mergeState } from 'utils';
+import { sessionFrom } from 'utils/session';
 
 import type { DeepPartial, Slice, SliceApi, UserActions } from '../types';
 
@@ -43,32 +44,22 @@ export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActi
     // than leaving that to `user.mode` — only the Start buttons write that, so a visitor who
     // navigated to another mode would have their session filed under the previous one.
     //
-    // `lastAt` is dropped on the way out: it exists to turn keystrokes into per-character times
-    // and means nothing to anyone reading the session back.
-    //
-    // a visitor without an account writes nothing at all, which is the one place processAction's
+    // what the row is made of is utils/session's; what is decided here is where it goes. a
+    // visitor without an account writes nothing at all, which is the one place processAction's
     // two halves are not symmetrical. their sessions used to go to localStorage and be summed by
     // the browser on /statistic; that page is behind an account now, so keeping the copy would be
     // collecting typing nobody is ever shown
     processAddStatistic: ({ mode, textId }) => {
       const { user, main } = get();
-      const { start, presses, confusions } = main.sessionStatistic;
 
-      // the clock is started by the first keystroke, so no keystroke means no run to save —
-      // a race can end without this racer having typed anything into it
-      if (start === undefined) {
+      const body = sessionFrom(
+        { keyboard: user.keyboard, mode, textId },
+        main.sessionStatistic,
+      );
+
+      if (!body) {
         return Promise.resolve();
       }
-
-      const body: Session = {
-        keyboard: user.keyboard,
-        mode,
-        textId,
-        start,
-        end: Date.now(),
-        presses,
-        confusions,
-      };
 
       return get().processAction(
         () => {},

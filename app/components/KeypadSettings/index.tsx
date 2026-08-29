@@ -25,7 +25,7 @@ const KeypadSettings = () => {
   }));
 
   const {
-    processSetUserSettings, getKeysFromKeyboard, initLessons,
+    processSetUserSettings, getKeysFromKeyboard, startNewLesson,
   } = useActions();
 
   const set = (settings: Partial<Keypad>) => processSetUserSettings({ keypad: settings });
@@ -38,7 +38,7 @@ const KeypadSettings = () => {
 
     getKeysFromKeyboard();
 
-    initLessons();
+    startNewLesson();
   };
 
   return (
