@@ -3,7 +3,7 @@ import _ from 'lodash';
 
 import { keyboards } from 'constants/languages';
 import { RACE_ID_LENGTH } from 'constants/race';
-import { useActions, useSelector } from 'store/react';
+import { useRaceActions, useSelector } from 'store/react';
 
 // asking the server for a race, and what to do with either answer. three callers ask for exactly
 // the same thing — the mode's page on arrival, its Try again after a refusal, and Race again
@@ -15,7 +15,7 @@ const useQuickStart = () => {
     socket: race.socket,
   }));
 
-  const { setRace } = useActions();
+  const { setRace } = useRaceActions();
 
   const [error, setError] = useState<string | null>(null);
 

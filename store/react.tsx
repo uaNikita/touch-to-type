@@ -2,6 +2,8 @@ import { createContext, useContext } from 'react';
 import { shallow } from 'zustand/shallow';
 import { useStoreWithEqualityFn } from 'zustand/traditional';
 
+import { createRaceActions } from './slices/modes/race';
+import type { RaceActions } from './slices/modes/race';
 import type { AppStore, Store, StoreActions } from './types';
 
 // the store is reached through context rather than imported, because the server builds
@@ -37,3 +39,32 @@ export const useSelector = <T,>(selector: (state: Store) => T): T => (
 // the actions keep their identity for the store's whole life, so reading them needs no
 // subscription — and the bag is stable, which makes it safe in a dependency array
 export const useActions = (): StoreActions => useStore().actions;
+
+// the same promise for a domain whose actions are built over the store rather than kept in
+// it: one bag per store, made on first ask and kept for as long as the store is alive. a
+// useMemo would not do — react may throw one away, and these go in dependency arrays.
+//
+// keyed by the factory as well as the store, so every domain that moves out of the slices
+// shares this and gets its own bag. the map hangs off a WeakMap so a request's store on the
+// server takes its actions with it when it is collected
+const bags = new WeakMap<AppStore, Map<unknown, unknown>>();
+
+const useDomainActions = <T,>(create: (store: AppStore) => T): T => {
+  const store = useStore();
+
+  let byFactory = bags.get(store);
+
+  if (!byFactory) {
+    byFactory = new Map();
+
+    bags.set(store, byFactory);
+  }
+
+  if (!byFactory.has(create)) {
+    byFactory.set(create, create(store));
+  }
+
+  return byFactory.get(create) as T;
+};
+
+export const useRaceActions = (): RaceActions => useDomainActions(createRaceActions);

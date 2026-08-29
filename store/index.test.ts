@@ -11,6 +11,7 @@ import { ANONYMOUS_STATE } from 'constants/cookies';
 import { anonymousState, mergeState } from 'utils';
 
 import { createAppStore, serialize } from './index';
+import { createRaceActions } from './slices/modes/race';
 import { lessonFor } from './slices/modes/learn';
 import type { AppStore, Store } from './types';
 import type { RequestParams } from 'utils/api';
@@ -630,7 +631,7 @@ describe('the user slice', () => {
     store.getState().init();
     store.getState().setUserState({ line: { whitespace: false } });
     store.getState().setUserState({ email: 'a@b.c' });
-    store.getState().setRace('abc');
+    createRaceActions(store).setRace('abc');
     store.getState().addTouch('a', 'a');
 
     store.getState().clearAppData();

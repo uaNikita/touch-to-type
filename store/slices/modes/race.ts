@@ -1,18 +1,43 @@
+import type { Socket } from 'socket.io-client';
+
 import { defaults } from 'constants/defaultState';
 import type { RaceState } from 'constants/defaultState';
 
-import type { RaceActions, Slice, SliceApi } from '../../types';
+import type { AppStore, Slice } from '../../types';
 
 const initialState = (): RaceState => ({ ...defaults.race });
 
-export default ({ patch, reset }: SliceApi<'race'>): Slice<'race', RaceActions> => ({
-  race: initialState(),
+// the first slice whose actions are not in the store, and the shape the rest are headed
+// towards: the data goes in, so that hydration and `serialize` still find it under its own
+// key, and what changes it is an ordinary function over the store built below.
+//
+// what that buys is the flat namespace back. an action inside the store is a name no other
+// slice may ever use — which is why `updatePracticeCharToType` and `updateLearnCharToType`
+// are spelled the way they are, and why `store/index.ts` needs a runtime guard against a
+// collision at all. a name here is this module's own.
+export default (): Slice<'race'> => ({ race: initialState() });
 
-  clearRaceState: () => reset(initialState()),
+export interface RaceActions {
+  clearRaceState: () => void;
+  setRace: (id: string | null) => void;
+  setSocket: (socket: Socket) => void;
+}
 
-  setRace: id => patch({ active: id }),
+// built once per store — `store/react`'s `useRaceActions` is what does the building and the
+// keeping. `setState` with a function of the state rather than a captured copy, for the same
+// reason `patch` took one: two of these landing in the same tick must not overwrite each other
+export const createRaceActions = (store: AppStore): RaceActions => {
+  const patch = (value: Partial<RaceState>) => store.setState(state => ({
+    race: { ...state.race, ...value },
+  }));
 
-  // the live socket.io client. it is the one thing in the store that would not survive
-  // JSON, and it never has to: nothing sets it outside the browser
-  setSocket: socket => patch({ socket }),
-});
+  return {
+    clearRaceState: () => patch(initialState()),
+
+    setRace: id => patch({ active: id }),
+
+    // the live socket.io client. it is the one thing in the store that would not survive
+    // JSON, and it never has to: nothing sets it outside the browser
+    setSocket: socket => patch({ socket }),
+  };
+};

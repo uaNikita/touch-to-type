@@ -5,7 +5,7 @@ import type { Socket } from 'socket.io-client';
 import _ from 'lodash';
 
 import { copy, pageMeta } from 'constants/meta';
-import { useActions, useSelector } from 'store/react';
+import { useRaceActions, useSelector } from 'store/react';
 import Loader from 'components/Loader';
 
 import type { Route } from './+types/index';
@@ -22,7 +22,7 @@ const Block = () => {
     activeRace: race.active,
   }));
 
-  const { setRace, setSocket } = useActions();
+  const { setRace, setSocket } = useRaceActions();
 
   const socketRef = useRef<Socket>(null);
 

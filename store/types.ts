@@ -1,5 +1,4 @@
 import type { StoreApi } from 'zustand/vanilla';
-import type { Socket } from 'socket.io-client';
 
 import type {
   Confusion,
@@ -201,12 +200,6 @@ export interface LearnActions {
   startNewLesson: () => void;
 }
 
-export interface RaceActions {
-  clearRaceState: () => void;
-  setRace: (id: string | null) => void;
-  setSocket: (socket: Socket) => void;
-}
-
 // ---------------------------------------------------------------- the store
 
 // the six data slices. only these are serialized into the page
@@ -217,13 +210,15 @@ export type StoreData = DefaultState & { main: MainState };
 // of this type is what says so where the root loader's data is typed
 export type PreloadedState = Omit<StoreData, 'race'> & { race: Omit<RaceState, 'socket'> };
 
+// race is absent, and that is the migration rather than an oversight: its actions are built
+// over the store instead of living in it, so they are neither in this bag nor reachable
+// through `get()`. see store/slices/modes/race.ts
 export type StoreActions
   = & MainActions
     & UserActions
     & FetchActions
     & PracticeActions
-    & LearnActions
-    & RaceActions;
+    & LearnActions;
 
 // a slice's data lives under its own key and its actions sit flat beside it, which is
 // what lets any action reach any other through get(). it also means an action name has
@@ -240,8 +235,9 @@ export interface SliceApi<K extends keyof StoreData> {
   get: () => Store;
 }
 
-// a factory returns its own data under its own key plus its actions, flat beside it
-export type Slice<K extends keyof StoreData, A> = Pick<StoreData, K> & A;
+// a factory returns its own data under its own key plus whatever actions still live in the
+// store, flat beside it. a slice whose actions have moved out returns only the data
+export type Slice<K extends keyof StoreData, A = unknown> = Pick<StoreData, K> & A;
 
 // zustand's store with the action bag bolted on. no action is ever replaced, so the bag
 // is built once and keeps its identity for the store's whole life

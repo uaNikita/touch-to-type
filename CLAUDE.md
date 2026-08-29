@@ -446,7 +446,8 @@ server/         index.mts (the node bootstrap) and app.mts (the express app, and
                 catalogue's contents), hydrateStore.mts, loadContext.mts. config.mts and
                 database.mts are the two bootstraps.
 store/          The zustand store: index.ts (factory), react.tsx (the react binding —
-                StoreContext, useSelector, useActions), slices/ (data + actions per slice).
+                StoreContext, useSelector, useActions, useRaceActions), slices/ (data, and
+                the actions that have not moved out of the store yet).
 constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
                 learn.ts (the learn mode's thresholds and its progression rules),
                 metrics.ts (what a finished run of typing is reported as — speed,
@@ -504,6 +505,14 @@ const { processSetUserSettings } = useActions();
 comparison, so returning a fresh object each call is fine as long as its values are stable.
 `useActions` does not subscribe at all: the bag is built once per store and never changes
 identity, which also makes an action safe in a dependency array.
+
+**A domain whose actions have left the store has a hook of its own instead, and `race` is the
+first.** `useRaceActions()` answers with the same kind of bag under the same promise —
+`useDomainActions` in `store/react.tsx` keeps one per store in a `WeakMap`, so the identity is
+stable for the store's whole life and a request's actions are collected with the request's
+store. **A `useMemo` would not do**: react may throw one away, and these go in dependency
+arrays. Every domain that moves out shares that helper and is one line beside
+`useRaceActions`; `useActions()` keeps whatever has not moved yet.
 
 **One class component is left, and it has no container.** `Track`, in `routes/race`, is imperative
 in a way hooks would only disguise — a socket that carries the whole race state, and handlers
@@ -842,7 +851,14 @@ letting a name be quietly shadowed. Hence `updatePracticeCharToType` /
 `updateLearnCharToType`. Only the data keys are serialized; `serialize(store)` in
 `store/index.ts` picks them by name.
 
-Every slice has a `clear<Slice>State`. `set<Slice>State` is not universal: `main` never had
+**`race` is the first slice with no actions in the store at all**, and the shape the rest are
+headed towards: its factory returns the data alone, and `createRaceActions(store)` beside it is
+what changes it. Two things follow immediately — the names are the module's rather than global
+(nothing else may ever be called `setRace`, today), and `get()` cannot reach them, so a slice
+that wanted one would have to import it and say so. `StoreActions` no longer includes
+`RaceActions`, which is what makes both of those true in the types rather than by agreement.
+
+Every slice that still has actions has a `clear<Slice>State`. `set<Slice>State` is not universal: `main` never had
 one (it is absent from `defaultState`, and nothing merges into it from outside), and `practice`
 lost its when the texts stopped being the visitor's — `/api/user` no longer carries a `practice`
 branch, so nothing merges into that slice from outside either. `learn` has none for the same
@@ -854,7 +870,7 @@ store rather than per module: at module level one signed-in visitor's save would
 next visitor's, since the server creates a store per request.
 
 Store shape: `main`, `user`, `fetch`, `practice`, `learn`, `race` — form state is not in the
-store at all since `redux-form` went.
+store at all since `redux-form` went. All six hold data; five of them still hold actions.
 
 ### ESLint
 
