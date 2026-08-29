@@ -352,9 +352,11 @@ const Block = () => (
         chart: <b>Missed most</b> and <b>Slowest to reach</b>. Five keys each, and two orderings
         rather than one score — a key you keep mistyping and a key you keep hunting for are
         different problems, and only you know which of them is worth an evening. A key needs at
-        least ten presses before it is judged. Under the lists are four charts — hits and typos by
-        character and by session, speed over time split by mode, and how long you sat — and you
-        can filter all of it by mode, by keyboard and by date.
+        least ten presses before it is judged, and none of them counts for more than five
+        seconds — past that you had stopped typing rather than reached slowly. Under the lists
+        are four charts — hits and typos by character and by session, speed over time split by
+        mode, and how long you sat — and you can filter all of it by mode, by keyboard and by
+        date.
       </p>
 
       <p>

@@ -1088,11 +1088,18 @@ character pressed in the line's own settings types. A race is unaffected either 
 `Race.startedAt` on the server, which is what stops a racer winning by minimising the window.
 
 Focus is the exact half of the question and not the whole of it: **a visitor who walks off
-without touching the window blurs nothing**, so that time is still charged. What would catch them
-is a cap on the gap between two keystrokes — five seconds or so, past which nobody is reaching
-for a key — and it is not written yet. It belongs in `addTouch`, where `presses.totalMs` has the
-same hole and a worse one, since that figure is summed across sessions and drives *Slowest to
-reach* on `/statistic` forever.
+without touching the window blurs nothing.** What catches them is `MAX_PRESS_MS` in
+`store/slices/main.ts` — the five seconds past which a single keystroke stops being charged,
+because a gap longer than that is somebody who has stopped typing. Without it the whole of a
+pause lands on the one character they stopped at, is summed with every past session, and holds
+the top of *Slowest to reach* on `/statistic` for good.
+
+**That cap bounds `presses.totalMs` and nothing else: the run and session clocks still count
+idle nobody blurred**, since each is a span between two timestamps rather than a sum of gaps.
+Discounting the excess from inside `addTouch` is the obvious next move and does not work as
+written — `typeLearnMode` and `typePracticeMode` both destructure `run` *before* calling it and
+then patch `startedAt` out of that copy, so the shift is silently overwritten. Fix the capture
+first.
 
 **The loop reads `keydown` and `e.key`, and neither is negotiable.** It was `keypress` with
 `e.which`, both deprecated, and both of which report a code point rather than the character the

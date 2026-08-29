@@ -144,6 +144,30 @@ describe('the keypad', () => {
     }
   });
 
+  // a gap that long is somebody who has stopped typing rather than reached slowly, and the
+  // whole of it would otherwise land on the one character they stopped at — and stay there,
+  // summed with every past session, at the top of *Slowest to reach*
+  it('charges no single keystroke with more than five seconds', () => {
+    vi.useFakeTimers();
+
+    try {
+      const store = makeStore();
+      const { addTouch } = store.getState();
+
+      addTouch('a', 'a');
+      vi.advanceTimersByTime(600_000);
+      addTouch('b', 'b');
+
+      expect(store.getState().main.sessionStatistic.presses).toStrictEqual([
+        { character: 'a', hits: 1, totalMs: 0 },
+        { character: 'b', hits: 1, totalMs: 5_000 },
+      ]);
+    }
+    finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not carry a zeroed session into the next one', () => {
     const store = makeStore();
 

@@ -6,6 +6,16 @@ import type { Key } from 'constants/languages/types';
 
 import type { MainActions, MainState, SessionStatistic, Slice, SliceApi } from '../types';
 
+// the longest a single keystroke may be charged with. past this nobody is reaching for a key
+// — they have stopped typing — and the whole of the pause would otherwise land on the one
+// character they stopped at, be summed with every past session and sit at the top of *Slowest
+// to reach* on /statistic for good.
+//
+// this is the other half of the focus rule in `useTypingLoop`, and the half that needs no
+// evidence from the browser: a visitor who walks away without touching the window blurs
+// nothing, so the gap between two keystrokes is all there is to go on
+const MAX_PRESS_MS = 5_000;
+
 const emptySessionStatistic = (): SessionStatistic => ({
   presses: [],
   confusions: [],
@@ -96,7 +106,7 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
 
     // the first keystroke of a run has nothing to be timed against, so it carries no time
     // rather than the whole gap since the page opened
-    const elapsed = lastAt === undefined ? 0 : now - lastAt;
+    const elapsed = lastAt === undefined ? 0 : Math.min(now - lastAt, MAX_PRESS_MS);
 
     const index = presses.findIndex(press => press.character === expected);
 
