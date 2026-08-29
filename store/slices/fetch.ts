@@ -8,9 +8,23 @@ import { anonymousState } from 'utils';
 import { requestJSON } from 'utils/api';
 import type { FetchResponse, RequestParams, ResponseData } from 'utils/api';
 
-import type { FetchActions, Slice, SliceApi } from '../types';
+import type { Slice, SliceApi } from '../types';
 
 const initialState = (): FetchState => ({ ...defaults.fetch });
+
+export interface FetchActions {
+  setFetchState: (state: Partial<FetchState>) => void;
+  clearFetchState: () => void;
+  clearAppData: () => void;
+  // sends the session cookie and clears everything on a 401, so prefer it over reaching for
+  // fetch directly. there is nothing to retry any more: better-auth renews its own session,
+  // where the old pair needed a round trip through /auth/tokens first
+  fetchJSON: <T = ResponseData>(
+    url: string,
+    params?: RequestParams,
+  ) => Promise<FetchResponse<T>>;
+  logOut: () => Promise<void>;
+}
 
 export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchActions> => ({
   fetch: initialState(),

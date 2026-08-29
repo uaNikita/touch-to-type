@@ -4,7 +4,9 @@ import { getIdsFromCharacter, playKeySound } from 'utils';
 import { keyboards } from 'constants/languages';
 import type { Key } from 'constants/languages/types';
 
-import type { MainActions, MainState, SessionStatistic, Slice, SliceApi } from '../types';
+import type { FetchResponse } from 'utils/api';
+
+import type { MainState, SessionStatistic, Slice, SliceApi, UserResponse } from '../types';
 
 // the longest a single keystroke may be charged with. past this nobody is reaching for a key
 // — they have stopped typing — and the whole of the pause would otherwise land on the one
@@ -38,6 +40,41 @@ const initialState = (): MainState => ({
 
   globalMessage: false,
 });
+
+export interface MainActions {
+  clearMainState: () => void;
+  setKeys: (keys: Key[]) => void;
+  pressKeys: (ids: string[]) => void;
+  unPressKeys: (ids: string[]) => void;
+  pressWrongKeys: (ids: string[]) => void;
+  unPressWrongKeys: (ids: string[]) => void;
+  setStartTypingTime: (time: number) => void;
+  // the surface was not listening for `ms`, so nothing measuring typing may charge it. every
+  // running clock is pushed forward by it rather than a pause being held anywhere, which is
+  // what keeps `end - start`, `now - startedAt` and `now - lastAt` the subtractions they are
+  discountAwayTime: (ms: number) => void;
+  setIdsCharToType: (ids: string[]) => void;
+  // both characters, because a miss is a fact about two of them: `expected` is what the
+  // lesson asked for and is what the typo is charged to, `actual` is what arrived and is
+  // only half of a confusion pair. passing one character and a boolean is what let a typo
+  // land on the key that was pressed, leaving the key that was missed looking clean
+  addTouch: (expected: string, actual: string) => void;
+  zeroingStatic: () => void;
+  setGlobalMessage: (message: string | false) => void;
+  getKeysFromKeyboard: () => void;
+  // the fork between the two ways state is persisted, and it always answers a promise
+  processAction: (
+    saveToClient: () => void,
+    saveToServer: () => Promise<unknown> | undefined,
+  ) => Promise<unknown>;
+  setCharToType: (character: string | null | undefined) => void;
+  typeChar: (character: string, wrong?: boolean) => void;
+  init: () => void;
+  setData: (data: UserResponse) => void;
+  // the browser's own hydration after signing in. the server builds the same payload without
+  // a request, so this no longer needs to be handed the express response to write cookies on
+  getData: () => Promise<FetchResponse>;
+}
 
 export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActions> => ({
   main: initialState(),

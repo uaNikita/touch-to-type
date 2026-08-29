@@ -3,19 +3,22 @@ import type { StoreApi } from 'zustand/vanilla';
 import type {
   Confusion,
   DefaultState,
-  FetchState,
   Metronome,
   Press,
   RaceState,
   UserMode,
-  UserState,
 } from 'constants/defaultState';
-import type { LearnProgress, LetterTally } from 'constants/learn';
+import type { LearnProgress } from 'constants/learn';
 import type { Key } from 'constants/languages/types';
-import type { CatalogueText } from 'constants/texts';
-// the api types live with the client that produces them rather than here: a response shape is
-// not the store's, and utils/api needs no store to be imported
-import type { FetchResponse, RequestParams, ResponseData } from 'utils/api';
+
+// every slice declares the actions it implements, beside the implementation. this file is
+// what adds them up — the arrow points this way so that a slice can be read on its own, and
+// so that a domain moving its actions out of the store is one line to drop from the sum below
+import type { FetchActions } from './slices/fetch';
+import type { LearnActions } from './slices/modes/learn';
+import type { MainActions } from './slices/main';
+import type { PracticeActions } from './slices/modes/practice';
+import type { UserActions } from './slices/user';
 
 // mergeState is a deep merge, so anything handed to a set<Slice>State is partial all the
 // way down. an array is left whole rather than made partial, which is the other half of
@@ -102,102 +105,6 @@ export interface StatisticResponse {
 export interface SessionRun {
   mode: UserMode;
   textId?: number | null;
-}
-
-// ---------------------------------------------------------------- actions
-
-export interface MainActions {
-  clearMainState: () => void;
-  setKeys: (keys: Key[]) => void;
-  pressKeys: (ids: string[]) => void;
-  unPressKeys: (ids: string[]) => void;
-  pressWrongKeys: (ids: string[]) => void;
-  unPressWrongKeys: (ids: string[]) => void;
-  setStartTypingTime: (time: number) => void;
-  // the surface was not listening for `ms`, so nothing measuring typing may charge it. every
-  // running clock is pushed forward by it rather than a pause being held anywhere, which is
-  // what keeps `end - start`, `now - startedAt` and `now - lastAt` the subtractions they are
-  discountAwayTime: (ms: number) => void;
-  setIdsCharToType: (ids: string[]) => void;
-  // both characters, because a miss is a fact about two of them: `expected` is what the
-  // lesson asked for and is what the typo is charged to, `actual` is what arrived and is
-  // only half of a confusion pair. passing one character and a boolean is what let a typo
-  // land on the key that was pressed, leaving the key that was missed looking clean
-  addTouch: (expected: string, actual: string) => void;
-  zeroingStatic: () => void;
-  setGlobalMessage: (message: string | false) => void;
-  getKeysFromKeyboard: () => void;
-  // the fork between the two ways state is persisted, and it always answers a promise
-  processAction: (
-    saveToClient: () => void,
-    saveToServer: () => Promise<unknown> | undefined,
-  ) => Promise<unknown>;
-  setCharToType: (character: string | null | undefined) => void;
-  typeChar: (character: string, wrong?: boolean) => void;
-  init: () => void;
-  setData: (data: UserResponse) => void;
-  // the browser's own hydration after signing in. the server builds the same payload without
-  // a request, so this no longer needs to be handed the express response to write cookies on
-  getData: () => Promise<FetchResponse>;
-}
-
-export interface UserActions {
-  clearUserState: () => void;
-  setUserState: (data: DeepPartial<UserState>) => void;
-  processSetUserSettings: (settings: DeepPartial<UserState>) => Promise<unknown>;
-  processAddStatistic: (run: SessionRun) => Promise<unknown>;
-}
-
-export interface FetchActions {
-  setFetchState: (state: Partial<FetchState>) => void;
-  clearFetchState: () => void;
-  clearAppData: () => void;
-  // sends the session cookie and clears everything on a 401, so prefer it over reaching for
-  // fetch directly. there is nothing to retry any more: better-auth renews its own session,
-  // where the old pair needed a round trip through /auth/tokens first
-  fetchJSON: <T = ResponseData>(
-    url: string,
-    params?: RequestParams,
-  ) => Promise<FetchResponse<T>>;
-  logOut: () => Promise<void>;
-}
-
-// no set<Slice>State and no crud: the catalogue is not the store's to hold, and the run in
-// progress is only ever begun and advanced from inside the browser. nothing merges into this
-// slice from outside any more — /api/user stopped carrying `text` when the texts stopped
-// being anybody's
-export interface PracticeActions {
-  clearPracticeState: () => void;
-  // begins a run: the caret at the start of this text, and the session statistic zeroed
-  startPractice: (text: Pick<CatalogueText, 'id' | 'content'>) => void;
-  updatePracticeCharToType: () => void;
-  // pushes this passage's clock forward past time the surface was not listening
-  discountPracticeRun: (ms: number) => void;
-  typePracticeMode: (character: string) => void;
-}
-
-// no settings and no options: what a lesson contains follows from the level and the scores,
-// both of which are earned rather than chosen. that is the mode — there is nothing to configure
-export interface LearnActions {
-  clearLearnState: () => void;
-  // there is no setLearnState: nothing merges a partial into this slice. the level and the
-  // scores arrive whole, from the server or the cookie, and a deep merge over an array of
-  // letters is exactly what mergeState's array rule exists to prevent
-  //
-  // the progress the server has just recomputed, replacing the browser's optimistic copy
-  setLearnProgress: (progress: LearnProgress) => void;
-  setCurrentLesson: (lesson: string) => void;
-  // pushes this lesson's clock forward past time the surface was not listening
-  discountLearnRun: (ms: number) => void;
-  typeOnLesson: () => void;
-  updateLearnCharToType: () => void;
-  typeLearnMode: (character: string) => void;
-  // folds the finished lesson's tally into the scores, persists it, and starts the next one
-  processFinishLearnLesson: (tally: LetterTally[]) => Promise<unknown>;
-  // builds one from the letters the level has unlocked, weighted by where the visitor is weak,
-  // and makes it the lesson in hand. also how a layout change replaces a lesson spelled in the
-  // language that is no longer being typed
-  startNewLesson: () => void;
 }
 
 // ---------------------------------------------------------------- the store

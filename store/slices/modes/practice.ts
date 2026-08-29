@@ -13,11 +13,26 @@ import _ from 'lodash';
 import { defaults } from 'constants/defaultState';
 import type { PracticeState } from 'constants/defaultState';
 import { metricsOf } from 'constants/metrics';
+import type { CatalogueText } from 'constants/texts';
 
-import type { PracticeActions, Slice, SliceApi } from '../../types';
+import type { Slice, SliceApi } from '../../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
 const initialState = (): PracticeState => _.cloneDeep(defaults.practice);
+
+// no set<Slice>State and no crud: the catalogue is not the store's to hold, and the run in
+// progress is only ever begun and advanced from inside the browser. nothing merges into this
+// slice from outside any more — /api/user stopped carrying `text` when the texts stopped
+// being anybody's
+export interface PracticeActions {
+  clearPracticeState: () => void;
+  // begins a run: the caret at the start of this text, and the session statistic zeroed
+  startPractice: (text: Pick<CatalogueText, 'id' | 'content'>) => void;
+  updatePracticeCharToType: () => void;
+  // pushes this passage's clock forward past time the surface was not listening
+  discountPracticeRun: (ms: number) => void;
+  typePracticeMode: (character: string) => void;
+}
 
 export default (
   { patch, reset, get }: SliceApi<'practice'>,

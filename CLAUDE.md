@@ -836,10 +836,17 @@ persisted, it is a module, not an action.
 flat beside it**. `patch` merges into that slice and takes either an object or a function of
 the current slice; `reset` replaces it; `get` reaches the whole store.
 
-**`store/types.ts` is where the whole shape is written down** — `MainState`, one `<Slice>Actions`
-interface per slice, and `Store` as the intersection of all twelve. A factory is typed
-`(api: SliceApi<'user'>) => Slice<'user', UserActions>`, so `get()` sees every action of every
-slice while no slice imports another. The composition in `store/index.ts` is the one loose
+**`store/types.ts` holds the shared shape, and each slice declares its own actions.**
+`<Slice>Actions` lives beside the implementation it describes — `UserActions` in
+`store/slices/user.ts`, `RaceActions` in the race module — and `types.ts` imports the five that
+are still in the store and adds them up as `StoreActions`. **The arrow points that way on
+purpose**: a slice can then be read on its own, and a domain moving its actions out is one line
+to drop from that sum rather than a block to relocate. The cycle it makes is type-only and so
+erased outright — nothing in `types.ts` imports a value. What stays in `types.ts` is what more
+than one slice needs: `MainState`, `SessionStatistic`, `UserResponse`, `SessionRun`,
+`DeepPartial`, and the plumbing (`SliceApi`, `Slice`, `StoreData`, `Store`, `AppStore`).
+A factory is typed `(api: SliceApi<'user'>) => Slice<'user', UserActions>`, so `get()` sees
+every action still in the store while no slice imports another for a value. The composition in `store/index.ts` is the one loose
 spot and deliberately so: it walks a map of factories with different slice types, so it casts
 once, at that boundary, where nothing but the wiring can be wrong.
 

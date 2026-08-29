@@ -17,11 +17,11 @@ import { anonymousState, generateLearnLesson } from 'utils';
 import { defaults } from 'constants/defaultState';
 import type { LearnState } from 'constants/defaultState';
 import { applyLesson, lettersForLevel } from 'constants/learn';
-import type { LetterTally } from 'constants/learn';
+import type { LearnProgress, LetterTally } from 'constants/learn';
 import { metricsOf } from 'constants/metrics';
 import { keyboards } from 'constants/languages';
 
-import type { LearnActions, Slice, SliceApi } from '../../types';
+import type { Slice, SliceApi } from '../../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
 const initialState = (): LearnState => _.cloneDeep(defaults.learn);
@@ -63,6 +63,30 @@ const addToTally = (tally: LetterTally[], character: string, hit: boolean): Lett
     }
     : entry));
 };
+
+// no settings and no options: what a lesson contains follows from the level and the scores,
+// both of which are earned rather than chosen. that is the mode — there is nothing to configure
+export interface LearnActions {
+  clearLearnState: () => void;
+  // there is no setLearnState: nothing merges a partial into this slice. the level and the
+  // scores arrive whole, from the server or the cookie, and a deep merge over an array of
+  // letters is exactly what mergeState's array rule exists to prevent
+  //
+  // the progress the server has just recomputed, replacing the browser's optimistic copy
+  setLearnProgress: (progress: LearnProgress) => void;
+  setCurrentLesson: (lesson: string) => void;
+  // pushes this lesson's clock forward past time the surface was not listening
+  discountLearnRun: (ms: number) => void;
+  typeOnLesson: () => void;
+  updateLearnCharToType: () => void;
+  typeLearnMode: (character: string) => void;
+  // folds the finished lesson's tally into the scores, persists it, and starts the next one
+  processFinishLearnLesson: (tally: LetterTally[]) => Promise<unknown>;
+  // builds one from the letters the level has unlocked, weighted by where the visitor is weak,
+  // and makes it the lesson in hand. also how a layout change replaces a lesson spelled in the
+  // language that is no longer being typed
+  startNewLesson: () => void;
+}
 
 export default (
   { patch, reset, get }: SliceApi<'learn'>,

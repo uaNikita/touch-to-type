@@ -5,10 +5,17 @@ import type { UserState } from 'constants/defaultState';
 import { anonymousState, mergeState } from 'utils';
 import { sessionFrom } from 'utils/session';
 
-import type { DeepPartial, Slice, SliceApi, UserActions } from '../types';
+import type { DeepPartial, SessionRun, Slice, SliceApi } from '../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
 const initialState = (): UserState => _.cloneDeep(defaults.user);
+
+export interface UserActions {
+  clearUserState: () => void;
+  setUserState: (data: DeepPartial<UserState>) => void;
+  processSetUserSettings: (settings: DeepPartial<UserState>) => Promise<unknown>;
+  processAddStatistic: (run: SessionRun) => Promise<unknown>;
+}
 
 export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActions> => {
   const saveSettings = _.throttle(
