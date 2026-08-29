@@ -97,55 +97,68 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
   //
   // one keystroke records three things: the tally on the expected character, how long it took,
   // and — on a miss — what turned up in its place
-  addTouch: (expected, actual) => patch(main => {
-    const { presses, confusions, lastAt } = main.sessionStatistic;
-
-    const hit = expected === actual;
-    const type = hit ? 'hits' : 'typos';
+  addTouch: (expected, actual) => {
     const now = Date.now();
+    const { lastAt } = get().main.sessionStatistic;
 
     // the first keystroke of a run has nothing to be timed against, so it carries no time
     // rather than the whole gap since the page opened
-    const elapsed = lastAt === undefined ? 0 : Math.min(now - lastAt, MAX_PRESS_MS);
+    const gap = lastAt === undefined ? 0 : now - lastAt;
 
-    const index = presses.findIndex(press => press.character === expected);
-
-    const nextPresses = index === -1
-      ? [...presses, { character: expected, [type]: 1, totalMs: elapsed }]
-      : presses.map((press, i) => (i === index
-        ? {
-          ...press,
-          [type]: (press[type] ?? 0) + 1,
-          totalMs: (press.totalMs ?? 0) + elapsed,
-        }
-        : press));
-
-    let nextConfusions = confusions;
-
-    if (!hit) {
-      const pairIndex = confusions.findIndex(
-        pair => pair.expected === expected && pair.actual === actual,
-      );
-
-      nextConfusions = pairIndex === -1
-        ? [...confusions, { expected, actual, count: 1 }]
-        : confusions.map((pair, i) => (
-          i === pairIndex ? { ...pair, count: pair.count + 1 } : pair
-        ));
+    // whatever of that gap is past the ceiling was nobody typing, so it comes off the clocks
+    // exactly as time the surface spent unfocused does — this is the half of that rule the
+    // browser has no event for. it shifts `lastAt` along with them, which the patch below
+    // then overwrites with `now`, and that is what we want: the next gap starts here
+    if (gap > MAX_PRESS_MS) {
+      get().discountAwayTime(gap - MAX_PRESS_MS);
     }
 
-    return {
-      sessionStatistic: {
-        ...main.sessionStatistic,
+    patch(main => {
+      const { presses, confusions } = main.sessionStatistic;
 
-        lastAt: now,
+      const hit = expected === actual;
+      const type = hit ? 'hits' : 'typos';
+      const elapsed = Math.min(gap, MAX_PRESS_MS);
 
-        presses: nextPresses,
+      const index = presses.findIndex(press => press.character === expected);
 
-        confusions: nextConfusions,
-      },
-    };
-  }),
+      const nextPresses = index === -1
+        ? [...presses, { character: expected, [type]: 1, totalMs: elapsed }]
+        : presses.map((press, i) => (i === index
+          ? {
+            ...press,
+            [type]: (press[type] ?? 0) + 1,
+            totalMs: (press.totalMs ?? 0) + elapsed,
+          }
+          : press));
+
+      let nextConfusions = confusions;
+
+      if (!hit) {
+        const pairIndex = confusions.findIndex(
+          pair => pair.expected === expected && pair.actual === actual,
+        );
+
+        nextConfusions = pairIndex === -1
+          ? [...confusions, { expected, actual, count: 1 }]
+          : confusions.map((pair, i) => (
+            i === pairIndex ? { ...pair, count: pair.count + 1 } : pair
+          ));
+      }
+
+      return {
+        sessionStatistic: {
+          ...main.sessionStatistic,
+
+          lastAt: now,
+
+          presses: nextPresses,
+
+          confusions: nextConfusions,
+        },
+      };
+    });
+  },
 
   zeroingStatic: () => patch({ sessionStatistic: emptySessionStatistic() }),
 

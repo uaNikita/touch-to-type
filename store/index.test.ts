@@ -540,6 +540,35 @@ describe('time the surface was not listening', () => {
     expect(practice.run.startedAt, 'the speed of this passage').toBe(startedAt! + 30_000);
   });
 
+  // the other half of the same rule, and the half the browser has no event for: nobody blurs
+  // anything by walking away from an open lesson, so the pause between two keystrokes is the
+  // only evidence there is. what is past the ceiling comes off the clocks like a blur would
+  it('takes a pause past the ceiling off the clocks, not only off the key', () => {
+    vi.useFakeTimers();
+
+    try {
+      const store = makeStore();
+
+      store.getState().init();
+      store.getState().startPractice({ id: 7, content: 'hi' });
+      store.getState().setStartTypingTime(Date.now());
+      store.getState().typePracticeMode('h');
+
+      const { start } = store.getState().main.sessionStatistic;
+      const { startedAt } = store.getState().practice.run;
+
+      // five of the sixty-five seconds are a keystroke; the other sixty are nobody typing
+      vi.advanceTimersByTime(65_000);
+      store.getState().typePracticeMode('i');
+
+      expect(store.getState().main.sessionStatistic.start, 'the session').toBe(start! + 60_000);
+      expect(store.getState().practice.run.startedAt, 'the passage').toBe(startedAt! + 60_000);
+    }
+    finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('leaves a run nobody has started alone', () => {
     const store = makeStore();
 

@@ -1094,12 +1094,20 @@ because a gap longer than that is somebody who has stopped typing. Without it th
 pause lands on the one character they stopped at, is summed with every past session, and holds
 the top of *Slowest to reach* on `/statistic` for good.
 
-**That cap bounds `presses.totalMs` and nothing else: the run and session clocks still count
-idle nobody blurred**, since each is a span between two timestamps rather than a sum of gaps.
-Discounting the excess from inside `addTouch` is the obvious next move and does not work as
-written — `typeLearnMode` and `typePracticeMode` both destructure `run` *before* calling it and
-then patch `startedAt` out of that copy, so the shift is silently overwritten. Fix the capture
-first.
+**The excess comes off the run and the session as well**, through the same `discountAwayTime`
+the focus rule uses: `addTouch` measures the whole gap, charges the character the capped part
+and discounts the rest. One sentence then covers both halves — time nobody was typing is not
+charged, whether the browser saw the focus leave or only saw the pause.
+
+That needed a trap cleared first, and it is worth knowing about: `typeLearnMode` and
+`typePracticeMode` both destructured `run` at the top and patched `startedAt` out of that copy
+*after* calling `addTouch`, so a shift made from inside it was overwritten without a word. Both
+read the current slice now, and anything else reaching into a mode's state from `addTouch` has
+the same trap waiting for it.
+
+One consequence is worth stating out loud: **`/statistic`'s duration chart now measures how long
+somebody kept typing rather than how long the page was open**, since `start` is what moves. That
+suits *Durability of sessions*, which is what it is titled, better than the wall clock did.
 
 **The loop reads `keydown` and `e.key`, and neither is negotiable.** It was `keypress` with
 `e.which`, both deprecated, and both of which report a code point rather than the character the

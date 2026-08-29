@@ -95,7 +95,7 @@ export default (
   },
 
   typeLearnMode: character => {
-    const { lesson: { rest }, tally, run } = get().learn;
+    const { lesson: { rest }, tally } = get().learn;
 
     const charToType = rest[0];
 
@@ -120,15 +120,19 @@ export default (
     const next = charToType === ' ' ? tally : addToTally(tally, charToType, hit);
 
     // the metrics count every keystroke, spaces included, and the clock starts on the first
-    // one of *this lesson* — the session's own clock spans the whole sitting
-    patch({
+    // one of *this lesson* — the session's own clock spans the whole sitting.
+    //
+    // the run is read out of the slice as it stands rather than the copy taken at the top:
+    // `addTouch` above may have pushed `startedAt` forward past a pause nobody typed through,
+    // and writing the captured value back would undo that without a word
+    patch(learn => ({
       tally: next,
       run: {
-        startedAt: run.startedAt ?? Date.now(),
-        typed: run.typed + 1,
-        mistakes: run.mistakes + (hit ? 0 : 1),
+        startedAt: learn.run.startedAt ?? Date.now(),
+        typed: learn.run.typed + 1,
+        mistakes: learn.run.mistakes + (hit ? 0 : 1),
       },
-    });
+    }));
 
     if (!hit) {
       return;

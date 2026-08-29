@@ -55,7 +55,7 @@ export default (
   },
 
   typePracticeMode: character => {
-    const { id, rest, run } = get().practice;
+    const { id, rest } = get().practice;
     const charToType = rest[0];
 
     // the run is over and the next text has not arrived yet: the keypad still answers a
@@ -75,14 +75,18 @@ export default (
     get().addTouch(charToType, character);
 
     // the metrics count every keystroke of *this passage*, spaces and typos included, and the
-    // clock starts on the first of them — where the session's own clock spans the sitting
-    patch({
+    // clock starts on the first of them — where the session's own clock spans the sitting.
+    //
+    // the run is read out of the slice as it stands rather than the copy taken at the top:
+    // `addTouch` above may have pushed `startedAt` forward past a pause nobody typed through,
+    // and writing the captured value back would undo that without a word
+    patch(practice => ({
       run: {
-        startedAt: run.startedAt ?? Date.now(),
-        typed: run.typed + 1,
-        mistakes: run.mistakes + (hit ? 0 : 1),
+        startedAt: practice.run.startedAt ?? Date.now(),
+        typed: practice.run.typed + 1,
+        mistakes: practice.run.mistakes + (hit ? 0 : 1),
       },
-    });
+    }));
 
     if (!hit) {
       return;

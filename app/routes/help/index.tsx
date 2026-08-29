@@ -355,8 +355,8 @@ const Block = () => (
         least ten presses before it is judged, and none of them counts for more than five
         seconds — past that you had stopped typing rather than reached slowly. Under the lists
         are four charts — hits and typos by character and by session, speed over time split by
-        mode, and how long you sat — and you can filter all of it by mode, by keyboard and by
-        date.
+        mode, and how long you kept going — and you can filter all of it by mode, by keyboard
+        and by date.
       </p>
 
       <p>
