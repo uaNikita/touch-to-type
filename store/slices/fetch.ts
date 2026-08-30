@@ -25,7 +25,9 @@ export interface FetchActions {
   logOut: () => Promise<void>;
 }
 
-export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchActions> => ({
+export default (
+  { patch, reset, get, store }: SliceApi<'fetch'>,
+): Slice<'fetch', FetchActions> => ({
   fetch: initialState(),
 
   // the only token left, and it is not a credential: races identify an anonymous
@@ -62,7 +64,7 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
       if (response.status === 401) {
         get().setGlobalMessage('You are not authorized for this request');
 
-        clearAppData(get);
+        clearAppData(store);
       }
 
       return response;
@@ -70,9 +72,9 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
 
   logOut: () => get().fetchJSON('/api/auth/sign-out').then(res => {
     if (res.ok) {
-      clearAppData(get);
+      clearAppData(store);
 
-      init(get);
+      init(store);
     }
   }),
 });

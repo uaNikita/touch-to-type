@@ -1,8 +1,13 @@
 import { createContext, useContext } from 'react';
 import { shallow } from 'zustand/shallow';
 import { useStoreWithEqualityFn } from 'zustand/traditional';
+import type { StoreApi } from 'zustand/vanilla';
 
+import { actionsFor } from './actions';
+import type { ActionsFactory } from './actions';
 import { clearAppData, init } from './bootstrap';
+import { createPracticeActions } from './slices/modes/practice';
+import type { PracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
 import type { RaceActions } from './slices/modes/race';
 import type { AppStore, Store, StoreActions } from './types';
@@ -41,40 +46,20 @@ export const useSelector = <T,>(selector: (state: Store) => T): T => (
 // subscription — and the bag is stable, which makes it safe in a dependency array
 export const useActions = (): StoreActions => useStore().actions;
 
-// the same promise for a domain whose actions are built over the store rather than kept in
-// it: one bag per store, made on first ask and kept for as long as the store is alive. a
-// useMemo would not do — react may throw one away, and these go in dependency arrays.
-//
-// keyed by the factory as well as the store, so every domain that moves out of the slices
-// shares this and gets its own bag. the map hangs off a WeakMap so a request's store on the
-// server takes its actions with it when it is collected
-const bags = new WeakMap<AppStore, Map<unknown, unknown>>();
-
-const useDomainActions = <T,>(create: (store: AppStore) => T): T => {
-  const store = useStore();
-
-  let byFactory = bags.get(store);
-
-  if (!byFactory) {
-    byFactory = new Map();
-
-    bags.set(store, byFactory);
-  }
-
-  if (!byFactory.has(create)) {
-    byFactory.set(create, create(store));
-  }
-
-  return byFactory.get(create) as T;
-};
+// a domain whose actions are built over the store rather than kept in it. `actionsFor` is
+// what keeps the bag — one per store, stable for its whole life — and it is not react's, so
+// store/bootstrap reaches the same bags this does
+const useDomainActions = <T,>(create: ActionsFactory<T>): T => actionsFor(useStore(), create);
 
 export const useRaceActions = (): RaceActions => useDomainActions(createRaceActions);
 
+export const usePracticeActions = (): PracticeActions => useDomainActions(createPracticeActions);
+
 // the two application-wide operations, which belong to no domain — see store/bootstrap.ts.
-// a factory of its own so useDomainActions keys on it and hands back the same pair every time
-const createAppActions = (store: AppStore) => ({
-  init: () => init(store.getState),
-  clearAppData: () => clearAppData(store.getState),
+// a factory of its own so the bag is kept and handed back like any other domain's
+const createAppActions = (store: StoreApi<Store>) => ({
+  init: () => init(store),
+  clearAppData: () => clearAppData(store),
 });
 
 export const useAppActions = () => useDomainActions(createAppActions);

@@ -1,8 +1,11 @@
 import Cookies from 'js-cookie';
+import type { StoreApi } from 'zustand/vanilla';
 
 import { ANONYMOUS_ID } from 'constants/cookies';
 import { anonymousState } from 'utils';
 
+import { actionsFor } from './actions';
+import { createPracticeActions } from './slices/modes/practice';
 import type { Store } from './types';
 
 // what the application does to itself, as opposed to what a slice does to its own state.
@@ -15,34 +18,33 @@ import type { Store } from './types';
 // above `main` rather than beside it. Here the reaching is the module's whole job, and it is
 // the only one allowed to do it.
 //
-// they take the state getter rather than the store, because a slice action has one and the
-// two callers inside the store are a 401 and a sign-out.
-
-type GetState = () => Store;
+// they take the store rather than the state getter, because a domain that has moved its
+// actions out is reached through `actionsFor` rather than through `get()`. `SliceApi` carries
+// the same store, which is how the two callers inside the store — a 401 and a sign-out — hand
+// it over.
 
 // loads the keys for the active keyboard and builds the first lesson. runs during ssr as well
 // — it is what puts a lesson in the markup the visitor first sees
-export const init = (get: GetState) => {
-  get().getKeysFromKeyboard();
+export const init = (store: StoreApi<Store>) => {
+  store.getState().getKeysFromKeyboard();
 
-  get().startNewLesson();
+  store.getState().startNewLesson();
 };
 
 // everything the visitor holds, gone: the anonymous id, the cookie their settings live in, and
 // every slice's state. `race` is deliberately absent, as it was when this was an action — a
 // live socket and the race behind it are not the sign-out's to end
-export const clearAppData = (get: GetState) => {
+export const clearAppData = (store: StoreApi<Store>) => {
   Cookies.remove(ANONYMOUS_ID);
 
   anonymousState.clear();
 
-  const {
-    clearFetchState, clearMainState, clearUserState, clearLearnState, clearPracticeState,
-  } = get();
+  const { clearFetchState, clearMainState, clearUserState, clearLearnState } = store.getState();
 
   clearFetchState();
   clearMainState();
   clearUserState();
   clearLearnState();
-  clearPracticeState();
+
+  actionsFor(store, createPracticeActions).clearPracticeState();
 };

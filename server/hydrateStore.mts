@@ -73,7 +73,7 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
   }
 
   // initialize some parts of store, for example the learn mode's first lesson
-  init(store.getState);
+  init(store);
 
   return serialize(store);
 };

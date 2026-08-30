@@ -10,8 +10,10 @@ import { MASTERY_SAMPLES, MASTERY_THRESHOLD, lettersForLevel } from 'constants/l
 import { ANONYMOUS_STATE } from 'constants/cookies';
 import { anonymousState, mergeState } from 'utils';
 
+import { actionsFor } from './actions';
 import { createAppStore, serialize } from './index';
 import { clearAppData, init } from './bootstrap';
+import { createPracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
 import { lessonFor } from './slices/modes/learn';
 import type { AppStore, Store } from './types';
@@ -19,6 +21,10 @@ import type { RequestParams } from 'utils/api';
 
 // the same seed a first-time visitor gets
 const makeStore = (): AppStore => createAppStore(mergeState({}, defaults));
+
+// the practice mode's actions are built over the store rather than kept in it, and actionsFor
+// hands back the same bag every time — exactly what usePracticeActions gets in a component
+const practiceActions = (store: AppStore) => actionsFor(store, createPracticeActions);
 
 // collects what the store would have sent. the action is swapped out in place rather than
 // `fetch` being stubbed, because every action reaches the others through `get()`, which reads
@@ -56,7 +62,7 @@ describe('store construction', () => {
   it('serializes the data and none of the actions', () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
 
     const payload = serialize(store);
 
@@ -191,7 +197,7 @@ describe('the keypad', () => {
   it('lights the keypad and releases it after 100ms', async () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
     store.getState().typeChar('a', true);
 
     expect(store.getState().main.pressedKeys.length, 'pressed').toBeGreaterThan(0);
@@ -210,7 +216,7 @@ describe('the learn mode', () => {
   it('loads the keyboard and generates a lesson on init', () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
 
     const state = store.getState();
 
@@ -223,7 +229,7 @@ describe('the learn mode', () => {
   it('only ever asks for letters the level has unlocked', () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
 
     const allowed = new Set([...lettersForLevel(1), ' ']);
     const asked = [...store.getState().learn.lesson.rest];
@@ -234,7 +240,7 @@ describe('the learn mode', () => {
   it('advances the lesson and scores the touch', () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
 
     const first = store.getState().learn.lesson.rest[0];
 
@@ -254,7 +260,7 @@ describe('the learn mode', () => {
   it('scores a typo without advancing the lesson', () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
 
     const { rest } = store.getState().learn.lesson;
     const wrong = rest[0] === 'q' ? 'w' : 'q';
@@ -281,7 +287,7 @@ describe('the learn mode', () => {
   it('generates the next lesson when one is finished, and scores the one that ended', () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
 
     const { rest } = store.getState().learn.lesson;
 
@@ -306,7 +312,7 @@ describe('the learn mode', () => {
     try {
       const store = makeStore();
 
-      init(store.getState);
+      init(store);
 
       const typeWholeLesson = () => {
         const { rest } = store.getState().learn.lesson;
@@ -344,7 +350,7 @@ describe('the learn mode', () => {
   it('unlocks the next level once every letter is over the threshold', () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
 
     const mastered = lettersForLevel(1).map(character => ({
       character,
@@ -364,7 +370,7 @@ describe('the learn mode', () => {
   it('leans the next lesson towards the letter that is going badly', () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
 
     const [weak, ...rest] = lettersForLevel(1);
 
@@ -398,7 +404,7 @@ describe('the practice mode', () => {
     const store = makeStore();
 
     store.getState().addTouch('a', 'a');
-    store.getState().startPractice({ id: 7, content: 'hello' });
+    practiceActions(store).startPractice({ id: 7, content: 'hello' });
 
     const state = store.getState();
 
@@ -412,13 +418,13 @@ describe('the practice mode', () => {
   it('advances on a hit and stays put on a miss', () => {
     const store = makeStore();
 
-    init(store.getState);
-    store.getState().startPractice({ id: 7, content: 'hello' });
+    init(store);
+    practiceActions(store).startPractice({ id: 7, content: 'hello' });
 
-    store.getState().typePracticeMode('h');
+    practiceActions(store).typePracticeMode('h');
     expect(store.getState().practice).toMatchObject({ id: 7, typed: 'h', rest: 'ello' });
 
-    store.getState().typePracticeMode('x');
+    practiceActions(store).typePracticeMode('x');
     expect(store.getState().practice, 'a miss moves the caret nowhere')
       .toMatchObject({ id: 7, typed: 'h', rest: 'ello' });
   });
@@ -426,10 +432,10 @@ describe('the practice mode', () => {
   it('charges a typo to the character the text asked for', () => {
     const store = makeStore();
 
-    init(store.getState);
-    store.getState().startPractice({ id: 7, content: 'hello' });
+    init(store);
+    practiceActions(store).startPractice({ id: 7, content: 'hello' });
 
-    store.getState().typePracticeMode('j');
+    practiceActions(store).typePracticeMode('j');
 
     const { presses, confusions } = store.getState().main.sessionStatistic;
 
@@ -445,15 +451,15 @@ describe('the practice mode', () => {
     try {
       const store = makeStore();
 
-      init(store.getState);
+      init(store);
 
       const typeWholePassage = (content: string) => {
-        store.getState().startPractice({ id: 7, content });
+        practiceActions(store).startPractice({ id: 7, content });
 
         content.split('').forEach(character => {
           vi.advanceTimersByTime(200);
 
-          store.getState().typePracticeMode(character);
+          practiceActions(store).typePracticeMode(character);
         });
       };
 
@@ -489,17 +495,17 @@ describe('the practice mode', () => {
     const store = makeStore();
     const posted = postedBodies(store);
 
-    init(store.getState);
-    store.getState().startPractice({ id: 7, content: 'hi' });
+    init(store);
+    practiceActions(store).startPractice({ id: 7, content: 'hi' });
 
     // after startPractice, which zeroes the clock along with everything else
     store.getState().setStartTypingTime(1_000);
     store.getState().setUserState({ email: 'a@b.c' });
 
-    store.getState().typePracticeMode('h');
+    practiceActions(store).typePracticeMode('h');
     expect(posted, 'nothing saved mid-run').toStrictEqual([]);
 
-    store.getState().typePracticeMode('i');
+    practiceActions(store).typePracticeMode('i');
 
     expect(posted).toMatchObject([{ mode: 'practice', textId: 7, start: 1_000 }]);
   });
@@ -507,12 +513,12 @@ describe('the practice mode', () => {
   it('scores nothing once the run is over and the next text has not arrived', () => {
     const store = makeStore();
 
-    init(store.getState);
-    store.getState().startPractice({ id: 7, content: 'h' });
+    init(store);
+    practiceActions(store).startPractice({ id: 7, content: 'h' });
     store.getState().setStartTypingTime(1_000);
 
-    store.getState().typePracticeMode('h');
-    store.getState().typePracticeMode('x');
+    practiceActions(store).typePracticeMode('h');
+    practiceActions(store).typePracticeMode('x');
 
     expect(store.getState().main.sessionStatistic.presses, 'one keystroke, not two')
       .toHaveLength(1);
@@ -528,15 +534,15 @@ describe('time the surface was not listening', () => {
   it('pushes the session, the run and the last keystroke forward together', () => {
     const store = makeStore();
 
-    init(store.getState);
-    store.getState().startPractice({ id: 7, content: 'hi' });
+    init(store);
+    practiceActions(store).startPractice({ id: 7, content: 'hi' });
     store.getState().setStartTypingTime(1_000);
-    store.getState().typePracticeMode('h');
+    practiceActions(store).typePracticeMode('h');
 
     const { lastAt } = store.getState().main.sessionStatistic;
     const { startedAt } = store.getState().practice.run;
 
-    store.getState().discountPracticeAway(30_000);
+    practiceActions(store).discountPracticeAway(30_000);
 
     const { main, practice } = store.getState();
 
@@ -555,17 +561,17 @@ describe('time the surface was not listening', () => {
     try {
       const store = makeStore();
 
-      init(store.getState);
-      store.getState().startPractice({ id: 7, content: 'hi' });
+      init(store);
+      practiceActions(store).startPractice({ id: 7, content: 'hi' });
       store.getState().setStartTypingTime(Date.now());
-      store.getState().typePracticeMode('h');
+      practiceActions(store).typePracticeMode('h');
 
       const { start } = store.getState().main.sessionStatistic;
       const { startedAt } = store.getState().practice.run;
 
       // five of the sixty-five seconds are a keystroke; the other sixty are nobody typing
       vi.advanceTimersByTime(65_000);
-      store.getState().typePracticeMode('i');
+      practiceActions(store).typePracticeMode('i');
 
       expect(store.getState().main.sessionStatistic.start, 'the session').toBe(start! + 60_000);
       expect(store.getState().practice.run.startedAt, 'the passage').toBe(startedAt! + 60_000);
@@ -578,10 +584,10 @@ describe('time the surface was not listening', () => {
   it('leaves a run nobody has started alone', () => {
     const store = makeStore();
 
-    init(store.getState);
-    store.getState().startPractice({ id: 7, content: 'hi' });
+    init(store);
+    practiceActions(store).startPractice({ id: 7, content: 'hi' });
 
-    store.getState().discountPracticeAway(30_000);
+    practiceActions(store).discountPracticeAway(30_000);
 
     expect(store.getState().practice.run.startedAt).toBeNull();
   });
@@ -591,10 +597,10 @@ describe('time the surface was not listening', () => {
   it('moves the session clock on its own without touching a mode run', () => {
     const store = makeStore();
 
-    init(store.getState);
-    store.getState().startPractice({ id: 7, content: 'hi' });
+    init(store);
+    practiceActions(store).startPractice({ id: 7, content: 'hi' });
     store.getState().setStartTypingTime(1_000);
-    store.getState().typePracticeMode('h');
+    practiceActions(store).typePracticeMode('h');
 
     const { startedAt } = store.getState().practice.run;
 
@@ -634,7 +640,7 @@ describe('the user slice', () => {
   it('reloads the keys when the keyboard changes', () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
 
     const before = store.getState().main.keys;
 
@@ -650,13 +656,13 @@ describe('the user slice', () => {
   it('resets every slice when the app data is cleared', () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
     store.getState().setUserState({ line: { whitespace: false } });
     store.getState().setUserState({ email: 'a@b.c' });
     createRaceActions(store).setRace('abc');
     store.getState().addTouch('a', 'a');
 
-    clearAppData(store.getState);
+    clearAppData(store);
 
     const state = store.getState();
 
@@ -689,7 +695,7 @@ describe('subscriptions', () => {
   it('keeps an untouched slice by reference when another changes', () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
 
     const { practice, learn } = store.getState();
 
@@ -745,7 +751,7 @@ describe('persisting an anonymous visitor', () => {
   it('keeps learn progress in the cookie, and only the progress', () => {
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
     store.getState().processFinishLearnLesson([{ character: 'e', typed: 8, mistakes: 1 }]);
 
     const stored = anonymousState.get() as { learn: Record<string, unknown> };
@@ -767,7 +773,7 @@ describe('persisting an anonymous visitor', () => {
 
     const store = makeStore();
 
-    init(store.getState);
+    init(store);
     store.getState().setUserState({ email: 'someone@example.com' });
 
     await store.getState().processFinishLearnLesson([{ character: 'e', typed: 8, mistakes: 1 }]);

@@ -447,8 +447,9 @@ server/         index.mts (the node bootstrap) and app.mts (the express app, and
                 catalogue's contents), hydrateStore.mts, loadContext.mts. config.mts and
                 database.mts are the two bootstraps.
 store/          The zustand store: index.ts (factory), react.tsx (the react binding —
-                StoreContext, useSelector, useActions, useRaceActions), slices/ (data, and
-                the actions that have not moved out of the store yet).
+                StoreContext, useSelector, useActions + a hook per domain that has moved
+                out), actions.ts (where those bags are kept), bootstrap.ts (init and
+                clearAppData), slices/ (data, and the actions still in the store).
 constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
                 learn.ts (the learn mode's thresholds and its progression rules),
                 metrics.ts (what a finished run of typing is reported as — speed,
@@ -507,13 +508,15 @@ comparison, so returning a fresh object each call is fine as long as its values 
 `useActions` does not subscribe at all: the bag is built once per store and never changes
 identity, which also makes an action safe in a dependency array.
 
-**A domain whose actions have left the store has a hook of its own instead, and `race` is the
-first.** `useRaceActions()` answers with the same kind of bag under the same promise —
-`useDomainActions` in `store/react.tsx` keeps one per store in a `WeakMap`, so the identity is
-stable for the store's whole life and a request's actions are collected with the request's
-store. **A `useMemo` would not do**: react may throw one away, and these go in dependency
-arrays. Every domain that moves out shares that helper and is one line beside
-`useRaceActions`; `useActions()` keeps whatever has not moved yet.
+**A domain whose actions have left the store has a hook of its own instead** —
+`useRaceActions()`, `usePracticeActions()` — and it answers with the same kind of bag under
+the same promise. **`actionsFor` (`store/actions.ts`) is what keeps it**: one bag per (store,
+factory) pair in a `WeakMap`, so the identity is stable for the store's whole life and a
+request's actions are collected with the request's store. **A `useMemo` would not do**: react
+may throw one away, and these go in dependency arrays. It sits in a module of its own rather
+than in `store/react.tsx` because react is not its only caller — `store/bootstrap.ts` reaches
+a mode's clear action and has to get the same bag. Every domain that moves out is one line
+beside those two; `useActions()` keeps whatever has not moved yet.
 
 **One class component is left, and it has no container.** `Track`, in `routes/race`, is imperative
 in a way hooks would only disguise — a socket that carries the whole race state, and handlers
@@ -833,9 +836,12 @@ The rule for a new one: if it neither patches a slice nor decides *when* somethi
 persisted, it is a module, not an action.
 
 **Slice modules** (`store/slices/*.ts`) each default-export a factory taking
-`{ patch, reset, get }` and returning **its data under its own slice key plus its actions,
-flat beside it**. `patch` merges into that slice and takes either an object or a function of
-the current slice; `reset` replaces it; `get` reaches the whole store.
+`{ patch, reset, get, store }` and returning **its data under its own slice key plus whatever
+actions still live in the store, flat beside it**. `patch` merges into that slice and takes
+either an object or a function of the current slice; `reset` replaces it; `get` reaches the
+whole store. `store` is zustand's own third argument to the initializer, passed through for
+the one thing the other three cannot express — reaching `store/bootstrap.ts`, or a domain
+whose actions have moved out.
 
 **`store/bootstrap.ts` is what the application does to itself, and no slice owns it.**
 `init` and `clearAppData` were actions — in `main` and `fetch` respectively — and neither
@@ -869,12 +875,21 @@ letting a name be quietly shadowed. Hence `updatePracticeCharToType` /
 `updateLearnCharToType`. Only the data keys are serialized; `serialize(store)` in
 `store/index.ts` picks them by name.
 
-**`race` is the first slice with no actions in the store at all**, and the shape the rest are
-headed towards: its factory returns the data alone, and `createRaceActions(store)` beside it is
-what changes it. Two things follow immediately — the names are the module's rather than global
-(nothing else may ever be called `setRace`, today), and `get()` cannot reach them, so a slice
-that wanted one would have to import it and say so. `StoreActions` no longer includes
-`RaceActions`, which is what makes both of those true in the types rather than by agreement.
+**`race` and `practice` have no actions in the store at all**, and that is the shape the rest
+are headed towards: the factory returns the data alone, and `create<Domain>Actions(store)`
+beside it is what changes it. Two things follow — the names are the module's rather than
+global, and `get()` cannot reach them, so anything wanting one has to import it and say so.
+`StoreActions` no longer includes either, which is what makes both true in the types rather
+than by agreement.
+
+**A mode may reach the core and the core may not reach a mode**, and after the two moves above
+there is nothing left pointing the wrong way: `createPracticeActions` calls `typeChar`,
+`addTouch` and `processAddStatistic` through `store.getState()`, while nothing in `main`,
+`user` or `fetch` knows the module exists. What used to point up was `init`, `clearAppData`
+and `discountAwayTime`; the first two are `store/bootstrap.ts`'s now and the third belongs to
+whichever mode is running — see [Typing loop](#typing-loop). Inside a domain the actions are
+plain consts and call each other directly, where in a slice a sibling had to be fetched back
+out of `get()`.
 
 Every slice that still has actions has a `clear<Slice>State`. `set<Slice>State` is not universal: `main` never had
 one (it is absent from `defaultState`, and nothing merges into it from outside), and `practice`

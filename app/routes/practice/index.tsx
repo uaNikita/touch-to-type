@@ -5,7 +5,7 @@ import _ from 'lodash';
 
 import { copy, pageMeta } from 'constants/meta';
 import { keyboards } from 'constants/languages';
-import { useActions, useSelector } from 'store/react';
+import { usePracticeActions, useSelector } from 'store/react';
 import Loader from 'components/Loader';
 import Actions from 'components/TypingActions';
 import Keypad from 'components/Keypad';
@@ -30,7 +30,7 @@ const Practice = () => {
 
   const {
     typePracticeMode, updatePracticeCharToType, startPractice, discountPracticeAway,
-  } = useActions();
+  } = usePracticeActions();
 
   const fetcher = useFetcher<PracticeText | null>();
 

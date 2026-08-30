@@ -1,9 +1,10 @@
 import type { Socket } from 'socket.io-client';
+import type { StoreApi } from 'zustand/vanilla';
 
 import { defaults } from 'constants/defaultState';
 import type { RaceState } from 'constants/defaultState';
 
-import type { AppStore, Slice } from '../../types';
+import type { Slice, Store } from '../../types';
 
 const initialState = (): RaceState => ({ ...defaults.race });
 
@@ -26,7 +27,7 @@ export interface RaceActions {
 // built once per store — `store/react`'s `useRaceActions` is what does the building and the
 // keeping. `setState` with a function of the state rather than a captured copy, for the same
 // reason `patch` took one: two of these landing in the same tick must not overwrite each other
-export const createRaceActions = (store: AppStore): RaceActions => {
+export const createRaceActions = (store: StoreApi<Store>): RaceActions => {
   const patch = (value: Partial<RaceState>) => store.setState(state => ({
     race: { ...state.race, ...value },
   }));

@@ -17,7 +17,6 @@ import type { Key } from 'constants/languages/types';
 import type { FetchActions } from './slices/fetch';
 import type { LearnActions } from './slices/modes/learn';
 import type { MainActions } from './slices/main';
-import type { PracticeActions } from './slices/modes/practice';
 import type { UserActions } from './slices/user';
 
 // mergeState is a deep merge, so anything handed to a set<Slice>State is partial all the
@@ -124,7 +123,6 @@ export type StoreActions
   = & MainActions
     & UserActions
     & FetchActions
-    & PracticeActions
     & LearnActions;
 
 // a slice's data lives under its own key and its actions sit flat beside it, which is
@@ -135,6 +133,10 @@ export type Store = StoreData & StoreActions;
 // what a slice factory is handed. `patch` merges into that one slice and takes either an
 // object or a function of it; `reset` replaces it; `get` reaches the whole store
 export interface SliceApi<K extends keyof StoreData> {
+  // the store itself, for the one thing `patch`/`reset`/`get` cannot express: reaching an
+  // application-wide operation in store/bootstrap, or a domain that has moved its actions out.
+  // it is zustand's own third argument to the initializer, so nothing is built to provide it
+  store: StoreApi<Store>;
   patch: (
     value: Partial<StoreData[K]> | ((slice: StoreData[K]) => Partial<StoreData[K]>),
   ) => void;
