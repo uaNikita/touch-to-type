@@ -16,6 +16,7 @@ import type { PracticeState } from 'constants/defaultState';
 import { metricsOf } from 'constants/metrics';
 import type { CatalogueText } from 'constants/texts';
 
+import { sliceWriter } from '../../actions';
 import type { Slice, Store } from '../../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
@@ -48,16 +49,7 @@ export default (): Slice<'practice'> => ({ practice: initialState() });
 export const createPracticeActions = (store: StoreApi<Store>): PracticeActions => {
   const core = store.getState;
 
-  const patch = (
-    value: Partial<PracticeState> | ((slice: PracticeState) => Partial<PracticeState>),
-  ) => store.setState(state => ({
-    practice: {
-      ...state.practice,
-      ...(_.isFunction(value) ? value(state.practice) : value),
-    },
-  }));
-
-  const reset = (value: PracticeState) => store.setState({ practice: value });
+  const { patch, reset } = sliceWriter(store, 'practice');
 
   // a passage nobody has started typing has no clock to move. a plain const because the away
   // handler below calls it — siblings reach each other directly here, where inside the store

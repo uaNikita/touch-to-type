@@ -2,6 +2,7 @@ import _ from 'lodash';
 import { createStore } from 'zustand/vanilla';
 import type { StoreApi } from 'zustand/vanilla';
 
+import { sliceWriter } from './actions';
 import createMain from './slices/main';
 import createUser from './slices/user';
 import createFetch from './slices/fetch';
@@ -29,8 +30,6 @@ const slices = {
 // which is the only place a mistake could actually be made
 type AnySliceFactory = (api: SliceApi<keyof StoreData>) => Partial<Store>;
 
-type SetState = (partial: Partial<Store> | ((state: Store) => Partial<Store>)) => void;
-
 type StoreRef = StoreApi<Store>;
 
 // actions being flat is what lets any of them reach any other, and the price is that a name
@@ -54,22 +53,12 @@ const claim = (store: Store, slice: Partial<Store>, sliceKey: string): Store => 
 // a slice's data lives under its own key and its actions sit flat beside it, so any
 // action reaches any other through get() and no slice has to import another. only the
 // data survives JSON.stringify, which is what the page carries over to the browser
-const composeSlices = (set: SetState, get: () => Store, store: StoreRef): Store => (
+const composeSlices = (get: () => Store, store: StoreRef): Store => (
   Object.entries(slices).reduce((composed, [key, create]) => {
     const sliceKey = key as keyof StoreData;
 
-    // zustand's own set signature, narrowed to one slice: an object or a function of the
-    // current slice, either way merged over what is there
-    const patch: SliceApi<keyof StoreData>['patch'] = value => set(state => ({
-      [sliceKey]: {
-        ...state[sliceKey],
-        ...(_.isFunction(value) ? value(state[sliceKey]) : value),
-      },
-    } as Partial<Store>));
-
     return claim(composed, (create as AnySliceFactory)({
-      patch,
-      reset: value => set({ [sliceKey]: value } as Partial<Store>),
+      ...sliceWriter(store, sliceKey),
       get,
       store,
     }), sliceKey);
@@ -81,7 +70,7 @@ const composeSlices = (set: SetState, get: () => Store, store: StoreRef): Store 
 // signed-in visitor's save would swallow the next visitor's
 export const createAppStore = (preloadedState?: Partial<StoreData>): AppStore => {
   const store = createStore<Store>((set, get, api) => ({
-    ...composeSlices(set, get, api),
+    ...composeSlices(get, api),
 
     // spread into the initializer rather than applied with setState afterwards, so that
     // getInitialState() answers with the seed rather than with an empty store.

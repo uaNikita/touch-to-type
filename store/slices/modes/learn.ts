@@ -22,6 +22,7 @@ import type { LearnProgress, LetterTally } from 'constants/learn';
 import { metricsOf } from 'constants/metrics';
 import { keyboards } from 'constants/languages';
 
+import { sliceWriter } from '../../actions';
 import type { Slice, Store } from '../../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
@@ -103,14 +104,7 @@ export default (): Slice<'learn'> => ({ learn: initialState() });
 export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   const core = store.getState;
 
-  const patch = (
-    value: Partial<LearnState> | ((slice: LearnState) => Partial<LearnState>),
-  ) => store.setState(state => ({
-    learn: {
-      ...state.learn,
-      ...(_.isFunction(value) ? value(state.learn) : value),
-    },
-  }));
+  const { patch, reset } = sliceWriter(store, 'learn');
 
   const setProgress: LearnActions['setProgress'] = (
     { level, letters },
@@ -191,7 +185,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   };
 
   return ({
-    clearState: () => store.setState({ learn: initialState() }),
+    clearState: () => reset(initialState()),
 
     setProgress,
 

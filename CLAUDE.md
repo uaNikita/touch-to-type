@@ -843,6 +843,13 @@ whole store. `store` is zustand's own third argument to the initializer, passed 
 the one thing the other three cannot express — reaching `store/bootstrap.ts`, or a domain
 whose actions have moved out.
 
+**`patch` and `reset` are one definition, `sliceWriter` in `store/actions.ts`**, and both
+sides of the store build theirs from it: `composeSlices` for a slice still inside, and each
+domain that has moved out for itself. It was written out per module for a while and that was
+four copies of the same six lines — worse, it was four places where writing to a slice could
+come to mean four slightly different things. `SliceWriter` in `store/types.ts` is the type
+they share, and `SliceApi` extends it.
+
 **`store/bootstrap.ts` is what the application does to itself, and no slice owns it.**
 `init` and `clearAppData` were actions — in `main` and `fetch` respectively — and neither
 belonged there: booting the app is not `main`'s, and wiping everything a visitor holds is not

@@ -128,18 +128,27 @@ export type StoreActions
 // to be unique across all six: a later slice would silently overwrite an earlier one's
 export type Store = StoreData & StoreActions;
 
-// what a slice factory is handed. `patch` merges into that one slice and takes either an
-// object or a function of it; `reset` replaces it; `get` reaches the whole store
-export interface SliceApi<K extends keyof StoreData> {
-  // the store itself, for the one thing `patch`/`reset`/`get` cannot express: reaching an
-  // application-wide operation in store/bootstrap, or a domain that has moved its actions out.
-  // it is zustand's own third argument to the initializer, so nothing is built to provide it
-  store: StoreApi<Store>;
+// the two ways to write to one slice, and the only ones there are. `patch` merges into it and
+// takes either an object or a function of it; `reset` replaces it whole.
+//
+// it is a type of its own because both halves of the store need the same pair: a slice still
+// inside it is handed one, and a domain whose actions have moved out builds one with
+// `sliceWriter` (store/actions.ts). Writing to a slice must not mean two different things
+// depending on which side of that line the code sits
+export interface SliceWriter<K extends keyof StoreData> {
   patch: (
     value: Partial<StoreData[K]> | ((slice: StoreData[K]) => Partial<StoreData[K]>),
   ) => void;
   reset: (value: StoreData[K]) => void;
+}
+
+// what a slice factory is handed: the writer above, plus the two reaches
+export interface SliceApi<K extends keyof StoreData> extends SliceWriter<K> {
   get: () => Store;
+  // the store itself, for the one thing the rest cannot express: reaching an application-wide
+  // operation in store/bootstrap, or a domain that has moved its actions out. it is zustand's
+  // own third argument to the initializer, so nothing is built to provide it
+  store: StoreApi<Store>;
 }
 
 // a factory returns its own data under its own key plus whatever actions still live in the
