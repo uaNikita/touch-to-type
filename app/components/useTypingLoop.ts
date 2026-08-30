@@ -29,7 +29,7 @@ interface TypingLoopOptions {
   // what to do with time the surface was not listening for. the default moves the session's
   // clock and nothing else, which is exactly right for a surface with no run clock of its own
   // — Race's is the server's `startedAt`. a mode that keeps one passes its own handler, which
-  // moves both: see `discountLearnAway` and `discountPracticeAway`
+  // moves both: see `discountAway` and `discountAway`
   onAway?: (ms: number) => void;
 }
 
@@ -92,7 +92,7 @@ const characterOf = (e: Keystroke) => {
 // function components now.
 //
 // `onType` is an argument rather than something read from the store, because what a keystroke
-// *means* is the mode's own decision — `typeLearnMode`, `typePracticeMode`, or Race's own
+// *means* is the mode's own decision — `typeCharacter`, `typeCharacter`, or Race's own
 // handler, which compares the character against the shared text itself.
 //
 // **A keystroke is only typing while the surface has focus.** Nothing is attached to

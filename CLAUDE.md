@@ -869,11 +869,13 @@ once, at that boundary, where nothing but the wiring can be wrong.
 
 Actions being flat is what lets any of them call any other — `get().fetchJSON(...)`,
 `get().setUserState(...)` — with no slice importing another and no circular imports. It also
-means **an action name has to be unique across all six slices**, since a later slice would
-silently overwrite an earlier one's — `store/index.ts` throws on the collision rather than
-letting a name be quietly shadowed. Hence `updatePracticeCharToType` /
-`updateLearnCharToType`. Only the data keys are serialized; `serialize(store)` in
-`store/index.ts` picks them by name.
+means **an action still in the store has to have a name no other slice uses**, since a later
+one would silently overwrite an earlier one's — `store/index.ts` throws on the collision
+rather than letting a name be quietly shadowed. That guard is what the three domains below
+stopped paying for: while the modes were slices, two of them wanted `updateCharToType` and
+could not both have it, so they were `updatePracticeCharToType` and `updateLearnCharToType`.
+Each is `updateCharToType` again now, in its own module, and neither can see the other's.
+Only the data keys are serialized; `serialize(store)` in `store/index.ts` picks them by name.
 
 **No mode has actions in the store any more** — `race`, `practice` and `learn` all keep data
 there and nothing else: the factory returns the data alone, and `create<Domain>Actions(store)`
@@ -898,11 +900,13 @@ the core → nothing. The one thing to be careful of when adding an action is wh
 three it is, and `store.getState()` no longer answering with a mode's actions is what makes
 guessing wrong a compile error rather than a habit.
 
-Every slice that still has actions has a `clear<Slice>State`. `set<Slice>State` is not universal: `main` never had
-one (it is absent from `defaultState`, and nothing merges into it from outside), and `practice`
-lost its when the texts stopped being the visitor's — `/api/user` no longer carries a `practice`
-branch, so nothing merges into that slice from outside either. `learn` has none for the same
-reason and a `setLearnProgress` instead, which takes the level and the letter scores whole:
+Every domain has a way to clear itself: `clear<Slice>State` for the three still in the store,
+and `clearState` for each of the three that have moved out. `set<Slice>State` is not
+universal: `main` never had one (it is absent from `defaultState`, and nothing merges into it
+from outside), and `practice` lost its when the texts stopped being the visitor's —
+`/api/user` no longer carries a `practice` branch, so nothing merges into that slice from
+outside either. `learn` has none for the same reason and a `setProgress` instead, which takes
+the level and the letter scores whole:
 they arrive whole, from the server or the cookie, and a deep merge over an array of letters is
 exactly the corruption `mergeState`'s array rule exists to prevent.
 Anything throttled (`_.throttle` around a save) is built **inside** the factory, so it is per
@@ -1219,8 +1223,8 @@ resolves the character to key ids, calls `pressKeys` (plus `pressWrongKeys` when
 second `wrong` argument is true) and unpresses both after 100 ms.
 
 **What a keystroke means is the mode's own decision.** Each mode hands its own `onType` to the
-surface — `typeLearnMode`, `typePracticeMode`, or a handler of its own in Race, which compares
-the character against the race's text itself. That action
+surface — `useLearnActions().typeCharacter`, `usePracticeActions().typeCharacter`, or a handler
+of its own in Race, which compares the character against the race's text itself. That action
 decides hit or miss, advances the lesson or the text, tallies through `addTouch`, and calls
 `typeChar(char, !hit)` for the keypad.
 

@@ -68,25 +68,25 @@ const addToTally = (tally: LetterTally[], character: string, hit: boolean): Lett
 // no settings and no options: what a lesson contains follows from the level and the scores,
 // both of which are earned rather than chosen. that is the mode — there is nothing to configure
 export interface LearnActions {
-  clearLearnState: () => void;
+  clearState: () => void;
   // there is no setLearnState: nothing merges a partial into this slice. the level and the
   // scores arrive whole, from the server or the cookie, and a deep merge over an array of
   // letters is exactly what mergeState's array rule exists to prevent
   //
   // the progress the server has just recomputed, replacing the browser's optimistic copy
-  setLearnProgress: (progress: LearnProgress) => void;
+  setProgress: (progress: LearnProgress) => void;
   setCurrentLesson: (lesson: string) => void;
   // pushes this lesson's clock forward past time the surface was not listening
-  discountLearnRun: (ms: number) => void;
+  discountRun: (ms: number) => void;
   // the surface was away for `ms`. the session's clock is the core's and this lesson's is
   // ours, so this moves one and asks for the other — which is the whole of why the core no
   // longer reaches into the modes to do it. `useTypingLoop` is handed this one
-  discountLearnAway: (ms: number) => void;
+  discountAway: (ms: number) => void;
   typeOnLesson: () => void;
-  updateLearnCharToType: () => void;
-  typeLearnMode: (character: string) => void;
+  updateCharToType: () => void;
+  typeCharacter: (character: string) => void;
   // folds the finished lesson's tally into the scores, persists it, and starts the next one
-  processFinishLearnLesson: (tally: LetterTally[]) => Promise<unknown>;
+  processFinishLesson: (tally: LetterTally[]) => Promise<unknown>;
   // builds one from the letters the level has unlocked, weighted by where the visitor is weak,
   // and makes it the lesson in hand. also how a layout change replaces a lesson spelled in the
   // language that is no longer being typed
@@ -112,7 +112,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     },
   }));
 
-  const setLearnProgress: LearnActions['setLearnProgress'] = (
+  const setProgress: LearnActions['setProgress'] = (
     { level, letters },
   ) => patch({ level, letters });
 
@@ -127,7 +127,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   const startNewLesson = () => setCurrentLesson(lessonFor(core().user.keyboard, core().learn));
 
   // a lesson nobody has started typing has no clock to move
-  const discountLearnRun = (ms: number) => patch(
+  const discountRun = (ms: number) => patch(
     learn => (learn.run.startedAt === null ? {} : {
       run: { ...learn.run, startedAt: learn.run.startedAt + ms },
     }),
@@ -141,7 +141,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   // lesson is built from what that leaves. the session is written here too, exactly as the
   // syllable mode wrote one at the end of each lesson — deliberately without zeroing the
   // statistic, so a sitting stays one row that the upsert on (user_id, started_at) updates
-  const processFinishLearnLesson: LearnActions['processFinishLearnLesson'] = tally => {
+  const processFinishLesson: LearnActions['processFinishLesson'] = tally => {
     const { level, letters, metrics, run } = core().learn;
 
     // the reading rolls one along: what was current becomes what the next lesson is measured
@@ -160,7 +160,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     // applied here as well as on the server so the bar moves with the keystroke that finished
     // the lesson. the server's answer replaces this a moment later, and for a visitor without
     // an account it is the only place the arithmetic happens at all
-    setLearnProgress(applyLesson({ level, letters }, tally));
+    setProgress(applyLesson({ level, letters }, tally));
 
     core().processAddStatistic({ mode: 'learn' });
 
@@ -169,7 +169,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
       () => core().fetchJSON('/api/learn', { body: { letters: tally } })
         .then(response => {
           if (response.ok) {
-            setLearnProgress(response.data);
+            setProgress(response.data);
           }
 
           return response;
@@ -184,36 +184,36 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     return saved;
   };
 
-  const updateLearnCharToType = () => {
+  const updateCharToType = () => {
     const { rest } = core().learn.lesson;
 
     core().setCharToType(rest ? rest[0] : null);
   };
 
   return ({
-    clearLearnState: () => store.setState({ learn: initialState() }),
+    clearState: () => store.setState({ learn: initialState() }),
 
-    setLearnProgress,
+    setProgress,
 
     setCurrentLesson,
 
     startNewLesson,
 
-    discountLearnRun,
+    discountRun,
 
     typeOnLesson,
 
-    updateLearnCharToType,
+    updateCharToType,
 
-    discountLearnAway: ms => {
+    discountAway: ms => {
       core().discountAwayTime(ms);
 
-      discountLearnRun(ms);
+      discountRun(ms);
     },
 
-    processFinishLearnLesson,
+    processFinishLesson,
 
-    typeLearnMode: character => {
+    typeCharacter: character => {
       const { lesson: { rest }, tally } = core().learn;
 
       const charToType = rest[0];
@@ -264,10 +264,10 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
       typeOnLesson();
 
       if (rest.length === 1) {
-        processFinishLearnLesson(next);
+        processFinishLesson(next);
       }
 
-      updateLearnCharToType();
+      updateCharToType();
     },
 
   });

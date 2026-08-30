@@ -30,7 +30,7 @@ import type { Store, UserResponse } from './types';
 export const setData = (store: StoreApi<Store>, { user, learn }: UserResponse) => {
   store.getState().setUserState(user);
 
-  actionsFor(store, createLearnActions).setLearnProgress(learn);
+  actionsFor(store, createLearnActions).setProgress(learn);
 };
 
 // the browser's own hydration, on a reload after signing in. the server does not come through
@@ -68,6 +68,6 @@ export const clearAppData = (store: StoreApi<Store>) => {
   clearMainState();
   clearUserState();
 
-  actionsFor(store, createLearnActions).clearLearnState();
-  actionsFor(store, createPracticeActions).clearPracticeState();
+  actionsFor(store, createLearnActions).clearState();
+  actionsFor(store, createPracticeActions).clearState();
 };

@@ -52,7 +52,7 @@ export interface MainActions {
   // `end - start`, `now - startedAt` and `now - lastAt` the subtractions they are.
   //
   // this moves the session's clock and no mode's. a run belongs to whichever mode is running
-  // it, so that mode is what moves it — `discountLearnAway` and `discountPracticeAway` are
+  // it, so that mode is what moves it — `discountAway` and `discountAway` are
   // what `useTypingLoop` is handed, and each of them calls this one on its way
   discountAwayTime: (ms: number) => void;
   setIdsCharToType: (ids: string[]) => void;
@@ -237,7 +237,7 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
   ),
 
   // lights the on-screen keypad and nothing else. advancing a lesson belongs to the
-  // mode, so `typeLearnMode` and `typePracticeMode` call this one and are themselves what
+  // mode, so `typeCharacter` and `typeCharacter` call this one and are themselves what
   // their mode hands to `useTypingLoop`
   typeChar: (character, wrong) => {
     const characterIds = getIdsFromCharacter(get().main.keys, character);

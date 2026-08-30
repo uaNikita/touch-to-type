@@ -29,7 +29,7 @@ const Practice = () => {
   }));
 
   const {
-    typePracticeMode, updatePracticeCharToType, startPractice, discountPracticeAway,
+    typeCharacter, updateCharToType, startPassage, discountAway,
   } = usePracticeActions();
 
   const fetcher = useFetcher<PracticeText | null>();
@@ -69,15 +69,15 @@ const Practice = () => {
   // the run it has just started: fetcher.data stays as it is until the next request answers
   useEffect(() => {
     if (fetcher.data && fetcher.data.id !== id) {
-      startPractice(fetcher.data);
+      startPassage(fetcher.data);
     }
-  }, [fetcher.data, id, startPractice]);
+  }, [fetcher.data, id, startPassage]);
 
   // the keypad has to light the character the text is waiting for — before the first keystroke,
   // and after every one that lands
   useEffect(() => {
-    updatePracticeCharToType();
-  }, [typed, rest, updatePracticeCharToType]);
+    updateCharToType();
+  }, [typed, rest, updateCharToType]);
 
   // nothing to type yet: either the catalogue is still answering, or it has answered and had
   // nothing for this layout — which is not a failure and not a wait
@@ -94,8 +94,8 @@ const Practice = () => {
       <TypingText
         typed={typed}
         rest={rest}
-        onType={typePracticeMode}
-        onAway={discountPracticeAway}
+        onType={typeCharacter}
+        onAway={discountAway}
       >
         {waiting}
       </TypingText>

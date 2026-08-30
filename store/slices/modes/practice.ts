@@ -26,17 +26,17 @@ const initialState = (): PracticeState => _.cloneDeep(defaults.practice);
 // slice from outside any more — /api/user stopped carrying `text` when the texts stopped
 // being anybody's
 export interface PracticeActions {
-  clearPracticeState: () => void;
+  clearState: () => void;
   // begins a run: the caret at the start of this text, and the session statistic zeroed
-  startPractice: (text: Pick<CatalogueText, 'id' | 'content'>) => void;
-  updatePracticeCharToType: () => void;
+  startPassage: (text: Pick<CatalogueText, 'id' | 'content'>) => void;
+  updateCharToType: () => void;
   // pushes this passage's clock forward past time the surface was not listening
-  discountPracticeRun: (ms: number) => void;
+  discountRun: (ms: number) => void;
   // the surface was away for `ms`. the session's clock is the core's and this passage's is
   // ours, so this moves one and asks for the other — which is the whole of why the core no
   // longer reaches into the modes to do it. `useTypingLoop` is handed this one
-  discountPracticeAway: (ms: number) => void;
-  typePracticeMode: (character: string) => void;
+  discountAway: (ms: number) => void;
+  typeCharacter: (character: string) => void;
 }
 
 export default (): Slice<'practice'> => ({ practice: initialState() });
@@ -62,14 +62,14 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
   // a passage nobody has started typing has no clock to move. a plain const because the away
   // handler below calls it — siblings reach each other directly here, where inside the store
   // they had to go back through `get()`
-  const discountPracticeRun = (ms: number) => patch(
+  const discountRun = (ms: number) => patch(
     practice => (practice.run.startedAt === null ? {} : {
       run: { ...practice.run, startedAt: practice.run.startedAt + ms },
     }),
   );
 
   return ({
-    clearPracticeState: () => reset(initialState()),
+    clearState: () => reset(initialState()),
 
     // the caret at the start and the session statistic zeroed, so a run is always measured from
     // its own first keystroke rather than from whatever the previous one left behind.
@@ -77,7 +77,7 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
     // a patch rather than a reset, and that is the whole of what `metrics`, `previous` and
     // `passages` need to survive the next passage arriving: they are the reading the visitor is
     // looking at while typing it
-    startPractice: ({ id, content }) => {
+    startPassage: ({ id, content }) => {
       core().zeroingStatic();
 
       patch({
@@ -88,21 +88,21 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
       });
     },
 
-    discountPracticeRun,
+    discountRun,
 
-    discountPracticeAway: ms => {
+    discountAway: ms => {
       core().discountAwayTime(ms);
 
-      discountPracticeRun(ms);
+      discountRun(ms);
     },
 
-    updatePracticeCharToType: () => {
+    updateCharToType: () => {
       const { rest } = core().practice;
 
       core().setCharToType(rest ? rest[0] : null);
     },
 
-    typePracticeMode: character => {
+    typeCharacter: character => {
       const { id, rest } = core().practice;
       const charToType = rest[0];
 

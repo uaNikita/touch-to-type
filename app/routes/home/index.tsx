@@ -27,7 +27,7 @@ const Learn = () => {
   }));
 
   const {
-    typeLearnMode, updateLearnCharToType, startNewLesson, discountLearnAway,
+    typeCharacter, updateCharToType, startNewLesson, discountAway,
   } = useLearnActions();
 
   // the lesson in hand was built for the layout that was active when it was built, and its
@@ -48,8 +48,8 @@ const Learn = () => {
   // the keypad has to light the character the lesson is waiting for — before the first
   // keystroke, and after every one that lands
   useEffect(() => {
-    updateLearnCharToType();
-  }, [typed, rest, updateLearnCharToType]);
+    updateCharToType();
+  }, [typed, rest, updateCharToType]);
 
   return (
     <>
@@ -68,7 +68,7 @@ const Learn = () => {
 
       {/* only english ships a word list, so a russian layout has nothing real to type. saying
           so is better than drilling letters that spell nothing in the language being typed */}
-      <TypingText typed={typed} rest={rest} onType={typeLearnMode} onAway={discountLearnAway}>
+      <TypingText typed={typed} rest={rest} onType={typeCharacter} onAway={discountAway}>
         The learn mode is English only for now — switch the layout in Options to use it.
       </TypingText>
 
