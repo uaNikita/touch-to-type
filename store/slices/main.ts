@@ -4,9 +4,7 @@ import { getIdsFromCharacter, playKeySound } from 'utils';
 import { keyboards } from 'constants/languages';
 import type { Key } from 'constants/languages/types';
 
-import type { FetchResponse } from 'utils/api';
-
-import type { MainState, SessionStatistic, Slice, SliceApi, UserResponse } from '../types';
+import type { MainState, SessionStatistic, Slice, SliceApi } from '../types';
 
 // the longest a single keystroke may be charged with. past this nobody is reaching for a key
 // — they have stopped typing — and the whole of the pause would otherwise land on the one
@@ -77,10 +75,6 @@ export interface MainActions {
   ) => Promise<unknown>;
   setCharToType: (character: string | null | undefined) => void;
   typeChar: (character: string, wrong?: boolean) => void;
-  setData: (data: UserResponse) => void;
-  // the browser's own hydration after signing in. the server builds the same payload without
-  // a request, so this no longer needs to be handed the express response to write cookies on
-  getData: () => Promise<FetchResponse>;
 }
 
 export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActions> => ({
@@ -270,24 +264,4 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     }, 100);
   },
 
-  // /api/user answers in slice shape, so each branch goes straight to its own setter. the
-  // old /user returned a mongoose document with the modes nested a level shallower than the
-  // store keeps them, and this bridged the two by mutating the response in place
-  setData: ({ user, learn }) => {
-    get().setUserState(user);
-
-    get().setLearnProgress(learn);
-  },
-
-  // the browser's own hydration, on a reload after signing in. the server does not come
-  // through here any more: server/index.mts reads the session and the rows directly rather
-  // than making an http request to itself
-  getData: () => get().fetchJSON('/api/user', { method: 'GET' })
-    .then(res => {
-      if (res.ok) {
-        get().setData(res.data);
-      }
-
-      return res;
-    }),
 });

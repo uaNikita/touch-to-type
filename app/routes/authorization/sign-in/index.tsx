@@ -39,9 +39,9 @@ const validate = (values: SignInValues): ValidationErrors => ({
 });
 
 const Block = () => {
-  const { setFetchState, getData, fetchJSON } = useActions();
+  const { setFetchState, fetchJSON } = useActions();
 
-  const { init, clearAppData } = useAppActions();
+  const { init, clearAppData, getData } = useAppActions();
 
   const navigate = useNavigate();
 

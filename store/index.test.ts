@@ -15,7 +15,7 @@ import { createAppStore, serialize } from './index';
 import { clearAppData, init } from './bootstrap';
 import { createPracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
-import { lessonFor } from './slices/modes/learn';
+import { createLearnActions, lessonFor } from './slices/modes/learn';
 import type { AppStore, Store } from './types';
 import type { RequestParams } from 'utils/api';
 
@@ -25,6 +25,7 @@ const makeStore = (): AppStore => createAppStore(mergeState({}, defaults));
 // the practice mode's actions are built over the store rather than kept in it, and actionsFor
 // hands back the same bag every time — exactly what usePracticeActions gets in a component
 const practiceActions = (store: AppStore) => actionsFor(store, createPracticeActions);
+const learnActions = (store: AppStore) => actionsFor(store, createLearnActions);
 
 // collects what the store would have sent. the action is swapped out in place rather than
 // `fetch` being stubbed, because every action reaches the others through `get()`, which reads
@@ -244,7 +245,7 @@ describe('the learn mode', () => {
 
     const first = store.getState().learn.lesson.rest[0];
 
-    store.getState().typeLearnMode(first);
+    learnActions(store).typeLearnMode(first);
 
     const state = store.getState();
 
@@ -265,7 +266,7 @@ describe('the learn mode', () => {
     const { rest } = store.getState().learn.lesson;
     const wrong = rest[0] === 'q' ? 'w' : 'q';
 
-    store.getState().typeLearnMode(wrong);
+    learnActions(store).typeLearnMode(wrong);
 
     const state = store.getState();
 
@@ -291,7 +292,7 @@ describe('the learn mode', () => {
 
     const { rest } = store.getState().learn.lesson;
 
-    rest.split('').forEach(character => store.getState().typeLearnMode(character));
+    rest.split('').forEach(character => learnActions(store).typeLearnMode(character));
 
     const { lesson, letters, tally } = store.getState().learn;
 
@@ -320,7 +321,7 @@ describe('the learn mode', () => {
         rest.split('').forEach(character => {
           vi.advanceTimersByTime(200);
 
-          store.getState().typeLearnMode(character);
+          learnActions(store).typeLearnMode(character);
         });
       };
 
@@ -358,7 +359,7 @@ describe('the learn mode', () => {
       mistakes: 0,
     }));
 
-    store.getState().processFinishLearnLesson(mastered);
+    learnActions(store).processFinishLearnLesson(mastered);
 
     const { level, letters } = store.getState().learn;
 
@@ -389,7 +390,7 @@ describe('the learn mode', () => {
     const flat = averageShare();
 
     // everything mastered but one, which has been missed every time it was asked for
-    store.getState().processFinishLearnLesson([
+    learnActions(store).processFinishLearnLesson([
       { character: weak, typed: MASTERY_SAMPLES, mistakes: MASTERY_SAMPLES },
       ...rest.map(character => ({ character, typed: MASTERY_SAMPLES, mistakes: 0 })),
     ]);
@@ -752,7 +753,7 @@ describe('persisting an anonymous visitor', () => {
     const store = makeStore();
 
     init(store);
-    store.getState().processFinishLearnLesson([{ character: 'e', typed: 8, mistakes: 1 }]);
+    learnActions(store).processFinishLearnLesson([{ character: 'e', typed: 8, mistakes: 1 }]);
 
     const stored = anonymousState.get() as { learn: Record<string, unknown> };
 
@@ -776,7 +777,7 @@ describe('persisting an anonymous visitor', () => {
     init(store);
     store.getState().setUserState({ email: 'someone@example.com' });
 
-    await store.getState().processFinishLearnLesson([{ character: 'e', typed: 8, mistakes: 1 }]);
+    await learnActions(store).processFinishLearnLesson([{ character: 'e', typed: 8, mistakes: 1 }]);
 
     // two requests: the session and the lesson. the tally is what goes up, never a score
     const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];

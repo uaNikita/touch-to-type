@@ -12,6 +12,7 @@
 // arithmetic against their cookie.
 
 import _ from 'lodash';
+import type { StoreApi } from 'zustand/vanilla';
 
 import { anonymousState, generateLearnLesson } from 'utils';
 import { defaults } from 'constants/defaultState';
@@ -21,7 +22,7 @@ import type { LearnProgress, LetterTally } from 'constants/learn';
 import { metricsOf } from 'constants/metrics';
 import { keyboards } from 'constants/languages';
 
-import type { Slice, SliceApi } from '../../types';
+import type { Slice, Store } from '../../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
 const initialState = (): LearnState => _.cloneDeep(defaults.learn);
@@ -92,107 +93,56 @@ export interface LearnActions {
   startNewLesson: () => void;
 }
 
-export default (
-  { patch, reset, get }: SliceApi<'learn'>,
-): Slice<'learn', LearnActions> => ({
-  learn: initialState(),
+export default (): Slice<'learn'> => ({ learn: initialState() });
 
-  clearLearnState: () => reset(initialState()),
+// the mode's own actions, built over the store rather than kept in it. everything reached
+// through `core()` belongs to the core — the keypad, the session tally, the saved session, the
+// persistence fork — and the arrow only ever points that way: nothing in `main`, `user` or
+// `fetch` knows this module exists. the mode's own actions call each other directly, where in
+// a slice a sibling had to be fetched back out of `get()`
+export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
+  const core = store.getState;
 
-  setLearnProgress: ({ level, letters }) => patch({ level, letters }),
+  const patch = (
+    value: Partial<LearnState> | ((slice: LearnState) => Partial<LearnState>),
+  ) => store.setState(state => ({
+    learn: {
+      ...state.learn,
+      ...(_.isFunction(value) ? value(state.learn) : value),
+    },
+  }));
 
-  // a lesson nobody has started typing has no clock to move
-  discountLearnRun: ms => patch(learn => (learn.run.startedAt === null ? {} : {
-    run: { ...learn.run, startedAt: learn.run.startedAt + ms },
-  })),
-
-  discountLearnAway: ms => {
-    get().discountAwayTime(ms);
-
-    get().discountLearnRun(ms);
-  },
+  const setLearnProgress: LearnActions['setLearnProgress'] = (
+    { level, letters },
+  ) => patch({ level, letters });
 
   // a new lesson zeroes what the last one counted, but not `metrics` and `previous`: those are
   // the reading the visitor is looking at while typing this one
-  setCurrentLesson: lesson => patch({
+  const setCurrentLesson: LearnActions['setCurrentLesson'] = lesson => patch({
     lesson: { typed: '', rest: lesson },
     tally: [],
     run: { startedAt: null, typed: 0, mistakes: 0 },
-  }),
+  });
 
-  typeOnLesson: () => patch(({ lesson: { typed, rest } }) => ({
+  const startNewLesson = () => setCurrentLesson(lessonFor(core().user.keyboard, core().learn));
+
+  // a lesson nobody has started typing has no clock to move
+  const discountLearnRun = (ms: number) => patch(
+    learn => (learn.run.startedAt === null ? {} : {
+      run: { ...learn.run, startedAt: learn.run.startedAt + ms },
+    }),
+  );
+
+  const typeOnLesson = () => patch(({ lesson: { typed, rest } }) => ({
     lesson: { typed: typed + rest[0], rest: rest.substring(1) },
-  })),
-
-  updateLearnCharToType: () => {
-    const { rest } = get().learn.lesson;
-
-    get().setCharToType(rest ? rest[0] : null);
-  },
-
-  typeLearnMode: character => {
-    const { lesson: { rest }, tally } = get().learn;
-
-    const charToType = rest[0];
-
-    // between lessons: the tally has gone to the server and the next lesson has not been
-    // built yet. the keypad still answers, but there is nothing left to score
-    if (!charToType) {
-      get().typeChar(character);
-
-      return;
-    }
-
-    const hit = charToType === character;
-
-    get().typeChar(character, !hit);
-
-    // the character the lesson asked for comes first, so a typo is charged to the key that
-    // was missed rather than to whichever neighbour turned up instead.
-    //
-    // whatever it found was a pause rather than a keystroke has come off the session's clock
-    // already; this lesson's is ours to move by the same amount
-    const discounted = get().addTouch(charToType, character);
-
-    // a space is a separator between words rather than a letter with a score, so it is typed
-    // and counted in the session statistic but never carries mastery of its own
-    const next = charToType === ' ' ? tally : addToTally(tally, charToType, hit);
-
-    // the metrics count every keystroke, spaces included, and the clock starts on the first
-    // one of *this lesson* — the session's own clock spans the whole sitting.
-    //
-    // a lesson that starts on this very keystroke has no pause behind it to discount, which is
-    // why the two branches are not one expression
-    patch(learn => ({
-      tally: next,
-      run: {
-        startedAt: learn.run.startedAt === null
-          ? Date.now()
-          : learn.run.startedAt + discounted,
-        typed: learn.run.typed + 1,
-        mistakes: learn.run.mistakes + (hit ? 0 : 1),
-      },
-    }));
-
-    if (!hit) {
-      return;
-    }
-
-    get().typeOnLesson();
-
-    if (rest.length === 1) {
-      get().processFinishLearnLesson(next);
-    }
-
-    get().updateLearnCharToType();
-  },
+  }));
 
   // the whole loop's turning point: the scores move, the level may unlock, and the next
   // lesson is built from what that leaves. the session is written here too, exactly as the
   // syllable mode wrote one at the end of each lesson — deliberately without zeroing the
   // statistic, so a sitting stays one row that the upsert on (user_id, started_at) updates
-  processFinishLearnLesson: tally => {
-    const { level, letters, metrics, run } = get().learn;
+  const processFinishLearnLesson: LearnActions['processFinishLearnLesson'] = tally => {
+    const { level, letters, metrics, run } = core().learn;
 
     // the reading rolls one along: what was current becomes what the next lesson is measured
     // against. a run nobody typed leaves both alone — nothing happened to report
@@ -210,16 +160,16 @@ export default (
     // applied here as well as on the server so the bar moves with the keystroke that finished
     // the lesson. the server's answer replaces this a moment later, and for a visitor without
     // an account it is the only place the arithmetic happens at all
-    get().setLearnProgress(applyLesson({ level, letters }, tally));
+    setLearnProgress(applyLesson({ level, letters }, tally));
 
-    get().processAddStatistic({ mode: 'learn' });
+    core().processAddStatistic({ mode: 'learn' });
 
-    const saved = get().processAction(
-      () => anonymousState.path('learn', _.pick(get().learn, ['level', 'letters'])),
-      () => get().fetchJSON('/api/learn', { body: { letters: tally } })
+    const saved = core().processAction(
+      () => anonymousState.path('learn', _.pick(core().learn, ['level', 'letters'])),
+      () => core().fetchJSON('/api/learn', { body: { letters: tally } })
         .then(response => {
           if (response.ok) {
-            get().setLearnProgress(response.data);
+            setLearnProgress(response.data);
           }
 
           return response;
@@ -229,10 +179,96 @@ export default (
     // the next lesson is built from the progress in hand rather than from what the server is
     // about to confirm: waiting on a request would leave the visitor with nothing to type,
     // and the two answers differ only if something else wrote in between
-    get().startNewLesson();
+    startNewLesson();
 
     return saved;
-  },
+  };
 
-  startNewLesson: () => get().setCurrentLesson(lessonFor(get().user.keyboard, get().learn)),
-});
+  const updateLearnCharToType = () => {
+    const { rest } = core().learn.lesson;
+
+    core().setCharToType(rest ? rest[0] : null);
+  };
+
+  return ({
+    clearLearnState: () => store.setState({ learn: initialState() }),
+
+    setLearnProgress,
+
+    setCurrentLesson,
+
+    startNewLesson,
+
+    discountLearnRun,
+
+    typeOnLesson,
+
+    updateLearnCharToType,
+
+    discountLearnAway: ms => {
+      core().discountAwayTime(ms);
+
+      discountLearnRun(ms);
+    },
+
+    processFinishLearnLesson,
+
+    typeLearnMode: character => {
+      const { lesson: { rest }, tally } = core().learn;
+
+      const charToType = rest[0];
+
+      // between lessons: the tally has gone to the server and the next lesson has not been
+      // built yet. the keypad still answers, but there is nothing left to score
+      if (!charToType) {
+        core().typeChar(character);
+
+        return;
+      }
+
+      const hit = charToType === character;
+
+      core().typeChar(character, !hit);
+
+      // the character the lesson asked for comes first, so a typo is charged to the key that
+      // was missed rather than to whichever neighbour turned up instead.
+      //
+      // whatever it found was a pause rather than a keystroke has come off the session's clock
+      // already; this lesson's is ours to move by the same amount
+      const discounted = core().addTouch(charToType, character);
+
+      // a space is a separator between words rather than a letter with a score, so it is typed
+      // and counted in the session statistic but never carries mastery of its own
+      const next = charToType === ' ' ? tally : addToTally(tally, charToType, hit);
+
+      // the metrics count every keystroke, spaces included, and the clock starts on the first
+      // one of *this lesson* — the session's own clock spans the whole sitting.
+      //
+      // a lesson that starts on this very keystroke has no pause behind it to discount, which is
+      // why the two branches are not one expression
+      patch(learn => ({
+        tally: next,
+        run: {
+          startedAt: learn.run.startedAt === null
+            ? Date.now()
+            : learn.run.startedAt + discounted,
+          typed: learn.run.typed + 1,
+          mistakes: learn.run.mistakes + (hit ? 0 : 1),
+        },
+      }));
+
+      if (!hit) {
+        return;
+      }
+
+      typeOnLesson();
+
+      if (rest.length === 1) {
+        processFinishLearnLesson(next);
+      }
+
+      updateLearnCharToType();
+    },
+
+  });
+};

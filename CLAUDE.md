@@ -875,21 +875,28 @@ letting a name be quietly shadowed. Hence `updatePracticeCharToType` /
 `updateLearnCharToType`. Only the data keys are serialized; `serialize(store)` in
 `store/index.ts` picks them by name.
 
-**`race` and `practice` have no actions in the store at all**, and that is the shape the rest
-are headed towards: the factory returns the data alone, and `create<Domain>Actions(store)`
-beside it is what changes it. Two things follow — the names are the module's rather than
+**No mode has actions in the store any more** — `race`, `practice` and `learn` all keep data
+there and nothing else: the factory returns the data alone, and `create<Domain>Actions(store)`
+beside it is what changes it. `StoreActions` is `main`, `user` and `fetch`, which is the core
+the modes are written against. Two things follow — the names are the module's rather than
 global, and `get()` cannot reach them, so anything wanting one has to import it and say so.
 `StoreActions` no longer includes either, which is what makes both true in the types rather
 than by agreement.
 
-**A mode may reach the core and the core may not reach a mode**, and after the two moves above
-there is nothing left pointing the wrong way: `createPracticeActions` calls `typeChar`,
-`addTouch` and `processAddStatistic` through `store.getState()`, while nothing in `main`,
-`user` or `fetch` knows the module exists. What used to point up was `init`, `clearAppData`
-and `discountAwayTime`; the first two are `store/bootstrap.ts`'s now and the third belongs to
-whichever mode is running — see [Typing loop](#typing-loop). Inside a domain the actions are
-plain consts and call each other directly, where in a slice a sibling had to be fetched back
-out of `get()`.
+**A mode may reach the core and the core may not reach a mode**, and nothing points the wrong
+way any more. A mode calls `typeChar`, `addTouch`, `processAddStatistic`, `processAction` and
+`fetchJSON` through `store.getState()`, while nothing in `main`, `user` or `fetch` knows a
+mode module exists. **Five things used to point up and each was moved rather than tolerated**:
+`init`, `clearAppData`, `setData` and `getData` are `store/bootstrap.ts`'s — they are fan-outs
+across every domain, which is that module's whole job — and `discountAwayTime` was split so
+that a run clock belongs to whichever mode is running it, see [Typing loop](#typing-loop).
+Inside a domain the actions are plain consts and call each other directly, where in a slice a
+sibling had to be fetched back out of `get()`.
+
+That leaves the import graph as the statement: `bootstrap` → every domain; a mode → the core;
+the core → nothing. The one thing to be careful of when adding an action is which of those
+three it is, and `store.getState()` no longer answering with a mode's actions is what makes
+guessing wrong a compile error rather than a habit.
 
 Every slice that still has actions has a `clear<Slice>State`. `set<Slice>State` is not universal: `main` never had
 one (it is absent from `defaultState`, and nothing merges into it from outside), and `practice`

@@ -15,7 +15,6 @@ import type { Key } from 'constants/languages/types';
 // what adds them up — the arrow points this way so that a slice can be read on its own, and
 // so that a domain moving its actions out of the store is one line to drop from the sum below
 import type { FetchActions } from './slices/fetch';
-import type { LearnActions } from './slices/modes/learn';
 import type { MainActions } from './slices/main';
 import type { UserActions } from './slices/user';
 
@@ -122,8 +121,7 @@ export type PreloadedState = Omit<StoreData, 'race'> & { race: Omit<RaceState, '
 export type StoreActions
   = & MainActions
     & UserActions
-    & FetchActions
-    & LearnActions;
+    & FetchActions;
 
 // a slice's data lives under its own key and its actions sit flat beside it, which is
 // what lets any action reach any other through get(). it also means an action name has

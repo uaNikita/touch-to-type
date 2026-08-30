@@ -5,12 +5,14 @@ import type { StoreApi } from 'zustand/vanilla';
 
 import { actionsFor } from './actions';
 import type { ActionsFactory } from './actions';
-import { clearAppData, init } from './bootstrap';
+import { clearAppData, getData, init, setData } from './bootstrap';
+import { createLearnActions } from './slices/modes/learn';
+import type { LearnActions } from './slices/modes/learn';
 import { createPracticeActions } from './slices/modes/practice';
 import type { PracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
 import type { RaceActions } from './slices/modes/race';
-import type { AppStore, Store, StoreActions } from './types';
+import type { AppStore, Store, StoreActions, UserResponse } from './types';
 
 // the store is reached through context rather than imported, because the server builds
 // a fresh one per request and two of them must never see each other. react 19 renders a
@@ -55,11 +57,15 @@ export const useRaceActions = (): RaceActions => useDomainActions(createRaceActi
 
 export const usePracticeActions = (): PracticeActions => useDomainActions(createPracticeActions);
 
+export const useLearnActions = (): LearnActions => useDomainActions(createLearnActions);
+
 // the two application-wide operations, which belong to no domain — see store/bootstrap.ts.
 // a factory of its own so the bag is kept and handed back like any other domain's
 const createAppActions = (store: StoreApi<Store>) => ({
   init: () => init(store),
   clearAppData: () => clearAppData(store),
+  getData: () => getData(store),
+  setData: (data: UserResponse) => setData(store, data),
 });
 
 export const useAppActions = () => useDomainActions(createAppActions);

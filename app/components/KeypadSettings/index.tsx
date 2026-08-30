@@ -1,6 +1,6 @@
 import _ from 'lodash';
 
-import { useActions, useSelector } from 'store/react';
+import { useActions, useLearnActions, useSelector } from 'store/react';
 import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
 import Grid from 'components/Setting/Grid';
@@ -24,9 +24,9 @@ const KeypadSettings = () => {
     keypad: user.keypad,
   }));
 
-  const {
-    processSetUserSettings, getKeysFromKeyboard, startNewLesson,
-  } = useActions();
+  const { processSetUserSettings, getKeysFromKeyboard } = useActions();
+
+  const { startNewLesson } = useLearnActions();
 
   const set = (settings: Partial<Keypad>) => processSetUserSettings({ keypad: settings });
 

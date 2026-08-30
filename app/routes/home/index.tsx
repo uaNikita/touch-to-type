@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { copy, pageMeta } from 'constants/meta';
-import { useActions, useSelector } from 'store/react';
+import { useLearnActions, useSelector } from 'store/react';
 import Actions from 'components/TypingActions';
 import Keypad from 'components/Keypad';
 import ModeHead from 'components/ModeHead';
@@ -28,7 +28,7 @@ const Learn = () => {
 
   const {
     typeLearnMode, updateLearnCharToType, startNewLesson, discountLearnAway,
-  } = useActions();
+  } = useLearnActions();
 
   // the lesson in hand was built for the layout that was active when it was built, and its
   // letters are that language's. changing the layout is the one thing that invalidates it —
