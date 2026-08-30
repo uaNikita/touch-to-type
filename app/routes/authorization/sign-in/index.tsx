@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
-import { useActions } from 'store/react';
+import { useActions, useAppActions } from 'store/react';
 import { validateEmail, validatePassword } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
@@ -39,13 +39,9 @@ const validate = (values: SignInValues): ValidationErrors => ({
 });
 
 const Block = () => {
-  const {
-    setFetchState,
-    getData,
-    init,
-    clearAppData,
-    fetchJSON,
-  } = useActions();
+  const { setFetchState, getData, fetchJSON } = useActions();
+
+  const { init, clearAppData } = useAppActions();
 
   const navigate = useNavigate();
 

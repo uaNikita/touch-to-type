@@ -69,7 +69,6 @@ export interface MainActions {
   ) => Promise<unknown>;
   setCharToType: (character: string | null | undefined) => void;
   typeChar: (character: string, wrong?: boolean) => void;
-  init: () => void;
   setData: (data: UserResponse) => void;
   // the browser's own hydration after signing in. the server builds the same payload without
   // a request, so this no longer needs to be handed the express response to write cookies on
@@ -259,12 +258,6 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
         get().unPressWrongKeys(characterIds);
       }
     }, 100);
-  },
-
-  init: () => {
-    get().getKeysFromKeyboard();
-
-    get().startNewLesson();
   },
 
   // /api/user answers in slice shape, so each branch goes straight to its own setter. the

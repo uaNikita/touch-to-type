@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import { shallow } from 'zustand/shallow';
 import { useStoreWithEqualityFn } from 'zustand/traditional';
 
+import { clearAppData, init } from './bootstrap';
 import { createRaceActions } from './slices/modes/race';
 import type { RaceActions } from './slices/modes/race';
 import type { AppStore, Store, StoreActions } from './types';
@@ -68,3 +69,12 @@ const useDomainActions = <T,>(create: (store: AppStore) => T): T => {
 };
 
 export const useRaceActions = (): RaceActions => useDomainActions(createRaceActions);
+
+// the two application-wide operations, which belong to no domain — see store/bootstrap.ts.
+// a factory of its own so useDomainActions keys on it and hands back the same pair every time
+const createAppActions = (store: AppStore) => ({
+  init: () => init(store.getState),
+  clearAppData: () => clearAppData(store.getState),
+});
+
+export const useAppActions = () => useDomainActions(createAppActions);

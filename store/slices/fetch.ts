@@ -4,10 +4,10 @@ import Cookies from 'js-cookie';
 import { ANONYMOUS_ID, browserAttributes } from 'constants/cookies';
 import { defaults } from 'constants/defaultState';
 import type { FetchState } from 'constants/defaultState';
-import { anonymousState } from 'utils';
 import { requestJSON } from 'utils/api';
 import type { FetchResponse, RequestParams, ResponseData } from 'utils/api';
 
+import { clearAppData, init } from '../bootstrap';
 import type { Slice, SliceApi } from '../types';
 
 const initialState = (): FetchState => ({ ...defaults.fetch });
@@ -15,7 +15,6 @@ const initialState = (): FetchState => ({ ...defaults.fetch });
 export interface FetchActions {
   setFetchState: (state: Partial<FetchState>) => void;
   clearFetchState: () => void;
-  clearAppData: () => void;
   // sends the session cookie and clears everything on a 401, so prefer it over reaching for
   // fetch directly. there is nothing to retry any more: better-auth renews its own session,
   // where the old pair needed a round trip through /auth/tokens first
@@ -46,18 +45,6 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
 
   clearFetchState: () => reset(initialState()),
 
-  clearAppData: () => {
-    Cookies.remove(ANONYMOUS_ID);
-
-    anonymousState.clear();
-
-    get().clearFetchState();
-    get().clearMainState();
-    get().clearUserState();
-    get().clearLearnState();
-    get().clearPracticeState();
-  },
-
   // the request itself is utils/api's; what is left here is the two things a response means
   // for the store. there is nothing to retry any more — the old pair needed a refresh round
   // trip on a 401 and cleared everything if that failed too; better-auth renews its own
@@ -75,7 +62,7 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
       if (response.status === 401) {
         get().setGlobalMessage('You are not authorized for this request');
 
-        get().clearAppData();
+        clearAppData(get);
       }
 
       return response;
@@ -83,9 +70,9 @@ export default ({ patch, reset, get }: SliceApi<'fetch'>): Slice<'fetch', FetchA
 
   logOut: () => get().fetchJSON('/api/auth/sign-out').then(res => {
     if (res.ok) {
-      get().clearAppData();
+      clearAppData(get);
 
-      get().init();
+      init(get);
     }
   }),
 });

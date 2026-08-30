@@ -9,6 +9,7 @@ import LZString from 'lz-string';
 import { ANONYMOUS_ID, ANONYMOUS_STATE, COOKIE_MAX_AGE_MS } from 'constants/cookies';
 import { defaults } from 'constants/defaultState';
 import { createAppStore, serialize } from 'store';
+import { init } from 'store/bootstrap';
 import { mergeState } from 'utils';
 
 import { getSessionUser } from './controllers/api/authenticate.mts';
@@ -43,7 +44,7 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
   // root.tsx builds the store the tree actually uses out of what comes back from here
   const store = createAppStore(mergeState(...objectsToMerge));
 
-  const { setFetchState, init, setData } = store.getState();
+  const { setFetchState, setData } = store.getState();
 
   if (authUser) {
     // the same payload GET /api/user answers with, built here rather than fetched — one
@@ -72,7 +73,7 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
   }
 
   // initialize some parts of store, for example the learn mode's first lesson
-  init();
+  init(store.getState);
 
   return serialize(store);
 };

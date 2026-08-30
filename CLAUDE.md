@@ -351,7 +351,8 @@ and the chain that gets it there has three links:
      `GET /api/user` answers with, built from the database rather than fetched. Otherwise mints
      an anonymous token and sets `tt_anonymous_id` — through `res.cookie`, which is exactly the
      kind of server-generated value `getLoadContext` exists to pass along;
-   - `init()` — loads keys for the active keyboard and generates the learn mode's first lesson;
+   - `init(store.getState)` (`store/bootstrap.ts`) — loads keys for the active keyboard and
+     generates the learn mode's first lesson;
    - `serialize(store)` — the six data slices, without the actions.
 3. `app/root.tsx` builds the store the tree actually uses with
    `useState(() => createAppStore(loaderData.state))`, and renders `StoreContext` around the
@@ -366,8 +367,8 @@ state — including a freshly generated lesson — and hands it to a `useState` 
 will never look at it again. Nothing crashes; the state just silently stops matching the page.
 
 The store that `hydrateStore` builds exists only to be serialised — two stores per document
-request, and that is deliberate: `init()` is a store action, so there is no way to run it
-without one, and the second is a plain object copy away.
+request, and that is deliberate: `init` drives the store's own actions, so there is no way to
+run it without one, and the second is a plain object copy away.
 
 `PreloadedState` in `store/types.ts` is `StoreData` without `race.socket`. The socket is a live
 socket.io client, only ever set in the browser, and typing it out of what the server hands over
@@ -835,6 +836,16 @@ persisted, it is a module, not an action.
 `{ patch, reset, get }` and returning **its data under its own slice key plus its actions,
 flat beside it**. `patch` merges into that slice and takes either an object or a function of
 the current slice; `reset` replaces it; `get` reaches the whole store.
+
+**`store/bootstrap.ts` is what the application does to itself, and no slice owns it.**
+`init` and `clearAppData` were actions — in `main` and `fetch` respectively — and neither
+belonged there: booting the app is not `main`'s, and wiping everything a visitor holds is not
+`fetch`'s. What made them worth moving is the *direction* they pointed. A slice reaching
+sideways into five others through `get()` is the one shape the store cannot express as a
+dependency, so nothing could say that `learn` sits above `main` rather than beside it. Here
+the reaching is the module's whole job, and it is the only place allowed to do it. Both take
+the state getter rather than the store, because a slice action has one and two callers are
+inside the store — a 401 and a sign-out. A component reaches them through `useAppActions()`.
 
 **`store/types.ts` holds the shared shape, and each slice declares its own actions.**
 `<Slice>Actions` lives beside the implementation it describes — `UserActions` in
