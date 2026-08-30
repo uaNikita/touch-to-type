@@ -49,16 +49,24 @@ export interface MainActions {
   pressWrongKeys: (ids: string[]) => void;
   unPressWrongKeys: (ids: string[]) => void;
   setStartTypingTime: (time: number) => void;
-  // the surface was not listening for `ms`, so nothing measuring typing may charge it. every
-  // running clock is pushed forward by it rather than a pause being held anywhere, which is
-  // what keeps `end - start`, `now - startedAt` and `now - lastAt` the subtractions they are
+  // the surface was not listening for `ms`, so nothing measuring typing may charge it. the
+  // clocks are pushed forward rather than a pause being held anywhere, which is what keeps
+  // `end - start`, `now - startedAt` and `now - lastAt` the subtractions they are.
+  //
+  // this moves the session's clock and no mode's. a run belongs to whichever mode is running
+  // it, so that mode is what moves it — `discountLearnAway` and `discountPracticeAway` are
+  // what `useTypingLoop` is handed, and each of them calls this one on its way
   discountAwayTime: (ms: number) => void;
   setIdsCharToType: (ids: string[]) => void;
   // both characters, because a miss is a fact about two of them: `expected` is what the
   // lesson asked for and is what the typo is charged to, `actual` is what arrived and is
   // only half of a confusion pair. passing one character and a boolean is what let a typo
-  // land on the key that was pressed, leaving the key that was missed looking clean
-  addTouch: (expected: string, actual: string) => void;
+  // land on the key that was pressed, leaving the key that was missed looking clean.
+  //
+  // it answers with how much of the gap before this keystroke was taken off the clocks, which
+  // is 0 for an ordinary one. only this can see a pause nobody blurred through, and only the
+  // mode can move its own run, so the number has to travel between them
+  addTouch: (expected: string, actual: string) => number;
   zeroingStatic: () => void;
   setGlobalMessage: (message: string | false) => void;
   getKeysFromKeyboard: () => void;
@@ -120,9 +128,6 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
         },
       };
     });
-
-    get().discountLearnRun(ms);
-    get().discountPracticeRun(ms);
   },
 
   setIdsCharToType: ids => patch({ idCharsToType: ids }),
@@ -143,11 +148,14 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
 
     // whatever of that gap is past the ceiling was nobody typing, so it comes off the clocks
     // exactly as time the surface spent unfocused does — this is the half of that rule the
-    // browser has no event for. it shifts `lastAt` along with them, which the patch below
-    // then overwrites with `now`, and that is what we want: the next gap starts here
-    if (gap > MAX_PRESS_MS) {
-      get().discountAwayTime(gap - MAX_PRESS_MS);
-    }
+    // browser has no event for. the session's clock is moved here; the mode's run is moved by
+    // the mode, out of what this answers with.
+    //
+    // it shifts `lastAt` along with the rest, which the patch below then overwrites with
+    // `now`, and that is what we want: the next gap starts here
+    const discounted = Math.max(0, gap - MAX_PRESS_MS);
+
+    get().discountAwayTime(discounted);
 
     patch(main => {
       const { presses, confusions } = main.sessionStatistic;
@@ -194,6 +202,8 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
         },
       };
     });
+
+    return discounted;
   },
 
   zeroingStatic: () => patch({ sessionStatistic: emptySessionStatistic() }),

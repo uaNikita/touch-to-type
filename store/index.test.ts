@@ -523,6 +523,8 @@ describe('the practice mode', () => {
 // time to charge anybody for. three different readers subtract two timestamps to get a duration,
 // and pushing the earlier one forward is what keeps all three of them plain subtraction
 describe('time the surface was not listening', () => {
+  // the core moves the session's clock and the mode moves its own run, so what the two halves
+  // add up to is the mode's away handler — which is what useTypingLoop is handed
   it('pushes the session, the run and the last keystroke forward together', () => {
     const store = makeStore();
 
@@ -534,7 +536,7 @@ describe('time the surface was not listening', () => {
     const { lastAt } = store.getState().main.sessionStatistic;
     const { startedAt } = store.getState().practice.run;
 
-    store.getState().discountAwayTime(30_000);
+    store.getState().discountPracticeAway(30_000);
 
     const { main, practice } = store.getState();
 
@@ -579,9 +581,28 @@ describe('time the surface was not listening', () => {
     init(store.getState);
     store.getState().startPractice({ id: 7, content: 'hi' });
 
-    store.getState().discountAwayTime(30_000);
+    store.getState().discountPracticeAway(30_000);
 
     expect(store.getState().practice.run.startedAt).toBeNull();
+  });
+
+  // the other side of that split, and the reason it exists: the core no longer reaches into
+  // every mode on every blur, so a run only moves when the mode running it says so
+  it('moves the session clock on its own without touching a mode run', () => {
+    const store = makeStore();
+
+    init(store.getState);
+    store.getState().startPractice({ id: 7, content: 'hi' });
+    store.getState().setStartTypingTime(1_000);
+    store.getState().typePracticeMode('h');
+
+    const { startedAt } = store.getState().practice.run;
+
+    store.getState().discountAwayTime(30_000);
+
+    expect(store.getState().main.sessionStatistic.start, 'the session').toBe(31_000);
+    expect(store.getState().practice.run.startedAt, 'the passage belongs to the mode')
+      .toBe(startedAt);
   });
 });
 

@@ -77,6 +77,10 @@ export interface LearnActions {
   setCurrentLesson: (lesson: string) => void;
   // pushes this lesson's clock forward past time the surface was not listening
   discountLearnRun: (ms: number) => void;
+  // the surface was away for `ms`. the session's clock is the core's and this lesson's is
+  // ours, so this moves one and asks for the other — which is the whole of why the core no
+  // longer reaches into the modes to do it. `useTypingLoop` is handed this one
+  discountLearnAway: (ms: number) => void;
   typeOnLesson: () => void;
   updateLearnCharToType: () => void;
   typeLearnMode: (character: string) => void;
@@ -101,6 +105,12 @@ export default (
   discountLearnRun: ms => patch(learn => (learn.run.startedAt === null ? {} : {
     run: { ...learn.run, startedAt: learn.run.startedAt + ms },
   })),
+
+  discountLearnAway: ms => {
+    get().discountAwayTime(ms);
+
+    get().discountLearnRun(ms);
+  },
 
   // a new lesson zeroes what the last one counted, but not `metrics` and `previous`: those are
   // the reading the visitor is looking at while typing this one
@@ -138,8 +148,11 @@ export default (
     get().typeChar(character, !hit);
 
     // the character the lesson asked for comes first, so a typo is charged to the key that
-    // was missed rather than to whichever neighbour turned up instead
-    get().addTouch(charToType, character);
+    // was missed rather than to whichever neighbour turned up instead.
+    //
+    // whatever it found was a pause rather than a keystroke has come off the session's clock
+    // already; this lesson's is ours to move by the same amount
+    const discounted = get().addTouch(charToType, character);
 
     // a space is a separator between words rather than a letter with a score, so it is typed
     // and counted in the session statistic but never carries mastery of its own
@@ -148,13 +161,14 @@ export default (
     // the metrics count every keystroke, spaces included, and the clock starts on the first
     // one of *this lesson* — the session's own clock spans the whole sitting.
     //
-    // the run is read out of the slice as it stands rather than the copy taken at the top:
-    // `addTouch` above may have pushed `startedAt` forward past a pause nobody typed through,
-    // and writing the captured value back would undo that without a word
+    // a lesson that starts on this very keystroke has no pause behind it to discount, which is
+    // why the two branches are not one expression
     patch(learn => ({
       tally: next,
       run: {
-        startedAt: learn.run.startedAt ?? Date.now(),
+        startedAt: learn.run.startedAt === null
+          ? Date.now()
+          : learn.run.startedAt + discounted,
         typed: learn.run.typed + 1,
         mistakes: learn.run.mistakes + (hit ? 0 : 1),
       },

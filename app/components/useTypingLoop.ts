@@ -26,6 +26,11 @@ interface TypingLoopOptions {
   enabled?: boolean;
   // what a screen reader calls the box
   label?: string;
+  // what to do with time the surface was not listening for. the default moves the session's
+  // clock and nothing else, which is exactly right for a surface with no run clock of its own
+  // — Race's is the server's `startedAt`. a mode that keeps one passes its own handler, which
+  // moves both: see `discountLearnAway` and `discountPracticeAway`
+  onAway?: (ms: number) => void;
 }
 
 // everything the element that takes the typing needs, ready to be spread onto it. nothing here
@@ -95,9 +100,11 @@ const characterOf = (e: Keystroke) => {
 // with the keyboard is never silently drilling a lesson
 const useTypingLoop = (
   onType?: OnType,
-  { enabled = true, label = 'Typing area' }: TypingLoopOptions = {},
+  { enabled = true, label = 'Typing area', onAway }: TypingLoopOptions = {},
 ) => {
   const { setStartTypingTime, zeroingStatic, discountAwayTime } = useActions();
+
+  const away = onAway ?? discountAwayTime;
 
   // the element's only ref. it was an option once, for a caller that had to measure the box —
   // the flying-words game placed its words against it, and that mode is gone
@@ -169,7 +176,7 @@ const useTypingLoop = (
       onKeyDown: keyDownHandler,
       onFocus: () => {
         if (leftAt.current !== null) {
-          discountAwayTime(Date.now() - leftAt.current);
+          away(Date.now() - leftAt.current);
 
           leftAt.current = null;
         }

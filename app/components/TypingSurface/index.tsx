@@ -13,6 +13,9 @@ interface TypingSurfaceProps {
   enabled?: boolean;
   // what a screen reader calls the box
   label?: string;
+  // what to do with time the box was not listening for. a mode with a run clock of its own
+  // passes the handler that moves both it and the session's — see `useTypingLoop`
+  onAway?: (ms: number) => void;
   className?: string;
   children: ReactNode;
 }
@@ -26,9 +29,9 @@ interface TypingSurfaceProps {
 // the click that focuses it is the browser's own: a `tabIndex` element takes focus on
 // mousedown, so there is nothing here to keep in step with the Enter the loop listens for
 const TypingSurface = ({
-  onType, enabled = true, label = 'Typing area', className, children,
+  onType, enabled = true, label = 'Typing area', onAway, className, children,
 }: TypingSurfaceProps) => {
-  const { surfaceProps, veiled } = useTypingLoop(onType, { enabled, label });
+  const { surfaceProps, veiled } = useTypingLoop(onType, { enabled, label, onAway });
 
   return (
     <div {...surfaceProps} className={className}>

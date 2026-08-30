@@ -31,6 +31,10 @@ export interface PracticeActions {
   updatePracticeCharToType: () => void;
   // pushes this passage's clock forward past time the surface was not listening
   discountPracticeRun: (ms: number) => void;
+  // the surface was away for `ms`. the session's clock is the core's and this passage's is
+  // ours, so this moves one and asks for the other — which is the whole of why the core no
+  // longer reaches into the modes to do it. `useTypingLoop` is handed this one
+  discountPracticeAway: (ms: number) => void;
   typePracticeMode: (character: string) => void;
 }
 
@@ -63,6 +67,12 @@ export default (
     run: { ...practice.run, startedAt: practice.run.startedAt + ms },
   })),
 
+  discountPracticeAway: ms => {
+    get().discountAwayTime(ms);
+
+    get().discountPracticeRun(ms);
+  },
+
   updatePracticeCharToType: () => {
     const { rest } = get().practice;
 
@@ -87,17 +97,20 @@ export default (
 
     // the character the text asked for comes first, so a typo is charged to the key that was
     // missed rather than to the one that turned up in its place
-    get().addTouch(charToType, character);
+    // whatever `addTouch` found was a pause rather than a keystroke has come off the session's
+    // clock already; this passage's is ours to move by the same amount
+    const discounted = get().addTouch(charToType, character);
 
     // the metrics count every keystroke of *this passage*, spaces and typos included, and the
     // clock starts on the first of them — where the session's own clock spans the sitting.
     //
-    // the run is read out of the slice as it stands rather than the copy taken at the top:
-    // `addTouch` above may have pushed `startedAt` forward past a pause nobody typed through,
-    // and writing the captured value back would undo that without a word
+    // a run that starts on this very keystroke has no pause behind it to discount, which is
+    // why the two branches are not one expression
     patch(practice => ({
       run: {
-        startedAt: practice.run.startedAt ?? Date.now(),
+        startedAt: practice.run.startedAt === null
+          ? Date.now()
+          : practice.run.startedAt + discounted,
         typed: practice.run.typed + 1,
         mistakes: practice.run.mistakes + (hit ? 0 : 1),
       },

@@ -1128,13 +1128,25 @@ so a finished session's hits and typos don't follow the visitor into the next on
   measure the box — the flying-words game placed its words against it — and went with that mode.
 
 **Time the surface was not listening is discounted from every clock, and the mechanism is a
-shift rather than a pause.** `discountAwayTime(ms)` pushes `sessionStatistic.start`, its
-`lastAt` and the active mode's `run.startedAt` forward by what the focus was away for, so
-`end - start`, `now - lastAt` and `now - startedAt` all stay the plain subtraction they already
-were and there is no paused state to get stuck in. The loop is the only thing that measures it,
-off the blur that takes the focus out — and **`'chrome'` is deliberately not away**, since a
-character pressed in the line's own settings types. A race is unaffected either way: its clock is
-`Race.startedAt` on the server, which is what stops a racer winning by minimising the window.
+shift rather than a pause.** `sessionStatistic.start`, its `lastAt` and the run's own
+`startedAt` are all pushed forward by what the focus was away for, so `end - start`,
+`now - lastAt` and `now - startedAt` all stay the plain subtraction they already were and there
+is no paused state to get stuck in. The loop is the only thing that measures it, off the blur
+that takes the focus out — and **`'chrome'` is deliberately not away**, since a character
+pressed in the line's own settings types.
+
+**Two clocks are moved and each is moved by its owner.** `discountAwayTime(ms)` is the core's
+half and touches the session's clock alone; `discountLearnAway` and `discountPracticeAway` are
+the mode's, and each calls the core's on its way to moving its own run. `useTypingLoop` takes
+that handler as **`onAway`** and `TypingText` threads it down — **the default is
+`discountAwayTime` alone**, which is exactly right for a surface with no run clock of its own.
+Race is the surface that wants the default: its clock is `Race.startedAt` on the server, which
+is what stops a racer winning by minimising the window.
+
+It was one action doing both, reaching from `main` into every mode by name — which is the one
+shape the store cannot express as a dependency, and the last thing keeping the modes from being
+read as sitting *above* the core rather than beside it. Nothing about the arithmetic changed
+when it was split.
 
 Focus is the exact half of the question and not the whole of it: **a visitor who walks off
 without touching the window blurs nothing.** What catches them is `MAX_PRESS_MS` in
@@ -1143,16 +1155,19 @@ because a gap longer than that is somebody who has stopped typing. Without it th
 pause lands on the one character they stopped at, is summed with every past session, and holds
 the top of *Slowest to reach* on `/statistic` for good.
 
-**The excess comes off the run and the session as well**, through the same `discountAwayTime`
-the focus rule uses: `addTouch` measures the whole gap, charges the character the capped part
-and discounts the rest. One sentence then covers both halves — time nobody was typing is not
-charged, whether the browser saw the focus leave or only saw the pause.
+**The excess comes off the run and the session as well**, and it travels as a *return value*:
+`addTouch` measures the whole gap, charges the character the capped part, takes the rest off the
+session's clock itself and **answers with how much that was** — 0 for an ordinary keystroke. The
+mode adds it to its own `run.startedAt` in the same patch that counts the keystroke. Only
+`addTouch` can see a pause nobody blurred through, and only the mode may move its own run, so
+the number is what crosses between them. One sentence then covers both halves — time nobody was
+typing is not charged, whether the browser saw the focus leave or only saw the pause.
 
-That needed a trap cleared first, and it is worth knowing about: `typeLearnMode` and
-`typePracticeMode` both destructured `run` at the top and patched `startedAt` out of that copy
-*after* calling `addTouch`, so a shift made from inside it was overwritten without a word. Both
-read the current slice now, and anything else reaching into a mode's state from `addTouch` has
-the same trap waiting for it.
+**A run that begins on the very keystroke being charged has no pause behind it**, which is why
+both modes branch on `startedAt === null` rather than writing `(startedAt ?? Date.now()) +
+discounted` — that would start the clock in the future and read as negative elapsed time. The
+branch replaced a subtler trap: the discount used to be applied from inside `addTouch`, and both
+modes then patched `startedAt` out of a copy taken before the call, silently undoing it.
 
 One consequence is worth stating out loud: **`/statistic`'s duration chart now measures how long
 somebody kept typing rather than how long the page was open**, since `start` is what moves. That

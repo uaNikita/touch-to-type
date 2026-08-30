@@ -28,7 +28,9 @@ const Practice = () => {
     keyboard: user.keyboard,
   }));
 
-  const { typePracticeMode, updatePracticeCharToType, startPractice } = useActions();
+  const {
+    typePracticeMode, updatePracticeCharToType, startPractice, discountPracticeAway,
+  } = useActions();
 
   const fetcher = useFetcher<PracticeText | null>();
 
@@ -89,7 +91,12 @@ const Practice = () => {
 
       <Actions statistic={<Metrics />} />
 
-      <TypingText typed={typed} rest={rest} onType={typePracticeMode}>
+      <TypingText
+        typed={typed}
+        rest={rest}
+        onType={typePracticeMode}
+        onAway={discountPracticeAway}
+      >
         {waiting}
       </TypingText>
 
