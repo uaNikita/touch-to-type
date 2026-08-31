@@ -88,17 +88,31 @@ class Racer {
       });
   }
 
-  // the typo count sits between the characters and the ack because socket.io wants the ack last
-  type(string: string, typos: number, callback: (error: string) => void) {
+  // the typo count sits between the characters and the ack because socket.io wants the ack last.
+  //
+  // every argument here came off the wire, so none of them is a given: the ack is optional
+  // because a client may emit without one, and calling an absent callback throws where nothing
+  // catches it — a socket handler runs on its own stack, so that reaches the process rather than
+  // the racer who sent it. the two values are checked for the same reason
+  type(string: unknown, typos: unknown, callback?: (error: string) => void) {
     const { race } = this;
 
-    this.typos = typos;
+    const reject = (error: string) => callback?.(error);
 
-    if (race.status !== 'ongoing') {
-      callback('Race is not ongoing');
+    // a reported number rather than an observed one, so the most this can do is refuse a value
+    // that is not one — a lane's Errors column has to hold something the client can render
+    if (Number.isSafeInteger(typos) && (typos as number) >= 0) {
+      this.typos = typos as number;
+    }
+
+    if (typeof string !== 'string') {
+      reject('Not a string');
+    }
+    else if (race.status !== 'ongoing') {
+      reject('Race is not ongoing');
     }
     else if (!this.rest.length) {
-      callback('All typed');
+      reject('All typed');
     }
     else {
       const neededString = string.length > this.rest.length
@@ -121,7 +135,7 @@ class Racer {
         }
       }
       else {
-        callback('Wrong string');
+        reject('Wrong string');
       }
     }
   }
