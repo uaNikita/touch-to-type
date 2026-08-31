@@ -8,6 +8,7 @@ import Grid from 'components/Setting/Grid';
 import { keyboards } from 'constants/languages';
 
 import type { KeypadSettings as Keypad } from 'constants/defaultState';
+import type { KeyboardName } from 'constants/languages/types';
 
 // the layouts the app ships, in the order they are declared. there are three and there is no
 // reason to expect many more, so they are offered the way every other choice here is rather
@@ -33,7 +34,7 @@ const KeypadSettings = () => {
   // the keys the whole app draws and types against come from the layout, and the learn mode's
   // lesson is spelled out of the language behind it — so changing this reaches further than
   // any other setting on the page
-  const setKeyboard = (name: string) => {
+  const setKeyboard = (name: KeyboardName) => {
     processSetUserSettings({ keyboard: name });
 
     getKeysFromKeyboard();

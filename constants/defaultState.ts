@@ -1,5 +1,6 @@
 import type { Socket } from 'socket.io-client';
 
+import type { KeyboardName } from './languages/types';
 import type { LetterMastery, LetterTally } from './learn';
 import type { RunMetrics } from './metrics';
 
@@ -107,7 +108,7 @@ export interface UserState {
   email: string | null;
   name: string | null;
   bio: string | null;
-  keyboard: string;
+  keyboard: KeyboardName;
   theme: Theme;
   line: LineSettings;
   keypad: KeypadSettings;

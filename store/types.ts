@@ -9,7 +9,7 @@ import type {
   UserMode,
 } from 'constants/defaultState';
 import type { LearnProgress } from 'constants/learn';
-import type { Key } from 'constants/languages/types';
+import type { Key, KeyboardName } from 'constants/languages/types';
 
 // every slice declares the actions it implements, beside the implementation. this file is
 // what adds them up — the arrow points this way so that a slice can be read on its own, and
@@ -71,7 +71,7 @@ export interface UserResponse {
     email: string;
     name?: string;
     bio?: string | null;
-    keyboard: string;
+    keyboard: KeyboardName;
     metronome: Metronome;
   };
   // the learn mode's progress, which the server owns: the level it has reached and a score

@@ -20,6 +20,7 @@ import type { LearnState } from 'constants/defaultState';
 import { applyLesson, lettersForLevel } from 'constants/learn';
 import type { LearnProgress, LetterTally } from 'constants/learn';
 import { metricsOf } from 'constants/metrics';
+import type { KeyboardName } from 'constants/languages/types';
 import { keyboards } from 'constants/languages';
 
 import { sliceWriter } from '../../actions';
@@ -35,7 +36,7 @@ const initialState = (): LearnState => _.cloneDeep(defaults.learn);
 // the keyboard's language rather than its name, the same way practice asks for a text:
 // russian's two layouts type the same russian. a layout with no word list answers with an
 // empty lesson, and the page says so rather than drilling letters that spell nothing
-export const lessonFor = (keyboard: string, { level, letters }: LearnState): string => {
+export const lessonFor = (keyboard: KeyboardName, { level, letters }: LearnState): string => {
   const language = _.find(keyboards, { name: keyboard })?.language;
 
   if (!language) {

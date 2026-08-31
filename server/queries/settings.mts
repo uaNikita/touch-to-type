@@ -15,13 +15,14 @@ import db from '../database.mts';
 import { userSettings } from '../schema.mts';
 
 import type { KeypadSettings, LineSettings, Theme } from '../../constants/defaultState.ts';
+import type { KeyboardName } from '../../constants/languages/types.ts';
 
 type Settings = typeof userSettings.$inferSelect;
 
 // what /user/settings may change. `mode` was here and is not a setting: the url says which mode
 // you are in, and the column that mirrored it is gone
 export interface SettingsPatch {
-  keyboard?: string;
+  keyboard?: KeyboardName;
   theme?: Theme;
   metronomeOn?: boolean;
   metronomeInterval?: number;

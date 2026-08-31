@@ -31,7 +31,9 @@ import { defaults } from '../constants/defaultState.ts';
 import type {
   KeypadSettings, LineSettings, Theme, UserMode,
 } from '../constants/defaultState.ts';
-import type { LanguageName } from '../constants/languages/types.ts';
+import { KEYBOARD_NAMES } from '../constants/languages/types.ts';
+
+import type { KeyboardName, LanguageName } from '../constants/languages/types.ts';
 import type { TextSource } from '../constants/texts.ts';
 
 // better-auth generates string ids, so every reference to a user is text rather than uuid
@@ -71,7 +73,7 @@ export const userSettings = pgTable('user_settings', {
     .primaryKey()
     .references(() => user.id, { onDelete: 'cascade' }),
 
-  keyboard: text('keyboard').notNull().default(defaults.user.keyboard),
+  keyboard: text('keyboard').$type<KeyboardName>().notNull().default(defaults.user.keyboard),
 
   // light or dark, and it belongs here rather than in the browser: the server puts it on
   // <html> as it renders, so a signed-in visitor never gets one frame of the other theme
@@ -124,6 +126,17 @@ export const userSettings = pgTable('user_settings', {
   keypadNextKey: boolean('keypad_next_key').notNull().default(defaults.user.keypad.nextKey),
   keypadSound: boolean('keypad_sound').notNull().default(defaults.user.keypad.sound),
 }, table => [
+  // the layouts the app ships, from the one list that names them. this column is worse than
+  // the drawing ones below when it is wrong: `getKeysFromKeyboard` resolves it during the
+  // render itself, so a value no layout answers for is not a page that paints oddly, it is
+  // every page for that account answering 500 with no way back through the ui
+  // `sql.raw` because an interpolated value becomes a bind parameter, and drizzle-kit writes
+  // those into the migration as `$1` — which is not something a CHECK can be created with.
+  // the names are a const tuple in our own source, so there is nothing here to escape
+  check(
+    'user_settings_keyboard',
+    sql`${table.keyboard} in (${sql.raw(KEYBOARD_NAMES.map(name => `'${name}'`).join(', '))})`,
+  ),
   // the union in constants/defaultState has exactly two members and the stylesheet answers
   // for both. a third value would paint nothing, so the database refuses it
   check('user_settings_theme', sql`${table.theme} in ('light', 'dark')`),

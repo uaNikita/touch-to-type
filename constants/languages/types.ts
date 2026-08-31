@@ -17,6 +17,18 @@ export const isLanguageName = (value: string): value is LanguageName => (
   (LANGUAGE_NAMES as readonly string[]).includes(value)
 );
 
+// the layouts, for the same reason the languages above are a list: `user.keyboard` is a stored
+// preference that arrives from a request body and from a cookie, and both have to be checked
+// against something. `Keyboard.name` below is typed from this, so a layout the corpora ship and
+// this list does not know about is a compile error rather than a value nothing will resolve
+export const KEYBOARD_NAMES = ['english', 'russian', 'russianTypewriter'] as const;
+
+export type KeyboardName = typeof KEYBOARD_NAMES[number];
+
+export const isKeyboardName = (value: unknown): value is KeyboardName => (
+  typeof value === 'string' && (KEYBOARD_NAMES as readonly string[]).includes(value)
+);
+
 export type Finger = 'index' | 'middle' | 'ring' | 'pinky' | 'thumb';
 
 export type Hand = 'left' | 'right';
@@ -41,7 +53,7 @@ export interface Key {
 }
 
 export interface Keyboard {
-  name: string;
+  name: KeyboardName;
   keys: Key[];
 }
 

@@ -19,7 +19,10 @@ import { status as httpStatus } from 'http-status';
 
 import { getLearnProgress } from '../../queries/learn.mts';
 import { createSettings, getSettings, updateSettings } from '../../queries/settings.mts';
+import APIError from '../../utils/APIError.mts';
 import authenticate from './authenticate.mts';
+
+import { isKeyboardName } from '../../../constants/languages/types.ts';
 
 import type { SessionHandler, SessionUser } from '../../types.mts';
 import type { LearnProgress } from '../../../constants/learn.ts';
@@ -98,6 +101,18 @@ const patch: SessionHandler = (req, res, next) => {
   const {
     keyboard, theme, metronome, line, keypad,
   } = req.body ?? {};
+
+  // the one setting worth refusing rather than storing: the check constraint would catch it too,
+  // but a constraint violation reaches the browser as a 500, and this is the field that decides
+  // which keys the whole app types against
+  if (keyboard !== undefined && !isKeyboardName(keyboard)) {
+    next(new APIError({
+      message: 'That is not a keyboard layout this app ships',
+      status: httpStatus.BAD_REQUEST,
+    }));
+
+    return;
+  }
 
   updateSettings(req.authUser!.id, {
     keyboard,

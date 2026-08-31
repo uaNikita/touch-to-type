@@ -2,6 +2,7 @@ import _ from 'lodash';
 
 import { getIdsFromCharacter, playKeySound } from 'utils';
 import { keyboards } from 'constants/languages';
+import { defaults } from 'constants/defaultState';
 import type { Key } from 'constants/languages/types';
 
 import type { MainState, SessionStatistic, Slice, SliceApi } from '../types';
@@ -204,10 +205,17 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
 
   setGlobalMessage: message => patch({ globalMessage: message }),
 
+  // the fallback is not defensive dressing: this runs inside init(), which runs during the
+  // render, so a stored name no layout answers for would take every page down rather than
+  // draw the wrong board. the guards that keep one out are in the controller and on the
+  // column; this is what stops one already stored from being unrecoverable
   getKeysFromKeyboard: () => {
-    const { keys } = _.find(keyboards, { name: get().user.keyboard })!;
+    const name = get().user.keyboard;
 
-    get().setKeys(keys);
+    const keyboard = _.find(keyboards, { name })
+      ?? _.find(keyboards, { name: defaults.user.keyboard });
+
+    get().setKeys(keyboard?.keys ?? []);
   },
 
   // the fork between the two ways state is persisted: postgres for a signed-in visitor,
