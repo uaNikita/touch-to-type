@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { Outlet } from 'react-router';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
@@ -17,49 +17,51 @@ import styles from './races.module.scss';
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.race);
 
 const Block = () => {
-  const { socket, activeRace } = useSelector(({ race }) => ({
-    socket: race.socket,
-    activeRace: race.active,
-  }));
+  const activeRace = useSelector(({ race }) => race.active);
 
-  const { setRace, setSocket } = useRaceActions();
+  const { setRace, setSocket, clearState } = useRaceActions();
 
-  const socketRef = useRef<Socket>(null);
-
+  // the connection lives exactly as long as the mode is on screen, and closing it is the
+  // point: a socket kept open after the visitor navigated away leaves the server holding
+  // them as a racer in a lobby they have left, so the room starts without them and the whole
+  // field waits out the finish deadline for somebody who is reading /practice. `disconnect`
+  // is what makes `dropRacer` fire, and clearing the slice puts `active` back to undefined —
+  // "not asked yet" — which is what the next mount has to see
   useEffect(() => {
     // the ack carries the race id, or null when the server knows of none. `?? null` because
     // an ack is only as good as the server that sent it, and the difference between null and
     // undefined is the difference between "no race" and the loader below
-    const askForActiveRace = (target: Socket) => {
+    const registered = (target: Socket) => {
+      setSocket(target);
+
       target.emit('get active race', (id?: string | null) => setRace(id ?? null));
-    };
-
-    if (socket) {
-      askForActiveRace(socket);
-
-      return;
-    }
-
-    const getData = () => {
-      setSocket(socketRef.current!);
-
-      askForActiveRace(socketRef.current!);
     };
 
     // this used to refresh the access token and reconnect when the socket answered
     // 'Token expired'. there is no pair to refresh any more: better-auth renews its own
-    // session cookie, and the handshake reads that, so reconnecting is the whole recovery
-    socketRef.current = io('/races')
-      .on('error', (error: string) => {
-        if (error === 'Session expired') {
-          socketRef.current = io('/races').on('registered', getData);
-        }
-      })
-      .on('registered', getData);
-    // this was componentDidMount and carried no dependencies either; re-running it
-    // would open a second socket
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    // session cookie, and the handshake reads that, so reconnecting is the whole recovery —
+    // and the expired one has to be closed rather than dropped on the floor, or each failure
+    // leaves a live socket behind with its own handler still able to open the next
+    let socket = io('/races');
+
+    const onError = (error: string) => {
+      if (error !== 'Session expired') {
+        return;
+      }
+
+      socket.disconnect();
+
+      socket = io('/races').on('error', onError).on('registered', () => registered(socket));
+    };
+
+    socket.on('error', onError).on('registered', () => registered(socket));
+
+    return () => {
+      socket.disconnect();
+
+      clearState();
+    };
+  }, [setRace, setSocket, clearState]);
 
   // undefined is "not asked yet", where null is "no race" — the page below has to tell them
   // apart, since one of them means ask for one

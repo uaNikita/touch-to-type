@@ -462,3 +462,58 @@ describe('the store', () => {
     expect(store.findById(race.id)).toBeUndefined();
   });
 });
+
+// the ack is the only channel a racer's own client has back, and it now promises an answer on
+// every path — the client marks a chunk sent when one arrives, so a path that says nothing
+// leaves that client unable to tell a chunk that landed from one still in flight
+describe('Racer.type', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('answers a chunk it took with no error', () => {
+    const { one } = ongoing();
+    const answers: (string | undefined)[] = [];
+
+    one.type(TEXT.slice(0, 3), 0, error => answers.push(error));
+
+    expect(answers).toStrictEqual([undefined]);
+    expect(one.typed).toBe(TEXT.slice(0, 3));
+  });
+
+  it('answers a chunk it refused with the reason, and takes none of it', () => {
+    const { one } = ongoing();
+    const answers: (string | undefined)[] = [];
+
+    one.type('zzz', 0, error => answers.push(error));
+
+    expect(answers).toStrictEqual(['Wrong string']);
+    expect(one.typed, 'a refused chunk is not half-applied').toBe('');
+  });
+
+  // a client may emit without one, and calling an absent callback throws on the socket's own
+  // stack — which reaches the process rather than the racer who sent it
+  it('survives an emit that carried no ack at all', () => {
+    const { one } = ongoing();
+
+    expect(() => one.type('zzz', 0)).not.toThrow();
+    expect(() => one.type(TEXT.slice(0, 1), 0)).not.toThrow();
+  });
+
+  // the count is reported rather than observed, so the most this can do is refuse a value that
+  // is not a count — a lane's Errors column has to hold something a browser can render
+  it('keeps the last plausible typo count and ignores the rest', () => {
+    const { one } = ongoing();
+
+    one.type('', 4);
+    expect(one.typos).toBe(4);
+
+    one.type('', -1);
+    one.type('', 'lots' as unknown as number);
+    expect(one.typos, 'neither is a count').toBe(4);
+  });
+});

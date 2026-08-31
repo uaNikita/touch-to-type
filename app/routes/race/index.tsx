@@ -74,7 +74,10 @@ interface TrackState {
 // other racers all arrive on a `move` event, and the handlers have to read the text as it
 // stands at the keystroke — so it stays a class. `Track` renders it
 class Track extends Component<TrackProps, TrackState> {
+  // what the server has confirmed it holds, which is what the next chunk is measured from
   sentText = '';
+
+  awaitingAck = false;
 
   // whether this run has been filed. there are two moments it can be — this racer's own last
   // character, and the flag for one who never got there — and the first of them to arrive is
@@ -99,16 +102,40 @@ class Track extends Component<TrackProps, TrackState> {
       },
     } = this;
 
+    // one chunk on the wire at a time. `sentText` only moves once the server has taken one,
+    // so a second emit before that ack would offer the same characters again — and the server
+    // matches a chunk against the text it has *left*, so the repeat would be refused
+    if (this.awaitingAck) {
+      return;
+    }
+
     const forServer = typed!.slice(this.sentText.length, typed!.length);
 
-    this.sentText += forServer;
+    if (!forServer) {
+      return;
+    }
+
+    this.awaitingAck = true;
 
     // the typo count rides along with the characters, and it is the only way the rest of the
     // field can be told: a typo never leaves here as text, so what the race sees is by
     // construction everything that was right. this is what fills the Errors column
-    socket.emit('type', forServer, typos, (error: string) => {
-      // eslint-disable-next-line no-console
-      console.error('error', error);
+    socket.emit('type', forServer, typos, (error?: string) => {
+      this.awaitingAck = false;
+
+      // `sentText` moves on the ack rather than on the emit. it used to move first, so a chunk
+      // the server refused was never offered again: the racer typed to the end while the
+      // server still held them mid-text, and nothing finished them but the 30 s deadline
+      if (error) {
+        this.setState({ error });
+
+        return;
+      }
+
+      this.sentText += forServer;
+
+      // whatever was typed while that was in flight has not been offered yet
+      this.debounceSocketEmitType();
     });
   }, 300, { leading: false });
 
@@ -126,6 +153,11 @@ class Track extends Component<TrackProps, TrackState> {
     elapsed: null,
   };
 
+  // the ack arrives after a round trip, so this may already have unmounted by the time it
+  // does — and everything it sets up would then outlive the component, on a socket that
+  // hands the same listener a dead `this` on every broadcast
+  mounted = false;
+
   componentDidMount() {
     const {
       props: {
@@ -134,8 +166,14 @@ class Track extends Component<TrackProps, TrackState> {
       },
     } = this;
 
+    this.mounted = true;
+
     socket
       .emit('get race', raceId, ((res: RacerData | string) => {
+        if (!this.mounted) {
+          return;
+        }
+
         if (_.isString(res)) {
           this.setState({
             error: res,
@@ -145,10 +183,12 @@ class Track extends Component<TrackProps, TrackState> {
           let typing = false;
 
           if (res.status === 'ongoing') {
-            const { time } = _.find(res.users, { id: res.you })!;
+            // the lane is the server's word for which racer is us, so a payload without one
+            // is a race this browser has no business drawing rather than something to throw on
+            const you = _.find(res.users, { id: res.you });
 
             // a racer who has already finished is watching the others come in
-            typing = !time;
+            typing = !you?.time;
           }
 
           // a race already running tells us how long ago it started, which is what puts this
@@ -174,7 +214,13 @@ class Track extends Component<TrackProps, TrackState> {
       },
     } = this;
 
+    this.mounted = false;
+
     socket.off('move', this.handleMove);
+
+    // the trailing emit is the one still in flight: it would fire 300 ms from now, on a
+    // component nobody is looking at, over a socket the layout above is about to close
+    this.debounceSocketEmitType.cancel();
   };
 
   handleMove = (obj: MovePayload) => {

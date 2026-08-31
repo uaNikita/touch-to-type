@@ -1306,6 +1306,13 @@ connection, puts it in the store, asks whether the visitor is already racing and
 until that resolves — `undefined` is "not asked yet" and `null` is "no race", and the page below
 needs to tell them apart because one of them means ask for one.
 
+**The connection lives exactly as long as that layout, and closing it is load-bearing.** It used
+to be kept in the store and reused across mounts, which meant a visitor who walked off to
+`/practice` mid-lobby was still a racer as far as the server knew: the room started without them
+and the whole field waited out `FINISH_GRACE` for somebody who had left. `disconnect` on unmount
+is what makes `dropRacer` fire, and `clearState` beside it is what puts `active` back to
+`undefined` so the next mount asks again.
+
 **`/race` is then the whole mode**: asking, waiting, racing and reading the result are states of
 one page rather than pages of their own. Opening the url is the ask — there is no **Start**
 button, which was the second press of one intention, since choosing Race is the whole of asking
@@ -1939,8 +1946,14 @@ be a third of the catalogue are deleted; see [Practice mode](#practice-mode).
 Client→server events are **four, bound in two places**, which a reconnect has to respect:
 `get active race`, `get race` and `quick start` are bound once at connect in `socket.mts`;
 `type` — the one a race actually runs on — is bound per racer in `Racer.setSocket`, so a visitor
-who has not joined cannot emit it. All four are callback-style, and `type`'s
-callback is how a wrong string is reported back. There was a fifth, `start`, behind a **Start
+who has not joined cannot emit it. All four are callback-style, and **`type`'s ack answers on
+every path, success included** — the client only marks a chunk sent when one arrives, so a
+silent success would leave it unable to tell a chunk that landed from one still in flight, and
+unable to offer a refused one again. It used to advance optimistically before the emit, which
+meant a `Wrong string` was never re-sent: the racer typed to the end while the server still held
+them mid-text, and nothing finished them but the 30 s deadline. One chunk is on the wire at a
+time for the same reason — the server matches a chunk against the text it has *left*, so a
+repeat would be refused. There was a fifth, `start`, behind a **Start
 game** button: joining is the whole of asking for a race now — `addRacer` opens the lobby itself.
 That button was the second of two, and both are gone for one reason: opening the section is the
 whole of asking, so nothing between the url and the start line is a decision anybody is making.
