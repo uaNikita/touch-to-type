@@ -121,26 +121,15 @@ const useTypingLoop = (
   // page is one. it is focusable all the same, so `enabled` never moves the tab order
   const typable = !!onType && enabled;
 
-  // the first keystroke of a mount starts the clock and no later one moves it. this was
-  // an `_.once` built in the constructor, and the ref gives it the same lifetime
-  const started = useRef(false);
-
   // when the focus left for something that is not this box's own settings, and so when the
   // clocks stopped. a ref rather than state: nothing renders differently for it, and the focus
   // coming back has to read the moment it left rather than a render's worth of it
   const leftAt = useRef<number | null>(null);
 
-  // a `useCallback` for the document listener below, which depends on it: the effect would
-  // otherwise resubscribe on every render
-  const startTyping = useCallback(() => {
-    if (started.current) {
-      return;
-    }
-
-    started.current = true;
-
-    setStartTypingTime(Date.now());
-  }, [setStartTypingTime]);
+  // every keystroke says so and the store keeps the first one — the once-ness cannot live here,
+  // because a mount outlives a run: practice zeroes the statistic on each new passage, so a
+  // latch with this lifetime would leave every passage after the first with no clock at all
+  const startTyping = useCallback(() => setStartTypingTime(Date.now()), [setStartTypingTime]);
 
   const keyDownHandler = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (!onType || !enabled || elsewhere(e.target)) {

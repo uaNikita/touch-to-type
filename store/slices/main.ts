@@ -97,9 +97,14 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     pressedWrongKeys: _.difference(main.pressedWrongKeys, ids),
   })),
 
-  setStartTypingTime: time => patch(main => ({
-    sessionStatistic: { ...main.sessionStatistic, start: time },
-  })),
+  // the clock is started by the first keystroke of a session and no later one moves it, and
+  // that once-ness belongs here rather than in the caller. useTypingLoop held it in a ref for
+  // a while, which gave it the lifetime of a *mount* — so a mode that zeroes the statistic
+  // between runs (practice does, on every passage) never got its clock back, and every run
+  // after the first was filed as having no start and quietly written nowhere
+  setStartTypingTime: time => patch(main => (main.sessionStatistic.start === undefined
+    ? { sessionStatistic: { ...main.sessionStatistic, start: time } }
+    : {})),
 
   // a keystroke is only typing while the surface has focus, so the time it did not have any
   // is not time anybody spent typing. the clocks are moved rather than stopped: there is no

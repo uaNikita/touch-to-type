@@ -159,11 +159,24 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
     core().processAddStatistic({ mode: 'learn' });
 
+    // and the statistic starts again, so the next lesson is its own row. this used to be left
+    // alone on the grounds that a sitting is one session the upsert keeps bringing up to date —
+    // which held only while `start` stood still, and it does not: `discountAwayTime` pushes it
+    // forward past any pause over five seconds, and a pause between two lessons is exactly one.
+    // the key `(user_id, started_at)` moved with it, so the second lesson inserted a *second*
+    // row carrying the whole sitting's presses over again, and /statistic counted the early
+    // keystrokes twice. one row per lesson is also what makes a row mean the same thing here
+    // as in practice, which writes one per passage
+    core().zeroingStatic();
+
     const saved = core().processAction(
       () => anonymousState.path('learn', _.pick(core().learn, ['level', 'letters'])),
       () => core().fetchJSON('/api/learn', { body: { letters: tally } })
         .then(response => {
-          if (response.ok) {
+          // ok says the status was a 2xx, not that a body came back in the shape this reads.
+          // the optimistic apply above already stands, so an answer that is not progress is
+          // one to leave alone rather than to destructure
+          if (response.ok && _.isArray(response.data?.letters)) {
             setProgress(response.data);
           }
 

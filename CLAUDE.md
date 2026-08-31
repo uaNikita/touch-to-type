@@ -1112,9 +1112,17 @@ component's insides and is called nowhere else. It returns `surfaceProps` — `r
 `role="application"` (every key belongs to the drill, which is what that role asks a screen
 reader to assume), `onKeyDown`, `onFocus`, `onBlur` — and `veiled`. **Nothing is attached to the
 dom**: the keystrokes arrive as React props on the element, which is what lets a class component
-wear the surface as readily as a function one. It also starts the session clock on the first
-keystroke of a mount and no later one, and zeroes the session statistic when the mode unmounts,
-so a finished session's hits and typos don't follow the visitor into the next one.
+wear the surface as readily as a function one. It also says so on every keystroke — the clock is
+started by `setStartTypingTime`, which keeps the first one and ignores the rest — and zeroes the
+session statistic when the mode unmounts, so a finished session's hits and typos don't follow the
+visitor into the next one.
+
+**The once-ness is the store's and may not move back into the loop.** It was a ref here, which
+gave it the lifetime of a *mount* — and a mount outlives a run: practice zeroes the statistic on
+every new passage, so from the second one on there was no clock to start, `sessionFrom` answered
+`null` for a run with no `start`, and `processAddStatistic` wrote it nowhere. Only the first
+passage of a visit was ever recorded, silently. `main.sessionStatistic.start` being both the
+clock and the thing that decides whether a run exists is why the latch belongs beside it.
 
 - **`onType` is what makes a box a surface.** Without one it is a drawing of one — the preview
   on `/options/text` — and it carries no `tabIndex`, no role and no listeners.
@@ -1204,7 +1212,9 @@ modes then patched `startedAt` out of a copy taken before the call, silently und
 
 One consequence is worth stating out loud: **`/statistic`'s duration chart now measures how long
 somebody kept typing rather than how long the page was open**, since `start` is what moves. That
-suits *Durability of sessions*, which is what it is titled, better than the wall clock did.
+suits *Durability of sessions*, which is what it is titled, better than the wall clock did. A bar
+is one run either way — a lesson or a passage — which is the other half of what makes them
+comparable.
 
 **The loop reads `keydown` and `e.key`, and neither is negotiable.** It was `keypress` with
 `e.which`, both deprecated, and both of which report a code point rather than the character the
@@ -1248,9 +1258,20 @@ half of a confusion pair. It used to take `(hit, character)` and be handed the c
 turned up instead.
 
 **A session is written when a run ends, and only then.** Each mode says which mode it is:
-`processAddStatistic({ mode, textId })`. Practice writes at the last character of its text,
-Learn at the end of each lesson (deliberately without zeroing, so a sitting stays one session
-that the upsert on `(user_id, started_at)` keeps bringing up to date). Race writes **from the
+`processAddStatistic({ mode, textId })`. Practice writes at the last character of its text and
+Learn at the end of each lesson, and **both zero the statistic immediately after**, so a row is
+one run in either mode — which is what makes a lesson and a passage comparable, the thing the
+hundred-character bound exists for.
+
+Learn used to be left un-zeroed, on the grounds that a sitting was one session the upsert on
+`(user_id, started_at)` kept bringing up to date. That held only while `start` stood still, and
+it does not: `discountAwayTime` pushes it forward past any pause over five seconds, and a pause
+between two lessons is exactly one. The key moved with it, so the second lesson **inserted a
+second row** — carrying the whole sitting's presses over again, since nothing had been zeroed —
+and `/statistic` counted the early keystrokes once per pause. The two features were each right
+alone. **Anything keyed on `sessionStatistic.start` has to reckon with it moving.**
+
+Race writes **from the
 client like the other two**, and not from `Race.end()`, which could not: the server sees only the
 characters that were right, since the client filters a typo out before it emits, so it cannot
 answer for accuracy. It writes at whichever comes first of this racer's own last character and the

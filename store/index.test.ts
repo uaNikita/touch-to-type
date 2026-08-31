@@ -108,6 +108,19 @@ describe('store construction', () => {
 });
 
 describe('the keypad', () => {
+  // this runs inside init(), which runs during the render, so a stored name no layout answers
+  // for is not a board that draws oddly — it is every page for that account answering 500.
+  // the controller and the column both refuse one now; this is the last of the three, and the
+  // only one that helps an account where a bad value is already stored
+  it('falls back to the default layout rather than throwing on an unknown one', () => {
+    const store = makeStore();
+
+    store.setState({ user: { ...store.getState().user, keyboard: 'dvorak' as never } });
+
+    expect(() => store.getState().getKeysFromKeyboard()).not.toThrow();
+    expect(store.getState().main.keys.length, 'the english board').toBeGreaterThan(0);
+  });
+
   it('unions and subtracts pressed keys', () => {
     const store = makeStore();
 
@@ -397,6 +410,57 @@ describe('the learn mode', () => {
 
     expect(averageShare(), 'the weak letter turns up more often than it did')
       .toBeGreaterThan(flat);
+  });
+});
+
+// the clock is the session's identity as much as its start: `started_at` is what the upsert
+// keys on, so a run filed without one is filed nowhere, and two runs filed under a key that
+// moved between them are filed twice
+describe('the session clock', () => {
+  it('is kept by the first keystroke of a run and by no later one', () => {
+    const store = makeStore();
+
+    store.getState().setStartTypingTime(1_000);
+    store.getState().setStartTypingTime(9_000);
+
+    expect(store.getState().main.sessionStatistic.start).toBe(1_000);
+  });
+
+  // the practice mode zeroes on every passage, and the latch used to sit in useTypingLoop —
+  // one per *mount*, where the page mounts once and runs many passages through it. so every
+  // passage after the first had no start, and sessionFrom answers null for one of those:
+  // the run was silently never written
+  it('starts again for a run that zeroed the one before it', () => {
+    const store = makeStore();
+
+    store.getState().setStartTypingTime(1_000);
+    practiceActions(store).startPassage({ id: 7, content: 'hi' });
+    store.getState().setStartTypingTime(5_000);
+
+    expect(store.getState().main.sessionStatistic.start, 'the second passage has its own')
+      .toBe(5_000);
+  });
+
+  // `discountAwayTime` pushes `start` forward past every pause over five seconds, and a pause
+  // between two lessons is one — so a sitting left un-zeroed inserted a second row under the
+  // moved key, carrying the first lesson's presses over again
+  it('gives each finished lesson its own row rather than a moved key', () => {
+    const store = makeStore();
+    const bodies = postedBodies(store);
+
+    store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
+    init(store);
+
+    store.getState().setStartTypingTime(1_000);
+    store.getState().addTouch('e', 'e');
+    learnActions(store).processFinishLesson([{ character: 'e', typed: 1, mistakes: 0 }]);
+
+    expect(store.getState().main.sessionStatistic.start, 'the next lesson starts its own clock')
+      .toBeUndefined();
+    expect(store.getState().main.sessionStatistic.presses, 'and carries none of this one over')
+      .toStrictEqual([]);
+    expect(bodies.some(body => _.isMatch(body as object, { mode: 'learn' })), 'it was written')
+      .toBe(true);
   });
 });
 
