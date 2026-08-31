@@ -1,6 +1,6 @@
 import _ from 'lodash';
 
-import { useActions, useLearnActions, useSelector } from 'store/react';
+import { useActions, useAppActions, useSelector } from 'store/react';
 import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
 import Grid from 'components/Setting/Grid';
@@ -8,7 +8,6 @@ import Grid from 'components/Setting/Grid';
 import { keyboards } from 'constants/languages';
 
 import type { KeypadSettings as Keypad } from 'constants/defaultState';
-import type { KeyboardName } from 'constants/languages/types';
 
 // the layouts the app ships, in the order they are declared. there are three and there is no
 // reason to expect many more, so they are offered the way every other choice here is rather
@@ -25,25 +24,18 @@ const KeypadSettings = () => {
     keypad: user.keypad,
   }));
 
-  const { processSetUserSettings, getKeysFromKeyboard } = useActions();
+  const { processSetUserSettings } = useActions();
 
-  const { startNewLesson } = useLearnActions();
+  const { changeKeyboard } = useAppActions();
 
   const set = (settings: Partial<Keypad>) => processSetUserSettings({ keypad: settings });
 
-  // the keys the whole app draws and types against come from the layout, and the learn mode's
-  // lesson is spelled out of the language behind it — so changing this reaches further than
-  // any other setting on the page
-  const setKeyboard = (name: KeyboardName) => {
-    processSetUserSettings({ keyboard: name });
-
-    getKeysFromKeyboard();
-
-    startNewLesson();
-  };
-
   return (
     <Grid>
+      {/* the one setting here that reaches further than its own paint — the keys the whole app
+          types against and the language every run is spelled in both follow it. what that costs
+          is `changeKeyboard`'s to know: this component reaching into the modes by name is how
+          practice came to be left behind when it was added */}
       <Setting
         title="Layout"
         hint="Which keys exist, and where. The learn mode draws its words from the language
@@ -52,7 +44,7 @@ const KeypadSettings = () => {
         <Segmented
           name="Layout"
           value={keyboard}
-          onChange={setKeyboard}
+          onChange={changeKeyboard}
           options={layouts}
         />
       </Setting>

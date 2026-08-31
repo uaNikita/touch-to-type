@@ -12,7 +12,7 @@ import { anonymousState, mergeState } from 'utils';
 
 import { actionsFor } from './actions';
 import { createAppStore, serialize } from './index';
-import { clearAppData, init } from './bootstrap';
+import { changeKeyboard, clearAppData, init } from './bootstrap';
 import { createPracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
 import { createLearnActions, lessonFor } from './slices/modes/learn';
@@ -410,6 +410,38 @@ describe('the learn mode', () => {
 
     expect(averageShare(), 'the weak letter turns up more often than it did')
       .toBeGreaterThan(flat);
+  });
+});
+
+// the layout decides which keys exist and which language a run is spelled in, so every run in
+// progress is stale the moment it changes. this is the invariant nothing else holds: it was
+// three calls in a component, and practice was added without being added to them
+describe('changing the layout', () => {
+  it('replaces the lesson and drops the passage, so neither is left in the old language', () => {
+    const store = makeStore();
+
+    init(store);
+    practiceActions(store).startPassage({ id: 7, content: 'hello' });
+    practiceActions(store).typeCharacter('h');
+
+    changeKeyboard(store, 'russian');
+
+    const { user, practice, learn } = store.getState();
+
+    expect(user.keyboard).toBe('russian');
+    expect(practice, 'the english passage is gone rather than left untypeable')
+      .toMatchObject({ id: null, typed: '', rest: '' });
+    expect(learn.lesson.rest, 'and russian ships no word list, so the lesson is empty')
+      .toBe('');
+  });
+
+  it('draws the keys of the layout it was handed', () => {
+    const store = makeStore();
+
+    init(store);
+    changeKeyboard(store, 'russian');
+
+    expect(store.getState().main.keys.some(({ key }) => key === 'ф')).toBe(true);
   });
 });
 

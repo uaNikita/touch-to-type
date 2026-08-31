@@ -3,6 +3,7 @@ import type { StoreApi } from 'zustand/vanilla';
 
 import { ANONYMOUS_ID } from 'constants/cookies';
 import { anonymousState } from 'utils';
+import type { KeyboardName } from 'constants/languages/types';
 
 import { actionsFor } from './actions';
 import { createLearnActions } from './slices/modes/learn';
@@ -52,6 +53,28 @@ export const init = (store: StoreApi<Store>) => {
   store.getState().getKeysFromKeyboard();
 
   actionsFor(store, createLearnActions).startNewLesson();
+};
+
+// the layout, and everything that follows from it. this is the one setting that reaches past
+// its own paint: the keys the whole app types against come from it, and so does the language a
+// run is spelled in — so a run in progress is one spelled in a language that is no longer being
+// typed, and has to be replaced rather than left.
+//
+// it lives here because that fan-out is exactly what this module is for. it was three calls in
+// `components/KeypadSettings`, which knew about Learn and not about Practice: switching layouts
+// mid-passage left the visitor an english text on a russian board, and practice's own effect
+// only asks for a new one once the current one is finished — which it now could not be, since
+// the keys were gone. one place to register a mode is what stops the next one being forgotten.
+//
+// Race is deliberately absent. Its text is handed out by the server and shared with other
+// people, so there is nothing here that could honestly replace it
+export const changeKeyboard = (store: StoreApi<Store>, keyboard: KeyboardName) => {
+  store.getState().processSetUserSettings({ keyboard });
+
+  store.getState().getKeysFromKeyboard();
+
+  actionsFor(store, createLearnActions).startNewLesson();
+  actionsFor(store, createPracticeActions).clearState();
 };
 
 // everything the visitor holds, gone: the anonymous id, the cookie their settings live in, and
