@@ -88,10 +88,15 @@
   --tt-radius-key: 5px;
 
   // the column every line of text stands in — the typing line, the figures above it and the
-  // curriculum caps between them, so all three line up on the first character. a fixed gutter
-  // rather than the 640–880px clamp it was: the line follows the window now, and a min-width
-  // wider than a phone used to push the whole page sideways
-  --tt-col-gutter: 10rem;
+  // curriculum caps between them, so all three line up on the first character. a gutter rather
+  // than the 640–880px clamp it was: the line follows the window now, and a min-width wider
+  // than a phone used to push the whole page sideways.
+  //
+  // `min()` rather than the flat 10rem, because a flat one is a share of the window rather
+  // than a margin once the window is small: 160px off a 375px phone left a 215px column, which
+  // is the same page pushed sideways by the other end. above ~1334px this is still exactly
+  // 10rem, so nothing about the desktop drawing moves — and it needs no breakpoint to say so
+  --tt-col-gutter: min(10rem, 12vw);
   --tt-col-width: calc(100% - var(--tt-col-gutter));
 
   // the finger inks, and the one part of the system the two old keyboards are outside of.

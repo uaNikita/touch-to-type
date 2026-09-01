@@ -20,6 +20,13 @@
   position: relative;
   width: 840px;
   margin: 0 auto;
+
+  // the board keeps its own geometry at any window size — it is a drawing of a physical
+  // keyboard, and a squashed one teaches the wrong shape — so a window narrower than it
+  // scrolls this box rather than the document. everything else on the page then stays where
+  // the visitor can read it, which is the whole difference between a limitation and a bug
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .root {
