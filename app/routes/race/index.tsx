@@ -404,10 +404,14 @@ class Track extends Component<TrackProps, TrackState> {
       // so the number runs straight on into the three-two-one below without resetting. the words
       // are the only thing that changes when somebody arrives, and the number dropping with them
       // is the good news
+      // every word of this changes on a socket event rather than on anything the visitor did,
+      // so without a live region a screen reader sits through the whole lobby in silence and
+      // is never told the gun has gone off — the one moment in this app where timing is the
+      // point. `polite` here and `assertive` on the three-two-one below, which cannot wait
       case 'created':
       case 'waiting for racers':
         return (
-          <span className={styles.what}>
+          <span className={styles.what} role="status">
             {users && users.length > 1 ? 'Starts in' : 'Waiting for racers'}
             {typeof counter === 'number' && <span className={styles.count}>{counter}</span>}
           </span>
@@ -417,7 +421,7 @@ class Track extends Component<TrackProps, TrackState> {
       // than counting anybody else in
       case 'final countdown':
         return (
-          <span className={styles.what}>
+          <span className={styles.what} role="alert">
             {counter === 0
               ? <span className={styles.count}>Go</span>
               : <>Starts in<span className={styles.count}>{counter}</span></>}

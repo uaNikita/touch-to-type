@@ -48,7 +48,7 @@ class DeleteAccount extends Component<object, DeleteAccountState> {
         </button>
 
         {modal && (
-          <Modal onClose={this.handlerCloseModal}>
+          <Modal onClose={this.handlerCloseModal} label="Delete account">
             <DeleteAccountModal />
           </Modal>
         )}
