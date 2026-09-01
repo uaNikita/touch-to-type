@@ -23,15 +23,22 @@ const letterRow = {
   mastery: learnLetters.mastery,
 };
 
+// either the pool or a transaction on it. `saveLearnLesson` has to read through its own
+// transaction — a read on `db` runs on a different connection and so outside it
+type Queryable = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 // an account with no row anywhere is at level 1 with nothing typed, which is exactly what the
 // defaults describe — so nothing is inserted until there is something to record
-export const getLearnProgress = async (userId: string): Promise<LearnProgress> => {
-  const [progress] = await db
+export const getLearnProgress = async (
+  userId: string,
+  on: Queryable = db,
+): Promise<LearnProgress> => {
+  const [progress] = await on
     .select({ level: learnProgress.level })
     .from(learnProgress)
     .where(eq(learnProgress.userId, userId));
 
-  const letters: LetterMastery[] = await db
+  const letters: LetterMastery[] = await on
     .select(letterRow)
     .from(learnLetters)
     .where(eq(learnLetters.userId, userId));
@@ -46,26 +53,42 @@ export const getLearnProgress = async (userId: string): Promise<LearnProgress> =
 //
 // not a transaction of the two writes' own accord: a lesson is a few dozen keystrokes and the
 // worst a half-applied one can do is lose them. it is one so that a level unlocking is never
-// visible before the scores that unlocked it
+// visible before the scores that unlocked it.
+//
+// **the read is inside it, behind a row lock, and that is the whole of what makes the promise
+// above true.** `applyLesson` folds onto what is already stored, so this is a read-modify-write
+// — and read outside the transaction, two lessons landing together (two tabs, or a retried
+// POST) both folded onto the same state and the second write replaced the first. one lesson's
+// keystrokes were dropped, and a level the first unlocked could be rolled back.
+//
+// the row is inserted before it is locked because `for update` locks nothing when there is no
+// row, and an account is at level 1 with no row at all until its first lesson
 export const saveLearnLesson = async (
   userId: string,
   tallies: LetterTally[],
-): Promise<LearnProgress> => {
-  const next = applyLesson(await getLearnProgress(userId), tallies);
+): Promise<LearnProgress> => db.transaction(async tx => {
+  await tx
+    .insert(learnProgress)
+    .values({ userId, level: 1 })
+    .onConflictDoNothing();
 
-  await db.transaction(async tx => {
-    await tx
-      .insert(learnProgress)
-      .values({ userId, level: next.level })
-      .onConflictDoUpdate({
-        target: learnProgress.userId,
-        set: { level: next.level },
-      });
+  await tx
+    .select({ level: learnProgress.level })
+    .from(learnProgress)
+    .where(eq(learnProgress.userId, userId))
+    .for('update');
 
-    if (!next.letters.length) {
-      return;
-    }
+  const next = applyLesson(await getLearnProgress(userId, tx), tallies);
 
+  await tx
+    .insert(learnProgress)
+    .values({ userId, level: next.level })
+    .onConflictDoUpdate({
+      target: learnProgress.userId,
+      set: { level: next.level },
+    });
+
+  if (next.letters.length) {
     await tx
       .insert(learnLetters)
       .values(next.letters.map(letter => ({ userId, ...letter })))
@@ -78,7 +101,7 @@ export const saveLearnLesson = async (
           mastery: sql`excluded.mastery`,
         },
       });
-  });
+  }
 
   return next;
-};
+});

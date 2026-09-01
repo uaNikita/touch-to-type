@@ -79,6 +79,9 @@ const save: SessionHandler = (req, res, next) => {
     || typeof keyboard !== 'string'
     || !Number.isFinite(start)
     || !Number.isFinite(end)
+    // a run cannot have ended before it began, and /statistic's duration chart subtracts the
+    // two — a negative bar is not something to store and puzzle over later
+    || end < start
     || !rows(presses, isPress)
     || !rows(confusions, isConfusion)
     || !textIdIsValid(textId)
