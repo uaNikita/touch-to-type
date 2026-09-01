@@ -56,13 +56,15 @@ export default (
     params?: RequestParams,
   ): Promise<FetchResponse<T>> => requestJSON<T>(url, params)
     .catch(error => {
-      get().setGlobalMessage('Oops... something went wrong');
+      get().setGlobalMessage('Something went wrong at our end. Try that again.');
 
       throw error;
     })
     .then(response => {
       if (response.status === 401) {
-        get().setGlobalMessage('You are not authorized for this request');
+        get().setGlobalMessage(
+          'You have been signed out. Sign in again to pick up where you were.',
+        );
 
         clearAppData(store);
       }
