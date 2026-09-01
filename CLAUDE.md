@@ -1865,6 +1865,30 @@ the session behind the request and hangs the account on `req.authUser`. Sessions
 `fetchJSON` in `store/slices/fetch.ts` sends the cookie and clears all app data on a 401 —
 prefer it over raw `fetch`. There is nothing to retry: better-auth renews its own session.
 
+**And every one that writes sits behind `controllers/api/rateLimit.mts` as well** — 120 writes a
+minute per account, shared across the three of them, answered with a 429 and a `Retry-After`.
+The number is a ceiling on abuse rather than a budget anybody types against: a finished lesson
+or passage is one write a minute, and the settings save is throttled to one a second, so
+dragging the metronome slider for a solid minute is the busiest a real visitor gets and still
+leaves half of it unused. **It counts by account, not by address**, which is why it is forty
+lines: every route it guards is behind `authenticate`, so there is a session id to key on and
+nothing here has to decide which of the addresses in an `x-forwarded-for` is the visitor.
+
+**`/api/auth` is not in it, because better-auth rate-limits itself** — and by default, in
+production only. Its own rules are already the tight ones: three requests per ten seconds to
+`/sign-in*`, `/sign-up*`, `/change-password*` and `/change-email*`, three a minute to the
+password-reset and verification-email paths, a hundred per ten seconds to everything else.
+Don't add a second limiter in front of them, and don't loosen `rateLimit` in `auth.mts`.
+
+**What is worth checking there is the address rather than the numbers.** better-auth keys by IP,
+reads it from `x-forwarded-for`, and — with no `advanced.ipAddress.trustedProxies` set — refuses
+a header carrying *more than one* address, falling back to a single shared bucket for everybody
+it could not identify. That is three sign-ins per ten seconds across the whole site, and anyone
+can put themselves in it deliberately by sending an `x-forwarded-for` of their own for the proxy
+to append to. Setting `trustedProxies`, or `ipAddressHeaders` to a header the platform sets and
+a client cannot forge, is a deployment fact rather than a code one — but it is not optional once
+this is public. express's `trust proxy` does *not* cover it: better-auth reads its own options.
+
 **The request itself is `utils/api.ts` and the store holds only what a response *means*.**
 `requestJSON` builds the request, parses the answer and hands both back; `fetchJSON` is the
 seven lines around it that put a message on screen and clear the app on a 401. The split is the
