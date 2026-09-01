@@ -23,7 +23,11 @@ const Statistic = () => {
     // eslint-disable-next-line react-hooks/purity
     const time = (Date.now() - startTypingTime) / (1000 * 60);
 
-    speed = `${Math.round((hits + typos) / time)} `;
+    // the hits alone, the way `metricsOf` and /statistic's chart both count: a typo is not
+    // typing, and counting one as speed is what `883ff37` took out of the other two readings.
+    // this is the same figure that chart plots — characters a minute rather than the words a
+    // minute Learn and Practice report, which is the same number over five
+    speed = `${Math.round(hits / time)} `;
   }
 
   return (
