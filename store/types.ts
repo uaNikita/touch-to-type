@@ -3,9 +3,12 @@ import type { StoreApi } from 'zustand/vanilla';
 import type {
   Confusion,
   DefaultState,
+  KeypadSettings,
+  LineSettings,
   Metronome,
   Press,
   RaceState,
+  Theme,
   UserMode,
 } from 'constants/defaultState';
 import type { LearnProgress } from 'constants/learn';
@@ -57,14 +60,17 @@ export interface MainState {
 
 // ---------------------------------------------------------------- fetch
 
-// what GET /api/user answers with, and what server/index.mts builds directly during ssr.
-// one branch per store slice, so setData hands each straight to its own setter — the old
-// /user answered a mongoose document with the modes nested a level shallower, and setData
-// had to reshape it.
+// what GET /api/user answers with, and what server/hydrateStore.mts builds directly during ssr.
+// one branch per store slice, so setData hands each straight to its own setter.
 //
-// `statistic` is deliberately absent. it used to be every session the visitor had ever typed
-// with every keystroke of each, sent on every render; the statistic page asks /api/statistic
-// for the two aggregated row sets it draws instead
+// **every settings branch the payload carries is named here.** `setUserState` takes a deep
+// partial, so a field left out of this type is one that arrives, is stored and typechecks —
+// which is how `theme`, `line` and `keypad` were absent from it for as long as they were.
+// server/controllers/api/user.mts is the other side and the two have to say the same thing.
+//
+// `statistic` is deliberately absent: it used to be every session the visitor had ever typed
+// with every keystroke of each, sent on every render, and the statistic page's own loader reads
+// the aggregated rows now
 export interface UserResponse {
   user: {
     id: string;
@@ -72,26 +78,14 @@ export interface UserResponse {
     name?: string;
     bio?: string | null;
     keyboard: KeyboardName;
+    theme: Theme;
+    line: LineSettings;
+    keypad: KeypadSettings;
     metronome: Metronome;
   };
   // the learn mode's progress, which the server owns: the level it has reached and a score
   // per letter it has seen. a letter nobody has typed yet has no row and no entry here
   learn: LearnProgress;
-}
-
-// the two row sets app/routes/statistic draws, summed and filtered by the server
-export interface StatisticResponse {
-  sessions: {
-    startedAt: string;
-    endedAt: string;
-    hits: number;
-    typos: number;
-  }[];
-  characters: {
-    character: string;
-    hits: number;
-    typos: number;
-  }[];
 }
 
 // ---------------------------------------------------------------- statistic

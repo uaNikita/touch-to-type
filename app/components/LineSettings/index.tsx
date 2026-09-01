@@ -4,6 +4,8 @@ import Setting from 'components/Setting';
 import Grid from 'components/Setting/Grid';
 import Slider from 'components/Slider';
 
+import { METRONOME_MAX_MS, METRONOME_MIN_MS, METRONOME_STEP_MS } from 'constants/defaultState';
+
 import type { LineSettings as Line, Metronome } from 'constants/defaultState';
 
 import styles from './line-settings.module.scss';
@@ -138,9 +140,9 @@ const LineSettings = () => {
             components/TypingActions, which is what actually keeps time */}
         <Slider
           className={styles.slider}
-          min={300}
-          max={2000}
-          step={100}
+          min={METRONOME_MIN_MS}
+          max={METRONOME_MAX_MS}
+          step={METRONOME_STEP_MS}
           defaultValue={metronome.interval}
           onChange={interval => setMetronome({ interval })}
         />

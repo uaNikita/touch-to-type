@@ -23,6 +23,11 @@ import APIError from '../../utils/APIError.mts';
 import authenticate from './authenticate.mts';
 
 import { isKeyboardName } from '../../../constants/languages/types.ts';
+import {
+  METRONOME_MAX_MS,
+  METRONOME_MIN_MS,
+  SETTING_VALUES,
+} from '../../../constants/defaultState.ts';
 
 import type { SessionHandler, SessionUser } from '../../types.mts';
 import type { LearnProgress } from '../../../constants/learn.ts';
@@ -94,27 +99,28 @@ const get: SessionHandler = (req, res, next) => {
     .catch(next);
 };
 
+// absent means "not being changed", so only a value that is actually there is checked
+const allowed = (field: keyof typeof SETTING_VALUES, value: unknown) => (
+  value === undefined || (SETTING_VALUES[field] as readonly unknown[]).includes(value)
+);
+
+const isFlag = (value: unknown) => value === undefined || typeof value === 'boolean';
+
 // the form sends the domain shape — nested metronome and all — so the flattening to columns
 // happens here. reading only these paths is the first of the two whitelists; queries/settings
-// picks again over the column names
+// picks again over the column names.
+//
+// **and the values are checked as well as the keys.** every one of these is a union in
+// constants/defaultState and a class in a stylesheet, so the database refuses anything else —
+// but a constraint violation reaches the browser as a 500 with the generic message, which is
+// the wrong answer to a request that was simply wrong. only `keyboard` used to be checked here,
+// on exactly that reasoning, and the reasoning covers all of them
 const patch: SessionHandler = (req, res, next) => {
   const {
     keyboard, theme, metronome, line, keypad,
   } = req.body ?? {};
 
-  // the one setting worth refusing rather than storing: the check constraint would catch it too,
-  // but a constraint violation reaches the browser as a 500, and this is the field that decides
-  // which keys the whole app types against
-  if (keyboard !== undefined && !isKeyboardName(keyboard)) {
-    next(new APIError({
-      message: 'That is not a keyboard layout this app ships',
-      status: httpStatus.BAD_REQUEST,
-    }));
-
-    return;
-  }
-
-  updateSettings(req.authUser!.id, {
+  const settings = {
     keyboard,
     theme,
     metronomeOn: metronome?.on,
@@ -130,7 +136,55 @@ const patch: SessionHandler = (req, res, next) => {
     keypadFingerColours: keypad?.fingerColours,
     keypadNextKey: keypad?.nextKey,
     keypadSound: keypad?.sound,
-  })
+  };
+
+  // the layout is the one whose list lives elsewhere, and the one worth naming in its own
+  // message: `getKeysFromKeyboard` resolves it during the render, so a value no layout answers
+  // for is not a page that paints oddly — it is every page for that account answering 500
+  if (keyboard !== undefined && !isKeyboardName(keyboard)) {
+    next(new APIError({
+      message: 'That is not a keyboard layout this app ships',
+      status: httpStatus.BAD_REQUEST,
+    }));
+
+    return;
+  }
+
+  const bad = (Object.keys(SETTING_VALUES) as (keyof typeof SETTING_VALUES)[])
+    .find(field => !allowed(field, settings[field]));
+
+  if (bad) {
+    next(new APIError({
+      message: `${bad} has to be one of: ${SETTING_VALUES[bad].join(', ')}`,
+      status: httpStatus.BAD_REQUEST,
+    }));
+
+    return;
+  }
+
+  // the metronome is not a union but it is still a value a column has to hold: the interval is
+  // milliseconds between beats, and the bounds are the ones the slider offers
+  if (
+    !isFlag(settings.metronomeOn)
+    || !isFlag(settings.lineWhitespace)
+    || !isFlag(settings.keypadLabels)
+    || !isFlag(settings.keypadFingerColours)
+    || !isFlag(settings.keypadNextKey)
+    || !isFlag(settings.keypadSound)
+    || (settings.metronomeInterval !== undefined
+      && !(Number.isInteger(settings.metronomeInterval)
+        && settings.metronomeInterval >= METRONOME_MIN_MS
+        && settings.metronomeInterval <= METRONOME_MAX_MS))
+  ) {
+    next(new APIError({
+      message: 'A setting arrived with a value it cannot hold',
+      status: httpStatus.BAD_REQUEST,
+    }));
+
+    return;
+  }
+
+  updateSettings(req.authUser!.id, settings)
     .then(() => res.json(httpStatus[200]))
     .catch(next);
 };

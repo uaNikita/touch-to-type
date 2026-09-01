@@ -26,18 +26,32 @@ import {
 
 import { user } from './authSchema.mts';
 
-import { defaults } from '../constants/defaultState.ts';
+import {
+  defaults,
+  METRONOME_MAX_MS,
+  METRONOME_MIN_MS,
+  SETTING_VALUES,
+} from '../constants/defaultState.ts';
 
 import type {
   KeypadSettings, LineSettings, Theme, UserMode,
 } from '../constants/defaultState.ts';
 import { KEYBOARD_NAMES } from '../constants/languages/types.ts';
 
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { KeyboardName, LanguageName } from '../constants/languages/types.ts';
 import type { TextSource } from '../constants/texts.ts';
 
 // better-auth generates string ids, so every reference to a user is text rather than uuid
 const userId = () => text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' });
+
+// `column in (…)`, built from a list our own source owns rather than from a literal repeated
+// beside it. `sql.raw` because an interpolated value becomes a bind parameter, and drizzle-kit
+// writes those into the migration as `$1` — which is not something a CHECK can be created with.
+// nothing here needs escaping: every value is a member of a const tuple in constants/
+const oneOf = (column: AnyPgColumn, values: readonly (string | number)[]) => sql`${column} in (${
+  sql.raw(values.map(value => (typeof value === 'number' ? String(value) : `'${value}'`)).join(', '))
+})`;
 
 // ---------------------------------------------------------------- texts
 
@@ -130,28 +144,30 @@ export const userSettings = pgTable('user_settings', {
   // the drawing ones below when it is wrong: `getKeysFromKeyboard` resolves it during the
   // render itself, so a value no layout answers for is not a page that paints oddly, it is
   // every page for that account answering 500 with no way back through the ui
-  // `sql.raw` because an interpolated value becomes a bind parameter, and drizzle-kit writes
-  // those into the migration as `$1` — which is not something a CHECK can be created with.
-  // the names are a const tuple in our own source, so there is nothing here to escape
+  check('user_settings_keyboard', oneOf(table.keyboard, KEYBOARD_NAMES)),
+  // every one of these is a value in SETTING_VALUES and a class in a stylesheet, and the list
+  // is read from there rather than written out again — the union that used to be repeated here
+  // is derived from the same table now, so a value added to the app is a value the column will
+  // take. it is refused here as well as in the controller: the two are not one guard — one is
+  // what this app writes, the other is what the column is allowed to hold
+  check('user_settings_theme', oneOf(table.theme, SETTING_VALUES.theme)),
+  check('user_settings_line_font', oneOf(table.lineFont, SETTING_VALUES.lineFont)),
+  check('user_settings_line_weight', oneOf(table.lineWeight, SETTING_VALUES.lineWeight)),
   check(
-    'user_settings_keyboard',
-    sql`${table.keyboard} in (${sql.raw(KEYBOARD_NAMES.map(name => `'${name}'`).join(', '))})`,
+    'user_settings_line_whitespace_mark',
+    oneOf(table.lineWhitespaceMark, SETTING_VALUES.lineWhitespaceMark),
   ),
-  // the union in constants/defaultState has exactly two members and the stylesheet answers
-  // for both. a third value would paint nothing, so the database refuses it
-  check('user_settings_theme', sql`${table.theme} in ('light', 'dark')`),
-  // every one of these is a union in constants/defaultState and a class in a stylesheet. a
-  // value outside the set would draw nothing at all, so it is refused here as well as in the
-  // controller's whitelist — the two are not the same guard: one is what this app writes,
-  // the other is what the column is allowed to hold
-  check('user_settings_line_font', sql`${table.lineFont} in ('sans', 'serif', 'mono')`),
-  check('user_settings_line_weight', sql`${table.lineWeight} in (400, 600)`),
-  check('user_settings_line_whitespace_mark', sql`${table.lineWhitespaceMark} in ('bar', 'bullet')`),
-  check('user_settings_line_caret', sql`${table.lineCaret} in ('line', 'block', 'box', 'underline')`),
-  check('user_settings_line_caret_movement', sql`${table.lineCaretMovement} in ('jump', 'smooth')`),
+  check('user_settings_line_caret', oneOf(table.lineCaret, SETTING_VALUES.lineCaret)),
   check(
-    'user_settings_keypad_design',
-    sql`${table.keypadDesign} in ('classic', 'plain', 'wash', 'temperature')`,
+    'user_settings_line_caret_movement',
+    oneOf(table.lineCaretMovement, SETTING_VALUES.lineCaretMovement),
+  ),
+  check('user_settings_keypad_design', oneOf(table.keypadDesign, SETTING_VALUES.keypadDesign)),
+  // the beat, whose bounds are the slider's rather than a set of names — same two numbers, one
+  // place. without this the column took any integer at all, including a zero
+  check(
+    'user_settings_metronome_interval',
+    sql`${table.metronomeInterval} between ${sql.raw(String(METRONOME_MIN_MS))} and ${sql.raw(String(METRONOME_MAX_MS))}`,
   ),
 ]);
 

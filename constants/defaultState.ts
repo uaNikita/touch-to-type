@@ -58,15 +58,44 @@ export interface Session {
   textId?: number | null;
 }
 
+// milliseconds between beats, and the range the slider offers. it is written here rather than
+// in the slider's props because three things need the same two numbers: the control, the
+// controller that refuses a value outside them, and the column's own check constraint. 300 is
+// about as fast as a beat is still a beat; 2000 is slow enough to walk a lesson to
+export const METRONOME_MIN_MS = 300;
+
+export const METRONOME_MAX_MS = 2000;
+
+export const METRONOME_STEP_MS = 100;
+
 export interface Metronome {
   on: boolean;
   interval: number;
 }
 
+// every value a settings field may hold, written down once as data rather than five times as a
+// union. this is the same shape `LANGUAGE_NAMES` has in constants/languages/types, and for the
+// same reason: a union is gone by run time, and two things need this list while the process is
+// running — `PATCH /api/user`, which refuses anything outside it with a 400, and the check
+// constraints in server/schema.mts, which are built from these lists rather than repeating
+// them. the types below are derived, so a value added here is a value everywhere.
+//
+// a field whose values are a *drawing* decision belongs here. `keyboard` does not — its list is
+// the layouts the app ships, which constants/languages already owns
+export const SETTING_VALUES = {
+  theme: ['light', 'dark'],
+  lineFont: ['sans', 'serif', 'mono'],
+  lineWeight: [400, 600],
+  lineWhitespaceMark: ['bar', 'bullet'],
+  lineCaret: ['line', 'block', 'box', 'underline'],
+  lineCaretMovement: ['jump', 'smooth'],
+  keypadDesign: ['classic', 'plain', 'wash', 'temperature'],
+} as const;
+
 // which set of tokens the document is painted with. it is a preference rather than a fact
 // about the browser, so it is stored the same way the keyboard is — which is also what lets
 // the server put it on <html> before the first byte and never flash the wrong ground
-export type Theme = 'light' | 'dark';
+export type Theme = typeof SETTING_VALUES.theme[number];
 
 // how the typing line is drawn. the interface stays on Inter whatever this says — the line is
 // the one thing on the page the visitor reads for minutes at a time, and it is theirs to set.
@@ -79,14 +108,14 @@ export interface LineSettings {
   // three reading modes, one family tree: Inter, and Source Serif 4 beside Source Code Pro,
   // which share a designer and a skeleton. the stack behind each and mono's own size
   // correction are in `_tokens.scss`; a value nothing recognises reads as `sans`
-  font: 'sans' | 'serif' | 'mono';
-  weight: 400 | 600;
+  font: typeof SETTING_VALUES.lineFont[number];
+  weight: typeof SETTING_VALUES.lineWeight[number];
   whitespace: boolean;
-  whitespaceMark: 'bar' | 'bullet';
+  whitespaceMark: typeof SETTING_VALUES.lineWhitespaceMark[number];
   // the bigger the shape, the louder the current position reads
-  caret: 'line' | 'block' | 'box' | 'underline';
+  caret: typeof SETTING_VALUES.lineCaret[number];
   // smooth is calmer; jumping keeps the beat of each keystroke
-  caretMovement: 'jump' | 'smooth';
+  caretMovement: typeof SETTING_VALUES.lineCaretMovement[number];
 }
 
 // how the on-screen keyboard is drawn, and what it is allowed to give away. `classic` is the
@@ -96,7 +125,7 @@ export interface LineSettings {
 // finger one hue mirrored across both hands, `temperature` makes the left hand warm and the
 // right cool with saturation falling off towards the pinky
 export interface KeypadSettings {
-  design: 'classic' | 'plain' | 'wash' | 'temperature';
+  design: typeof SETTING_VALUES.keypadDesign[number];
   labels: boolean;
   fingerColours: boolean;
   nextKey: boolean;
@@ -198,7 +227,10 @@ export interface DefaultState {
   race: RaceState;
 }
 
-// if value null that's that data can be stored in localStorage
+// what a store starts as before anything is merged over it — the server renders from these,
+// and `mergeState` lays the anonymous state cookie or the account's settings on top. nothing
+// here is ever mutated: every slice clones its own branch, because live state that aliased this
+// object would carry one visitor's typing into the next request
 export const defaults: DefaultState = {
   fetch: {
     anonymousToken: null,
