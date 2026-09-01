@@ -77,6 +77,10 @@ class Track extends Component<TrackProps, TrackState> {
   // what the server has confirmed it holds, which is what the next chunk is measured from
   sentText = '';
 
+  // and the typo count it has been told, so a keystroke that moved neither is not worth a
+  // round trip
+  sentTypos = 0;
+
   awaitingAck = false;
 
   // whether this run has been filed. there are two moments it can be — this racer's own last
@@ -91,7 +95,7 @@ class Track extends Component<TrackProps, TrackState> {
   // still reads the field's speeds right
   gunAt: number | null = null;
 
-  debounceSocketEmitType = _.throttle(() => {
+  sendTyped = _.throttle(() => {
     const {
       props: {
         socket,
@@ -109,9 +113,14 @@ class Track extends Component<TrackProps, TrackState> {
       return;
     }
 
-    const forServer = typed!.slice(this.sentText.length, typed!.length);
+    const chunk = typed!.slice(this.sentText.length);
 
-    if (!forServer) {
+    // nothing the field has not been told: no characters since the last chunk, and no typo
+    // since either. a typo alone is worth an emit — it moves nobody's lane but it is the
+    // Errors column, and a burst of them used to go nowhere because there were no characters
+    // to carry it. the count has to be part of the test as well, or the call the ack makes
+    // below would keep the wire busy with empty chunks for the whole race
+    if (!chunk && typos === this.sentTypos) {
       return;
     }
 
@@ -120,11 +129,11 @@ class Track extends Component<TrackProps, TrackState> {
     // the typo count rides along with the characters, and it is the only way the rest of the
     // field can be told: a typo never leaves here as text, so what the race sees is by
     // construction everything that was right. this is what fills the Errors column
-    socket.emit('type', forServer, typos, (error?: string) => {
+    socket.emit('type', chunk, typos, (error?: string) => {
       this.awaitingAck = false;
 
-      // `sentText` moves on the ack rather than on the emit. it used to move first, so a chunk
-      // the server refused was never offered again: the racer typed to the end while the
+      // both only move on the ack rather than on the emit. `sentText` used to move first, so a
+      // chunk the server refused was never offered again: the racer typed to the end while the
       // server still held them mid-text, and nothing finished them but the 30 s deadline
       if (error) {
         this.setState({ error });
@@ -132,10 +141,11 @@ class Track extends Component<TrackProps, TrackState> {
         return;
       }
 
-      this.sentText += forServer;
+      this.sentText += chunk;
+      this.sentTypos = typos;
 
-      // whatever was typed while that was in flight has not been offered yet
-      this.debounceSocketEmitType();
+      // whatever happened while that was in flight has not been offered yet
+      this.sendTyped();
     });
   }, 300, { leading: false });
 
@@ -220,7 +230,7 @@ class Track extends Component<TrackProps, TrackState> {
 
     // the trailing emit is the one still in flight: it would fire 300 ms from now, on a
     // component nobody is looking at, over a socket the layout above is about to close
-    this.debounceSocketEmitType.cancel();
+    this.sendTyped.cancel();
   };
 
   handleMove = (obj: MovePayload) => {
@@ -332,7 +342,7 @@ class Track extends Component<TrackProps, TrackState> {
 
       wrong = false;
 
-      this.debounceSocketEmitType();
+      this.sendTyped();
 
       // the last character of the text: this racer has stopped typing, whatever the rest of
       // the field is still doing, so this is the moment their run is worth
@@ -341,10 +351,10 @@ class Track extends Component<TrackProps, TrackState> {
       }
     }
     // a typo advances nobody, so nothing about the race changed — but it is a number the rest
-    // of the field is shown, and this is what carries it up. not once the text is done: there
-    // are no characters left to send it with, and the race would answer 'All typed'
+    // of the field is shown, and this is what carries it up. not once the text is done: this
+    // racer has finished, and `Racer.type` refuses anything more from them
     else if (rest!.length) {
-      this.debounceSocketEmitType();
+      this.sendTyped();
     }
 
     typeChar(char, wrong);

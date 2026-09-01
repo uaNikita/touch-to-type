@@ -37,17 +37,24 @@ const Block = () => {
       target.emit('get active race', (id?: string | null) => setRace(id ?? null));
     };
 
-    // this used to refresh the access token and reconnect when the socket answered
-    // 'Token expired'. there is no pair to refresh any more: better-auth renews its own
-    // session cookie, and the handshake reads that, so reconnecting is the whole recovery —
-    // and the expired one has to be closed rather than dropped on the floor, or each failure
-    // leaves a live socket behind with its own handler still able to open the next
+    // the handshake reads better-auth's session cookie, or the anonymous id beside it, and
+    // refuses a visitor carrying neither. reconnecting is the whole of the recovery — the
+    // session may have been renewed since — and the refused socket has to be closed rather than
+    // dropped on the floor, or each failure leaves a live one behind with its own handler still
+    // able to open the next.
+    //
+    // **and it is tried once.** a browser that stores no cookie at all is refused every time,
+    // and a handler that answered by opening another socket was a loop with nothing between its
+    // turns: it reconnected as fast as the server could say no
     let socket = io('/races');
+    let retried = false;
 
     const onError = (error: string) => {
-      if (error !== 'Session expired') {
+      if (error !== 'Session expired' || retried) {
         return;
       }
+
+      retried = true;
 
       socket.disconnect();
 
