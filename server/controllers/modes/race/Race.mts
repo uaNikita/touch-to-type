@@ -442,12 +442,10 @@ class Race {
     return racer;
   }
 
-  // who the next racer is on this track, human or not
-  identity(seed?: string) {
-    return racerIdentity(
-      seed ?? String(this.racers.length),
-      this.racers.map(({ animal: taken }) => taken),
-    );
+  // who the next racer is on this track: an animal drawn from whatever this race has not
+  // handed out yet, so no two lanes carry the same drawing
+  identity() {
+    return racerIdentity(this.racers.map(({ animal: taken }) => taken));
   }
 
   // every status before the gun, which is every status a racer can leave without having raced —

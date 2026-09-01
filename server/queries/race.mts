@@ -11,9 +11,9 @@ import { desc, eq } from 'drizzle-orm';
 import db from '../database.mts';
 import { raceResults, texts } from '../schema.mts';
 
-// one racer's result, as Race.end() has it. the animal is passed rather than derived: the
-// identity pick walks past any animal already on the track, so what they raced as is not
-// something racerIdentity can be asked for again afterwards
+// one racer's result, as Race.end() has it. the animal is passed rather than derived: it is
+// drawn at random from whatever the race had left, so what somebody raced as is a fact about
+// that race and nothing can be asked for it again afterwards
 export interface RaceResult {
   userId: string;
   raceId: string;

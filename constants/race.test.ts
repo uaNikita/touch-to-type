@@ -1,8 +1,8 @@
-// the identity a racer is handed, and the two things about it that are load-bearing rather
-// than cosmetic: it is the same every race for the same visitor (which is what makes being the
-// Otter mean anything), and no two racers on one track can be the same animal (which is what
-// keeps two lanes from carrying the same drawing). plus the ranking, which is what the screen
-// after the flag is drawn from and what a saved result will have to agree with.
+// the identity a racer is handed, and the one thing about it that is load-bearing rather than
+// cosmetic: no two racers on one track can be the same animal, which is what keeps two lanes
+// from carrying the same drawing. the draw itself is random and lasts one race. plus the
+// ranking, which is what the screen after the flag is drawn from and what a saved result will
+// have to agree with.
 
 import { describe, expect, it } from 'vitest';
 
@@ -12,34 +12,33 @@ import {
 } from './race';
 
 describe('racerIdentity', () => {
-  it('gives the same animal to the same seed', () => {
-    expect(racerIdentity('user_123')).toEqual(racerIdentity('user_123'));
-  });
-
   it('names the animal it picked', () => {
-    const { animal, name } = racerIdentity('user_123');
+    const { animal, name } = racerIdentity();
 
     expect(name.toLowerCase().endsWith(animal)).toBe(true);
   });
 
-  it('spreads seeds over the list rather than favouring one animal', () => {
+  it('draws from the whole list rather than favouring one animal', () => {
     const seen = new Set(
-      Array.from({ length: 400 }, (_, i) => racerIdentity(`visitor-${i}`).animal),
+      Array.from({ length: 400 }, () => racerIdentity().animal),
     );
 
-    // not all forty, since a hash over four hundred seeds is allowed to miss a few — what is
-    // being held here is that the pick is spread rather than piling onto one or two
+    // four hundred draws over forty animals miss one only about once in a hundred thousand
+    // runs, and this is a test that runs on every push — what is worth holding is that the
+    // draw is spread rather than piling onto one or two
     expect(seen.size).toBeGreaterThan(ANIMALS.length / 2);
   });
 
-  it('avoids an animal already on the track', () => {
-    const { animal } = racerIdentity('user_123');
+  it('never draws an animal already on the track', () => {
+    // every animal but the last one is taken, so there is exactly one honest answer
+    const free = ANIMALS[ANIMALS.length - 1];
+    const taken = ANIMALS.slice(0, -1);
 
-    expect(racerIdentity('user_123', [animal]).animal).not.toBe(animal);
+    expect(racerIdentity(taken).animal).toBe(free);
   });
 
   it('still answers when every animal is taken', () => {
-    const { animal } = racerIdentity('user_123', ANIMALS);
+    const { animal } = racerIdentity(ANIMALS);
 
     expect(ANIMALS).toContain(animal);
   });

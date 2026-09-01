@@ -3,14 +3,14 @@
 // hands a racer their identity as they join, and the client draws it — and because it is pure,
 // it is the part of the mode a test can actually hold.
 
-// how long a race id is. the server mints it as random bytes, the race route checks the length
-// before it will render anything, and the start page tells an id apart from a refusal by it —
-// three places, and the reason this is a constant rather than a 16 written down in each of them.
+// how long a race id is. the server mints it as random bytes and `useQuickStart` measures the
+// answer to tell an id from a refusal, so the number is written down here rather than as a 16
+// in each of them
 export const RACE_ID_BYTES = 8;
 
 export const RACE_ID_LENGTH = RACE_ID_BYTES * 2;
 
-// the forty animals a racer can be, and the same names the drawings in public/images/animals/
+// the forty animals a racer can be, and the same names the drawings in constants/animals.json
 // carry: a racer's name says which animal they are, so the picture and the name are one thing
 // rather than two that can disagree. the list is deliberately shape-diverse — a silhouette has
 // to be namable at twenty pixels, which is why there is no second cat beside the lynx.
@@ -89,63 +89,30 @@ export const ordinal = (place: number) => {
   return `${place}${teen > 10 && teen < 14 ? 'th' : SUFFIXES[place % 10] || 'th'}`;
 };
 
-// FNV-1a, and a hand-rolled hash rather than node's crypto because this module is isomorphic.
-// what it has to be is stable — the same visitor is the same animal every race, which is the
-// whole of what an identity is here — and it does not have to be unguessable: nothing is
-// authenticated by it.
-const hash = (seed: string) => {
-  let h = 0x811c9dc5;
-
-  for (let i = 0; i < seed.length; i += 1) {
-    h ^= seed.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-
-  return h >>> 0;
-};
+const pickOne = <T>(from: readonly T[]): T => from[Math.floor(Math.random() * from.length)];
 
 // who a racer is on the track: their animal, and the name that carries it.
 //
-// seeded from whatever identifies them for as long as they last — an account id, or the
-// anonymous cookie token — so a visitor is the Otter today and the Otter next week, and being
-// signed in is what makes that outlive a cleared cookie.
+// drawn at random as they join, and it lasts exactly one race. an identity that followed the
+// visitor between races is a different feature and the wrong one for this mode: it would have
+// to be seeded from the account id or the anonymous cookie token, which then decides the
+// drawing everybody else is looking at — so a cleared cookie changes who you appear to be, and
+// two people in the same seat of two rooms are the same animal for no reason anybody can see.
+// a fresh draw says what is true: this is a race, and you are one of the lanes in it.
 //
-// `taken` is the animals already on this track. two racers sharing one would be two identical
-// drawings in two lanes, which is the one thing a racer may not share, so the pick walks
-// forward from the seeded one until it finds a free animal. past forty racers every animal is
-// taken and the seeded one is handed out twice — a duplicate beats no racer at all.
-export const racerIdentity = (seed: string, taken: readonly string[] = []): RacerIdentity => {
-  const h = hash(seed);
-  const from = h % ANIMALS.length;
+// `taken` is the animals already on this track, and the draw is from what is left of the list.
+// two racers sharing one would be two identical drawings in two lanes, which is the one thing a
+// racer may not share. past forty racers there is nothing left to draw from and the whole list
+// is offered again — a duplicate beats no racer at all.
+export const racerIdentity = (taken: readonly string[] = []): RacerIdentity => {
+  const free = ANIMALS.filter(animal => !taken.includes(animal));
 
-  let animal: string = ANIMALS[from];
-
-  for (let i = 0; i < ANIMALS.length; i += 1) {
-    const candidate = ANIMALS[(from + i) % ANIMALS.length];
-
-    if (!taken.includes(candidate)) {
-      animal = candidate;
-
-      break;
-    }
-  }
-
-  // a second slice of the same hash, so the adjective follows the visitor as the animal does
-  const adjective = ADJECTIVES[(h >>> 8) % ADJECTIVES.length];
+  const animal: string = pickOne(free.length ? free : ANIMALS);
 
   return {
     animal,
-    name: `${adjective} ${animal[0].toUpperCase()}${animal.slice(1)}`,
+    name: `${pickOne(ADJECTIVES)} ${animal[0].toUpperCase()}${animal.slice(1)}`,
   };
-};
-
-// mm:ss.d — a race is over in well under a minute, so the tenth of a second is the digit that
-// decides two racers finishing together, and the minutes column is there for the ones that
-// don't. /race/laps rounds to whole seconds instead, and says beside itself why
-export const raceClock = (ms: number) => {
-  const seconds = ms / 1000;
-
-  return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`;
 };
 
 // characters per minute — the unit the whole mode reads out, so nobody's number changes units
