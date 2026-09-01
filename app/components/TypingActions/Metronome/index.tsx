@@ -69,7 +69,12 @@ const Metronome = () => {
 
     const play = () => {
       audio.current!.currentTime = 0;
-      audio.current!.play();
+
+      // `play()` answers a promise, and it rejects rather than throwing: a browser that has not
+      // counted the interaction yet refuses, and the `pause()` in the teardown below rejects
+      // whatever was in flight. neither is worth a word — the beat is a convenience — but an
+      // unhandled rejection every 300 ms is noise nobody can turn off
+      audio.current!.play().catch(() => {});
 
       timeout = setTimeout(play, currentInterval.current);
     };
