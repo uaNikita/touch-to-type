@@ -53,8 +53,8 @@ export interface MainActions {
   // `end - start`, `now - startedAt` and `now - lastAt` the subtractions they are.
   //
   // this moves the session's clock and no mode's. a run belongs to whichever mode is running
-  // it, so that mode is what moves it — `discountAway` and `discountAway` are
-  // what `useTypingLoop` is handed, and each of them calls this one on its way
+  // it, so that mode is what moves it: Learn and Practice each own a `discountAway` that
+  // `useTypingLoop` is handed, and each of them calls this one on its way
   discountAwayTime: (ms: number) => void;
   setIdsCharToType: (ids: string[]) => void;
   // both characters, because a miss is a fact about two of them: `expected` is what the
@@ -66,7 +66,7 @@ export interface MainActions {
   // is 0 for an ordinary one. only this can see a pause nobody blurred through, and only the
   // mode can move its own run, so the number has to travel between them
   addTouch: (expected: string, actual: string) => number;
-  zeroingStatic: () => void;
+  clearSessionStatistic: () => void;
   setGlobalMessage: (message: string | false) => void;
   getKeysFromKeyboard: () => void;
   // the fork between the two ways state is persisted, and it always answers a promise
@@ -206,7 +206,7 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     return discounted;
   },
 
-  zeroingStatic: () => patch({ sessionStatistic: emptySessionStatistic() }),
+  clearSessionStatistic: () => patch({ sessionStatistic: emptySessionStatistic() }),
 
   setGlobalMessage: message => patch({ globalMessage: message }),
 
@@ -223,10 +223,10 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     get().setKeys(keyboard?.keys ?? []);
   },
 
-  // the fork between the two ways state is persisted: postgres for a signed-in visitor,
-  // a cookie and localStorage for everyone else. use it for anything that outlives
-  // the page, and note it always answers with a promise — the saves are throttled, and
-  // a throttled call answers undefined until the first one has run
+  // the fork between the two ways state is persisted: postgres for a signed-in visitor, the
+  // `tt_anonymous_state` cookie for everyone else. use it for anything that outlives the page,
+  // and note it always answers with a promise — the saves are throttled, and a throttled call
+  // answers undefined until the first one has run
   processAction: (saveToClient, saveToServer) => {
     // a render must not write. init() runs during ssr and generates a lesson, which comes
     // through here — and for a signed-in visitor `user.email` is set by then, so this used
@@ -249,9 +249,9 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     get().setIdsCharToType(getIdsFromCharacter(get().main.keys, character))
   ),
 
-  // lights the on-screen keypad and nothing else. advancing a lesson belongs to the
-  // mode, so `typeCharacter` and `typeCharacter` call this one and are themselves what
-  // their mode hands to `useTypingLoop`
+  // lights the on-screen keypad and nothing else. advancing a lesson belongs to the mode, so
+  // each mode's own `typeCharacter` calls this one and is itself what that mode hands to
+  // `useTypingLoop`
   typeChar: (character, wrong) => {
     const characterIds = getIdsFromCharacter(get().main.keys, character);
 

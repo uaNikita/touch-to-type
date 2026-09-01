@@ -70,7 +70,7 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
     // `passages` need to survive the next passage arriving: they are the reading the visitor is
     // looking at while typing it
     startPassage: ({ id, content }) => {
-      core().zeroingStatic();
+      core().clearSessionStatistic();
 
       patch({
         id,

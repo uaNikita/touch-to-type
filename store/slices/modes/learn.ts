@@ -132,10 +132,8 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     lesson: { typed: typed + rest[0], rest: rest.substring(1) },
   }));
 
-  // the whole loop's turning point: the scores move, the level may unlock, and the next
-  // lesson is built from what that leaves. the session is written here too, exactly as the
-  // syllable mode wrote one at the end of each lesson — deliberately without zeroing the
-  // statistic, so a sitting stays one row that the upsert on (user_id, started_at) updates
+  // the whole loop's turning point: the scores move, the level may unlock, the session is
+  // written, and the next lesson is built from what that leaves
   const processFinishLesson: LearnActions['processFinishLesson'] = tally => {
     const { level, letters, metrics, run } = core().learn;
 
@@ -159,15 +157,16 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
     core().processAddStatistic({ mode: 'learn' });
 
-    // and the statistic starts again, so the next lesson is its own row. this used to be left
-    // alone on the grounds that a sitting is one session the upsert keeps bringing up to date —
-    // which held only while `start` stood still, and it does not: `discountAwayTime` pushes it
-    // forward past any pause over five seconds, and a pause between two lessons is exactly one.
-    // the key `(user_id, started_at)` moved with it, so the second lesson inserted a *second*
-    // row carrying the whole sitting's presses over again, and /statistic counted the early
-    // keystrokes twice. one row per lesson is also what makes a row mean the same thing here
-    // as in practice, which writes one per passage
-    core().zeroingStatic();
+    // and the statistic starts again, so the next lesson is its own row — which is what makes a
+    // row mean the same thing here as in practice, where one is a passage.
+    //
+    // **anything keyed on `sessionStatistic.start` has to reckon with it moving.** leaving this
+    // out on the grounds that a sitting is one session the upsert keeps up to date holds only
+    // while that clock stands still, and it does not: `discountAwayTime` pushes it forward past
+    // any pause over five seconds, and a pause between two lessons is exactly one. the upsert's
+    // key `(user_id, started_at)` moves with it, so the second lesson inserts a second row —
+    // carrying the whole sitting's presses over again, since nothing was zeroed
+    core().clearSessionStatistic();
 
     const saved = core().processAction(
       () => anonymousState.path('learn', _.pick(core().learn, ['level', 'letters'])),

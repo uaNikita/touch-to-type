@@ -196,7 +196,7 @@ describe('the keypad', () => {
     const store = makeStore();
 
     store.getState().addTouch('a', 'a');
-    store.getState().zeroingStatic();
+    store.getState().clearSessionStatistic();
     expect(store.getState().main.sessionStatistic).toStrictEqual({
       presses: [],
       confusions: [],
