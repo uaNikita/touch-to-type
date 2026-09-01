@@ -112,13 +112,13 @@ class Racer {
     }
 
     if (typeof string !== 'string') {
-      reject('Not a string');
+      reject('Something arrived that was not typing');
     }
     else if (race.status !== 'ongoing') {
-      reject('Race is not ongoing');
+      reject('That race is not running');
     }
     else if (!this.rest.length) {
-      reject('All typed');
+      reject('You have already typed all of it');
     }
     else {
       const neededString = string.length > this.rest.length
@@ -143,7 +143,7 @@ class Racer {
         accept();
       }
       else {
-        reject('Wrong string');
+        reject('That does not match the text');
       }
     }
   }

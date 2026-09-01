@@ -491,7 +491,7 @@ describe('Racer.type', () => {
 
     one.type('zzz', 0, error => answers.push(error));
 
-    expect(answers).toStrictEqual(['Wrong string']);
+    expect(answers).toStrictEqual(['That does not match the text']);
     expect(one.typed, 'a refused chunk is not half-applied').toBe('');
   });
 

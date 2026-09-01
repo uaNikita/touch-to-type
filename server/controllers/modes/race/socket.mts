@@ -100,7 +100,7 @@ racesNamespace
         const racer = race?.getRacer(socket);
 
         if (!race || !racer) {
-          fn('Race is not exist');
+          fn('The server no longer has that race');
 
           return;
         }
@@ -109,7 +109,7 @@ racesNamespace
       })
       .on('quick start', async (language: string, fn: (data: string) => void) => {
         if (findByParticipant(socket.participant)) {
-          fn('Already have active race');
+          fn('You are already in a race');
 
           return;
         }
@@ -117,7 +117,7 @@ racesNamespace
         // whatever the client says it is typing in, it says over a socket, so it is checked
         // rather than passed to a query
         if (!isLanguageName(language)) {
-          fn('Unknown language');
+          fn('That is not a language this app types in');
 
           return;
         }
