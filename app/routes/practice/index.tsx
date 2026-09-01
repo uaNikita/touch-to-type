@@ -16,7 +16,24 @@ import Metrics from './Metrics';
 import type { PracticeText } from '../../../server/queries/texts.mts';
 import type { Route } from './+types/index';
 
+import styles from './practice.module.scss';
+
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.practice);
+
+// the mode asks a resource route for every text it types, including the first, so the one thing
+// that can fail here is that request — and without a boundary of its own it fails as far up as
+// the root, which takes the header and the whole page with it. the mode is what broke, so the
+// mode is what says so, and reloading is honestly the whole of the recovery: the run in the
+// store is a run in progress and there is nothing of it worth keeping
+export const ErrorBoundary = () => (
+  <>
+    <ModeHead name="Practice">Real passages, one after another</ModeHead>
+
+    <p className={styles.failed}>
+      The next passage did not come through. Reload the page to ask for another one.
+    </p>
+  </>
+);
 
 const Practice = () => {
   const {
@@ -87,7 +104,7 @@ const Practice = () => {
 
   return (
     <>
-      <ModeHead name="Practice">Any text, no limits</ModeHead>
+      <ModeHead name="Practice">Real passages, one after another</ModeHead>
 
       <Actions statistic={<Metrics />} />
 

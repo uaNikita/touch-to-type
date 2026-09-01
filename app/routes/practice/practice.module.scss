@@ -1,0 +1,8 @@
+// the mode's own error boundary, and the only thing this page draws that the shared components
+// do not. it stands in the same column everything else in a mode does, so the sentence begins
+// where the typing line would have
+.failed {
+  width: var(--tt-col-width);
+  margin: var(--tt-space-4) auto;
+  color: var(--tt-error);
+}
