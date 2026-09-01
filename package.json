@@ -79,6 +79,7 @@
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.2",
     "express": "^5",
+    "express-rate-limit": "^8.7.0",
     "http-status": "^2",
     "isbot": "^5.2.1",
     "js-cookie": "^3",
