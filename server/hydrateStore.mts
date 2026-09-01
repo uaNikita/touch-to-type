@@ -4,38 +4,18 @@
 
 import crypto from 'node:crypto';
 
-import LZString from 'lz-string';
-
 import { ANONYMOUS_ID, ANONYMOUS_STATE, COOKIE_MAX_AGE_MS } from 'constants/cookies';
 import { defaults } from 'constants/defaultState';
 import { createAppStore, serialize } from 'store';
 import { init, setData } from 'store/bootstrap';
 import { mergeState } from 'utils';
+import { decode } from 'utils/anonymousState';
 
 import { getSessionUser } from './controllers/api/authenticate.mts';
 import { hydrationPayload } from './controllers/api/user.mts';
 
 import type { Request, Response } from 'express';
 import type { PreloadedState, StoreData } from 'store/types';
-
-// what an anonymous visitor's state cookie decompresses to, or null for anything that is not a
-// json object. three things can go wrong and all three answer the same way — the defaults:
-// LZString hands back null for a string it did not write, JSON.parse throws on one it did not
-// either, and a cookie holding a bare number or an array would reach mergeState as something
-// it cannot spread a slice out of
-const readStateCookie = (cookie: string): Partial<StoreData> | null => {
-  try {
-    const json = LZString.decompressFromEncodedURIComponent(cookie);
-    const state: unknown = json && JSON.parse(json);
-
-    return state && typeof state === 'object' && !Array.isArray(state)
-      ? state as Partial<StoreData>
-      : null;
-  }
-  catch {
-    return null;
-  }
-};
 
 const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState> => {
   const anonymousId = req.cookies[ANONYMOUS_ID];
@@ -48,10 +28,11 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
   // merged over it — the store must never alias the module-level constant
   const objectsToMerge: [Partial<StoreData>, ...object[]] = [{}, defaults];
 
-  // a cookie that did not come out of anonymousState.ts is a visitor's own to send, so nothing
-  // here may throw: it arrives on every request, so one that took the render down would take
-  // every page down until the visitor thought to clear it themselves
-  const fromCookie = stateCookie && readStateCookie(stateCookie);
+  // the same reader the browser uses, which is the point of it being exported: a cookie that
+  // did not come out of anonymousState.ts is a visitor's own to send, and the two halves have
+  // to agree about what a bad one means. it arrives on every request, so one that took the
+  // render down would take every page down until the visitor thought to clear it themselves
+  const fromCookie = stateCookie && decode(stateCookie);
 
   if (fromCookie) {
     objectsToMerge.push(fromCookie);

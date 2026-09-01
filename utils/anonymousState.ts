@@ -16,14 +16,34 @@ import { ANONYMOUS_STATE, browserAttributes } from 'constants/cookies';
 // handed, and the store is what knows the shape
 type TempState = Record<string, unknown>;
 
+// what the cookie decompresses to, or null for anything that is not a json object. **a cookie
+// this module did not write is a visitor's own to send**, so nothing that reads one may throw:
+// it arrives on every request and with every save, and three things can go wrong. LZString
+// answers null for a string it did not compress, and `JSON.parse(null)` is `null` rather than
+// an error — which is the quiet one, since `_.set(null, …)` then does nothing and the visitor
+// silently stops keeping their settings for good. JSON.parse throws on a string it did not
+// write. and a cookie holding a bare number or an array is not something a slice spreads out of.
+//
+// exported because the server reads the same cookie during hydration, and two readers of one
+// value that disagreed about what a bad one means is exactly the bug this is
+export const decode = (compressed: string): TempState | null => {
+  try {
+    const json = LZString.decompressFromEncodedURIComponent(compressed);
+    const state: unknown = json && JSON.parse(json);
+
+    return state && typeof state === 'object' && !Array.isArray(state)
+      ? state as TempState
+      : null;
+  }
+  catch {
+    return null;
+  }
+};
+
 const get = (): TempState => {
   const compressed = Cookies.get(ANONYMOUS_STATE);
 
-  if (!compressed) {
-    return {};
-  }
-
-  return JSON.parse(LZString.decompressFromEncodedURIComponent(compressed));
+  return (compressed && decode(compressed)) || {};
 };
 
 const set = (state: TempState) => {
