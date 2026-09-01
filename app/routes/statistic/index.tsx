@@ -28,6 +28,7 @@ import {
   slowestKeys,
   speedKey,
 } from './rows';
+import useChartColours from './useChartColours';
 
 import { getSessionUserFromRequest } from '../../../server/controllers/api/authenticate.mts';
 import {
@@ -38,6 +39,7 @@ import {
 
 import type { UserMode } from 'constants/defaultState';
 import type { Filter, KeyRow } from './rows';
+import type { ChartColours } from './useChartColours';
 import type { Route } from './+types/index';
 
 import styles from './statistic.module.scss';
@@ -70,43 +72,16 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   return { sessions, characters, confusions };
 };
 
-// carried over from the chartist stylesheet this replaced. hits against typos separate by
-// only ΔE 7.3 under protanopia, which is allowed at that floor as long as something other
-// than colour also tells them apart — that is what the legend is for. chartist drew none,
-// so until now the pair was distinguishable by colour alone
-const HITS = '#59922b';
-const TYPOS = '#f05b4f';
-const SINGLE = '#0544d3';
-
-// the speed chart's three series, one per mode, in a fixed order — a colour follows the mode and
-// not its rank, so filtering one out must not repaint the rest.
-//
-// these three were not chosen by eye. all three pairs were checked for colour-vision deficiency,
-// and the worst of them separates by ΔE 18.6 under deuteranopia against a target of 8, with every
-// fill clearing 3:1 against the surface. that is why it is blue/amber/cyan and not, say,
-// blue/amber/purple — purple sits ΔE 1.5 from this blue under protanopia, indistinguishable.
-// green and red are absent on purpose: they already mean hits and typos on the charts above.
-//
-// re-run the check before touching any of these values, and note the learn slot is the same
-// blue the durability chart uses — the two never share a legend, so it cannot be read as one
-// meaning, but the value has one source here
-const MODE_SERIES: Record<UserMode, { label: string; fill: string }> = {
-  learn: { label: 'Learn', fill: SINGLE },
-  practice: { label: 'Practice', fill: '#d97706' },
-  race: { label: 'Race', fill: '#0891b2' },
+// the speed chart's three series, one per mode, in a fixed order — a colour follows the mode
+// and not its rank, so filtering one out must not repaint the rest. the fills themselves are
+// tokens in _tokens.scss, where both themes' values and the colour-vision check behind them are
+// written down; the learn slot is the same one the durability chart uses, and the two never
+// share a legend, so it cannot be read as one meaning
+const MODE_SERIES: Record<UserMode, { label: string; key: keyof ChartColours }> = {
+  learn: { label: 'Learn', key: 'learn' },
+  practice: { label: 'Practice', key: 'practice' },
+  race: { label: 'Race', key: 'race' },
 };
-
-// recessive on purpose, so the bars are what the eye lands on
-const GRID = '#e6e6e6';
-const INK = '#666';
-
-const axis = {
-  stroke: INK,
-  fontSize: 12,
-  tickLine: false,
-};
-
-const cursor = { fill: GRID, fillOpacity: 0.4 };
 
 // rounded on the free end, square where it meets the baseline
 const radius: [number, number, number, number] = [4, 4, 0, 0];
@@ -181,6 +156,13 @@ const SignInRequired = () => (
 const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']> }) => {
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const colours = useChartColours();
+
+  // the axis labels and the hairline behind the bars, recessive on purpose so the bars are what
+  // the eye lands on
+  const axis = { stroke: colours.axis, fontSize: 12, tickLine: false };
+  const cursor = { fill: colours.grid, fillOpacity: 0.4 };
+
   const filter = useMemo(() => filterFrom(searchParams), [searchParams]);
 
   // already here: the rows arrive with the navigation that asked for them, so there is
@@ -207,6 +189,10 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
 
   return (
     <>
+      {/* the same name the signed-out half of this page carries. it is the page's only <h1>,
+          and without it the charts below were a run of <h3>s under no heading at all */}
+      <h1 className={styles.pageTitle}>Your typing, over time</h1>
+
       <Filters
         defaultValues={{
           mode: filter.mode ?? '',
@@ -259,39 +245,39 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
           </Keys>
         </section>
 
-        <h3 className={styles.title}>Hits and typos depend on characters</h3>
+        <h3 className={styles.title}>Which characters you hit and miss</h3>
         <Chart>
           <BarChart data={rows.characters} barGap={2}>
-            <CartesianGrid stroke={GRID} vertical={false} />
+            <CartesianGrid stroke={colours.grid} vertical={false} />
             {/* a space is a blank tick otherwise, which reads as a bar belonging to nothing */}
             <XAxis dataKey="character" tickFormatter={characterLabel} {...axis} />
             <YAxis allowDecimals={false} {...axis} />
             <Tooltip cursor={cursor} />
             <Legend />
-            <Bar dataKey="hits" name="Hits" fill={HITS} radius={radius} />
-            <Bar dataKey="typos" name="Typos" fill={TYPOS} radius={radius} />
+            <Bar dataKey="hits" name="Hits" fill={colours.hits} radius={radius} />
+            <Bar dataKey="typos" name="Typos" fill={colours.typos} radius={radius} />
           </BarChart>
         </Chart>
 
-        <h3 className={styles.title}>Hits and typos depend on sessions</h3>
+        <h3 className={styles.title}>Hits and typos, session by session</h3>
         <Chart>
           <BarChart data={rows.sessions} barGap={2}>
-            <CartesianGrid stroke={GRID} vertical={false} />
+            <CartesianGrid stroke={colours.grid} vertical={false} />
             <XAxis dataKey="date" {...axis} />
             <YAxis allowDecimals={false} {...axis} />
             <Tooltip cursor={cursor} />
             <Legend />
-            <Bar dataKey="hits" name="Hits" fill={HITS} radius={radius} />
-            <Bar dataKey="typos" name="Typos" fill={TYPOS} radius={radius} />
+            <Bar dataKey="hits" name="Hits" fill={colours.hits} radius={radius} />
+            <Bar dataKey="typos" name="Typos" fill={colours.typos} radius={radius} />
           </BarChart>
         </Chart>
 
         {/* one series per mode, so a legend: three fills cannot tell themselves apart, and the
             heading can no longer name the series the way a single-series chart's does */}
-        <h3 className={styles.title}>Speed depends on sessions</h3>
+        <h3 className={styles.title}>Speed, session by session</h3>
         <Chart>
           <BarChart data={rows.sessions} barGap={2}>
-            <CartesianGrid stroke={GRID} vertical={false} />
+            <CartesianGrid stroke={colours.grid} vertical={false} />
             <XAxis dataKey="date" {...axis} />
             <YAxis allowDecimals={false} {...axis} />
             <Tooltip cursor={cursor} formatter={inTooltip(formatSpeed)} />
@@ -301,7 +287,7 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
                 key={mode}
                 dataKey={speedKey(mode)}
                 name={MODE_SERIES[mode].label}
-                fill={MODE_SERIES[mode].fill}
+                fill={colours[MODE_SERIES[mode].key]}
                 radius={radius}
               />
             ))}
@@ -310,14 +296,14 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
 
         {/* one series, so no legend — the heading names it. duration is a fact about the session
             rather than a rate, so unlike speed it is not distorted by mixing the modes */}
-        <h3 className={styles.title}>Durability of sessions</h3>
+        <h3 className={styles.title}>How long you kept typing</h3>
         <Chart>
           <BarChart data={rows.sessions}>
-            <CartesianGrid stroke={GRID} vertical={false} />
+            <CartesianGrid stroke={colours.grid} vertical={false} />
             <XAxis dataKey="date" {...axis} />
             <YAxis tickFormatter={formatDuration} {...axis} />
             <Tooltip cursor={cursor} formatter={inTooltip(formatDuration)} />
-            <Bar dataKey="durability" name="Durability" fill={SINGLE} radius={radius} />
+            <Bar dataKey="durability" name="Durability" fill={colours.learn} radius={radius} />
           </BarChart>
         </Chart>
       </div>

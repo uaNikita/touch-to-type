@@ -18,6 +18,14 @@
   font-weight: normal;
 }
 
+// the page's own name, over the filters. the charts each carry an <h3> and there was nothing
+// above them, so the page began at the third level of a heading tree that had no first
+.pageTitle {
+  margin: var(--tt-space-5) 0 var(--tt-space-4);
+  font-size: var(--tt-text-2xl);
+  font-weight: normal;
+}
+
 .title {
   margin-top: 80px;
   margin-bottom: 10px;
