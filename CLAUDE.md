@@ -1870,9 +1870,19 @@ minute per account, shared across the three of them, answered with a 429 and a `
 The number is a ceiling on abuse rather than a budget anybody types against: a finished lesson
 or passage is one write a minute, and the settings save is throttled to one a second, so
 dragging the metronome slider for a solid minute is the busiest a real visitor gets and still
-leaves half of it unused. **It counts by account, not by address**, which is why it is forty
-lines: every route it guards is behind `authenticate`, so there is a session id to key on and
-nothing here has to decide which of the addresses in an `x-forwarded-for` is the visitor.
+leaves half of it unused.
+
+It is **`express-rate-limit` configured**, not a counter of ours — that was written by hand
+first, and forty lines of `Map` was the wrong trade for one reason: the counting is the easy
+half. What the library is actually for is the store behind it, and an in-process counter is
+wrong the day there are two servers — which is then a `store:` option rather than a rewrite.
+Three of its settings are decisions: **`keyGenerator` returns the account id**, so which of the
+addresses in an `x-forwarded-for` belongs to the visitor stays a question for one place (see
+below) rather than two, and the two `validate` checks it turns off are the ones that only matter
+to a limiter that keys by address; **`standardHeaders: 'draft-7'`** rather than the newer
+draft-8, which puts a hash of the key in the header — a stable pseudonym per account on every
+response is a thing to have a reason for; and **`handler` hands the refusal to `next()` as an
+`APIError`**, so a 429 carries the request id and is logged beside every other refusal.
 
 **`/api/auth` is not in it, because better-auth rate-limits itself** — and by default, in
 production only. Its own rules are already the tight ones: three requests per ten seconds to
