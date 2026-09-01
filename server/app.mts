@@ -67,6 +67,37 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 
+// the headers every response carries whatever answers it, and the reason each is here rather
+// than left to a `helmet` dependency: there are four of them and each one is a decision.
+//
+// **there is deliberately no Content-Security-Policy yet.** it is the one that would actually
+// buy something, and it is also the one that silently breaks a page when it is wrong — the
+// react-router handler emits inline scripts to carry the loader data across, and the race mode
+// opens a websocket. it needs an inventory and a route-by-route check in a real browser, which
+// is a piece of work rather than a line here.
+app.use((req, res, next) => {
+  // a stylesheet served as text/plain is a stylesheet a browser may decide is a script
+  res.set('X-Content-Type-Options', 'nosniff');
+
+  // nothing here belongs in a frame, and the two headers are the same statement to browsers
+  // eight years apart. a typing surface inside somebody else's page is clickjacking with extra
+  // steps: every keystroke goes to a drill the visitor cannot see
+  res.set('X-Frame-Options', 'DENY');
+  res.set('Content-Security-Policy', 'frame-ancestors \'none\'');
+
+  // the path is on no referrer that leaves the origin. /verify carries a token in its query
+  // and the personal pages are personal — an outbound link from either should not name them
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+  // and only over the connection that proves it can be honoured. set on plain http it would be
+  // a promise the deployment may not be able to keep, which is a site nobody can reach
+  if (req.secure) {
+    res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+
+  next();
+});
+
 // robots.txt only asks a crawler not to fetch the page. this asks it not to index it, which
 // is the part that matters when someone else links to it. a 404 anywhere adds the header from
 // the route module instead, since only the router knows a path matched nothing
