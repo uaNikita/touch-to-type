@@ -15,6 +15,7 @@ import {
   bigint,
   boolean,
   check,
+  index,
   integer,
   pgTable,
   primaryKey,
@@ -235,6 +236,12 @@ export const typingSessions = pgTable('typing_sessions', {
   endedAt: timestamp('ended_at', { withTimezone: true, precision: 3 }).notNull(),
 }, table => [
   unique('typing_sessions_user_started_at').on(table.userId, table.startedAt),
+  // the unique above already serves every lookup by user, since `user_id` leads it. this one
+  // is for the two things that read the *text*: `on delete set null` makes postgres check this
+  // column for every catalogue row removed — a sequential scan per row without it, and the
+  // seed's `--replace` removes the whole catalogue — and `pickText`'s NOT EXISTS asks which
+  // texts an account has already been through
+  index('typing_sessions_user_text').on(table.userId, table.textId),
 ]);
 
 // one row per distinct character of a session, where mongo nested an array inside the
@@ -320,6 +327,9 @@ export const raceResults = pgTable('race_results', {
   // a racer has one result per race. the write is a single insert per race, so this guards
   // against a retry rather than against a race condition — and makes one possible later
   unique('race_results_user_race').on(table.userId, table.raceId),
+  // nothing reads this table by text, but `on delete set null` does: without it, removing one
+  // catalogue row scans every result ever recorded
+  index('race_results_text_id').on(table.textId),
   check('race_results_place', sql`${table.place} between 1 and ${table.fieldSize}`),
   check('race_results_progress', sql`${table.progress} between 0 and 1`),
 ]);

@@ -92,6 +92,13 @@
       "when": 1788237387854,
       "tag": "0012_perpetual_baron_strucker",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1788272057665,
+      "tag": "0013_shiny_tusk",
+      "breakpoints": true
     }
   ]
 }
