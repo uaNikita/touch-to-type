@@ -14,7 +14,7 @@ import styles from './delete-account.module.scss';
 
 interface DeleteAccountValues {
   deleteMyAccount: string;
-  confirmNewPassword: string;
+  password: string;
 }
 
 // nothing is read off a successful delete — a refusal is the only body that matters
@@ -35,7 +35,7 @@ const validate = (values: DeleteAccountValues): ValidationErrors => {
 
   return {
     ...errors,
-    ...validatePassword('confirmNewPassword', values.confirmNewPassword),
+    ...validatePassword('password', values.password),
   };
 };
 
@@ -57,22 +57,32 @@ const DeleteAccountModal = () => {
 
   const submit = (values: DeleteAccountValues) => {
     // the typed-out confirmation phrase is the form's own guard and never leaves the browser;
-    // better-auth wants the password under `password`, and the cascades in the schema take
-    // the settings, texts, sessions and keystrokes with the row
-    const body = { password: values.confirmNewPassword };
+    // better-auth wants the account password under `password`, and the cascades in the schema
+    // take the settings, sessions, keystrokes and race results with the row.
+    //
+    // the field is `password` rather than the `confirmNewPassword` it was named after: there is
+    // no new password here, and /settings/account already has a field of that name in the form
+    // behind this modal — two controls with one `field-` id, so the label in front reached the
+    // input behind
+    const body = { password: values.password };
 
     return fetchJSON<DeleteAccountResponse>('/api/auth/delete-user', { body })
       .then(res => {
-        if (res.ok) {
-          logOut();
+        if (!res.ok) {
+          if (res.data.errors) {
+            setServerErrors(setError, res.data.errors);
+          }
 
+          return undefined;
+        }
+
+        // after the sign-out rather than beside it: `logOut` clears every slice when its own
+        // request comes back, and a message set before that is one it wipes a moment later
+        return logOut().then(() => {
           navigate('/');
 
-          setGlobalMessage('Accound was deleted');
-        }
-        else if (res.data.errors) {
-          setServerErrors(setError, res.data.errors);
-        }
+          setGlobalMessage('Your account has been deleted.');
+        });
       });
   };
 
@@ -89,7 +99,7 @@ const DeleteAccountModal = () => {
         />
 
         <Field
-          name="confirmNewPassword"
+          name="password"
           component={RenderField}
           type="password"
           label="Confirm your password"

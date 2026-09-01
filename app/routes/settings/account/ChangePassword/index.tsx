@@ -65,12 +65,9 @@ const Block = () => {
     return fetchJSON<ChangePasswordResponse>('/api/auth/change-password', { body })
       .then(res => {
         if (res.ok) {
-          setGlobalMessage('Password was changed');
+          setGlobalMessage('Your password has been changed.');
 
           reset();
-
-          // remove focus from fields
-          window.focus();
         }
         else if (res.data.errors) {
           setServerErrors(setError, res.data.errors);
