@@ -1,52 +1,12 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
-
 import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig } from 'vite';
 import autoprefixer from 'autoprefixer';
-import { optimize } from 'svgo';
 
 const root = import.meta.dirname;
 
 // react-router's plugin owns the outputs: build/client for the browser and build/server for the
 // ssr bundle, whose entry is named below. there is no index.html and no manifest to walk — <Links>
 // and <Scripts> in root.tsx emit the tags the express shell used to build by hand
-const clientDir = path.join(root, 'build/client');
-
-// publicDir is copied verbatim and never goes through the bundler, so the images
-// in it get their only minification pass here, in place, after the copy
-const minifyPublicSvg = () => ({
-  name: 'minify-public-svg',
-  apply: 'build',
-
-  // both environments build in one `react-router build`, and only one of them copies public/
-  /** @param {{ name: string }} environment */
-  applyToEnvironment: environment => environment.name === 'client',
-
-  async closeBundle() {
-    const dir = path.join(clientDir, 'images');
-    let files;
-
-    try {
-      files = await fs.readdir(dir, { recursive: true, withFileTypes: true });
-    }
-    catch {
-      return;
-    }
-
-    await Promise.all(files
-      .filter(file => file.isFile() && file.name.endsWith('.svg'))
-      .map(async file => {
-        const filePath = path.join(file.parentPath, file.name);
-        const source = await fs.readFile(filePath, 'utf8');
-
-        await fs.writeFile(filePath, optimize(source, {
-          path: filePath,
-          multipass: true,
-        }).data);
-      }));
-  },
-});
 
 export default defineConfig({
   root,
@@ -89,7 +49,6 @@ export default defineConfig({
   // the tests read vitest.config.mts instead, which is why nothing here has to know about them
   plugins: [
     reactRouter(),
-    minifyPublicSvg(),
   ],
 
   build: {

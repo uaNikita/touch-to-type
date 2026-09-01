@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from 'react-router';
 
-import 'perfect-scrollbar/css/perfect-scrollbar.css';
 import 'react-day-picker/style.css';
 
 import 'static/styles/main.scss';
