@@ -356,7 +356,14 @@ and the chain that gets it there has three links:
    - builds initial state with `mergeState` (`utils/index.ts`), merging `defaults` ←
      `tt_anonymous_state` (LZString-compressed JSON of anonymous user state). Arrays replace
      rather than merge. The leading `{}` in `objectsToMerge` is what keeps the store from
-     *being* `defaults` when nothing overrides it;
+     *being* `defaults` when nothing overrides it. **The cookie is read through `decode` in
+     `utils/anonymousState.ts`, and so is the browser's own read** — a value that arrives from
+     outside, that a visitor can edit and an old version of the app could have written, must
+     mean one thing on both sides. The browser's read had no guard at all: LZString answers
+     `null` for a string it did not write, `JSON.parse(null)` is `null` rather than a throw, and
+     `_.set(null, …)` then does nothing — so one bad cookie stopped an anonymous visitor
+     keeping anything, silently and for good. `utils/anonymousState.test.ts` pins the four ways
+     it can be bad;
    - with a session → `setData(await hydrationPayload(authUser))`, the same payload
      `GET /api/user` answers with, built from the database rather than fetched. Otherwise mints
      an anonymous token and sets `tt_anonymous_id` — through `res.cookie`, which is exactly the
@@ -799,8 +806,12 @@ uses `components/Form/Field` for each input:
   local `active` flag, none of which react-hook-form has.
 - Field errors from the API arrive as `{ field: message }` too; push them in with
   `components/Form/setServerErrors` (this replaced `SubmissionError`).
-- `RenderField` builds its `id` as `field-${name}`, and two forms on `/settings/account` both
-  have a `confirmNewPassword` field — the ids collide there.
+- **`RenderField` builds its `id` as `field-${name}`, so a field name is a document-wide id.**
+  `/settings/account` had two `confirmNewPassword` fields — the change-password form and the
+  delete-account modal in front of it — which is one `field-confirmNewPassword` in the document
+  whenever that modal is open, and a label that reached the input behind it. The modal's is
+  `password` now, which it always was: there is no new password in a delete confirmation. Two
+  forms on one page may not share a field name.
 
 ### State and slices
 
@@ -1767,6 +1778,17 @@ carry a token. `robots.txt` only asks a crawler not to fetch; the header is what
 of the index when someone links to it from outside. A 404 adds nothing on top: a crawler does not
 index an error response, and a route that also set the header would append a second copy of it.
 
+**Four security headers sit on the middleware above it**, hand-written rather than pulled in with
+`helmet`, because there are four and each is a decision: `nosniff`; `X-Frame-Options: DENY` with
+`frame-ancestors 'none'` beside it, since a typing surface in somebody else's frame is
+clickjacking with every keystroke going to a drill the visitor cannot see; a referrer policy,
+because `/verify` carries a token in its query; and HSTS **only when `req.secure`** — set over
+plain http it is a promise the deployment may not be able to keep, which is a site nobody can
+reach. **There is deliberately no full Content-Security-Policy yet**, and it is the one that
+would actually buy something: the react-router handler emits inline scripts to carry the loader
+data across and the race mode opens a websocket, so it needs an inventory and a route-by-route
+check in a real browser rather than a line in that middleware.
+
 `controllers/index.mts` mounts `notFound` from `errors.mts` under `/api` after the api router,
 which it did not have to before: what follows now is the react-router handler, and without it an
 unmatched `/api` path would be answered with the 404 *page*.
@@ -2235,6 +2257,13 @@ from when a race was something picked off a list. Its loader reads `getLaps` and
 account like `/statistic` — same shape, a `null` loader answer and a sign-in page in place of the
 rows, at 200 rather than as a redirect. It stays because it is the only reader of `race_results`:
 without it that table, `saveRaceResults`, `getLaps` and `onResults` are all a write into nowhere.
+
+**It sits outside `routes/race/layout.tsx`, url notwithstanding, and that is the point of the
+layout being the socket rather than the section.** Under it, a page of rows out of postgres
+opened a `/races` connection, asked whether the visitor was in a race and drew a loader until
+the handshake answered — so the page was a spinner in the server markup and joined the racing
+namespace to read its own history. `app/routes.ts` is a flat table of urls, so taking it out of
+the layout costs nothing but its own `meta`, which it now has.
 Two things are worth fixing before it earns a link back — a lap's **time** is only comparable
 within one text, where a **speed** (which `cpm` will work out from the time and the text's length)
 is comparable across all of them; and a first place out of a field of one is not a ranking, so a
