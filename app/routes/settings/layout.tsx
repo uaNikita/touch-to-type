@@ -59,6 +59,9 @@ const Block = () => {
   return (
     <div className="sub-layout">
       <nav className="sub-layout__menu">
+        {/* the section's name, and the page's only heading — the same shape /options has */}
+        <h1 className="sub-layout__title">Settings</h1>
+
         {links}
       </nav>
       <div className="sub-layout__content">

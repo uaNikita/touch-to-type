@@ -68,9 +68,9 @@ const SignUp = () => {
 
   return (
     <div className="auth">
-      <h3 className="auth__title">
+      <h1 className="auth__title">
         Registration
-      </h3>
+      </h1>
 
       {submitted ? (
         <p>

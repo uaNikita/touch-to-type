@@ -18,7 +18,11 @@ const Block = () => (
       <Logo />
     </div>
 
-    <Outlet />
+    {/* the same landmark the rest of the app has — these four pages sit outside the header's
+        layout, so they would otherwise be the only ones without one */}
+    <main>
+      <Outlet />
+    </main>
   </>
 );
 

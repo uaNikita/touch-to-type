@@ -31,12 +31,15 @@
   font-size: var(--tt-text-sm);
 }
 
+// an <h1>, so the size and the weight are both said out loud rather than inherited — a
+// browser's own heading styles are 2em and bold, and this screen is meant to be quiet
 .name {
   display: inline-flex;
   align-items: center;
   gap: var(--tt-space-2);
   font-family: var(--tt-font-display);
   font-size: var(--tt-text-lg);
+  font-weight: 400;
   line-height: 1.2;
   color: var(--tt-ink);
 }

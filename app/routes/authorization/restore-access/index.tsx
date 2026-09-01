@@ -55,9 +55,9 @@ const RestoreAccess = () => {
   return (
     <FormProvider {...methods}>
       <form className="auth auth__form" onSubmit={handleSubmit(submit)}>
-        <h3 className="auth__title">
+        <h1 className="auth__title">
           Password reset
-        </h3>
+        </h1>
 
         {submitted
           ? (

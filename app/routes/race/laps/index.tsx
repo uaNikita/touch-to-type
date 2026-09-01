@@ -62,48 +62,57 @@ const Empty = () => (
 );
 
 const Block = ({ loaderData }: Route.ComponentProps) => {
+  // the page's name, over whichever of the three things below it has to draw. it is the same
+  // heading in all three because they are the same page: your races, or the reason there are
+  // none to show yet
+  const title = <h1 className={styles.title}>Your races</h1>;
+
   if (!loaderData) {
-    return <SignInRequired />;
+    return <>{title}<SignInRequired /></>;
   }
 
   const { laps } = loaderData;
 
   if (!laps.length) {
-    return <Empty />;
+    return <>{title}<Empty /></>;
   }
 
   return (
-    <ol className={styles.laps}>
-      {laps.map(({
-        raceId, animal, place, fieldSize, timeMs, progress, finishedAt, text,
-      }) => (
-        <li key={raceId} className={styles.lap}>
-          <span className={styles.place}>
-            {ordinal(place)}
-            <span className={styles.field}>of {fieldSize}</span>
-          </span>
+    <>
+      {title}
 
-          {/* the animal is on the row because it can differ from race to race — the pick walks
-              past one already on the track — so "which one was I" is a real question. the
-              drawing rather than the word: it is the thing that was on the lane */}
-          <Animal name={animal} className={styles.animal} />
+      <ol className={styles.laps}>
+        {laps.map(({
+          raceId, animal, place, fieldSize, timeMs, progress, finishedAt, text,
+        }) => (
+          <li key={raceId} className={styles.lap}>
+            <span className={styles.place}>
+              {ordinal(place)}
+              <span className={styles.field}>of {fieldSize}</span>
+            </span>
 
-          <span className={styles.when}>
-            {format(new Date(finishedAt), 'd MMM, HH:mm')}
-          </span>
+            {/* the animal is on the row because it differs from race to race — it is drawn at
+                random from whatever that race had free — so "which one was I" is a real
+                question. the drawing rather than the word: it is the thing that was on the lane */}
+            <Animal name={animal} className={styles.animal} />
 
-          <span className={styles.time}>
-            {timeMs === null
-              ? `${Math.round(progress * 100)}%`
-              : clock(timeMs)}
-          </span>
+            <span className={styles.when}>
+              {format(new Date(finishedAt), 'd MMM, HH:mm')}
+            </span>
 
-          {/* what was being typed. a retired text leaves the row without one, and the row is
-              still a race that happened */}
-          {text && <span className={styles.text}>{text}</span>}
-        </li>
-      ))}
-    </ol>
+            <span className={styles.time}>
+              {timeMs === null
+                ? `${Math.round(progress * 100)}%`
+                : clock(timeMs)}
+            </span>
+
+            {/* what was being typed. a retired text leaves the row without one, and the row is
+                still a race that happened */}
+            {text && <span className={styles.text}>{text}</span>}
+          </li>
+        ))}
+      </ol>
+    </>
   );
 };
 

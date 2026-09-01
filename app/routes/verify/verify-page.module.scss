@@ -4,7 +4,18 @@
   align-items: center;
 }
 
-.text {
+// the page's name. the form below it says `New password` on its own field, so this is the one
+// place the visitor is told what the link they followed was for
+.title {
   margin-top: 80px;
+  font-size: var(--tt-text-xl);
+  font-weight: normal;
+  text-align: center;
+}
+
+// and the two states that are a sentence rather than a form. the margin is the title's when
+// there is one above it
+.text {
+  margin-top: var(--tt-space-4);
   text-align: center;
 }

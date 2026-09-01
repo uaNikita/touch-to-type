@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import classNames from 'classnames';
 import { SlidersHorizontal } from 'lucide-react';
 
@@ -23,6 +23,29 @@ interface ContextualSettingsProps {
 // preference: what it holds is, and each of those saves itself
 const ContextualSettings = ({ title, typingChrome = false, children }: ContextualSettingsProps) => {
   const [open, setOpen] = useState(false);
+
+  // Escape closes it, which is what a panel opened over something is expected to do — and here
+  // it is the one thing a visitor cannot do with the keyboard otherwise: the gear reopens on
+  // Enter, so tabbing back to it to shut the panel is the long way round. it is not attached
+  // while the panel is closed, so it can never take an Escape meant for anything else.
+  //
+  // deliberately no click-outside: this panel belongs to the line being typed, and a keystroke
+  // anywhere in it is typing rather than dismissal — see `useTypingLoop`
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener('keydown', close);
+
+    return () => document.removeEventListener('keydown', close);
+  }, [open]);
 
   // the typing loop reads this off `relatedTarget` when the surface is blurred, and it is what
   // holds the veil down: a visitor reaching for the settings of the very line they are typing

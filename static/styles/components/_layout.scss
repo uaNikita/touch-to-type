@@ -15,6 +15,16 @@
   }
 }
 
+// the page's own landmark, and it carries the column the pages are written against: they were
+// direct children of the flex above until <main> went between, so it passes the same context on
+// rather than becoming a block that the two of them then disagree about
+.layout > main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
 // the footer's hairline belongs at the bottom of the window even on a short page, which is
 // what the column above and this are between them
 .layout > footer:last-child {

@@ -76,7 +76,7 @@ const VerifyPage = () => {
       <p key="text" className={styles.text}>
         This link is incomplete.
         <br />
-        <Link className="buttom" to="/authorization/restore-access">
+        <Link className="button" to="/authorization/restore-access">
           Ask for a new one
         </Link>
       </p>
@@ -89,7 +89,7 @@ const VerifyPage = () => {
         <br />
         you can use your new password from now.
         <br />
-        <Link className="buttom" to="/authorization/sign-in">
+        <Link className="button" to="/authorization/sign-in">
           Log in
         </Link>
       </p>
@@ -121,7 +121,14 @@ const VerifyPage = () => {
         <Logo />
       </div>
 
-      {content}
+      {/* this page has no layout of its own, so the landmark and the heading are here. all
+          three states below are the same page — choosing a new password — whether the link is
+          good, spent or already used */}
+      <main>
+        <h1 className={styles.title}>Choose a new password</h1>
+
+        {content}
+      </main>
     </>
   );
 };

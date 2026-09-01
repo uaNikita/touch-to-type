@@ -1,6 +1,13 @@
 // your own races, one row each. the .item/.button pair this replaced dressed a hardcoded list
 // of rooms to join, which is not what the tab is any more.
 
+// the page's name, over the rows or over the reason there are none
+.title {
+  margin: var(--tt-space-5) 0 var(--tt-space-4);
+  font-size: var(--tt-text-xl);
+  font-weight: normal;
+}
+
 .laps {
   list-style: none;
 }

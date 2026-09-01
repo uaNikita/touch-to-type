@@ -34,7 +34,11 @@ const ModeHead = ({ name, children, aside }: ModeHeadProps) => {
   return (
     <div className={styles.intro}>
       <div className={classNames(styles.what, { [styles.head]: !children })}>
-        <span className={styles.name}>{name}</span>
+        {/* an <h1> rather than the span it was: this is the one heading a typing screen has,
+            and without it the three modes were pages with no heading at all — which is what
+            somebody arriving by keyboard or screen reader has to find the page by. it is drawn
+            exactly as it was, weight included */}
+        <h1 className={styles.name}>{name}</h1>
 
         {children
           ? (

@@ -168,9 +168,9 @@ const Block = () => {
 
   return (
     <div className="auth">
-      <h3 className="auth__title">
+      <h1 className="auth__title">
         Log In
-      </h3>
+      </h1>
 
       {content}
     </div>
