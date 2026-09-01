@@ -11,6 +11,7 @@ import { status as httpStatus } from 'http-status';
 import { saveTypingSession } from '../../queries/statistic.mts';
 import APIError from '../../utils/APIError.mts';
 import authenticate from './authenticate.mts';
+import rateLimit from './rateLimit.mts';
 
 import type { SessionHandler } from '../../types.mts';
 import type { UserMode } from '../../../constants/defaultState.ts';
@@ -100,6 +101,6 @@ const save: SessionHandler = (req, res, next) => {
 
 const router = express.Router();
 
-router.post('/', authenticate, save);
+router.post('/', authenticate, rateLimit, save);
 
 export default router;

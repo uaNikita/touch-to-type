@@ -21,6 +21,7 @@ import { getLearnProgress } from '../../queries/learn.mts';
 import { createSettings, getSettings, updateSettings } from '../../queries/settings.mts';
 import APIError from '../../utils/APIError.mts';
 import authenticate from './authenticate.mts';
+import rateLimit from './rateLimit.mts';
 
 import { isKeyboardName } from '../../../constants/languages/types.ts';
 import {
@@ -192,6 +193,6 @@ const patch: SessionHandler = (req, res, next) => {
 const router = express.Router();
 
 router.get('/', authenticate, get);
-router.patch('/', authenticate, patch);
+router.patch('/', authenticate, rateLimit, patch);
 
 export default router;
