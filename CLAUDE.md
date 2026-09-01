@@ -17,9 +17,9 @@ the server both run and so must not be able to disagree about),
 both read out and so must mean the same thing in either),
 `app/routes/statistic/rows.test.ts` (over the chart arithmetic, which has to agree with
 what postgres answers, and over the filter's two directions, which have to agree with each
-other), `constants/race.test.ts` (over the identity a racer is handed, which has to be the same
-one every race, and over the ranking, which the result screen and a saved result both have to
-read the same way) and
+other), `constants/race.test.ts` (over the identity a racer is handed, where the load-bearing
+part is that no two on one track can be the same animal, and over the ranking, which the result
+screen and a saved result both have to read the same way) and
 `server/controllers/modes/race/Race.test.mts` (over the race lifecycle, where every failure is
 a race that hangs rather than a value that comes out wrong — the only one of the six that is
 about *timers*, and it also pins who a finished race is written down for, and the lobby's two
@@ -203,7 +203,7 @@ environment, and `vite.config.mjs` only has to say what is different about each:
 
 | Environment | Entry | Output | Notes |
 |---|---|---|---|
-| `client` | react-router's own `entry.client.tsx` | `build/client/assets/*-<hash>.{js,css}` + `public/` copied verbatim | one chunk per route, so a page loads what it needs; an svgo pass over `build/client/images`, which the thirty transport icons were the only inhabitants of — the plugin is guarded and does nothing while there are none |
+| `client` | react-router's own `entry.client.tsx` | `build/client/assets/*-<hash>.{js,css}` + `public/` copied verbatim | one chunk per route, so a page loads what it needs |
 | `ssr` | `server/app.mts` | `build/server/index.js`, which exports `app` | deps stay external except `react-day-picker` |
 
 The ssr entry is **the express app**, not a react entry — that is the whole of why one module
@@ -276,6 +276,16 @@ module left in the tree is for: `routes/not-found` owns the status and hands the
 a second — `routes/authorization/sign-in` handed its form to `components/SignInForm`, because the
 header rendered the same one in a drop-down — and the form moved into the route module when that
 drop-down went, so all four authorization pages are now written where they are answered.
+
+**The two layouts each wrap their `<Outlet />` in a `<main>`, and every page has exactly one
+`<h1>`.** `routes/layout.tsx` covers everything under the header and `routes/authorization`
+covers the four pages outside it, so there is one landmark to skip the header with — there was
+none at all. `.layout > main` in `_layout.scss` passes the column flex through, because the
+pages were written as direct children of it. The heading rule is why `ModeHead` draws the mode's
+name as an `<h1>` (a `<span>` left the three typing screens with no heading whatsoever) and why
+`/statistic` grew one over its filters, where the charts were a run of `<h3>`s under nothing.
+A page that wants a boundary of its own exports one: `routes/practice` does, so a failed request
+for the next passage stops at the mode rather than taking the header down with it at the root.
 
 `react-router typegen` (which `npm run typecheck` runs first) writes a mirror of the route tree
 into `.react-router/types`: one `+types/` directory per route module, plus the declaration for
@@ -977,7 +987,7 @@ there for the same reason and is easy to miss, because it is gitignored: it is r
 material rather than source, and the mock's generated runtime alone is 850 errors deep — enough
 to fail `npm run build`, which runs the lint.
 
-`npm run build` runs `npm run lint` and then `npm run typecheck`, stopping on either, so a
+`npm run build` runs `npm run lint`, `npm run typecheck` and `npm test`, stopping on any, so a
 broken build never reaches Heroku. `npm start` does **not** run them — do it yourself while
 working.
 
@@ -1177,8 +1187,8 @@ that takes the focus out — and **`'chrome'` is deliberately not away**, since 
 pressed in the line's own settings types.
 
 **Two clocks are moved and each is moved by its owner.** `discountAwayTime(ms)` is the core's
-half and touches the session's clock alone; `discountLearnAway` and `discountPracticeAway` are
-the mode's, and each calls the core's on its way to moving its own run. `useTypingLoop` takes
+half and touches the session's clock alone; Learn and Practice each own a
+`discountAway`, and each calls the core's on its way to moving its own run. `useTypingLoop` takes
 that handler as **`onAway`** and `TypingText` threads it down — **the default is
 `discountAwayTime` alone**, which is exactly right for a surface with no run clock of its own.
 Race is the surface that wants the default: its clock is `Race.startedAt` on the server, which
@@ -1427,6 +1437,13 @@ on hover and gold while open: it shares the screen with the line being read and 
 compete with it. Whether the panel is open is component state and deliberately not a
 preference — what it *holds* is, and each of those saves itself.
 
+**Escape closes it and a click outside deliberately does not.** The gear reopens on Enter, so
+tabbing back to it to shut the panel is the long way round and Escape is the only way a keyboard
+had — but dismissing on an outside click would be wrong for the line's own panel, where a
+keystroke anywhere is typing rather than dismissal (see [Typing loop](#typing-loop)). The
+listener is attached only while the panel is open, so it can never take an Escape meant for
+something else.
+
 Both components therefore grew a column wrapper (`.wrap`, `.column`) carrying the width
 and the air that used to be on the line and the board. That is what the gear is positioned
 against, and it is why the panel opens inside the column rather than pushing the line out of
@@ -1664,13 +1681,24 @@ This replaced a `useEffect` + `fetchJSON` against `GET /api/statistic` that had 
 answer beside the url it came from, so that a slow response could not be drawn against a newer
 axis. A loader has no such race, and the endpoint is gone — `POST /api/statistic` stays.
 
-- **Colours live in the component**, not the stylesheet, because Recharts takes them as
-  props. The stylesheet keeps only the height, which `ResponsiveContainer` needs from its
-  parent or it measures zero and draws nothing.
-- The hits/typos green and red are the pair chartist used, and they separate by **ΔE 7.3
-  under protanopia** — allowed only when something besides colour also distinguishes them.
-  The legend is that something; chartist rendered none. Don't drop it, and don't add a
-  third series to those two charts without re-checking the separation.
+- **Colours are tokens in `_tokens.scss` like every other colour**, and `useChartColours`
+  (beside the page) is what fetches them — Recharts takes a colour as a *prop*, so something
+  has to. They were written out in the component for exactly that reason and stayed light-theme
+  values on a dark page: `GRID` was `#e6e6e6`, a bright hairline on `--tt-bg: #1a1918`. The
+  hook is a `useSyncExternalStore` over a `MutationObserver` on `<html>`'s `data-theme`, which
+  is what makes it a subscription rather than an effect that writes state — and what keeps it
+  from depending on `ThemeSync` having run first. The stylesheet also keeps the height, which
+  `ResponsiveContainer` needs from its parent or it measures zero and draws nothing.
+- The hits/typos green and red separate by **ΔE 6.8 under protanopia** on the light ground —
+  allowed only when something besides colour also distinguishes them. The legend is that
+  something; chartist rendered none. Don't drop it, and don't add a third series to those two
+  charts without re-checking the separation.
+- **The dark values are not the light ones lightened, and the reason is worth keeping.** The
+  light pair clears deficient vision largely on *lightness*: its green is much darker than its
+  red. Held to one lightness — which is right for the finger inks, where nothing may shout —
+  the same two hues collapse to ΔE 2.1 under deuteranopia. So the dark set keeps a deliberate
+  lightness spread and re-checks: ΔE 10.9 for hits/typos and 8.8 for the three modes, every
+  fill between 3:1 and 9:1 against the dark ground.
 - **The speed chart draws one series per mode**, which is why `SessionRow` carries
   `speed_<mode>` keys rather than a flat `speed` — recharts leaves a gap for an absent key, where
   a zero would claim the visitor typed that mode and scored nothing. The reasoning is beside
@@ -1837,11 +1865,21 @@ a settings request reached fields no form owns.
 
 **`user_settings` is flat and the store is not.** `user.line` and `user.keypad` are eleven
 columns — `line_*` and `keypad_*` — for the same reason the metronome is two: a check
-constraint can guard a column and cannot guard a key inside a json blob. Every union in
-`constants/defaultState` is a `check` on the way in, so a value no stylesheet answers for is
-refused by the database as well as by the whitelist. The nesting is rebuilt in
-`controllers/api/user.mts`, which is the only place that mapping is written down — `payload`
+constraint can guard a column and cannot guard a key inside a json blob. The nesting is rebuilt
+in `controllers/api/user.mts`, which is the only place that mapping is written down — `payload`
 one way, `patch` the other.
+
+**Every value those columns may hold is `SETTING_VALUES` in `constants/defaultState.ts`, and
+three things read that one table**: the union types below it, which are *derived* from it the
+way `LanguageName` is derived from `LANGUAGE_NAMES`; the `check` constraints in
+`server/schema.mts`, built through the `oneOf` helper there rather than written out again; and
+`PATCH /api/user`, which refuses anything outside the list with a **400**. That last one is the
+half that was missing: the whitelist in `queries/settings.mts` is over *keys*, so every value
+but `keyboard` went to postgres unchecked and a bad one came back as a 500 with the generic
+message — which is the wrong answer to a request that was simply wrong, and is the exact
+reasoning the `keyboard` check already carried. `METRONOME_MIN_MS`/`MAX_MS` are the same idea
+for the one setting that is a range rather than a set: the slider, the controller and the
+column's own constraint (migration `0012`) are three readers of two numbers.
 
 Errors: throw `APIError` (`server/utils/APIError.mts`); `server/errors.mts` normalizes those into
 JSON. It used to normalize mongoose's `ValidationError` too; nothing produces one now — the
@@ -1963,10 +2001,17 @@ Server→client: `registered`, `move` (status + optional counter/users), `error`
 reported rather than observed.** A typo never leaves the browser as text — the client sends only
 what was right — so the count is the only way the *rest of the field* can be shown an error
 column at all, which the design's lanes have. It sits between the string and the ack because
-socket.io wants the ack last, so every caller passes one and `Bot` passes a zero. It also means
-the client emits on a wrong keystroke, which it never used to: nothing about the race moved, but
-the number did. What it is **not** is a record — nothing is decided by it, and a session is still
-written by the client that counted the keystrokes.
+socket.io wants the ack last. What it is **not** is a record — nothing is decided by it, and a
+session is still written by the client that counted the keystrokes.
+
+**Which means the client's `sendTyped` has to test the count as well as the characters.** It is
+a `_.throttle` (it was called `debounceSocketEmitType`, which named the wrong thing), and it
+bailed out on an empty chunk — so a burst of typos, which moves no characters, went nowhere and
+the Errors column on everybody else's screen sat still until the racer got the key right. The
+guard is now "no characters *and* no typo since the last ack", and both `sentText` and
+`sentTypos` move only on the ack. Both halves of that are load-bearing: an empty chunk is
+something `Racer.type` accepts, so testing the characters alone would let the follow-up call
+the ack makes keep the wire busy with empty chunks for the whole race.
 
 `Race` (`Race.mts`) is a status machine: `created` → `waiting for racers` (the lobby's two
 clocks) → `final countdown` (3 · 2 · 1 · Go) → `start` → `ongoing` (polls progress every 500 ms)
@@ -2031,7 +2076,7 @@ waiting in advance for the second racer, and a third makes the table jump. That 
 round; the jump is rare and it is good news.
 
 **A race of one is a lap against the clock, and it is drawn as one.** The lanes give a solo
-finisher their time, speed and errors, and `Lanes` withholds the cup — a gold trophy for beating
+finisher their speed and their errors, and `Lanes` withholds the cup — a gold trophy for beating
 nobody is the kind of flattery that makes a visitor trust the rest of the screen less.
 `fieldSize` in `race_results` is 1, which the `place between 1 and fieldSize` check is happy with.
 
@@ -2046,10 +2091,16 @@ and **Race again** is the only thing that converts one back into the other — w
 not to bury it.
 
 **A racer's identity comes from `constants/race.ts`** — 40 animals, and a name that carries the
-animal ("Swift Otter"), seeded from whatever identifies the visitor for as long as they last, so
-they are the same animal every race and being signed in is what makes that outlive a cleared
-cookie. The pick walks forward past animals already on the track: two racers sharing one would be
-two identical drawings in two lanes. `RacerView.id` is **opaque and race-scoped**; it used to be
+animal ("Swift Otter"), **drawn at random from whatever the race has not handed out yet, and
+lasting exactly one race**. The draw is from what is free rather than from the whole list,
+because two racers sharing an animal would be two identical drawings in two lanes; past forty
+racers there is nothing left and the whole list is offered again. It was seeded from the
+account id or the anonymous cookie token for a while, on the grounds that being the Otter every
+week means something — and the wiring never delivered that (`addRacer` passed no seed, so the
+animal came from the racer's *position* in the room), which is worth knowing because the shape
+is what was wrong rather than the code: an identity that follows the visitor lets a cleared
+cookie change who they appear to be, and puts two strangers in the same seat of two rooms in
+the same costume. `RacerView.id` is **opaque and race-scoped**; it used to be
 `participant` — the account id, or the anonymous cookie token the handshake accepts as identity —
 and that went out to every other racer in the room. `RacerData.you` is how a client now knows
 which lane is its own.
@@ -2132,9 +2183,10 @@ again** button takes the same place after the flag, because it answers the same 
 happens next.
 
 **`constants/race.ts` owns the ranking and the two figures.** `rank` places finishers by the clock
-and everyone else behind them by how far they got; `ordinal` spells a place, `raceClock` a time and
-`cpm` a speed. They are there rather than in the component because a saved result has to say the
-same thing the visitor was shown.
+and everyone else behind them by how far they got; `ordinal` spells a place and `cpm` a speed. They
+are there rather than in the component because a saved result has to say the same thing the
+visitor was shown. There is no clock among them: nothing in the mode prints a time, so the
+`raceClock` that formatted one is gone — bring it back with the column that needs it.
 
 **What is left over after the flag is one sentence, and one rule decides it** — **a race may not
 be a place to lose**. The table already carries everybody's place, speed and errors, so

@@ -14,9 +14,9 @@ const initialState = (): RaceState => ({ ...defaults.race });
 // key, and what changes it is an ordinary function over the store built below.
 //
 // what that buys is the flat namespace back. an action inside the store is a name no other
-// slice may ever use — which is why `updateCharToType` and `updateCharToType`
-// are spelled the way they are, and why `store/index.ts` needs a runtime guard against a
-// collision at all. a name here is this module's own.
+// slice may ever use — Learn and Practice both want `updateCharToType` and could not both have
+// it, which is why `store/index.ts` needs a runtime guard against a collision at all. a name
+// here is this module's own, and each of them is `updateCharToType` again.
 export default (): Slice<'race'> => ({ race: initialState() });
 
 export interface RaceActions {

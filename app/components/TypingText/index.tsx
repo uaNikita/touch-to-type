@@ -90,7 +90,7 @@ const nodes = (text: string, mark: string) => text.split(/([ \n])/).map((part, i
   return <Fragment key={key}>{part}</Fragment>;
 });
 
-// the typing surface, and the one place it is drawn — all four modes render through this. when
+// the typing line, and the one place it is drawn — all three modes render through this. when
 // they each rolled their own, Race's was plain spans and the hidden-characters setting quietly
 // did nothing there. see typing-text.module.scss for what the block looks like and why.
 //

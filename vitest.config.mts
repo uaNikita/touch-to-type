@@ -6,11 +6,11 @@ import { defineConfig } from 'vitest/config';
 //
 // **two projects, and the split is what decides `import.meta.env.SSR`.** vitest derives the
 // transform mode from the environment: node means ssr, and the store's two isomorphic guards
-// (`processAction`, `fetchJSON`) then short-circuit — so under a single node project no test
-// could ever reach the half of the store that writes to a cookie or to localStorage, and one
-// that asserted on it would pass without executing it. anything isomorphic therefore belongs
-// to the jsdom project, where SSR is false and those writes land in a real (if virtual)
-// document. `server` is for the half node runs itself, where ssr semantics are the honest ones.
+// (`processAction`, `requestJSON`) then short-circuit — so under a single node project no test
+// could ever reach the half of the store that writes a cookie, and one that asserted on it
+// would pass without executing it. anything isomorphic therefore belongs to the jsdom project,
+// where SSR is false and those writes land in a real (if virtual) document. `server` is for the
+// half node runs itself, where ssr semantics are the honest ones.
 const aliases = { resolve: { tsconfigPaths: true } };
 
 export default defineConfig({
