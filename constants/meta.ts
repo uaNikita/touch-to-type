@@ -52,8 +52,8 @@ export const copy = {
 
   practice: {
     title: `Practice — ${site}`,
-    description: 'Real passages, one after another, drawn from quotes, motivational writing '
-      + 'and plain word drills. Finish one and the next arrives on its own.',
+    description: 'Real passages, one after another — quotes, things worth knowing, and lines '
+      + 'written for this app. Finish one and the next arrives on its own.',
   },
 
   race: {
@@ -61,10 +61,16 @@ export const copy = {
     description: 'Race other typists in real time and see who finishes the text first.',
   },
 
+  laps: {
+    title: `Your races — ${site}`,
+    description: 'Every race you have run: where you came in, how long it took, and which '
+      + 'animal you were.',
+  },
+
   options: {
     title: `Options — ${site}`,
-    description: 'Choose the keyboard layout: English, Russian, or the Russian typewriter '
-      + 'layout.',
+    description: 'The keyboard layout and how much the board on screen gives away, plus how '
+      + 'the typing line is drawn.',
   },
 
   statistic: {
@@ -79,10 +85,11 @@ export const copy = {
       + 'account.',
   },
 
+  // the page a password-reset link lands on, and only that: better-auth confirms an address on
+  // an endpoint of its own and redirects, so nothing verifies an email here any more
   verify: {
-    title: `Email verification — ${site}`,
-    description: 'Confirm your email address to activate the account and keep your typing '
-      + 'progress across devices.',
+    title: `Choose a new password — ${site}`,
+    description: 'Set a new password for your account from the link that was emailed to you.',
   },
 
   notFound: {

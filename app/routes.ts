@@ -61,8 +61,8 @@ export default [
     route('practice', 'routes/practice/index.tsx'),
     route('practice/next', 'routes/practice/next.ts'),
 
-    // the socket decides whether either of these is reachable at all, so the mode is a layout
-    // over both.
+    // the socket decides whether the mode is reachable at all, so it is a layout over the one
+    // page that needs one.
     //
     // `race` is the whole mode and not a menu in front of it: opening it asks the server for a
     // room and the same page then waits, runs and reports. it was `race/:raceId` for the race
@@ -76,8 +76,14 @@ export default [
     // sit at /game is gone entirely
     layout('routes/race/layout.tsx', [
       route('race', 'routes/race/index.tsx'),
-      route('race/laps', 'routes/race/laps/index.tsx'),
     ]),
+
+    // and `race/laps` is deliberately *outside* that layout, url notwithstanding. the layout is
+    // the socket: it opens a connection, asks whether the visitor is in a race and holds a
+    // loader until that answers. laps needs none of it — it is rows out of postgres — so under
+    // the layout it opened a race connection to read its own history, and the page was a
+    // spinner in the server markup for as long as the handshake took
+    route('race/laps', 'routes/race/laps/index.tsx'),
 
     // rendered in place rather than redirected to: a 301 onto an error page tells a crawler
     // the url permanently moved, and hides the typo from the visitor. /404 keeps its own url

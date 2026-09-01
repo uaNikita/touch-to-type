@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { format } from 'date-fns';
 
+import { copy, pageMeta } from 'constants/meta';
 import { ordinal } from 'constants/race';
 import Animal from 'components/Animal';
 
@@ -10,6 +11,10 @@ import { getLaps } from '../../../../server/queries/race.mts';
 import type { Route } from './+types/index';
 
 import styles from './laps.module.scss';
+
+// its own, where it used to inherit the race section's: the page sits outside that layout now,
+// and "your races" is a different thing from the mode they were run in
+export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.laps);
 
 // how many races back the page goes. it is a page about how you have been doing lately rather
 // than an archive, and there is no paging behind it yet
