@@ -15,6 +15,20 @@ const aliases = { resolve: { tsconfigPaths: true } };
 
 export default defineConfig({
   test: {
+    // **threads rather than the default `forks`, and it is a fix rather than a preference.**
+    // vitest starts one worker per test file and waits on a handshake with a timeout it does
+    // not expose. a forked *process* on windows is slow enough to miss it — spawning six of
+    // them, each booting jsdom, failed roughly one run in three with `Failed to start forks
+    // worker … Timeout waiting for worker to respond`, and a run that fails that way still
+    // reports the project that did start as passing. that is the dangerous half: 94 tests
+    // silently not run, under a green-looking summary.
+    //
+    // nothing here needs a process of its own — no native module, no `process.chdir`, no
+    // module-level state shared across files — and a worker thread starts in a fraction of the
+    // time while keeping the same per-file isolation. measured: environment setup went from
+    // 9–283 s to steady single digits
+    pool: 'threads',
+
     projects: [
       {
         ...aliases,
