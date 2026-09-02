@@ -13,6 +13,16 @@ module.exports = {
   // the origin canonical and og:url are built from. empty means both are omitted
   // rather than emitted wrong, which is what an unset PUBLIC_URL gives on heroku
   publicUrl: 'http://localhost:5550',
+
+  // how better-auth is to work out which address a request came from — server/auth.mts is the
+  // only reader, and the comment there says what turns on it. both are empty here because
+  // nothing sits in front of a local server, and because better-auth answers localhost for
+  // itself outside production
+  clientIp: {
+    header: '',
+    trustedProxies: [],
+  },
+
   // this file is committed, so the three OAuth credentials are read from the environment for
   // the same reason PGPASSWORD and BETTER_AUTH_SECRET are — see .env.example. they used to sit
   // here in plain text, and they are in git history: whoever wires mail up again has to issue

@@ -40,6 +40,17 @@ export interface DatabaseConfig {
   password?: string;
 }
 
+// what better-auth identifies a visitor by, and the whole of what stands between a rate limit
+// per address and one shared bucket for everybody — see `advanced.ipAddress` in server/auth.mts.
+// both are deployment facts, so both are empty until production.cjs fills them from the
+// environment
+export interface ClientIpConfig {
+  // one header the platform sets itself, e.g. 'cf-connecting-ip'
+  header: string;
+  // the proxies in front of the app, as addresses or CIDR ranges
+  trustedProxies: string[];
+}
+
 export interface MailConfig {
   user: string;
   clientId: string;
@@ -58,6 +69,7 @@ export interface AppConfig {
   port: number;
   allowIndexing: boolean;
   publicUrl: string;
+  clientIp: ClientIpConfig;
 }
 
 // config.get is generic over a type it has no way to infer, so without this every

@@ -51,6 +51,18 @@ const uptime = () => Math.round(process.uptime() * 1000);
 const start = async () => {
   log.info('starting', { ms: uptime(), mode: serveBuild ? 'build' : 'vite' });
 
+  // better-auth limits sign-ins by address, and behind a proxy it can only work one out if it
+  // is told how — see `advanced.ipAddress` in server/auth.mts for what the fallback costs.
+  // said here rather than there because auth.mts is constructed once per module graph and this
+  // is the process, and said at start-up rather than on the request that first needs it
+  if (process.env.NODE_ENV === 'production') {
+    const { header, trustedProxies } = getConfig('clientIp');
+
+    if (!header && !trustedProxies.length) {
+      log.warn('no client ip configured: sign-ins are rate-limited in one bucket for everybody. set CLIENT_IP_HEADER or TRUSTED_PROXIES');
+    }
+  }
+
   app.use(favicon(path.join(import.meta.dirname, '../public/favicon.png')));
 
   if (serveBuild) {

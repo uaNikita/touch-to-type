@@ -134,6 +134,12 @@ in there — they come from the environment, so a committed file never carries t
 > `secretKey` signed the retired JWT pair and is gone entirely. With the mail variables unset,
 > which is the normal local state, signup answers as usual and delivers nothing.
 
+One of `CLIENT_IP_HEADER` and `TRUSTED_PROXIES` has to be set once the site is public: they
+are how better-auth works out which address a request came from, and without either every
+visitor it cannot identify shares one rate-limit bucket — three sign-ins per ten seconds for
+the whole site. `.env.example` says what each takes; the server warns on start-up when neither
+is set in production.
+
 Two switches that look alike: `SERVE_BUILD=1` serves the bundle from `build/` (that's
 `start-prod`), while `NODE_ENV=production` switches the config file. Locally you only want
 the first — `production.cjs` expects Heroku variables and crashes without them.

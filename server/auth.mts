@@ -15,6 +15,7 @@ import { createSettings } from './queries/settings.mts';
 import sendMail from './utils/sendMail.mts';
 
 const { from } = getConfig('mail');
+const { header: clientIpHeader, trustedProxies } = getConfig('clientIp');
 
 // the tables live in server/authSchema.mts and are registered on the drizzle instance in
 // server/database.mts, which is where the adapter looks them up
@@ -63,6 +64,29 @@ export const auth = betterAuth({
         subject: 'Account registration',
         html: emailTemplates.emailVerification({ url }),
       });
+    },
+  },
+
+  // **which address a request came from, and it is not a detail.** better-auth rate-limits
+  // its own routes by ip — three sign-ins per ten seconds — and it reads that ip out of
+  // x-forwarded-for. a chain carrying more than one address is unresolvable without knowing
+  // which hops are proxies, so it resolves to nothing and every unidentified visitor shares a
+  // single bucket: three sign-ins per ten seconds for the whole site, which anyone can put
+  // themselves into deliberately by sending an x-forwarded-for of their own for the proxy to
+  // append to.
+  //
+  // both ways out are deployment facts and both are empty until production.cjs fills them, so
+  // an option is only passed when it has a value — an empty `ipAddressHeaders` would mean no
+  // header is read at all rather than the default one. express's own `trust proxy` does not
+  // cover any of this: better-auth reads its own options.
+  //
+  // it fails closed either way. what it must never be given is a header a client can set for
+  // itself, which is an unlimited number of sign-in attempts under as many identities as the
+  // attacker cares to invent
+  advanced: {
+    ipAddress: {
+      ...(clientIpHeader ? { ipAddressHeaders: [clientIpHeader] } : {}),
+      ...(trustedProxies.length ? { trustedProxies } : {}),
     },
   },
 

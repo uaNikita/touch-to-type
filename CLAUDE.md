@@ -1895,9 +1895,17 @@ reads it from `x-forwarded-for`, and — with no `advanced.ipAddress.trustedProx
 a header carrying *more than one* address, falling back to a single shared bucket for everybody
 it could not identify. That is three sign-ins per ten seconds across the whole site, and anyone
 can put themselves in it deliberately by sending an `x-forwarded-for` of their own for the proxy
-to append to. Setting `trustedProxies`, or `ipAddressHeaders` to a header the platform sets and
-a client cannot forge, is a deployment fact rather than a code one — but it is not optional once
-this is public. express's `trust proxy` does *not* cover it: better-auth reads its own options.
+to append to. express's `trust proxy` does *not* cover it: better-auth reads its own options.
+
+**Which of the two ways out to take is a deployment fact, so it is a config key rather than a
+literal**: `clientIp` — `CLIENT_IP_HEADER`, one header the platform sets *and overwrites*
+(`cf-connecting-ip`, `fly-client-ip`, `true-client-ip`), or `TRUSTED_PROXIES`, the proxies' own
+addresses and CIDR ranges, which is what lets the forwarded chain be walked from the right.
+`auth.mts` passes each only when it has a value, since an empty `ipAddressHeaders` would mean no
+header is read at all rather than the default one — and **a header a client can set for itself is
+worse than none**, being an unlimited number of sign-in attempts under as many identities as
+somebody cares to invent. Unset is the honest fallback rather than a guess, and
+`server/index.mts` says so on start-up in production, where the limiter is on.
 
 **The request itself is `utils/api.ts` and the store holds only what a response *means*.**
 `requestJSON` builds the request, parses the answer and hands both back; `fetchJSON` is the
@@ -2000,11 +2008,11 @@ synchronously, and why nothing mails a password any more.
 Config: the `config` package, reached only through `server/config.mts` — which forces
 `NODE_CONFIG_DIR` to `server/config`, declares `AppConfig`, and exports the typed `get` every
 call site uses. `default.cjs` holds dev values; `production.cjs` reads `env.dbhost`,
-`env.dbport`, `env.dbuser`, `env.dbpassword`, `env.PORT`, `env.ALLOW_INDEXING` and
-`env.PUBLIC_URL`. Both are CommonJS because the `config` package `require`s them by name, and
+`env.dbport`, `env.dbuser`, `env.dbpassword`, `env.PORT`, `env.ALLOW_INDEXING`,
+`env.PUBLIC_URL` and the `clientIp` pair (`env.CLIENT_IP_HEADER`, `env.TRUSTED_PROXIES`). Both are CommonJS because the `config` package `require`s them by name, and
 both ports go through `Number()` there since `AppConfig` declares them as numbers. **`AppConfig`
-declares no secret at all** — `database`, `mail`, `port`, `allowIndexing`, `publicUrl` and
-nothing else; the two real secrets (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never enter the config
+declares no secret at all** — `database`, `mail`, `port`, `allowIndexing`, `publicUrl`,
+`clientIp` and nothing else; the two real secrets (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never enter the config
 layer, and the `secretKey` that signed the retired JWT pair is gone outright. Deploy target is
 Heroku (`Procfile`, `heroku-postbuild`).
 
