@@ -96,6 +96,7 @@ otherwise resolve two different copies of `react-router`, and every page would a
 | `npm run db-seed` | fill the text catalogue; refuses to run over a non-empty table unless you add `-- --replace` |
 | `npm run db-studio` | drizzle's table browser |
 | `npm run fonts` | refetch the three webfaces and rewrite `static/styles/_fonts.scss` — only needed when the request in `scripts/fonts.mts` changes |
+| `npm run mail-token` | mint a `MAIL_REFRESH_TOKEN` for the gmail account mail is sent from — needed once the OAuth client is issued, and again every seven days while google still lists it as "Testing" |
 
 ## Layout
 

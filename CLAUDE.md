@@ -1999,7 +1999,11 @@ nodemailer's own stack, so an `APIError` thrown inside it misses the promise cha
 `process` as an uncaught exception. That is not hypothetical: signing up used to kill the server
 rather than answer 503. The three OAuth values come from `MAIL_CLIENT_ID` / `MAIL_CLIENT_SECRET`
 / `MAIL_REFRESH_TOKEN` in the environment (see `.env.example`), and unset is the normal local
-state — sign-up then answers as usual and delivers nothing.
+state — sign-up then answers as usual and delivers nothing. **`npm run mail-token`
+(`scripts/mail-token.mts`) is what mints the third of them**, and it is a script rather than a
+note because the token is not a one-off: google expires the refresh tokens of an app it still
+lists as *Testing* after seven days, so publishing the consent screen is part of wiring mail up
+rather than a later tidy.
 
 Two templates, `email-verification` and `password-reset`, compiled **synchronously** at import
 and both taking better-auth's `url` verbatim. `server/email-templates/index.mts` says why
