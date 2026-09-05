@@ -1,0 +1,6 @@
+touchtotype
+
+<%= body %>
+
+--
+You are getting this because this address is used for an account at touchtotype.

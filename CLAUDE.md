@@ -2005,9 +2005,26 @@ note because the token is not a one-off: google expires the refresh tokens of an
 lists as *Testing* after seven days, so publishing the consent screen is part of wiring mail up
 rather than a later tidy.
 
-Two templates, `email-verification` and `password-reset`, compiled **synchronously** at import
+Two messages, `email-verification` and `password-reset`, compiled **synchronously** at import
 and both taking better-auth's `url` verbatim. `server/email-templates/index.mts` says why
 synchronously, and why nothing mails a password any more.
+
+**A message is two files and the chrome is two more, and both axes are deliberate.**
+`layout.{html,txt}` is the chrome — the mark, the hairline, the footer and the dark-theme
+block — so that what is the same in every message is written once; `<name>.{html,txt}` is
+only what sits inside it. And every message exists in **both** html and plain text, sent
+together as `EmailContent`, because html alone is one more reason for a spam filter to hold
+a transactional mail. The two halves are written rather than generated from one another, so
+the wording is a thing to keep in step by hand.
+
+**These are the one place in the tree allowed to write a colour out by hand**, the fragments
+as much as the layout. A mail client resolves no custom property and sees no stylesheet of
+ours, so every value in there is a token from `_tokens.scss` copied literally — light inline
+on the elements, dark in a `prefers-color-scheme` block that only Apple Mail and Outlook
+honour. That block is not a second design: it is what stops a client inverting the message
+on its own guess. Change a token and grep the hex. The button is a `<td>` carrying the
+border and the padding rather than an `<a>` carrying them, because Outlook draws mail with
+Word's engine and ignores padding on an inline element.
 
 Config: the `config` package, reached only through `server/config.mts` — which forces
 `NODE_CONFIG_DIR` to `server/config`, declares `AppConfig`, and exports the typed `get` every

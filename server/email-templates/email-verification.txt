@@ -1,0 +1,12 @@
+Confirm your email address
+
+One link and the account is yours. Signing in won't go through until this address is
+confirmed, so this is the last step rather than a formality.
+
+Verify your email address:
+<%= url %>
+
+The link works for an hour.
+
+If you didn't sign up, ignore this. The account stays unconfirmed, and unconfirmed means
+nobody can sign in to it.
