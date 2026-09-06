@@ -38,6 +38,11 @@ import _ from 'lodash';
 
 import { dark, font, light } from './theme.mts';
 
+// the app's name, from the one place it is written down. a relative path rather than the
+// `constants` alias, because node loads this half of server/** itself and nothing rewrites
+// the prefix for it
+import { site } from '../../constants/meta.ts';
+
 import type { EmailTemplate, EmailTemplates } from '../types.mts';
 
 // read from the project root rather than from beside this module, for the same reason config.mts
@@ -74,8 +79,8 @@ const page = (name: string, title: string): EmailTemplate => {
     const button = ({ label }: { label: string }) => buttonMarkup({ ...style, ...data, label });
 
     return {
-      html: layouts.html({ ...style, title, body: html({ ...style, ...data, button }) }),
-      text: layouts.text({ title, body: text(data) }),
+      html: layouts.html({ ...style, site, title, body: html({ ...style, ...data, button }) }),
+      text: layouts.text({ site, title, body: text(data) }),
     };
   };
 };

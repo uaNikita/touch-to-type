@@ -14,6 +14,8 @@
   flex: 0 0 auto;
 }
 
+// the tracking is the design's, set when the mark was one lowercase word. it is three words
+// now and the value still holds — -0.02em is mild enough not to close the spaces up
 .word {
   font-family: var(--tt-font-display);
   font-weight: 600;

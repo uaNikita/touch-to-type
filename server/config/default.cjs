@@ -36,7 +36,11 @@ module.exports = {
 
   mail: {
     user: 'touchtotype@gmail.com',
-    from: 'Touch to type <touchtotype@gmail.com>',
+
+    // the display name is the app's, and this is the one copy of it that cannot import the
+    // name from constants/meta.ts — the `config` package require()s this file as CommonJS.
+    // the address either side of it is an address rather than the name, and does not follow it
+    from: 'Touch to Type <touchtotype@gmail.com>',
     clientId: env.MAIL_CLIENT_ID || '',
     clientSecret: env.MAIL_CLIENT_SECRET || '',
     refreshToken: env.MAIL_REFRESH_TOKEN || '',

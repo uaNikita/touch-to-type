@@ -27,7 +27,7 @@ const Block = () => (
       <h1 id="top">How this works</h1>
 
       <p className="prose-lead">
-        Hi. <em>Touch to type</em> is a place to teach your fingers the keyboard, so that your
+        Hi. <em>Touch to Type</em> is a place to teach your fingers the keyboard, so that your
         head can get on with what you were actually trying to write. You don’t need an account
         and you don’t need to set anything up — press a key and you have started.
       </p>
@@ -324,13 +324,13 @@ const Block = () => (
 
       <figure className={styles.fonts}>
         <span className={styles.face}>Inter</span>
-        <span className={styles.specimen}>Touch to type</span>
+        <span className={styles.specimen}>Touch to Type</span>
 
         <span className={styles.face}>Source Serif 4</span>
-        <span className={styles.specimen} data-line-font="serif">Touch to type</span>
+        <span className={styles.specimen} data-line-font="serif">Touch to Type</span>
 
         <span className={styles.face}>Source Code Pro</span>
-        <span className={styles.specimen} data-line-font="mono">Touch to type</span>
+        <span className={styles.specimen} data-line-font="mono">Touch to Type</span>
       </figure>
 
       <p>

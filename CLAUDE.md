@@ -1953,6 +1953,22 @@ nine tags every page carries. **A route that exports no `meta` inherits its clos
 which is what the old longest-prefix matching was for — `/race/laps` and
 `/authorization/sign-out` say nothing of their own and get their section's.
 
+**`site` in that file is the app's name, and it is the only place it is written down for
+anything the browser draws** — the titles, and the wordmark in `components/Logo`, which renders
+`{site}` rather than a literal. It was spelled three ways at once: `touchtotype` in the logo and
+the mail's mark (which is what `design/`'s mock spells it, so the logo was following the design
+rather than drifting), `Touch to type` here and in the mail's `from`, and `touch-to-type` in
+`package.json`. It is **Touch to Type** now, and the repo identifier is deliberately left alone —
+an npm name is lowercase-kebab by convention and is not a thing anybody reads.
+
+Two copies are left and each is a boundary rather than an oversight. The **mail chrome** takes it
+as data: `server/email-templates/index.mts` imports `site` — by a *relative* path, since node
+loads that half of `server/**` itself — and hands it to `layout.{html,txt}` as `<%= site %>`,
+beside the theme it already passes the same way. The **`from` name** in
+`server/config/default.cjs` is a literal, because the `config` package `require()`s that file as
+CommonJS and it can import nothing of ours. The gmail address and `touchtotype.com` in
+`components/Email` are addresses, not the name, and do not follow it.
+
 Two kinds of head content, and the split is what it always was:
 
 | what | where | why |

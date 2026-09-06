@@ -1,6 +1,12 @@
 import type { MetaDescriptor } from 'react-router';
 
-const site = 'Touch to type';
+// the app's name, and the only place it is written down for anything the browser draws — the
+// titles below, and the wordmark in components/Logo. it was spelled three ways at once
+// (`touchtotype` in the logo, `Touch to type` here, `touch-to-type` in package.json), which is
+// what one name in one place is for. two copies are left and neither can reach this: the mail
+// chrome, whose templates are handed it as data by server/email-templates/index.mts, and the
+// `from` name in server/config/default.cjs, which the `config` package require()s as CommonJS
+export const site = 'Touch to Type';
 
 export interface PageCopy {
   title: string;

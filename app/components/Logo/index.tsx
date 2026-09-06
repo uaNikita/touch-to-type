@@ -1,5 +1,7 @@
 import { Link, useLocation } from 'react-router';
 
+import { site } from 'constants/meta';
+
 import styles from './logo.module.scss';
 
 // the design's mark, drawn rather than fetched: a gold keycap with the caret standing in it.
@@ -32,7 +34,7 @@ const Block = () => {
     <>
       <Mark />
 
-      <span className={styles.word}>touchtotype</span>
+      <span className={styles.word}>{site}</span>
     </>
   );
 
