@@ -691,7 +691,9 @@ stands. A fourth face belongs in the script rather than beside it.
 
 **`_tokens.scss` is the design system, and the only place a colour is written down.** It is
 first in the manifest, and a literal hex anywhere else is a bug: it can only be right in one
-of the two themes. The roles come from `design/touchtotype.css` — `--tt-bg` · `--tt-surface`
+of the two themes. There is exactly one exception and it is not a stylesheet —
+`server/email-templates/theme.mts`, because an inbox resolves no custom property; see
+[Server](#server). The roles come from `design/touchtotype.css` — `--tt-bg` · `--tt-surface`
 · `--tt-ink` · `--tt-ahead` · `--tt-chrome` · `--tt-muted` · `--tt-gold` · `--tt-gold-text` ·
 `--tt-gold-tint` · `--tt-silver` · `--tt-bronze` · `--tt-racer-1…4` · `--tt-error` · `--tt-ok` ·
 `--tt-track` ·
@@ -2101,14 +2103,23 @@ together as `EmailContent`, because html alone is one more reason for a spam fil
 a transactional mail. The two halves are written rather than generated from one another, so
 the wording is a thing to keep in step by hand.
 
-**These are the one place in the tree allowed to write a colour out by hand**, the fragments
-as much as the layout. A mail client resolves no custom property and sees no stylesheet of
-ours, so every value in there is a token from `_tokens.scss` copied literally — light inline
-on the elements, dark in a `prefers-color-scheme` block that only Apple Mail and Outlook
-honour. That block is not a second design: it is what stops a client inverting the message
-on its own guess. Change a token and grep the hex. The button is a `<td>` carrying the
-border and the padding rather than an `<a>` carrying them, because Outlook draws mail with
-Word's engine and ignores padding on an inline element.
+**`server/email-templates/theme.mts` is the one place in the tree allowed to hold a colour
+outside `_tokens.scss`**, and the templates hold none: a mail client resolves no custom
+property and sees no stylesheet of ours, so the tokens are copied out there as literals —
+`light`, `dark` and the `font` stack — and handed to every template as data. It used to be
+literals in the markup, **forty-one hexes and seven copies of the font stack across three
+files**, under a comment telling the next person to grep for them; the rule now is the one
+every other colour follows, which is that it is written down once. Light is inline on the
+elements, because a client that drops `<style>` still has to draw the mail; dark is a
+`prefers-color-scheme` block that only Apple Mail and Outlook honour, and it is not a second
+design but what stops a client inverting the message on its own guess.
+
+`button.html` is the third thing written once: the one call to action a message has, which the
+two of them had a copy of each. It reaches a body template as a **function** rather than as
+markup — `<%= button({ label: '…' }) %>` — because only the caller knows the label while the
+link is already in hand in `index.mts`. It is a `<td>` carrying the border and the padding
+rather than an `<a>` carrying them, because Outlook draws mail with Word's engine and ignores
+padding on an inline element.
 
 Config: the `config` package, reached only through `server/config.mts` — which forces
 `NODE_CONFIG_DIR` to `server/config`, declares `AppConfig`, and exports the typed `get` every

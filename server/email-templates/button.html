@@ -1,0 +1,11 @@
+<!-- the one call to action a message has, and it was written out in both of them: a table
+     because the rule and the padding are the cell's rather than the link's — outlook draws
+     mail with word's engine, which ignores padding on an inline element and would crush the
+     border against the label. _button.scss's own numbers, outline and never a fill -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td class="tt-button" style="border:1px solid <%= light.ink %>;border-radius:9px;padding:12px 17px">
+      <a class="tt-button" href="<%= url %>" style="display:inline-block;font-family:<%= font %>;font-size:15px;font-weight:500;line-height:1;color:<%= light.ink %>;text-decoration:none"><%= label %></a>
+    </td>
+  </tr>
+</table>

@@ -9,40 +9,35 @@
     <title><%= title %></title>
 
     <!--
-      the design system lives in static/styles/_tokens.scss and this is the one place in the
-      tree allowed to write a colour out by hand: a mail client sees no stylesheet of ours and
-      resolves no custom property, so every value here is a token copied literally. change one
-      there and change it here — grep the hex.
+      every colour below comes from theme.mts, which is the design system's tokens copied out
+      for an audience that sees no stylesheet of ours and resolves no custom property. change a
+      token in static/styles/_tokens.scss and change it there — there is nothing to grep here.
 
       light is inline on the elements, because a client that drops <style> still has to draw
       the mail. this block is the dark half alone, and it is progressive enhancement: Apple
       Mail and Outlook honour it, Gmail ignores it and inverts the page in its own way.
-
-      the same reasoning shapes the button in each message: outlook draws mail with word's
-      engine, which ignores padding on an inline element and would crush the rule against the
-      label — so the border and the padding sit on a <td> and the <a> only carries the text.
     -->
     <style>
       @media (prefers-color-scheme: dark) {
-        .tt-bg { background-color: #1a1918 !important; }
-        .tt-ink { color: #f3f2f2 !important; }
-        .tt-chrome { color: #bab6b6 !important; }
-        .tt-muted { color: #9b9797 !important; }
-        .tt-rule { border-top-color: rgba(243, 242, 242, 0.14) !important; }
-        .tt-mark { border-color: #e1ad66 !important; }
-        .tt-caret { background-color: #f3f2f2 !important; }
-        .tt-button { border-color: #f3f2f2 !important; color: #f3f2f2 !important; }
-        .tt-link { color: #e1ad66 !important; }
+        .tt-bg { background-color: <%= dark.bg %> !important; }
+        .tt-ink { color: <%= dark.ink %> !important; }
+        .tt-chrome { color: <%= dark.chrome %> !important; }
+        .tt-muted { color: <%= dark.muted %> !important; }
+        .tt-rule { border-top-color: <%= dark.rule %> !important; }
+        .tt-mark { border-color: <%= dark.gold %> !important; }
+        .tt-caret { background-color: <%= dark.ink %> !important; }
+        .tt-button { border-color: <%= dark.ink %> !important; color: <%= dark.ink %> !important; }
+        .tt-link { color: <%= dark.goldText %> !important; }
       }
     </style>
   </head>
 
-  <body class="tt-bg" bgcolor="#f3f2f2" style="margin:0;padding:0;width:100%;background-color:#f3f2f2">
+  <body class="tt-bg" bgcolor="<%= light.bg %>" style="margin:0;padding:0;width:100%;background-color:<%= light.bg %>">
     <!-- what the inbox list shows beside the subject. hidden in the mail itself, and the
          zero-width spaces stop a client padding the snippet out with the body's first words -->
     <div style="display:none;max-height:0;overflow:hidden;opacity:0"><%= title %>&#8203;&#8203;&#8203;&#8203;&#8203;&#8203;&#8203;&#8203;&#8203;&#8203;</div>
 
-    <table class="tt-bg" role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#f3f2f2" style="background-color:#f3f2f2">
+    <table class="tt-bg" role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="<%= light.bg %>" style="background-color:<%= light.bg %>">
       <tr>
         <td align="center" style="padding:40px 24px">
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="520" style="width:520px;max-width:100%">
@@ -56,27 +51,27 @@
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0">
                   <tr>
                     <td width="22" style="width:22px;padding-right:9px;vertical-align:middle">
-                      <div class="tt-mark" style="width:16px;height:16px;border:3px solid #b68235;border-radius:5px;text-align:center;line-height:16px;font-size:0">
-                        <span class="tt-caret" style="display:inline-block;width:3px;height:8px;border-radius:2px;background-color:#201f1d;vertical-align:middle"></span>
+                      <div class="tt-mark" style="width:16px;height:16px;border:3px solid <%= light.gold %>;border-radius:5px;text-align:center;line-height:16px;font-size:0">
+                        <span class="tt-caret" style="display:inline-block;width:3px;height:8px;border-radius:2px;background-color:<%= light.ink %>;vertical-align:middle"></span>
                       </div>
                     </td>
 
-                    <td class="tt-ink" style="vertical-align:middle;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:20px;font-weight:600;letter-spacing:-0.02em;color:#201f1d">touchtotype</td>
+                    <td class="tt-ink" style="vertical-align:middle;font-family:<%= font %>;font-size:20px;font-weight:600;letter-spacing:-0.02em;color:<%= light.ink %>">touchtotype</td>
                   </tr>
                 </table>
               </td>
             </tr>
 
-            <!-- the hairline under the head, --tt-rule flattened onto the ground: a mail client
-                 that cannot composite rgba would leave the border black -->
+            <!-- the hairline under the head. theme.mts says why the light half of --tt-rule is
+                 a flat colour here rather than the token's own rgba -->
             <tr>
-              <td class="tt-rule" style="border-top:1px solid #d1d0d0;font-size:0;line-height:0">&nbsp;</td>
+              <td class="tt-rule" style="border-top:1px solid <%= light.rule %>;font-size:0;line-height:0">&nbsp;</td>
             </tr>
 
             <%= body %>
 
             <tr>
-              <td class="tt-muted" style="padding-top:32px;font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:13px;line-height:1.6;color:#7d7979">
+              <td class="tt-muted" style="padding-top:32px;font-family:<%= font %>;font-size:13px;line-height:1.6;color:<%= light.muted %>">
                 You are getting this because this address is used for an account at touchtotype.
               </td>
             </tr>
