@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { Link } from 'react-router';
 
 import { useActions } from 'store/react';
+import Button from 'components/Button';
 import AuthPage, { AuthNav } from 'components/AuthPage';
 
 // there is nothing to confirm — reaching the route is the confirmation
@@ -21,7 +21,7 @@ const SignOut = () => {
       nav={<AuthNav to="/authorization/sign-in">Sign in</AuthNav>}
     >
       <div className="auth-page__actions">
-        <Link className="button" to="/">Back to typing</Link>
+        <Button to="/">Back to typing</Button>
       </div>
 
       <p className="auth-page__note">

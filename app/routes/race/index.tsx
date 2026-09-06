@@ -6,6 +6,7 @@ import { useActions, useSelector } from 'store/react';
 import type { StoreActions } from 'store/types';
 
 import Loader from 'components/Loader';
+import Button from 'components/Button';
 
 import Keypad from 'components/Keypad';
 import ModeHead from 'components/ModeHead';
@@ -462,9 +463,9 @@ class Track extends Component<TrackProps, TrackState> {
         <div className={styles.refused}>
           <p className={styles.error}>{error}.</p>
 
-          <button type="button" className="button" onClick={startAgain}>
+          <Button onClick={startAgain}>
             Start a race
-          </button>
+          </Button>
         </div>
       );
     }
@@ -490,9 +491,9 @@ class Track extends Component<TrackProps, TrackState> {
               {/* where the count was, because it answers the same question: what happens next.
                   it asks for a race the same way the mode's own page does — see useQuickStart */}
               {finished && (
-                <button type="button" className="button" onClick={startAgain}>
+                <Button onClick={startAgain}>
                   Race again
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -615,9 +616,9 @@ const Race = () => {
         <div className={styles.refused}>
           <p className={styles.error}>{error}.</p>
 
-          <button type="button" className="button" onClick={start}>
+          <Button onClick={start}>
             Try again
-          </button>
+          </Button>
         </div>
       </>
     );

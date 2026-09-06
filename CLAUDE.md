@@ -623,6 +623,35 @@ and the text editor all stay on `react-hook-form` + `fetchJSON`. They are submit
 and routing them through a route `action` would take the client-side validation — `mode:
 'onChange'`, a disabled submit driven by `formState.isValid` — away from the form that owns it.
 
+### Buttons
+
+**Every button in the app is `components/Button`, and there is no second way to draw one.**
+`.button` in `static/styles/components/_button.scss` is what it wears, and nothing applies that
+class by hand — a raw `<button className="button">` is the same box with none of what the
+component carries, which is how the two came to differ in the first place. Two things about it
+are decisions rather than plumbing:
+
+- **`to` makes it a `<Link>`, and that is the whole discriminant.** A button that navigates is
+  drawn exactly like one that acts — `/verify` and the sign-out page both offer their way on as
+  a link — so it is one component with a union of props rather than a class an anchor borrows.
+  The stylesheet undoes the underline and the inline `display` for that case.
+- **`isLoader` takes the press away with it.** The spinner replaces the label and the button
+  goes `disabled` in the same breath; they always meant the same thing and were passed
+  separately, so three call sites showed a spinner over a control that could still be pressed
+  again underneath it. A submit that also wants `disabled={!isValid}` still says so — the two
+  are or'd.
+
+The text button — `<button type="button" className="link">` — is deliberately **not** this
+component and has no component of its own: it is a link that happens not to navigate, so it
+takes `.link` from `_base.scss` like an `<a>` does.
+
+**Icon buttons are none of the above and share nothing yet** — the settings gear, the theme
+toggle, the modal's close, the message's close and the password eye are five sizes and two
+different ways of centring an svg (flex with `svg { width/height }` in the newer two, a
+webfont-era `font-size` + `line-height` + `text-align` in the older three). Three of the five
+have no hover state. That is a real inconsistency and it is written down here rather than
+fixed, because what they should share is a drawing decision nobody has made.
+
 ### Icons
 
 **Icons are lucide, imported straight from `lucide-react` where they are drawn, and styled in
@@ -654,8 +683,8 @@ seventeen drawings and nothing else. Don't reintroduce an icon font.
   itself — see [Race mode](#race-mode). Keep it that way: a key built at runtime
   is a class name no grep finds.
 - plain `*.scss` (and `static/styles/**`) → global. Use `className` for these, `classnames`
-  when conditional. Both appear on one element in places — `routes/race/laps`'s button is
-  `` `button ${styles.button}` ``.
+  when conditional. Both appear on one element in places — the header's user menu is
+  `` `drop-down__button ${styles.button}` ``.
 
 Stylus was the original preprocessor and none of what it offers over sass was ever used —
 no variables, mixins, loops or colour functions, only nesting and `&`-concatenation. The

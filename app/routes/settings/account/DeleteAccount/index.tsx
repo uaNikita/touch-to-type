@@ -1,5 +1,6 @@
 import { Component } from 'react';
 
+import Button from 'components/Button';
 import Modal from 'components/Modal';
 import DeleteAccountModal from './DeleteAccountModal';
 
@@ -39,13 +40,9 @@ class DeleteAccount extends Component<object, DeleteAccountState> {
           Delete Account
         </h3>
 
-        <button
-          type="button"
-          className="button"
-          onClick={this.handleClickButton}
-        >
+        <Button onClick={this.handleClickButton}>
           Delete account
-        </button>
+        </Button>
 
         {modal && (
           <Modal onClose={this.handlerCloseModal} label="Delete account">

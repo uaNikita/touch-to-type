@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
@@ -82,7 +82,7 @@ const VerifyPage = () => {
         nav={nav}
       >
         <div className="auth-page__actions">
-          <Link className="button" to="/authorization/restore-access">Ask for a new link</Link>
+          <Button to="/authorization/restore-access">Ask for a new link</Button>
         </div>
       </AuthPage>
     );
@@ -97,7 +97,7 @@ const VerifyPage = () => {
         nav={nav}
       >
         <div className="auth-page__actions">
-          <Link className="button" to="/authorization/sign-in">Sign in</Link>
+          <Button to="/authorization/sign-in">Sign in</Button>
         </div>
       </AuthPage>
     );
