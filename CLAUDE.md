@@ -645,12 +645,30 @@ The text button — `<button type="button" className="link">` — is deliberatel
 component and has no component of its own: it is a link that happens not to navigate, so it
 takes `.link` from `_base.scss` like an `<a>` does.
 
-**Icon buttons are none of the above and share nothing yet** — the settings gear, the theme
-toggle, the modal's close, the message's close and the password eye are five sizes and two
-different ways of centring an svg (flex with `svg { width/height }` in the newer two, a
-webfont-era `font-size` + `line-height` + `text-align` in the older three). Three of the five
-have no hover state. That is a real inconsistency and it is written down here rather than
-fixed, because what they should share is a drawing decision nobody has made.
+**An icon button is `.icon-button`, a global class in
+`static/styles/components/_icon-button.scss`, and it is a class rather than a component on
+purpose** — everything a wrapper would carry is a drawing decision, which is the same argument
+[Icons](#icons) makes about `icons.tsx`, and one of the five is not a `<button>` at all (the
+header's gear is a `NavLink`). What the class owns is the box, the colour and the hover; the
+drawing inside says its own size beside itself, as every other icon here does.
+
+- **24px is the floor and it is not taste.** WCAG 2.5.8 asks for a 24×24 target, and the eye
+  (20) and the message's close (22) were under it. They were also the webfont era: three of the
+  five centred an svg with `line-height` + `text-align`, which is how a glyph is centred and is
+  only approximate for a box that also carries `.lucide`'s `vertical-align` nudge.
+- **`.icon-button_boxed` is the two in the header** — 36px and a `--tt-radius` fill on hover.
+  They stand on the ground, so a box is what says they are a target at all; the other three sit
+  in a card, a bar or a field, where a second box reads as a panel inside a panel. Those two
+  were already the same rule written twice, each stylesheet's comment claiming to match the
+  other.
+- **`components/ContextualSettings`'s gear deliberately takes neither**, and its stylesheet says
+  so. It is drawn at opacity 0.28 because it shares the screen with the line being read; a
+  shared class whose job is to look like a control is the one thing it may not have.
+- **The message's close overrides the colour and the hover**, because that bar is set in the
+  inverse of the page — the ink `.icon-button` hovers to is the ground it stands on. It comes up
+  to full strength instead. Its rule is written under `.content` rather than on its own, so what
+  it overrides is decided by specificity: a module class and a global one are otherwise a tie
+  broken by whichever stylesheet the bundler happens to emit last.
 
 ### Icons
 

@@ -134,7 +134,7 @@ class RenderField extends Component<RenderFieldProps, RenderFieldState> {
               <input {...controlProps} />
               <button
                 type="button"
-                className="field__eye"
+                className="icon-button field__eye"
                 onClick={this.passwordHandleClick}
                 aria-label="Show/hide password"
               >

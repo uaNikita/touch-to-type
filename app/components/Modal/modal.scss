@@ -40,19 +40,16 @@
       text-align: left;
       will-change: transform;
     }
+    // `.icon-button` is the box and the hover; what is left here is the corner it sits in and
+    // the drawing's own size
     &close {
-      width: 25px;
-      height: 25px;
       position: absolute;
       top: 0;
       right: 0;
-      background: transparent;
-      border-bottom: none;
-      line-height: 25px;
-      font-size: 18px;
-      text-align: center;
-      text-decoration: none;
-      color: var(--tt-chrome);
+      svg {
+        width: 18px;
+        height: 18px;
+      }
     }
   }
   &-enter {

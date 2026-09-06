@@ -84,20 +84,19 @@
         height: 2.5em;
       }
     }
-    &label {
-      margin: 0.6em 18px 0 0;
-    }
+    // `.icon-button` is the box and the hover. the offsets are 2px in from the 10px the 20px
+    // box used, so a box 4px larger keeps the same centre. the colour is repeated because a
+    // field in its error state sets --tt-error on the wrapper, and the eye is not part of
+    // what is wrong — it used to need an !important, which an inherited value never warranted
     &eye {
-      width: 20px;
-      height: 20px;
       position: absolute;
-      top: 10px;
-      right: 10px;
-      border-bottom: none;
-      color: var(--tt-chrome) !important;
-      font-size: 16px;
-      line-height: 20px;
-      text-align: center;
+      top: 8px;
+      right: 8px;
+      color: var(--tt-chrome);
+      svg {
+        width: 16px;
+        height: 16px;
+      }
     }
     &hint {
       position: absolute;

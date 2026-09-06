@@ -25,25 +25,35 @@
   transition: opacity .3s linear;
 }
 
-.icon, .close {
+.icon {
   width: 22px;
   font-size: 18px;
   line-height: 22px;
+  margin-right: 14px;
+  transform: scale(0);
   transition: transform .3s linear;
 }
 
-.icon {
-  margin-right: 14px;
-  transform: scale(0);
-}
-
-.close {
+// the one control here that is not drawn in --tt-chrome: the bar is set in the inverse of the
+// page, so the ink `.icon-button` hovers to would be the ground it stands on. it comes up to
+// full strength instead, which is the same "this is a target" the others say with a box.
+// written under .content rather than on its own, so what it overrides is settled by
+// specificity — a module class and a global one are otherwise a tie broken by source order
+.content .close {
   position: absolute;
   top: 14px;
   right: 24px;
-  text-align: center;
-  border-bottom: none;
   color: var(--tt-bg);
+  opacity: 0.7;
+  transition: opacity .15s linear;
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+  &:hover, &:focus-visible {
+    color: var(--tt-bg);
+    opacity: 1;
+  }
 }
 
 // the countdown to its own dismissal. gold, like every other progress in this design, and it
@@ -63,7 +73,7 @@
 
 .entered {
   opacity: 1;
-  .icon, .close {
+  .icon {
     transform: scale(1);
   }
 }

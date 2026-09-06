@@ -45,19 +45,11 @@
   }
 }
 
+// what is left after `.icon-button_boxed` is the position in the row and the state a nav link
+// has that a button does not. 17px matches the section links beside it rather than the toggle,
+// which is a sun and a moon and carries its own number
 .gear {
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--tt-radius);
   text-decoration: none;
-  color: var(--tt-chrome);
-  &:hover {
-    color: var(--tt-ink);
-    background-color: var(--tt-surface);
-  }
   svg {
     width: 17px;
     height: 17px;

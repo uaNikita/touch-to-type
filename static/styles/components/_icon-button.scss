@@ -1,0 +1,37 @@
+// a button whose whole label is its drawing — the theme toggle, the settings gear beside it,
+// the two dismissals and the eye on a password field. six of them had six sizes and two
+// different ways of centring an svg: the older three set `line-height` and `text-align`, which
+// is how a webfont glyph was centred and is only approximate for a box that also carries the
+// `vertical-align` nudge in `.lucide`. this is that box written once
+//
+// 24px is the floor rather than a taste: WCAG 2.5.8 asks for a 24×24 target, and the eye (20)
+// and the message's close (22) were under it. the drawing inside stays the caller's — see the
+// `.lucide` rule in _base.scss for why an icon says its own size beside itself
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--tt-chrome);
+  cursor: pointer;
+  transition: color 0.15s linear, background-color 0.15s linear;
+  &:hover, &:focus-visible {
+    color: var(--tt-ink);
+  }
+}
+
+// the two in the header, which stand on the ground rather than inside anything: a box on hover
+// is what says they are a target at all. the three bare ones sit in a card, a bar or a field,
+// and a second box inside one of those reads as a panel within a panel
+.icon-button_boxed {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--tt-radius);
+  &:hover, &:focus-visible {
+    background-color: var(--tt-surface);
+  }
+}

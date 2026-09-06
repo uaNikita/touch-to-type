@@ -20,7 +20,7 @@ const ThemeToggle = () => {
   return (
     <button
       type="button"
-      className={styles.root}
+      className={`icon-button icon-button_boxed ${styles.root}`}
       onClick={() => processSetUserSettings({ theme: next })}
       title={`Switch to the ${next} theme`}
       aria-label={`Switch to the ${next} theme`}

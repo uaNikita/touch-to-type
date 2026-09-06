@@ -1,18 +1,9 @@
-// the same 36px square as the gear beside it, so the two read as one pair of controls
+// the same square as the gear beside it, which is `.icon-button_boxed` now rather than a
+// second copy of the same rule. only the drawing is this one's: a sun and a moon read smaller
+// than a gear at the same box, so they are a point larger than the 17px in the row
 .root {
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--tt-radius);
-  color: var(--tt-chrome);
   svg {
     width: 18px;
     height: 18px;
-  }
-  &:hover {
-    color: var(--tt-ink);
-    background-color: var(--tt-surface);
   }
 }

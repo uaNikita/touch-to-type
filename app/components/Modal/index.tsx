@@ -30,7 +30,12 @@ const Modal = ({
   if (!nonCloseable) {
     props.onClick = onClose;
     closeButton = (
-      <button type="button" className="modal__close" aria-label="Close" {...props}>
+      <button
+        type="button"
+        className="icon-button modal__close"
+        aria-label="Close"
+        {...props}
+      >
         <X />
       </button>
     );

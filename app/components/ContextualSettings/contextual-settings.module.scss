@@ -2,6 +2,9 @@
 // invisible until it is looked for: it shares the screen with the line the visitor is reading
 // and must not compete with it. the parent is what it is positioned against — both callers
 // give it a relative box the width of their own column
+//
+// this is the one icon button that deliberately does not take `.icon-button`: the shared class
+// draws a control that says it is one, and the whole argument above is that this one may not
 .gear {
   position: absolute;
   left: 100%;

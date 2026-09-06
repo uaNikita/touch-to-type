@@ -36,9 +36,12 @@ const Block = () => {
 
       <ThemeToggle />
 
-      {/* the gear is the same square as the toggle beside it, and carries no label in the
-          row — its name is there for a screen reader alone */}
-      <NavLink className={styles.gear} activeClassName={styles.selected} to={options.to}>
+      {/* the gear carries no label in the row — its name is there for a screen reader alone */}
+      <NavLink
+        className={`icon-button icon-button_boxed ${styles.gear}`}
+        activeClassName={styles.selected}
+        to={options.to}
+      >
         <options.Icon />
 
         <span className={styles.assistive}>{options.label}</span>

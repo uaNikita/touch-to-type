@@ -39,7 +39,7 @@ const GlobalMessage = ({ message }: { message: string }) => {
         <button
           type="button"
           onClick={close}
-          className={styles.close}
+          className={classNames('icon-button', styles.close)}
           aria-label="Close"
         >
           <X />
