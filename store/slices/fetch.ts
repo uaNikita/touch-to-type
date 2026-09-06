@@ -61,7 +61,11 @@ export default (
       throw error;
     })
     .then(response => {
-      if (response.status === 401) {
+      // a 401 from better-auth's own routes is an answer rather than a lost session — it is
+      // what a password that did not match the address comes back as. treating it as one
+      // signed the visitor out of the anonymous state they still had while they were only
+      // mistyping a password, and said so in a message about a session they never had
+      if (response.status === 401 && !url.startsWith('/api/auth/')) {
         get().setGlobalMessage(
           'You have been signed out. Sign in again to pick up where you were.',
         );
@@ -72,11 +76,12 @@ export default (
       return response;
     }),
 
-  logOut: () => get().fetchJSON('/api/auth/sign-out').then(res => {
-    if (res.ok) {
-      clearAppData(store);
+  // the local half runs whatever the server answers: a refusal here means the session was
+  // already gone, which is the one case where holding on to the signed-in state is worse
+  // than the request having failed
+  logOut: () => get().fetchJSON('/api/auth/sign-out').then(() => {
+    clearAppData(store);
 
-      init(store);
-    }
+    init(store);
   }),
 });

@@ -1891,6 +1891,12 @@ the session behind the request and hangs the account on `req.authUser`. Sessions
 `session`, so authenticating is a lookup rather than a signature check and a logout is a delete.
 `fetchJSON` in `store/slices/fetch.ts` sends the cookie and clears all app data on a 401 —
 prefer it over raw `fetch`. There is nothing to retry: better-auth renews its own session.
+**`/api/auth/*` is exempt from that clearing, and has to be**: a 401 from better-auth's own
+routes is an answer rather than a lost session — it is what a password that did not match the
+address comes back as — so a visitor mistyping one on the sign-in form was signed out of the
+anonymous state they still had, and told so in a message about a session they never held. The
+sign-in and sign-up forms show that refusal themselves, over the submit rather than under
+either field, since which of the two was wrong is exactly what better-auth will not say.
 
 **And every one that writes sits behind `controllers/api/rateLimit.mts` as well** — 120 writes a
 minute per account, shared across the three of them, answered with a 429 and a `Retry-After`.
