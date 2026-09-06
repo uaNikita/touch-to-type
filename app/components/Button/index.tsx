@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import type { ComponentPropsWithoutRef } from 'react';
+import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 
 import Loader from '../Loader';
@@ -16,30 +16,36 @@ interface Extras {
 // `to` is the whole discriminant: a button that navigates is drawn exactly like one that
 // acts, so it belongs to this component rather than to a hand-applied `.button` class on a
 // <Link> — which is what _button.scss's opening comment was apologising for
-type ButtonProps =
-  | (Extras & ComponentPropsWithoutRef<'button'> & { to?: never })
-  | (Extras & LinkProps);
+type PlainButton = Extras & ComponentPropsWithoutRef<'button'> & { to?: never };
+type LinkButton = Extras & LinkProps;
 
-const Button = (props: ButtonProps) => {
-  const classes = classNames('button', props.className, styles.button, {
-    [styles.loading]: props.isLoader,
-  });
+const classesOf = ({ className, isLoader }: Extras & { className?: string }) => classNames(
+  'button',
+  className,
+  styles.button,
+  { [styles.loading]: isLoader },
+);
 
-  const inner = (
-    <>
-      <span className={styles.content}>
-        {props.children}
-      </span>
-      <Loader className={styles.loader} size={20} />
-    </>
-  );
+// the label and the spinner that stands in for it. written once, because the two elements
+// below are the same drawing and differ only in which one they are
+const Inner = ({ children }: { children?: ReactNode }) => (
+  <>
+    <span className={styles.content}>
+      {children}
+    </span>
+    <Loader className={styles.loader} size={20} />
+  </>
+);
 
+const Button = (props: PlainButton | LinkButton) => {
   if (props.to !== undefined) {
-    const { isLoader, className, children, ...rest } = props;
+    const {
+      isLoader, className, children, ...rest
+    } = props;
 
     return (
-      <Link {...rest} className={classes}>
-        {inner}
+      <Link {...rest} className={classesOf({ className, isLoader })}>
+        <Inner>{children}</Inner>
       </Link>
     );
   }
@@ -52,10 +58,10 @@ const Button = (props: ButtonProps) => {
     <button
       type="button"
       {...rest}
-      className={classes}
+      className={classesOf({ className, isLoader })}
       disabled={disabled || isLoader}
     >
-      {inner}
+      <Inner>{children}</Inner>
     </button>
   );
 };
