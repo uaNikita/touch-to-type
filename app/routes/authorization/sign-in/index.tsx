@@ -56,6 +56,7 @@ const Block = ({ loaderData: { google } }: Route.ComponentProps) => {
 
   const [accountIsNotActive, setAccountIsNotActive] = useState(false);
   const [submittedVerifyLink, setSubmittedVerifyLink] = useState(false);
+  const [sendingVerifyLink, setSendingVerifyLink] = useState(false);
   // a refusal that belongs to neither field — a password that did not match the address.
   // better-auth words it, and it is shown over the submit rather than under one of the two
   // fields, since which of them was wrong is exactly what it will not say
@@ -114,14 +115,19 @@ const Block = ({ loaderData: { google } }: Route.ComponentProps) => {
       });
   };
 
-  const sendVerifyLink = () => (
-    fetchJSON('/api/auth/send-verification-email', {
+  const sendVerifyLink = () => {
+    setSendingVerifyLink(true);
+
+    // fetchJSON has already put any refusal on screen; giving the button back is all that is
+    // left to do, since the page stays where it is either way
+    return fetchJSON('/api/auth/send-verification-email', {
       body: {
         email,
       },
     })
       .then(() => setSubmittedVerifyLink(true))
-  );
+      .finally(() => setSendingVerifyLink(false));
+  };
 
   const onSubmit = handleSubmit(submit);
 
@@ -193,7 +199,9 @@ const Block = ({ loaderData: { google } }: Route.ComponentProps) => {
         <hr className="auth-page__hr" />
 
         <div className="auth-page__actions">
-          <Button onClick={sendVerifyLink}>Send the link again</Button>
+          <Button onClick={sendVerifyLink} isLoader={sendingVerifyLink}>
+            Send the link again
+          </Button>
         </div>
       </>
     );
