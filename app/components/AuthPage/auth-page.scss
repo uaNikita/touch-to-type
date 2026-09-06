@@ -165,6 +165,41 @@
       font-size: var(--tt-text-md);
     }
 
+    // the rule either side of *or*, between the form and the other way in. pseudo-elements
+    // because they are the drawing of a divider — the word is the only part of it a screen
+    // reader has any use for
+    &or {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: var(--tt-text-2xs);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--tt-chrome);
+      &::before,
+      &::after {
+        flex: 1;
+        height: 1px;
+        background-color: var(--tt-rule);
+        content: '';
+      }
+    }
+
+    // the same button as the submit above it, drawn a weight lighter: an address and a
+    // password is what this app is, and the shortcut is not the thing to press by default
+    &google {
+      width: 100%;
+      border-color: var(--tt-key);
+      font-weight: 400;
+    }
+    // the mark and the words are one line inside components/Button's own span, which is
+    // inline — so the row is a box of its own rather than a rule on the button
+    &google-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+
     // what an address was sent to, and the quiet line under a form
     &sent {
       display: flex;

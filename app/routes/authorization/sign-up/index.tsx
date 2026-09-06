@@ -10,11 +10,17 @@ import setServerErrors from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
 import AuthPage, { AuthNav } from 'components/AuthPage';
+import GoogleButton from 'components/AuthPage/GoogleButton';
 import { copy, pageMeta } from 'constants/meta';
+
+import { googleEnabled } from '../../../../server/auth.mts';
 
 import type { Route } from './+types/index';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.signUp);
+
+// see the same loader on sign-in: the button is drawn only where the provider exists
+export const loader = () => ({ google: googleEnabled });
 
 // the visitor picks their own password now. the old form asked for an address only, because
 // the server generated a password and mailed it in plain text
@@ -43,7 +49,7 @@ const points = [
   'Races against up to four other typists',
 ];
 
-const SignUp = () => {
+const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
   const { fetchJSON } = useActions();
 
   const [submitted, setSubmitted] = useState(false);
@@ -155,6 +161,8 @@ const SignUp = () => {
           >
             Create account
           </Button>
+
+          {google && <GoogleButton />}
         </form>
       </FormProvider>
     </AuthPage>

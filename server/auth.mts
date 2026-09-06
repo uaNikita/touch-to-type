@@ -16,6 +16,13 @@ import sendMail from './utils/sendMail.mts';
 
 const { from } = getConfig('mail');
 const { header: clientIpHeader, trustedProxies } = getConfig('clientIp');
+const google = getConfig('googleAuth');
+
+// whether *Continue with Google* exists at all. the credentials are a deployment fact and are
+// unset locally by default, so the provider is only handed to better-auth when both are there
+// — and the two forms ask this through their own loaders, because a button that leads to a 400
+// is worse than no button
+export const googleEnabled = Boolean(google.clientId && google.clientSecret);
 
 // the tables live in server/authSchema.mts and are registered on the drizzle instance in
 // server/database.mts, which is where the adapter looks them up
@@ -51,6 +58,26 @@ export const auth = betterAuth({
         subject: 'Reset your password',
         ...emailTemplates.passwordReset({ url }),
       });
+    },
+  },
+
+  // spread rather than written flat, so that with no credentials better-auth is handed no
+  // provider at all — `/sign-in/social` then refuses, which is what the button being absent
+  // is protecting the visitor from
+  ...(googleEnabled ? { socialProviders: { google } } : {}),
+
+  account: {
+    // one person, one account, whichever door they came through: without this, signing in
+    // with google as an address that already has a password here is refused rather than
+    // joined, and the visitor is left with a working account they cannot reach.
+    //
+    // **it is safe because of what a trusted provider means**, not in spite of it: google
+    // asserts the address, so a google sign-in for anna@example.com is proof of anna@example
+    // .com in a way an unverified sign-up form is not. the default the other way — link only
+    // when our own copy is already verified — would refuse exactly the case that needs it
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ['google'],
     },
   },
 

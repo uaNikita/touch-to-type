@@ -52,9 +52,9 @@ const Block = () => (
 
     <ul>
       <li>
-        <strong>Your email address</strong>, and your password stored as a hash rather than as
-        the password. The <em>name</em> on the account starts as the part of your address before
-        the <code>@</code> until you set a real one
+        <strong>Your email address</strong>, and — if you signed up with one — your password
+        stored as a hash rather than as the password. The <em>name</em> on the account starts as
+        the part of your address before the <code>@</code> until you set a real one
         in <Link to="/settings/profile">your profile</Link>.
       </li>
       <li>
@@ -117,6 +117,14 @@ const Block = () => (
       Two services are involved because they have to be: the site and its PostgreSQL database
       run on Heroku, and the two emails it ever sends — confirm your address, reset your
       password — go out through Gmail. Neither is handed anything beyond what it needs for that.
+    </p>
+
+    <p>
+      There is a third, and only if you choose it. Press <b>Continue with Google</b> and Google
+      is told you are signing in here; this app is told your email address, the name on that
+      Google account and whether the address is confirmed. Nothing else, nothing about your
+      typing goes back the other way, and the password stays Google’s — this app never sees it.
+      Signing in with an address and a password instead keeps Google out of it entirely.
     </p>
 
     <h2 id="cookies">Cookies</h2>

@@ -11,11 +11,19 @@ import setServerErrors from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
 import AuthPage, { AuthNav } from 'components/AuthPage';
+import GoogleButton from 'components/AuthPage/GoogleButton';
 import { copy, pageMeta } from 'constants/meta';
+
+import { googleEnabled } from '../../../../server/auth.mts';
 
 import type { Route } from './+types/index';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.signIn);
+
+// whether there is a second way in. it is a deployment fact rather than state, so it comes
+// down with the page — react-router strips this out of the client build along with the server
+// module it reached for
+export const loader = () => ({ google: googleEnabled });
 
 // the form lives here rather than in components/, like sign-up and restore-access beside it.
 // it was a component for as long as the header rendered it in a drop-down as well; the header
@@ -39,7 +47,7 @@ const validate = (values: SignInValues): ValidationErrors => ({
   ...validatePassword('password', values.password),
 });
 
-const Block = () => {
+const Block = ({ loaderData: { google } }: Route.ComponentProps) => {
   const { setFetchState, fetchJSON } = useActions();
 
   const { init, clearAppData, getData } = useAppActions();
@@ -150,6 +158,8 @@ const Block = () => {
         >
           Sign in
         </Button>
+
+        {google && <GoogleButton />}
       </form>
     </FormProvider>
   );

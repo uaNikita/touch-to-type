@@ -27,6 +27,13 @@ module.exports = {
   // the same reason PGPASSWORD and BETTER_AUTH_SECRET are — see .env.example. they used to sit
   // here in plain text, and they are in git history: whoever wires mail up again has to issue
   // a new client rather than recover those. the address is not a secret and stays
+  // *Continue with Google*, and it is off until both of these are set — see GoogleAuthConfig
+  // in server/config.mts for why this is not the same OAuth client the mail below uses
+  googleAuth: {
+    clientId: env.GOOGLE_CLIENT_ID || '',
+    clientSecret: env.GOOGLE_CLIENT_SECRET || '',
+  },
+
   mail: {
     user: 'touchtotype@gmail.com',
     from: 'Touch to type <touchtotype@gmail.com>',

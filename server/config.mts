@@ -51,6 +51,16 @@ export interface ClientIpConfig {
   trustedProxies: string[];
 }
 
+// the OAuth client *Continue with Google* runs on, and a different one from mail's: that is a
+// desktop client minting a refresh token for one mailbox, and this is a **web** client with
+// `<origin>/api/auth/callback/google` registered as a redirect uri — one per environment. both
+// empty is the normal local state, and then better-auth is never given the provider and the
+// button is never drawn
+export interface GoogleAuthConfig {
+  clientId: string;
+  clientSecret: string;
+}
+
 export interface MailConfig {
   user: string;
   clientId: string;
@@ -62,10 +72,12 @@ export interface MailConfig {
 // what server/config/*.cjs must between them provide. default.cjs holds all of it, and
 // production.cjs overrides the deployment-specific half out of the environment.
 // no secret is declared here: the database credentials come from PGUSER/PGPASSWORD, the
-// session secret from BETTER_AUTH_SECRET, and mail's OAuth trio from MAIL_* — see .env.example
+// session secret from BETTER_AUTH_SECRET, mail's OAuth trio from MAIL_* and google's pair from
+// GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET — see .env.example
 export interface AppConfig {
   database: DatabaseConfig;
   mail: MailConfig;
+  googleAuth: GoogleAuthConfig;
   port: number;
   allowIndexing: boolean;
   publicUrl: string;

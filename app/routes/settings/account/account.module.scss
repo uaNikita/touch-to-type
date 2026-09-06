@@ -1,0 +1,17 @@
+// what stands where the change-password form would be for an account that has no password.
+// the two match on purpose — same margin below, same heading — so the page has the same shape
+// whichever door the visitor came in through
+.google {
+  margin-bottom: 45px;
+  max-width: 60ch;
+  p {
+    color: var(--tt-chrome);
+    text-wrap: pretty;
+  }
+}
+
+.title {
+  margin-bottom: 15px;
+  font-size: var(--tt-text-lg);
+  font-weight: normal;
+}

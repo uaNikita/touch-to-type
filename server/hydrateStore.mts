@@ -46,6 +46,17 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
   const { setFetchState } = store.getState();
 
   if (authUser) {
+    // an anonymous identity means nothing once the request carries a session, and left in the
+    // browser it is a stale second copy of the settings waiting to be merged over defaults
+    // again the next time there is no session. the email sign-in form clears both cookies
+    // itself, through clearAppData; a *Continue with Google* sign-in never passes through
+    // that handler — it comes back from google as a fresh document request — so the clearing
+    // belongs here, where both paths arrive. only when one is actually present, or every page
+    // a signed-in visitor loads would carry two Set-Cookie headers saying nothing
+    [ANONYMOUS_ID, ANONYMOUS_STATE]
+      .filter(name => req.cookies[name])
+      .forEach(name => res.clearCookie(name));
+
     // the same payload GET /api/user answers with, built here rather than fetched — one
     // database round trip instead of an http request the process makes to itself
     setData(store, await hydrationPayload(authUser));

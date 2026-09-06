@@ -296,9 +296,11 @@ it are decisions rather than markup:
   — the label restacked as a kicker, the hint moved back into the flow — and three of its own
   classes (`__field-link`, `__alert`, `__submit`) are the pages' to reach for.
 
-There is no *Continue with Google* and no Terms line, both of which the mock carries: there is
-no OAuth provider wired up and no such page to link to, and a button that does nothing is worse
-than a column with one way in.
+*Continue with Google* is `components/AuthPage/GoogleButton`, under the submit on the two forms
+that have one and drawn only when the server says the provider exists — see
+[Server](#server) for the whole of what that turns on. The mock's Terms line has no
+counterpart: there is no such page to link to, and what it would have said is a paragraph on
+`/privacy` instead.
 
 **Every page carries a `<main>` and exactly one `<h1>`.** `routes/layout.tsx` wraps its
 `<Outlet />` in one, which covers everything under the header — there was no landmark to skip
@@ -1848,6 +1850,39 @@ Its instance is `server/auth.mts`, its four tables `server/authSchema.mts`, and 
 committed). Two of its options carry their reasons beside themselves in that file:
 `requireEmailVerification` and `databaseHooks.user.create.after`.
 
+**There is a second way in, and it is off until it is configured.** `socialProviders.google` is
+spread into the options only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are both set —
+`googleEnabled`, exported from the same file, is what says so, and `/authorization/sign-in` and
+`/authorization/sign-up` each read it through a loader of their own so that the button is drawn
+only where the endpoint would answer. With no provider `/api/auth/sign-in/social` refuses with
+`PROVIDER_NOT_FOUND`, and a button leading to that is worse than no button. Four things about it
+are decisions:
+
+- **It is a *web* OAuth client and not the desktop one mail uses**, and it needs
+  `<origin>/api/auth/callback/google` registered as a redirect uri for every origin the app is
+  served at. `GoogleAuthConfig` in `server/config.mts` says so beside the type; `.env.example`
+  says it again where somebody setting it up will be looking.
+- **`account.accountLinking` names google as a trusted provider**, and that is what makes it
+  safe rather than what makes it risky: without it, a google sign-in for an address that already
+  has a password here is *refused* rather than joined, leaving a visitor with a working account
+  they cannot reach. Google asserts the address, which is proof our own unverified sign-up form
+  is not — and the default the other way round would refuse exactly the case that needs it.
+- **`hydrateStore` clears `tt_anonymous_id` and `tt_anonymous_state` whenever the request
+  carries a session**, and that is where it belongs rather than in a form: the email sign-in
+  handler clears them itself through `clearAppData`, and a social sign-in never passes through
+  any handler of ours — it comes back from google as a fresh document request. Only when one is
+  actually present, or every page a signed-in visitor loads would carry two pointless
+  `Set-Cookie` headers.
+- **`/settings/account` asks whether there is a password before offering to change one.** An
+  account made through google has a `google` row in `account` and no `credential` one, so the
+  form would ask for an old password that never existed and better-auth would refuse in its own
+  wording. Its loader reads `auth.api.listUserAccounts` — and asks for the session itself first,
+  because the layout's loader and this one run in parallel and a redirect thrown up there is not
+  something this one can count on having happened yet.
+
+No migration went with any of it: `account` already carried `providerId`, `accessToken` and
+`scope`, since those are better-auth's own columns.
+
 **better-auth requires an `Origin` header** and answers `403 MISSING_OR_NULL_ORIGIN` without one
 — its CSRF protection. A browser always sends it on a non-GET; `curl` and bare `fetch` do not, so
 a script driving the API has to set it, and a test server has to run with a `publicUrl` matching
@@ -2081,8 +2116,10 @@ call site uses. `default.cjs` holds dev values; `production.cjs` reads `env.dbho
 `env.dbport`, `env.dbuser`, `env.dbpassword`, `env.PORT`, `env.ALLOW_INDEXING`,
 `env.PUBLIC_URL` and the `clientIp` pair (`env.CLIENT_IP_HEADER`, `env.TRUSTED_PROXIES`). Both are CommonJS because the `config` package `require`s them by name, and
 both ports go through `Number()` there since `AppConfig` declares them as numbers. **`AppConfig`
-declares no secret at all** — `database`, `mail`, `port`, `allowIndexing`, `publicUrl`,
-`clientIp` and nothing else; the two real secrets (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never enter the config
+declares no secret at all** — `database`, `mail`, `googleAuth`, `port`, `allowIndexing`,
+`publicUrl`, `clientIp` and nothing else, with `mail`'s OAuth trio and `googleAuth`'s pair read
+out of the environment inside `default.cjs` the way the database credentials are;
+the two real secrets (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never enter the config
 layer, and the `secretKey` that signed the retired JWT pair is gone outright. Deploy target is
 Heroku (`Procfile`, `heroku-postbuild`).
 
