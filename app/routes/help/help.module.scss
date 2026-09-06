@@ -1,6 +1,5 @@
-// the one page in the app that is read rather than typed at, and the only one laid out in two
-// columns: the prose takes whatever width the layout gives it, and the contents ride down the
-// right of it.
+// the longest page in the app, and the only one laid out in two columns: the prose takes
+// whatever width the layout gives it, and the contents ride down the right of it.
 //
 // nothing else here is a new idea: the heading sizes are the type scale's, the air is the space
 // scale's, and the mode blocks below repeat ModeHead's own name-over-tagline shape on purpose,
@@ -25,54 +24,10 @@
   top: var(--tt-space-5);
 }
 
+// the prose itself is `.prose` in static/styles/components/_prose.scss, shared with /privacy —
+// what is left here is this page's own
 .help {
   padding-bottom: var(--tt-space-6);
-  h1 {
-    margin-bottom: var(--tt-space-4);
-    font-size: var(--tt-text-xl);
-    font-weight: normal;
-  }
-  // a rule above each section rather than more air: this page is a list of answers, and the
-  // hairline is what lets somebody scrolling for one of them see where it starts
-  h2 {
-    margin-top: var(--tt-space-6);
-    margin-bottom: var(--tt-space-3);
-    padding-top: var(--tt-space-4);
-    border-top: 1px solid var(--tt-rule);
-    font-size: var(--tt-text-lg);
-    font-weight: normal;
-    // every mode's heading links to an id on this page, and a target flush against the top of
-    // the window reads as the top of the page rather than as a place you were taken to
-    scroll-margin-top: var(--tt-space-4);
-  }
-  p {
-    margin: var(--tt-space-3) 0;
-    text-wrap: pretty;
-  }
-  ul {
-    margin: var(--tt-space-4) 0;
-  }
-  li {
-    margin-left: var(--tt-space-5);
-    list-style-type: disc;
-    text-wrap: pretty;
-  }
-  li + li {
-    margin-top: var(--tt-space-3);
-  }
-  // 600 rather than the browser's bold: the interface is Inter at 400 and 500 everywhere else,
-  // and 700 in the middle of a paragraph shouts
-  b, strong {
-    font-weight: 600;
-    color: var(--tt-ink);
-  }
-}
-
-// the opening line. one step up the scale is enough to say "start here" — a page that greets
-// you at 30px is a landing page, and this is somebody answering a question
-.lead {
-  font-size: var(--tt-text-lg);
-  line-height: 1.55;
 }
 
 // one per mode, and the left rule is what makes three of them read as a set. the id sits on

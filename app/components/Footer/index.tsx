@@ -5,12 +5,12 @@ import Email from '../Email';
 
 import styles from './footer.module.scss';
 
-// three things separated by dots, centred, with no rule above them. it had a hairline and a
+// four things separated by dots, centred, with no rule above them. it had a hairline and a
 // left-to-right row before this, and before that three centred lines led by the copyright —
 // a footer that announced itself before it offered anything.
 //
 // the dots are spans rather than a `gap` with pseudo-elements because they are content: read
-// aloud, "email · year · help" is the list it looks like
+// aloud, "email · year · help · privacy" is the list it looks like
 class Block extends PureComponent {
   year = new Date().getFullYear();
 
@@ -26,6 +26,12 @@ class Block extends PureComponent {
         <span>·</span>
 
         <Link className={styles.link} to="/help">Help</Link>
+
+        <span>·</span>
+
+        {/* the footer is where somebody goes looking for this one, and the only place it is
+            linked from — a link to it in the header would be the loudest thing about it */}
+        <Link className={styles.link} to="/privacy">Privacy</Link>
       </footer>
     );
   }

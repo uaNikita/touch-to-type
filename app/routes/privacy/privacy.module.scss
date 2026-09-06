@@ -1,0 +1,23 @@
+// one column, unlike /help beside it: this is a page you arrive at, read once and leave, so a
+// contents rail down the side of it would be furniture. the measure is what does the work —
+// `.prose` in static/styles/components/_prose.scss is everything the two pages share
+.page {
+  max-width: 72ch;
+  padding-bottom: var(--tt-space-6);
+  // the two cookie names and the one http attribute. a name in the markup rather than a rule
+  // in the shared prose, since /help never has cause to spell one out
+  code {
+    font-family: var(--tt-font-line-mono);
+    font-size: var(--tt-text-sm);
+    color: var(--tt-chrome);
+  }
+}
+
+// when it was last true, on the hairline that ends the page
+.foot {
+  margin-top: var(--tt-space-6);
+  padding-top: var(--tt-space-4);
+  border-top: 1px solid var(--tt-rule);
+  font-size: var(--tt-text-sm);
+  color: var(--tt-muted);
+}

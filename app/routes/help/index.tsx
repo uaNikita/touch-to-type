@@ -23,10 +23,10 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.help);
 // id here lands the visitor at the top of this page instead — keep the two in step
 const Block = () => (
   <div className={styles.page}>
-    <section className={styles.help}>
+    <section className={`prose ${styles.help}`}>
       <h1 id="top">How this works</h1>
 
-      <p className={styles.lead}>
+      <p className="prose-lead">
         Hi. <em>Touch to type</em> is a place to teach your fingers the keyboard, so that your
         head can get on with what you were actually trying to write. You don’t need an account
         and you don’t need to set anything up — press a key and you have started.

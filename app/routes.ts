@@ -33,6 +33,11 @@ export default [
     // here is named after the url it answers rather than after the mode it draws
     index('routes/home/index.tsx'),
     route('help', 'routes/help/index.tsx'),
+
+    // under the header like /help, and read the same way. it is one of the two pages that has
+    // to exist before `allowIndexing` is turned on — see the known issues in CLAUDE.md
+    route('privacy', 'routes/privacy/index.tsx'),
+
     route('statistic', 'routes/statistic/index.tsx'),
 
     layout('routes/options/layout.tsx', [

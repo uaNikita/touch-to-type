@@ -26,6 +26,12 @@ export const copy = {
       + 'earned, what you can change while you type, and what the statistics measure.',
   },
 
+  privacy: {
+    title: `Privacy — ${site}`,
+    description: 'What this app keeps about you — an address if you make an account, and a '
+      + 'record of which keys you miss. No analytics, no advertising, no tracking.',
+  },
+
   authorization: {
     title: `Authorization — ${site}`,
     description: 'Sign in or create an account to keep your progress, settings and typing '

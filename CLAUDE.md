@@ -1424,7 +1424,7 @@ rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
 slider gets no height from `static/styles/components/_slider.scss`; the consumer must set one.
 
-Other routes: `/authorization`, `/verify`, `/options`, `/statistic`, `/help`,
+Other routes: `/authorization`, `/verify`, `/options`, `/statistic`, `/help`, `/privacy`,
 `/settings` (behind its layout's session loader), `/404`, and `/robots.txt`. There is no home
 page besides the learn mode — `constants/meta.ts` keeps a `copy.home` and no `copy.learn`,
 because the title `/` carries is the site's own even when the page under it is a lesson.
@@ -1444,6 +1444,22 @@ characters a passage, 90% accuracy worth ~three quarters of the score) is the nu
 sentence to change here. `#numbers` is the one section that is neither a mode nor a page — it is
 where speed, accuracy, the score and practice's passage count are explained once for the two
 modes that read them out, and where the reason practice has no score is written down.
+
+**`/privacy` is the second page written to be read, and it is a reading of the schema.** What an
+account carries is `server/schema.mts` and `server/authSchema.mts` said out loud, the three
+cookies are `constants/cookies.ts`, and what a racer's screen shows of you is what `RacerView`
+actually carries — so **a column that holds something about a person is a paragraph on that
+page**, and adding one without touching it is how the page comes to be untrue. It is in the app's
+own voice rather than a lawyer's for the same reason `/help` is, and it absorbs the one thing a
+terms page would have said (an account used to attack the site gets closed) rather than being
+two pages. The footer is the only link to it. **There is no *Terms* and no cookie banner, and
+both are decisions**: all three cookies are what makes the app work, and consent is for the ones
+that are not.
+
+That is also what `.prose` in `static/styles/components/_prose.scss` is for — the measure, the
+heading sizes and the hairline over each section, shared by the two pages. It lived inside
+`routes/help/help.module.scss` while there was only one of them; what is left in that module is
+the two-column layout and the mode blocks, which are that page's own.
 
 **`/options` has two tabs, one per thing there is to set.** `/options/keypad` is the keyboard —
 the layout (`keyboard`) and how much the drawing of it gives away (`design` · `labels` ·
@@ -2464,8 +2480,11 @@ guarantee in the same one place for free.
   only in the same process, which a test driving a separate server over HTTP is not.
 - **The site is closed to crawlers, deliberately** — it isn't finished, and `allowIndexing`
   is `false` everywhere. Don't flip it without asking. The metadata behind it is ready:
-  per-route titles, descriptions, canonical and OG tags all exist. What is still missing
-  before opening is a `sitemap.xml` and an `og:image`.
+  per-route titles, descriptions, canonical and OG tags all exist, and so does `/privacy`.
+  What is still missing before opening is a `sitemap.xml`, an `og:image`, and **a name and a
+  postal address on `/privacy`** — GDPR wants the controller identified, and an email address
+  is not that. It is deliberately not invented in the markup; whoever opens the site puts
+  their own there.
 - `task.js` at the repo root is an unrelated algorithm scratch file (XOR-indexed sequence
   queries). Not part of the app; safe to ignore.
 - `components/NavLink.tsx`, `components/sections.tsx` and `components/useTypingLoop.ts` sit
