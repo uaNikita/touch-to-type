@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
@@ -9,6 +8,7 @@ import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
+import AuthPage, { AuthNav } from 'components/AuthPage';
 import { copy, pageMeta } from 'constants/meta';
 
 import type { Route } from './+types/index';
@@ -28,6 +28,9 @@ const RestoreAccess = () => {
 
   const [submitted, setSubmitted] = useState(false);
 
+  // the address the link went to, read back on the screen that replaces the form
+  const [email, setEmail] = useState<string>();
+
   const methods = useAppForm<RestoreAccessValues>(validate);
 
   const {
@@ -38,58 +41,87 @@ const RestoreAccess = () => {
     },
   } = methods;
 
-  const submit = (values: RestoreAccessValues) => (
+  const send = (values: RestoreAccessValues) => {
+    setEmail(values.email);
+
     // redirectTo is where better-auth sends the visitor after the emailed link is spent —
     // /verify is the form that asks for the new password. the old route generated one on the
     // server and mailed it instead
-    fetchJSON<unknown>('/api/auth/request-password-reset', {
+    return fetchJSON<unknown>('/api/auth/request-password-reset', {
       body: { ...values, redirectTo: '/verify' },
     })
       .then(res => {
         if (res.ok) {
           setSubmitted(true);
         }
-      })
-  );
+      });
+  };
+
+  const onSubmit = handleSubmit(send);
+
+  const nav = <AuthNav to="/authorization/sign-in">Back to sign in</AuthNav>;
+
+  if (submitted) {
+    return (
+      <AuthPage
+        label="Forgot password"
+        title="Check your inbox"
+        intro={'The link works once and expires in an hour. If it does not arrive in a few '
+          + 'minutes, look in spam.'}
+        nav={nav}
+      >
+        <div className="auth-page__sent">
+          <span className="auth-page__kicker">Sent to</span>
+
+          <span className="auth-page__sent-value">{email}</span>
+        </div>
+
+        <hr className="auth-page__hr" />
+
+        <div className="auth-page__actions">
+          {/* the same request over again, for a link that never turned up. going back to
+              the form is the other way out, and it is the one that takes a typo with it */}
+          <Button onClick={onSubmit} isLoader={isSubmitting}>
+            Send it again
+          </Button>
+
+          <button type="button" className="link" onClick={() => setSubmitted(false)}>
+            Use another address
+          </button>
+        </div>
+      </AuthPage>
+    );
+  }
 
   return (
-    <FormProvider {...methods}>
-      <form className="auth auth__form" onSubmit={handleSubmit(submit)}>
-        <h1 className="auth__title">
-          Password reset
-        </h1>
+    <AuthPage
+      label="Forgot password"
+      title="Reset your password"
+      intro={'Enter the address you signed up with and we will send a link to set a new '
+        + 'password. Nothing changes until you follow it.'}
+      nav={nav}
+    >
+      <FormProvider {...methods}>
+        <form onSubmit={onSubmit}>
+          <Field
+            name="email"
+            component={RenderField}
+            type="email"
+            label="Email"
+            placeholder="you@example.com"
+          />
 
-        {submitted
-          ? (
-            <p>
-              You’ve got mail,
-              <br />
-              Please check ou your email with new password.
-            </p>
-          )
-          : (
-            <>
-              <Field
-                className="auth__row"
-                name="email"
-                component={RenderField}
-                type="email"
-                label="Email"
-              />
-
-              <Button type="submit" disabled={!isValid} isLoader={isSubmitting}>
-                Restore access
-              </Button>
-
-              <p className="auth__hint">
-                <Link className="auth__link2" to="/authorization/sign-in">
-                  Log in now
-                </Link>
-              </p>
-            </>
-          )}
-      </form>
-    </FormProvider>
+          <Button
+            className="auth-page__submit"
+            type="submit"
+            disabled={!isValid}
+            isLoader={isSubmitting}
+          >
+            Send the link
+          </Button>
+        </form>
+      </FormProvider>
+    </AuthPage>
   );
 };
 

@@ -2,7 +2,11 @@
 // with it would be the largest patch of colour on any page it appeared on — so the button is
 // drawn in ink and the accent stays available for the things that mean something
 .button {
+  // an anchor wears this class too — /verify and the sign-out page both offer their way on
+  // as a link — so the two things an <a> would otherwise bring with it are undone here
+  display: inline-block;
   padding: 12px 17px;
+  text-decoration: none;
   border: 1px solid var(--tt-ink);
   border-radius: 9px;
   outline: none;

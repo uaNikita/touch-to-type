@@ -10,19 +10,20 @@ import useAppForm from 'components/Form/useAppForm';
 import setServerErrors from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
-import Logo from 'components/Logo';
+import AuthPage, { AuthNav } from 'components/AuthPage';
 import { copy, pageMeta } from 'constants/meta';
 
 import type { Route } from './+types/index';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.verify);
 
-import styles from './verify-page.module.scss';
-
 // this page used to spend a token for both kinds of verification at once, posting it to
 // /auth/verify-token and reading a token pair and a `type` back. better-auth confirms an
 // address on its own endpoint and redirects, so only the password reset still needs a page:
-// its link lands here with ?token=, and the new password is chosen in the form below
+// its link lands here with ?token=, and the new password is chosen in the form below.
+//
+// it is the last step of the flow /authorization/restore-access starts, so it is drawn on the
+// same screen — components/AuthPage — even though it sits outside that section's layout
 interface ResetValues {
   password: string;
 }
@@ -69,67 +70,73 @@ const VerifyPage = () => {
       })
   );
 
-  let content;
+  const nav = <AuthNav to="/authorization/sign-in">Back to sign in</AuthNav>;
 
   if (!token) {
-    content = (
-      <p key="text" className={styles.text}>
-        This link is incomplete.
-        <br />
-        <Link className="button" to="/authorization/restore-access">
-          Ask for a new one
-        </Link>
-      </p>
+    return (
+      <AuthPage
+        label="Reset password"
+        title="This link is incomplete"
+        intro={'The part of the address that proves the link is yours did not come through. '
+          + 'Copy the whole link out of the email, or ask for a new one.'}
+        nav={nav}
+      >
+        <div className="auth-page__actions">
+          <Link className="button" to="/authorization/restore-access">Ask for a new link</Link>
+        </div>
+      </AuthPage>
     );
   }
-  else if (done) {
-    content = (
-      <p key="text" className={styles.text}>
-        Thank you,
-        <br />
-        you can use your new password from now.
-        <br />
-        <Link className="button" to="/authorization/sign-in">
-          Log in
-        </Link>
-      </p>
-    );
-  }
-  else {
-    content = (
-      <FormProvider {...methods}>
-        <form className="auth__form" onSubmit={handleSubmit(submit)}>
-          <Field
-            className="auth__row"
-            name="password"
-            component={RenderField}
-            type="password"
-            label="New password"
-          />
 
-          <Button type="submit" disabled={!isValid} isLoader={isSubmitting}>
-            Save
-          </Button>
-        </form>
-      </FormProvider>
+  if (done) {
+    return (
+      <AuthPage
+        label="Reset password"
+        title="That is your password now"
+        intro="Sign in with it and you are back where you were."
+        nav={nav}
+      >
+        <div className="auth-page__actions">
+          <Link className="button" to="/authorization/sign-in">Sign in</Link>
+        </div>
+      </AuthPage>
     );
   }
 
   return (
-    <>
-      <div className={styles.header}>
-        <Logo />
-      </div>
+    <AuthPage
+      label="Reset password"
+      title="Choose a new password"
+      intro={'This is the last step. The old one stops working the moment you save this, and '
+        + 'the link you followed cannot be used again.'}
+      nav={nav}
+    >
+      <FormProvider {...methods}>
+        <form onSubmit={handleSubmit(submit)}>
+          <div className="auth-page__field">
+            <Field
+              name="password"
+              component={RenderField}
+              type="password"
+              label="New password"
+            />
 
-      {/* this page has no layout of its own, so the landmark and the heading are here. all
-          three states below are the same page — choosing a new password — whether the link is
-          good, spent or already used */}
-      <main>
-        <h1 className={styles.title}>Choose a new password</h1>
+            <span className="auth-page__field-note">
+              5+ with a capital and a number
+            </span>
+          </div>
 
-        {content}
-      </main>
-    </>
+          <Button
+            className="auth-page__submit"
+            type="submit"
+            disabled={!isValid}
+            isLoader={isSubmitting}
+          >
+            Save
+          </Button>
+        </form>
+      </FormProvider>
+    </AuthPage>
   );
 };
 

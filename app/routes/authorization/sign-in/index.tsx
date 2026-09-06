@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
@@ -10,6 +10,7 @@ import useAppForm from 'components/Form/useAppForm';
 import setServerErrors from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
+import AuthPage, { AuthNav } from 'components/AuthPage';
 import { copy, pageMeta } from 'constants/meta';
 
 import type { Route } from './+types/index';
@@ -47,10 +48,14 @@ const Block = () => {
 
   const [accountIsNotActive, setAccountIsNotActive] = useState(false);
   const [submittedVerifyLink, setSubmittedVerifyLink] = useState(false);
+  // a refusal that belongs to neither field — a password that did not match the address.
+  // better-auth words it, and it is shown over the submit rather than under one of the two
+  // fields, since which of them was wrong is exactly what it will not say
+  const [refusal, setRefusal] = useState<string>();
 
-  // kept aside rather than in state: the verify link is sent for whatever address was
-  // last submitted, and remembering it must not redraw the form
-  const email = useRef<string>(undefined);
+  // the address last submitted: the verify link is sent for it, and the two states below
+  // read it back on the screen
+  const [email, setEmail] = useState<string>();
 
   const methods = useAppForm<SignInValues>(validate);
 
@@ -64,7 +69,9 @@ const Block = () => {
   } = methods;
 
   const submit = (values: SignInValues) => {
-    email.current = values.email;
+    setEmail(values.email);
+
+    setRefusal(undefined);
 
     return fetchJSON<SignInResponse>('/api/auth/sign-in/email', {
       body: values,
@@ -89,9 +96,11 @@ const Block = () => {
           if (res.data?.code === 'EMAIL_NOT_VERIFIED') {
             setAccountIsNotActive(true);
           }
-
-          if (res.data?.errors) {
+          else if (res.data?.errors) {
             setServerErrors(setError, res.data.errors);
+          }
+          else {
+            setRefusal(res.data?.message ?? 'That address and password do not go together.');
           }
         }
       });
@@ -100,80 +109,99 @@ const Block = () => {
   const sendVerifyLink = () => (
     fetchJSON('/api/auth/send-verification-email', {
       body: {
-        email: email.current,
+        email,
       },
     })
       .then(() => setSubmittedVerifyLink(true))
   );
 
-  // submit only writes the ref, and handleSubmit just wraps it into an event handler.
-  // the compiler rule cannot see that, and assumes the ref is read while rendering
-  // eslint-disable-next-line react-hooks/refs
   const onSubmit = handleSubmit(submit);
+
+  let title = 'Welcome back';
+  let intro = 'Your level, your letter scores and everything you have set about the keyboard '
+    + 'pick up exactly where you left them.';
 
   let content = (
     <FormProvider {...methods}>
-      <form className="auth__form" onSubmit={onSubmit}>
-        <Field className="auth__row" name="email" component={RenderField} type="email" label="Email" />
+      <form onSubmit={onSubmit}>
+        <Field
+          name="email"
+          component={RenderField}
+          type="email"
+          label="Email"
+          placeholder="you@example.com"
+        />
 
-        <Field className="auth__row" name="password" component={RenderField} type="password" label="Password" />
+        <div className="auth-page__field">
+          <Field name="password" component={RenderField} type="password" label="Password" />
 
-        <p className="auth__fp-wrap">
-          <Link
-            to="/authorization/restore-access"
-            className="auth__fp"
-          >
-            Restore access?
+          <Link className="auth-page__field-link" to="/authorization/restore-access">
+            Forgot password?
           </Link>
-        </p>
+        </div>
 
-        <Button type="submit" disabled={!isValid} isLoader={isSubmitting}>
-          Log In
+        {refusal && <p className="auth-page__alert">{refusal}</p>}
+
+        <Button
+          className="auth-page__submit"
+          type="submit"
+          disabled={!isValid}
+          isLoader={isSubmitting}
+        >
+          Sign in
         </Button>
-
-        <p className="auth__hint">
-          Not yet registered?
-          {' '}
-          <Link to="/authorization/sign-up" className="auth__link1">
-            Registration
-          </Link>
-        </p>
       </form>
     </FormProvider>
   );
 
   if (submittedVerifyLink) {
+    title = 'Check your inbox';
+    intro = 'Follow the link in the email and the account is yours to sign in to. If it does '
+      + 'not arrive in a few minutes, look in spam.';
+
     content = (
-      <p>
-        You’ve got mail,
-        <br />
-        Please click the link in the email we just sent you so we can verify your account.
-      </p>
+      <div className="auth-page__sent">
+        <span className="auth-page__kicker">Sent to</span>
+
+        <span className="auth-page__sent-value">{email}</span>
+      </div>
     );
   }
   else if (accountIsNotActive) {
+    title = 'Confirm your email first';
+    intro = 'The account is there — it just needs the address confirmed before it will let '
+      + 'you in. We can send that link again.';
+
     content = (
       <>
-        <p>
-          Your account email is not verified,
-          <br />
-          Please click the link bellow and we will send you a link to verify email.
-        </p>
-        <button type="button" className="button" onClick={sendVerifyLink}>
-          Send verify link
-        </button>
+        <div className="auth-page__sent">
+          <span className="auth-page__kicker">Account</span>
+
+          <span className="auth-page__sent-value">{email}</span>
+        </div>
+
+        <hr className="auth-page__hr" />
+
+        <div className="auth-page__actions">
+          <Button onClick={sendVerifyLink}>Send the link again</Button>
+        </div>
       </>
     );
   }
 
   return (
-    <div className="auth">
-      <h1 className="auth__title">
-        Log In
-      </h1>
-
+    <AuthPage
+      label="Sign in"
+      title={title}
+      intro={intro}
+      nav={(
+        <AuthNav note="New here?" to="/authorization/sign-up">
+          Create an account
+        </AuthNav>
+      )}
+    >
       {content}
-    </div>
+    </AuthPage>
   );
 };
 

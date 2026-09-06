@@ -1,0 +1,213 @@
+// the screen the five pages outside the header are drawn on. global rather than a module for
+// the same reason components/RenderField/field.scss is: half of what it sets belongs to the
+// shared field, whose class names come from there, and three of its own classes are the
+// pages' to reach for — the link on a label row, the alert over a submit, and the submit.
+//
+// the horizontal padding is the design's minus the 24px `.layout` already carries, so the
+// hairline under the top row stops at the column exactly as the app's header does
+.auth-page {
+  &__ {
+    &nav {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--tt-rule);
+    }
+    &spacer {
+      flex: 1;
+    }
+    &nav-note {
+      font-size: var(--tt-text-xs);
+      color: var(--tt-muted);
+    }
+    &nav-link {
+      font-size: var(--tt-text-sm);
+    }
+
+    // three quarters welcome, a hairline, then the form. `flex: 1` rather than a height:
+    // `.layout > main` is the column, so the rule runs the full length of the window even
+    // when the form is two fields long
+    &body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 1px minmax(340px, 400px);
+      align-items: stretch;
+      gap: 72px;
+      padding: 76px 56px 72px;
+    }
+    &lead {
+      display: flex;
+      flex-direction: column;
+      gap: var(--tt-space-4);
+    }
+    &kicker {
+      font-size: var(--tt-text-2xs);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--tt-chrome);
+    }
+    // the largest type in the app, and the only heading set at 400: this half of the screen
+    // is a welcome rather than a form, and the weight is what keeps it from shouting. 36px is
+    // the scale's own step nearest the mock's 46 — a literal would be as much a bug as a hex
+    &title {
+      max-width: 11ch;
+      font-size: var(--tt-text-3xl);
+      font-weight: 400;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+      text-wrap: pretty;
+    }
+    &intro {
+      max-width: 38ch;
+      color: var(--tt-chrome);
+      text-wrap: pretty;
+    }
+    &rule {
+      background-color: var(--tt-rule);
+    }
+
+    // what sign-up offers, one line each between hairlines
+    &points {
+      max-width: 34ch;
+      margin-top: var(--tt-space-1);
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--tt-rule);
+      font-size: var(--tt-text-sm);
+      color: var(--tt-chrome);
+    }
+    &point {
+      padding: 13px 0;
+      border-bottom: 1px solid var(--tt-rule);
+    }
+
+    // the right column, and the <form> inside it: a page renders one or the other depending on
+    // whether the state it is in has anything to fill in, so both are the same column
+    &form,
+    &form form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--tt-space-4);
+    }
+    &form {
+      // the field is a row of label and control everywhere else in the app. here it stacks,
+      // with the label as the kicker the rest of the screen is labelled in
+      .field {
+        display: block;
+        padding-bottom: 0;
+      }
+      // in the flow rather than hung under the field. hanging it means the field reserves
+      // room for a message whether or not there is one, and that room is a gap in the column
+      // that never looks deliberate
+      .field__hint {
+        position: static;
+        margin-top: 8px;
+        line-height: 1.5;
+      }
+      .field__label {
+        display: block;
+        margin: 0 0 8px;
+        font-size: var(--tt-text-2xs);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--tt-chrome);
+      }
+      .field__control {
+        height: auto;
+        padding: 13px 14px;
+        font-size: var(--tt-text-sm);
+        line-height: 1.25;
+        &::placeholder {
+          color: var(--tt-muted);
+        }
+      }
+      // the eye is the one button inside a field, and it centres itself on whatever height
+      // the padding above works out to rather than on a number written down twice
+      .field__eye {
+        top: 50%;
+        margin-top: -10px;
+      }
+    }
+
+    // the link that shares a label's row — *Forgot password?* — and the note that does the
+    // same job for a rule the visitor is about to trip over. both sit outside the field's
+    // <label>, because a link inside one is a link that also focuses the input
+    &field {
+      position: relative;
+    }
+    &field-link,
+    &field-note {
+      position: absolute;
+      top: 0;
+      right: 0;
+      font-size: var(--tt-text-xs);
+      line-height: calc(var(--tt-text-2xs) * 1.6);
+    }
+    &field-note {
+      color: var(--tt-muted);
+    }
+
+    // a refusal that belongs to the form rather than to one field — a password that did not
+    // match, an address that is already taken. a rule down its left rather than a filled
+    // panel: the error colour is a line colour in this design like every other
+    &alert {
+      padding-left: 11px;
+      border-left: 2px solid var(--tt-error);
+      font-size: var(--tt-text-xs);
+      line-height: 1.5;
+      color: var(--tt-error);
+    }
+
+    &submit {
+      width: 100%;
+      padding: 15px 23px;
+      font-size: var(--tt-text-md);
+    }
+
+    // what an address was sent to, and the quiet line under a form
+    &sent {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    &sent-value {
+      word-break: break-all;
+    }
+    &note {
+      font-size: var(--tt-text-xs);
+      color: var(--tt-chrome);
+    }
+    // a button and, beside it, the quieter way out. the link is smaller than the button on
+    // purpose: only one of the two is the thing to do next
+    &actions {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      .link {
+        font-size: var(--tt-text-xs);
+      }
+    }
+    &hr {
+      height: 1px;
+      margin: 0;
+      border: 0;
+      background-color: var(--tt-rule);
+    }
+  }
+}
+
+// two columns need a window wider than `.layout`'s own minimum, so below that the form goes
+// under the welcome rather than being squeezed beside it
+@media (max-width: 1080px) {
+  .auth-page__ {
+    &body {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--tt-space-5);
+      padding: 48px 0 40px;
+    }
+    &rule {
+      display: none;
+    }
+  }
+}

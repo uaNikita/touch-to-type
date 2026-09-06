@@ -33,21 +33,21 @@ export const copy = {
   },
 
   signIn: {
-    title: `Log in — ${site}`,
-    description: 'Log in to keep your typing progress, settings and statistics across '
+    title: `Sign in — ${site}`,
+    description: 'Sign in to keep your typing progress, settings and statistics across '
       + 'devices.',
   },
 
   signUp: {
-    title: `Sign up — ${site}`,
+    title: `Create an account — ${site}`,
     description: 'Create an account to keep your typing progress and statistics instead of '
       + 'leaving them in this browser.',
   },
 
   restoreAccess: {
-    title: `Restore access — ${site}`,
-    description: 'Forgotten your password? Enter the address you registered with and a '
-      + 'new one will be sent to it.',
+    title: `Reset your password — ${site}`,
+    description: 'Forgotten your password? Enter the address you signed up with and a link '
+      + 'to set a new one will be sent to it.',
   },
 
   practice: {

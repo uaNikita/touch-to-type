@@ -277,10 +277,36 @@ a second — `routes/authorization/sign-in` handed its form to `components/SignI
 header rendered the same one in a drop-down — and the form moved into the route module when that
 drop-down went, so all four authorization pages are now written where they are answered.
 
-**The two layouts each wrap their `<Outlet />` in a `<main>`, and every page has exactly one
-`<h1>`.** `routes/layout.tsx` covers everything under the header and `routes/authorization`
-covers the four pages outside it, so there is one landmark to skip the header with — there was
-none at all. `.layout > main` in `_layout.scss` passes the column flex through, because the
+**The five pages outside the header are one screen, and `components/AuthPage` is it.** A kicker,
+a heading and half a paragraph on the left; a hairline; the form on the right — the four under
+`/authorization` and `/verify` differ only in what fills those four slots, so each of them is a
+call with `label` · `title` · `intro` · `nav` and its form as the children. Three things about
+it are decisions rather than markup:
+
+- **The heading changes with the state and the shell does not.** *Check your inbox* is the same
+  screen as *Reset your password* with a different sentence in it, so a sent link, an
+  unconfirmed address and a finished reset are all a different `title` and `intro` rather than a
+  page of their own. Which is what makes the `<h1>` per page still exactly one.
+- **The top row's link is the page's**, passed in as `nav` — it is the way out of *this* screen
+  (`New here?`, `Already have an account?`, `Back to sign in`), and a layout guessing it from
+  the pathname would be a table of urls kept beside the one in `app/routes.ts`. That is the
+  whole of why the section's layout is `meta` and an `<Outlet />` now.
+- **Its stylesheet is global, like `components/RenderField/field.scss` and for the same
+  reason**: half of what it sets belongs to the shared field, whose class names come from there
+  — the label restacked as a kicker, the hint moved back into the flow — and three of its own
+  classes (`__field-link`, `__alert`, `__submit`) are the pages' to reach for.
+
+There is no *Continue with Google* and no Terms line, both of which the mock carries: there is
+no OAuth provider wired up and no such page to link to, and a button that does nothing is worse
+than a column with one way in.
+
+**Every page carries a `<main>` and exactly one `<h1>`.** `routes/layout.tsx` wraps its
+`<Outlet />` in one, which covers everything under the header — there was no landmark to skip
+it with at all. The five pages outside the header do not get theirs from a layout:
+`components/AuthPage` renders it, because the top row's link differs on every one of them and
+because `/verify` is the same screen from outside `routes/authorization` altogether — which is
+also what left that layout with nothing in it but the section's `meta`.
+`.layout > main` in `_layout.scss` passes the column flex through, because the
 pages were written as direct children of it. The heading rule is why `ModeHead` draws the mode's
 name as an `<h1>` (a `<span>` left the three typing screens with no heading whatsoever) and why
 `/statistic` grew one over its filters, where the charts were a run of `<h3>`s under nothing.
@@ -457,7 +483,8 @@ app/            The app directory react-router is pointed at.
   components/     Everything reused across routes. One directory per component holding
                   index.tsx, so a component is imported by its directory. Form/ is the
                   react-hook-form plumbing; TypingSurface/ (+ useTypingLoop.ts), Keypad/,
-                  TypingText/, TypingActions/ and ModeHead/ are what the three modes share.
+                  TypingText/, TypingActions/ and ModeHead/ are what the three modes share;
+                  AuthPage/ is the screen the five pages outside the header are drawn on.
 server/         index.mts (the node bootstrap) and app.mts (the express app, and the ssr
                 build's entry). controllers/api/ (routers), queries/ (drizzle),
                 schema.mts + authSchema.mts, auth.mts, migrations/, seed/ (the practice
