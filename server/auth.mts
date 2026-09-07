@@ -36,8 +36,7 @@ export const auth = betterAuth({
 
   // no `secret` here on purpose: better-auth reads BETTER_AUTH_SECRET from the environment,
   // which keeps it out of server/config/default.cjs — that file is committed, and the
-  // `secretKey: 'white cat'` already in it is one of the repository's known problems rather
-  // than a pattern to follow
+  // `secretKey: 'white cat'` it used to carry is in git history for good
   emailAndPassword: {
     enabled: true,
 
