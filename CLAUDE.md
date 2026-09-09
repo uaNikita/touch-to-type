@@ -853,7 +853,7 @@ way any more. A mode calls `typeChar`, `addTouch`, `processAddStatistic`, `proce
 mode module exists. **Five things used to point up and each was moved rather than tolerated**:
 `init`, `clearAppData`, `setData` and `getData` are `store/bootstrap.ts`'s — they are fan-outs
 across every domain, which is that module's whole job — and `discountAwayTime` was split so
-that a run clock belongs to whichever mode is running it, see [Typing loop](#typing-loop).
+that a run clock belongs to whichever mode is running it, see [the `typing-loop` skill](.claude/skills/typing-loop/SKILL.md).
 Inside a domain the actions are plain consts and call each other directly, where in a slice a
 sibling had to be fetched back out of `get()`.
 
@@ -1054,200 +1054,34 @@ back to the ids that must be pressed, adding the opposite-hand Shift when it req
 
 ## Typing loop
 
-**A keystroke is only typing while the surface has focus, and there are no exceptions.**
-`components/TypingSurface` is the box that rule lives in: it takes `onType`, `enabled`, a
-`label` and a `className`, calls `useTypingLoop` for the props its `<div>` wears, and
-draws the veil — *Click or press Enter to activate…* — over whatever it contains while it does
-not hold focus. `components/TypingText` (Learn, Practice, Race) is the only box wearing it now; the
-flying-words game's play area was the other, and was why it is a component rather than markup
-inside the line. It stays one — the split is the focus rule's own, not the game's.
+**How a keystroke becomes typing is the `typing-loop` skill**
+(`.claude/skills/typing-loop/SKILL.md`) — the surface and its veil, the four-valued focus state,
+the two clocks and how time nobody was typing is discounted from both, `addTouch`, `typeChar`,
+and when a run is filed. Read it before touching `components/TypingSurface`,
+`components/useTypingLoop.ts`, a mode's `onType`, or anything that reads
+`main.sessionStatistic`. Five rules from it are here because the rest of this file leans on them:
 
-`useTypingLoop(onType, { enabled, label })` (`components/useTypingLoop.ts`) is that
-component's insides and is called nowhere else. It returns `surfaceProps` — `ref`, `tabIndex`,
-`role="application"` (every key belongs to the drill, which is what that role asks a screen
-reader to assume), `onKeyDown`, `onFocus`, `onBlur` — and `veiled`. **Nothing is attached to the
-dom**: the keystrokes arrive as React props on the element, which is what lets a class component
-wear the surface as readily as a function one. It also says so on every keystroke — the clock is
-started by `setStartTypingTime`, which keeps the first one and ignores the rest — and zeroes the
-session statistic when the mode unmounts, so a finished session's hits and typos don't follow the
-visitor into the next one.
-
-**The once-ness is the store's and may not move back into the loop.** It was a ref here, which
-gave it the lifetime of a *mount* — and a mount outlives a run: practice zeroes the statistic on
-every new passage, so from the second one on there was no clock to start, `sessionFrom` answered
-`null` for a run with no `start`, and `processAddStatistic` wrote it nowhere. Only the first
-passage of a visit was ever recorded, silently. `main.sessionStatistic.start` being both the
-clock and the thing that decides whether a run exists is why the latch belongs beside it.
-
-- **`onType` is what makes a box a surface.** Without one it is a drawing of one — the preview
-  on `/options/text` — and it carries no `tabIndex`, no role and no listeners.
-- **`enabled` is whether it takes keystrokes yet**, and it stays focusable either way, so a
-  countdown ending never moves the tab order under the visitor. Race is enabled between the
-  countdown and its own finish, Learn and Practice always.
-- **Every mode draws the veil, Race included, and there is no way to turn it off.** There was
-  one — a `veil` prop, and Race was its only caller — on the grounds that the lanes above the
-  line are still running and a panel over the text hides the race the visitor looked back at.
-  What it actually hid was a line that had quietly stopped taking keystrokes, which is the one
-  thing a racer needs told: the focus can be anywhere and nothing is being typed. Late news
-  beats none, so the opt-out is gone from `TypingSurface` and from `TypingText` with it.
-  Recovering is unchanged and belongs to the loop rather than to the veil — a click, or Enter.
-- **`'chrome'` is not only unveiled, it is typable, and it has to be both.** No veil while the
-  focus is in the line's own settings panel is a promise that the line is still listening, and
-  it was not: a click on the gear left the text looking active with nothing landing on it. So a
-  character pressed in that panel types and brings the focus back with it — one keystroke
-  through the document listener, and everything after it lands on the surface as usual, spaces
-  included. **Enter and Space are left out**: they are how a keyboard reaches the buttons in
-  that panel, and a key cannot belong to both. The keyboard's panel is a column away and is
-  veiled rather than typable, which is the same rule read the other way round.
-- **Being typable takes the focus**, whether that is the countdown or a lesson simply
-  being on screen — opening one is the whole of asking to type. It is `focus({ preventScroll:
-  true })`, which is what the objection to focusing on load was actually about: without it the
-  browser drags the surface to the top of the window as the page settles.
-- **`document` carries the two ways back that the surface itself cannot hear**, and nothing
-  else. The Enter that focuses an idle surface back ignores Enter pressed on a control that
-  answers to it (`a`, `button`, a field, `.drop-down`), and cannot leak into the lesson, since
-  the surface has no focus at the moment it fires. The other is a character pressed while the
-  focus is in the line's own settings — see the bullet below.
-- **The veil is not in the server markup, and the loop's focus state is four-valued to keep it
-  out.** `null` is a surface the focus has never been in — which is what every render is looking
-  at, server or first client. `'chrome'` is the focus sitting in the gear or its panel, which
-  `ContextualSettings` marks with `data-typing-chrome` and the loop reads off `relatedTarget`:
-  those are the settings of the very line being typed, so reaching for them is not giving up on
-  it. Only `'out'` draws the veil. **The mark is opt-in — `typingChrome`, passed by
-  `TypingText` and by nothing else** — because that argument only runs for the line's own panel:
-  the keyboard's gear is a column away and takes the keystrokes with it exactly as leaving for
-  anything else does, so it has to draw the veil. While every panel carried the mark, opening
-  the keyboard's settings stopped the lesson answering with nothing on screen saying so. It
-  used to be a plain boolean, so *Click or press Enter to activate…* was in the html of every
-  page load and appeared again the moment the settings were opened.
-- The loop holds the element's only ref. It used to be an option, for a caller that had to
-  measure the box — the flying-words game placed its words against it — and went with that mode.
-
-**Time the surface was not listening is discounted from every clock, and the mechanism is a
-shift rather than a pause.** `sessionStatistic.start`, its `lastAt` and the run's own
-`startedAt` are all pushed forward by what the focus was away for, so `end - start`,
-`now - lastAt` and `now - startedAt` all stay the plain subtraction they already were and there
-is no paused state to get stuck in. The loop is the only thing that measures it, off the blur
-that takes the focus out — and **`'chrome'` is deliberately not away**, since a character
-pressed in the line's own settings types.
-
-**Two clocks are moved and each is moved by its owner.** `discountAwayTime(ms)` is the core's
-half and touches the session's clock alone; Learn and Practice each own a
-`discountAway`, and each calls the core's on its way to moving its own run. `useTypingLoop` takes
-that handler as **`onAway`** and `TypingText` threads it down — **the default is
-`discountAwayTime` alone**, which is exactly right for a surface with no run clock of its own.
-Race is the surface that wants the default: its clock is `Race.startedAt` on the server, which
-is what stops a racer winning by minimising the window.
-
-It was one action doing both, reaching from `main` into every mode by name — which is the one
-shape the store cannot express as a dependency, and the last thing keeping the modes from being
-read as sitting *above* the core rather than beside it. Nothing about the arithmetic changed
-when it was split.
-
-Focus is the exact half of the question and not the whole of it: **a visitor who walks off
-without touching the window blurs nothing.** What catches them is `MAX_PRESS_MS` in
-`store/slices/main.ts` — the five seconds past which a single keystroke stops being charged,
-because a gap longer than that is somebody who has stopped typing. Without it the whole of a
-pause lands on the one character they stopped at, is summed with every past session, and holds
-the top of *Slowest to reach* on `/statistic` for good.
-
-**The excess comes off the run and the session as well**, and it travels as a *return value*:
-`addTouch` measures the whole gap, charges the character the capped part, takes the rest off the
-session's clock itself and **answers with how much that was** — 0 for an ordinary keystroke. The
-mode adds it to its own `run.startedAt` in the same patch that counts the keystroke. Only
-`addTouch` can see a pause nobody blurred through, and only the mode may move its own run, so
-the number is what crosses between them. One sentence then covers both halves — time nobody was
-typing is not charged, whether the browser saw the focus leave or only saw the pause.
-
-**A run that begins on the very keystroke being charged has no pause behind it**, which is why
-both modes branch on `startedAt === null` rather than writing `(startedAt ?? Date.now()) +
-discounted` — that would start the clock in the future and read as negative elapsed time. The
-branch replaced a subtler trap: the discount used to be applied from inside `addTouch`, and both
-modes then patched `startedAt` out of a copy taken before the call, silently undoing it.
-
-One consequence is worth stating out loud: **`/statistic`'s duration chart now measures how long
-somebody kept typing rather than how long the page was open**, since `start` is what moves. That
-suits *Durability of sessions*, which is what it is titled, better than the wall clock did. A bar
-is one run either way — a lesson or a passage — which is the other half of what makes them
-comparable.
-
-**The loop reads `keydown` and `e.key`, and neither is negotiable.** It was `keypress` with
-`e.which`, both deprecated, and both of which report a code point rather than the character the
-visitor's layout produced — a dead key, an IME and every non-latin layout have no honest answer
-for it. `e.key` is the character, `'Enter'` is turned into `'\n'` (a line break inside a text is
-stored that way, which is what `normalizeString` used to do), and a key that is not a character
-is what is left out: Shift, Tab, the arrows, and for now Backspace and Escape, which nothing has
-asked for yet. A shortcut is not typing either — `meta`, or `ctrl` without `alt`, since AltGr
-arrives as ctrl+alt on windows and does type.
-
-This was `Modes/ContentArea`, a base class each mode's typing area extended. Retiring it
-is what let those modes become function components.
-
-All three modes are now the `index.tsx` of the route that answers them — `routes/home` for learn,
-`routes/practice`, and `routes/race` — which is the whole of that mode, asking for a race
-included. The mode's own file *is* the typing area. Whatever sits beside one
-may not be called `Index`: such a directory sits beside its parent's own `index.tsx`, Windows
-resolves `./Index` to that file instead, and the mode then imports itself and answers 500.
-Nothing catches it but a request, since both Vite builds succeed.
-
-`typeChar` (in `store/slices/main.ts`) is the keypad primitive and nothing more: it
-resolves the character to key ids, calls `pressKeys` (plus `pressWrongKeys` when its
-second `wrong` argument is true) and unpresses both after 100 ms.
-
-**What a keystroke means is the mode's own decision.** Each mode hands its own `onType` to the
-surface — `useLearnActions().typeCharacter`, `usePracticeActions().typeCharacter`, or a handler
-of its own in Race, which compares the character against the race's text itself. That action
-decides hit or miss, advances the lesson or the text, tallies through `addTouch`, and calls
-`typeChar(char, !hit)` for the keypad.
-
-There is no stored "current mode" to read this off. `user.mode` held one — written only by the
-Start buttons, never updated on navigation — and it is gone, column and all: the only thing that
-ever read it was a highlight on the home page's nav, and the url already says where you are. A
-`switch` on it also sat commented out inside `typeChar` from 2019-12-27 (`bb3a16b`) until the
-loop was rewired. `typing_sessions.mode` is a different thing and stays: see below.
-
-**`addTouch(expected, actual)` takes both characters**, and the order matters. `expected` is
-what the lesson asked for and is what a typo is charged to; `actual` is what arrived and is only
-half of a confusion pair. It used to take `(hit, character)` and be handed the character that was
-*pressed*, so a miss left the key nobody can type looking clean and blamed whichever neighbour
-turned up instead.
-
-**A session is written when a run ends, and only then.** Each mode says which mode it is:
-`processAddStatistic({ mode, textId })`. Practice writes at the last character of its text and
-Learn at the end of each lesson, and **both zero the statistic immediately after**, so a row is
-one run in either mode — which is what makes a lesson and a passage comparable, the thing the
-hundred-character bound exists for.
-
-Learn used to be left un-zeroed, on the grounds that a sitting was one session the upsert on
-`(user_id, started_at)` kept bringing up to date. That held only while `start` stood still, and
-it does not: `discountAwayTime` pushes it forward past any pause over five seconds, and a pause
-between two lessons is exactly one. The key moved with it, so the second lesson **inserted a
-second row** — carrying the whole sitting's presses over again, since nothing had been zeroed —
-and `/statistic` counted the early keystrokes once per pause. The two features were each right
-alone. **Anything keyed on `sessionStatistic.start` has to reckon with it moving.**
-
-Race writes **from the
-client like the other two**, and not from `Race.end()`, which could not: the server sees only the
-characters that were right, since the client filters a typo out before it emits, so it cannot
-answer for accuracy. It writes at whichever comes first of this racer's own last character and the
-flag. **A run spans its own keystrokes** — `sessionFrom` ends it at `sessionStatistic.lastAt`
-rather than at the moment it is filed — because a racer who finished and then watched the field
-come in for half a minute did not spend that half minute typing, and neither did one who stopped
-dead and had the race called on them thirty seconds later. Race is the only mode this can happen
-to: Learn and Practice file a run on its last keystroke, where the deadline the first finisher
-arms files one for everybody still going, typing or not. **The two discounts cannot reach that
-time** — `MAX_PRESS_MS` waits for the next keystroke and the focus rule for the focus coming
-back, and a racer who stopped dead does neither — so it went into the row whole, and on a
-hundred-odd characters that nearly halved the speed the row was worth. `RaceOptions.textId`
-is what carries the row down, through `RacerData`.
-This replaced a write on every keystroke past the tenth second of a session, throttled to one request
-every two seconds — and the throttle went with it, because with one write per run it would
-*drop* the second of two runs finishing close together rather than smooth anything.
-
-**Written only for a signed-in visitor**, unlike every other persisted thing. `/statistic` is
-behind an account, so a session an anonymous visitor types is counted for the live readout and
-then dropped — keeping a copy in their browser would be collecting typing nobody is ever shown.
-`user.statistic`, `addStatistic` and the localStorage behind them are gone.
+- **A keystroke is only typing while the surface has focus, and there are no exceptions.**
+  `components/TypingSurface` is where that rule lives; `useTypingLoop` is its insides and is
+  called nowhere else. Nothing is attached to the dom — the keystrokes arrive as React props on
+  the element, which is what lets a class component wear the surface as readily as a function
+  one.
+- **What a keystroke means is the mode's own decision.** Each mode hands its own `onType` to the
+  surface, and that handler decides hit or miss, advances the lesson or the text, tallies through
+  `addTouch(expected, actual)` and calls `typeChar(char, !hit)` for the keypad. There is no
+  stored "current mode" to read this off — the url is it.
+- **Time nobody was typing is not charged**, whether the browser saw the focus leave or only saw
+  the pause: the focus half is a *shift* of `sessionStatistic.start`, `lastAt` and the run's
+  `startedAt` rather than a paused state, and the pause half is `MAX_PRESS_MS` (5 s) in
+  `store/slices/main.ts`. `discountAwayTime(ms)` is the core's half and moves the session's clock
+  alone; each mode owns a `discountAway` for its own run.
+- **A session is written when a run ends, and only then** — `processAddStatistic({ mode, textId })`
+  — and both Learn and Practice zero the statistic immediately after, so a row is one run.
+  **Written only for a signed-in visitor.** Anything keyed on `sessionStatistic.start` has to
+  reckon with it moving.
+- **The loop reads `keydown` and `e.key`**, never `keypress`/`e.which`: `e.key` is the character
+  the visitor's layout actually produced. `'Enter'` becomes `'\n'`; a key that is not a character
+  is left out, and a shortcut is not typing.
 
 ## Modes
 
@@ -1306,7 +1140,7 @@ a figure per tile with the change against the run before it, and the tiles are t
 since what a run is worth is the mode's own business), `ModeHead` (the mode's name at the top of its column, with the tagline rule below, plus an
 `aside` slot on the right of that row — Race is what it is for and its only caller),
 `TypingText` (the line itself), `TypingSurface` (the focusable box it is drawn in — see
-[Typing loop](#typing-loop)), `Animal` (one of the forty racer drawings, by name — the one
+[the `typing-loop` skill](.claude/skills/typing-loop/SKILL.md)), `Animal` (one of the forty racer drawings, by name — the one
 component that turns data into elements, and the Race mode is its only caller) and `Slider` (a Radix Slider behind an
 rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`, plus a
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
@@ -1382,7 +1216,7 @@ preference — what it *holds* is, and each of those saves itself.
 **Escape closes it and a click outside deliberately does not.** The gear reopens on Enter, so
 tabbing back to it to shut the panel is the long way round and Escape is the only way a keyboard
 had — but dismissing on an outside click would be wrong for the line's own panel, where a
-keystroke anywhere is typing rather than dismissal (see [Typing loop](#typing-loop)). The
+keystroke anywhere is typing rather than dismissal (see [the `typing-loop` skill](.claude/skills/typing-loop/SKILL.md)). The
 listener is attached only while the panel is open, so it can never take an Escape meant for
 something else.
 
@@ -1515,7 +1349,7 @@ writes: the only write is a finished lesson.
 `typing_sessions` rows still say `learn` for what used to say `syllable`; migration `0004`
 renames them by hand, because no schema diff would. It is only a rename because the write
 behaviour did not change: the syllable mode already wrote one session per finished lesson,
-exactly as the learn mode does — see [Typing loop](#typing-loop).
+exactly as the learn mode does — see [the `typing-loop` skill](.claude/skills/typing-loop/SKILL.md).
 
 ## Practice mode
 
