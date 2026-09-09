@@ -2,6 +2,27 @@
 
 Guidance for working in this repository.
 
+## Six chapters live beside this file
+
+**What is in here applies to any edit. Six chapters that don't are skills in
+`.claude/skills/`**, so that a session loads the one it needs rather than all six. Each keeps its
+`##` heading here as a pointer: a paragraph naming the skill, then the handful of its rules the
+rest of this file leans on.
+
+| skill | read it before touching |
+|---|---|
+| `typing-loop` | `TypingSurface`, `useTypingLoop`, a mode's `onType`, `main.sessionStatistic`, keystroke timing |
+| `learn-and-practice` | `routes/home/`, `routes/practice/`, `constants/learn.ts`, `constants/metrics.ts`, `constants/texts.ts`, the seed |
+| `race-mode` | `routes/race/`, `controllers/modes/race/`, `constants/race.ts`, `race_results` |
+| `statistic-page` | `routes/statistic/`, a chart, a chart colour, `queries/statistic.mts` |
+| `styling` | any SCSS, or reaching for a colour, a size or a face |
+| `server` | anything under `server/`, or a route loader that imports from it |
+
+**The pointer is the safety net, so keep it honest.** A skill's body only loads if a session
+opens it — a rule another section of this file cites has to stay in the pointer, and a pointer
+that paraphrases its chapter has to keep meaning what the chapter means. When a pointer and its
+skill disagree, say so rather than guessing; one of the two is stale.
+
 ## What this is
 
 `touch-to-type` — a touch-typing tutor. Isomorphic (server-rendered + hydrated) React 19 +
@@ -711,8 +732,10 @@ are here because the rest of this file leans on them:
 - **The same rule holds for size.** Every interface size comes from the nine-step type scale
   (`--tt-text-2xs` … `--tt-text-4xl`) and the six-step space scale (`--tt-space-1…6`), both in
   rem from the 16px browser root, so a visitor who has set a larger default gets a larger
-  interface. A literal `font-size: 22px` is as much a bug as a literal hex. What serves the
-  *drawing* rather than the text stays px — hairlines, radii, icon boxes, the keyboards. And the
+  interface. A literal `font-size: 22px` is as much a bug as a literal hex. A control's own
+  padding is `em` rather than `rem`, so that it follows the size of the control instead of the
+  document. What serves the *drawing* rather than the text stays px — hairlines, radii, icon
+  boxes, the keyboards. And the
   rule that matters more than either: **never give a box with text in it a fixed height** —
   `padding` and `min-height`, so it grows.
 - **The keypad and the typing line are deliberately outside the system**, and both say so in
@@ -1074,7 +1097,8 @@ and when a run is filed. Read it before touching `components/TypingSurface`,
   the pause: the focus half is a *shift* of `sessionStatistic.start`, `lastAt` and the run's
   `startedAt` rather than a paused state, and the pause half is `MAX_PRESS_MS` (5 s) in
   `store/slices/main.ts`. `discountAwayTime(ms)` is the core's half and moves the session's clock
-  alone; each mode owns a `discountAway` for its own run.
+  alone; **Learn and Practice** each own a `discountAway` that moves their own run on top of it,
+  where Race takes the core's alone — its clock is `Race.startedAt` on the server.
 - **A session is written when a run ends, and only then** — `processAddStatistic({ mode, textId })`
   — and both Learn and Practice zero the statistic immediately after, so a row is one run.
   **Written only for a signed-in visitor.** Anything keyed on `sessionStatistic.start` has to
@@ -1297,9 +1321,10 @@ Three rules from it are here because the rest of this file leans on them:
   The loader returns `null` when there is no session and the page draws `SignInRequired`, at 200
   rather than as a redirect. The history is **not** in the hydration payload.
 - **Colours are tokens in `_tokens.scss` like every other colour**, fetched by `useChartColours`
-  because Recharts takes a colour as a *prop*. Every fill was computed against simulated
-  colour-vision deficiency rather than chosen; the skill carries the numbers. Don't change one by
-  eye, and don't drop the hits/typos legend, which is what distinguishes that pair besides colour.
+  because Recharts takes a colour as a *prop*. The fills were checked — and the speed chart's
+  three computed — against simulated colour-vision deficiency rather than chosen; the skill
+  carries the numbers and the checks. Don't change one by eye, and don't drop the hits/typos
+  legend, which is what distinguishes that pair besides colour.
 - **SSR renders the container and no marks**, since there is nothing to measure server-side, so a
   chart is never part of the server markup.
 
