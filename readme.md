@@ -116,7 +116,11 @@ public/      copied to build/client/ verbatim — images, media, favicon
 types/       ambient declarations: stylesheets, vite's client types
 ```
 
-Architecture and code conventions: [CLAUDE.md](CLAUDE.md).
+Architecture and code conventions: [CLAUDE.md](CLAUDE.md). Three chapters of it live beside it in
+[.claude/skills/](.claude/skills/) — [server](.claude/skills/server/SKILL.md),
+[styling](.claude/skills/styling/SKILL.md) and [race-mode](.claude/skills/race-mode/SKILL.md) — so
+that a session only loads the one it needs; CLAUDE.md keeps a pointer and the load-bearing facts
+for each.
 
 ## Configuration
 
