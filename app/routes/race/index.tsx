@@ -29,11 +29,11 @@ interface TrackProps {
   setCharToType: StoreActions['setCharToType'];
   addTouch: StoreActions['addTouch'];
 
-  // this racer's own keystrokes, live. they are read here rather than in the result screen
-  // because the session statistic is zeroed as the typing surface unmounts, and putting that
-  // screen up is what unmounts it — so the flag snapshots them on the way past
-  hits: number;
+  // this racer's own typo count, live, and the only way the rest of the field can be shown an
+  // Errors column at all: a typo never leaves the browser as text, so nothing on the other side
+  // of the wire can observe one — see `sendTyped`
   typos: number;
+
   // a finished run, filed as a typing session. it is written from here for the reason the
   // server cannot write it: the client filters a typo out before it emits, so the race only
   // ever saw the characters that were right and cannot answer for accuracy
@@ -58,9 +58,6 @@ interface TrackState {
   typing: boolean;
   // this racer's own id in the race, so their lane can be told from the others'
   you: string | null;
-  // how much of what this racer typed was right, as of the flag. null after a reload of a
-  // finished race, where the keystrokes it would be counting are honestly gone
-  accuracy: number | null;
   // the catalogue row this race's text came from, which the saved session is filed against
   textId: number | null;
   users?: RaceUser[] | null;
@@ -157,7 +154,6 @@ class Track extends Component<TrackProps, TrackState> {
     rest: null,
     typing: false,
     you: null,
-    accuracy: null,
     textId: null,
     users: null,
     counter: null,
@@ -368,19 +364,7 @@ class Track extends Component<TrackProps, TrackState> {
   };
 
   end = () => {
-    const {
-      props: {
-        hits,
-        typos,
-      },
-    } = this;
-
-    this.setState({
-      typing: false,
-      accuracy: hits + typos > 0
-        ? Math.round((hits / (hits + typos)) * 100)
-        : null,
-    });
+    this.setState({ typing: false });
 
     // a racer who never reached the last character stopped typing here rather than there, and
     // what they did type is still their typing. `save` writes once, so a finisher's run keeps
@@ -390,7 +374,10 @@ class Track extends Component<TrackProps, TrackState> {
     // and the store keeps saying this is the visitor's race, finished or not. it used to be
     // cleared here, because the mode's layout redirected anyone with a race back into it — with
     // the race no longer a url of its own there is nothing to redirect, and clearing it would
-    // send the page straight off to ask for another one, over the top of the result
+    // send the page straight off to ask for another one, over the top of the result.
+    //
+    // the server holds the same position for `RESULTS_GRACE`, which is what a reload comes back
+    // to: the store is gone by then, and `get active race` names the finished race instead
   };
 
   // what the room is doing, in the words each state earns. one mechanism for all of them — a
@@ -448,7 +435,6 @@ class Track extends Component<TrackProps, TrackState> {
         rest,
         typing,
         you,
-        accuracy,
         users,
         error,
         elapsed,
@@ -480,6 +466,10 @@ class Track extends Component<TrackProps, TrackState> {
     // broadcast, and before it there is no place and no speed to put in a column
     const started = ['start', 'ongoing', 'endend'].includes(status);
 
+    // the text every racer was handed. the client knows it without being told, because it is
+    // the text in front of it whichever side of the caret each character has reached
+    const textLength = (typed?.length ?? 0) + (rest?.length ?? 0);
+
     return (
       <>
         <ModeHead
@@ -507,7 +497,7 @@ class Track extends Component<TrackProps, TrackState> {
         <Lanes
           users={users!}
           you={you!}
-          textLength={(typed?.length ?? 0) + (rest?.length ?? 0)}
+          textLength={textLength}
           elapsed={elapsed}
           started={started}
           finished={finished}
@@ -516,7 +506,7 @@ class Track extends Component<TrackProps, TrackState> {
         {/* past the flag the line and the board have nothing left to do, and what the race came
             to is worth the room they were taking */}
         {finished
-          ? <Results users={users!} you={you!} accuracy={accuracy} error={startError} />
+          ? <Results users={users!} you={you!} textLength={textLength} error={startError} />
           : (
             <>
               {/* the caret only while the race is on: between the countdown and the finish
@@ -549,15 +539,12 @@ class Track extends Component<TrackProps, TrackState> {
 // whatever its status, so a shared link joined a stranger to a race already three quarters run.
 // there is no Start button either: choosing Race is the whole of asking for one
 const Race = () => {
-  const {
-    socket, activeRace, hits, typos,
-  } = useSelector(({ race, main: { sessionStatistic } }) => ({
+  const { socket, activeRace, typos } = useSelector(({ race, main: { sessionStatistic } }) => ({
     socket: race.socket,
     activeRace: race.active,
 
     // a press records only the side it landed on, so the other key is missing and
     // sumBy comes back NaN rather than zero
-    hits: _.sumBy(sessionStatistic.presses, 'hits') || 0,
     typos: _.sumBy(sessionStatistic.presses, 'typos') || 0,
   }));
 
@@ -567,9 +554,11 @@ const Race = () => {
 
   const { start, error } = useQuickStart();
 
-  // asked once per visit, and only when the visitor is not already in one — the layout has
-  // resolved that before this renders. `start` is a fresh function every render, so the effect
-  // re-runs and this is what keeps it from asking for a second race each time it does
+  // asked once per visit, and only when the visitor has no race to be shown — which the layout
+  // has resolved before this renders, and which includes a race they have just finished: for a
+  // minute after the flag the server still answers with it, so a reload lands back on the result
+  // instead of being put straight into another race. `start` is a fresh function every render,
+  // so the effect re-runs and this is what keeps it from asking for a second race each time
   const asked = useRef(false);
 
   useEffect(() => {
@@ -596,7 +585,6 @@ const Race = () => {
         typeChar={typeChar}
         setCharToType={setCharToType}
         addTouch={addTouch}
-        hits={hits}
         typos={typos}
         processAddStatistic={processAddStatistic}
         startAgain={start}

@@ -27,12 +27,34 @@ export const remove = (race: Race) => {
 // so someone who reloads that page still finds their race rather than an error
 export const findById = (id: string) => races.find(({ id: raceId }) => raceId === id);
 
+const carries = (race: Race, participant: string) => (
+  race.racers.some(racer => racer.participant === participant)
+);
+
 // the race a visitor is *in*, which a finished one is not. it used to answer with any race
 // carrying them, and since nothing ever removed a finished race, the first race a visitor
-// ever ran locked them out of every other one for as long as the process lived
+// ever ran locked them out of every other one for as long as the process lived.
+//
+// every way into a race is guarded by this, so what it carries is the rule that nobody may be
+// put in a race while they are already in one. that is a different question from the one below,
+// and keeping the two apart is what lets a visitor read a result and ask for a rematch in the
+// same breath
 export const findByParticipant = (participant: string) => races.find(race => (
   race.status !== 'endend'
-  && race.racers.some(racer => racer.participant === participant)
+  && carries(race, participant)
+));
+
+// and the race they have just finished, which is the one thing the lookup above will not answer
+// with. this one is not about what a race needs but about what a browser coming back to the mode
+// does: the result screen is drawn from the race itself, so with no way to name it again a
+// reload had nothing to draw and the page asked for a new race over the top of what was being
+// read.
+//
+// it answers for `RESULTS_GRACE` after the flag and then the race is gone from here, which is
+// the whole of how long a result outlives the race that produced it
+export const findFinishedByParticipant = (participant: string) => races.find(race => (
+  race.status === 'endend'
+  && carries(race, participant)
 ));
 
 // somewhere to put a newcomer: the same kind of race, in their language, with the door still

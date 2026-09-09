@@ -6,6 +6,10 @@
 // what a run *is worth* is still each mode's own business — the score below reads as a lesson's
 // achievement because a lesson is a fixed hundred characters, and practice deliberately does
 // not show it, since a longer passage would score higher for the same typing.
+//
+// `accuracyOf` is the one piece of this the race reads as well, and on its own: a race has no run
+// to report — its speed is the field's clock and it has no score — but the flag says how much of
+// what you typed was right, and that has to be the same sentence about the same arithmetic.
 
 // what a run counted, spaces included: these are about the keystrokes, where the learn mode's
 // mastery tally is about the letters
@@ -33,6 +37,21 @@ export const scoreOf = (words: number, wpm: number, accuracy: number): number =>
   Math.round(words * wpm * (accuracy / 100))
 );
 
+// what share of the keystrokes landed, as a percentage. it takes the two figures separately
+// rather than a gross total and a count of mistakes, because the three modes see different
+// halves of the same pair: Learn and Practice count every key that was pressed, where a lane on
+// a race track knows how much of the text it got through and is told the typos alongside it.
+// both come to one question — of everything typed, how much of it was right.
+//
+// a run with nothing in it at all is 100 rather than 0: nothing was got wrong. that is the right
+// answer for a mode reporting a run, and the wrong thing to put in front of somebody who never
+// typed a character, so a caller with nothing to report decides that before asking
+export const accuracyOf = (landed: number, mistakes: number): number => {
+  const typed = landed + mistakes;
+
+  return typed > 0 ? (landed / typed) * 100 : 100;
+};
+
 export const metricsOf = ({ typed, mistakes, ms }: Run): RunMetrics => {
   // a typo is not typing: the caret stays put and the character has to be pressed again, so
   // what a run got through is the keystrokes that landed. that is the numerator every other
@@ -43,7 +62,7 @@ export const metricsOf = ({ typed, mistakes, ms }: Run): RunMetrics => {
 
   // a run with no elapsed time is not infinitely fast: it is a run nobody typed
   const wpm = ms > 0 ? words / (ms / 60_000) : 0;
-  const accuracy = typed > 0 ? (landed / typed) * 100 : 100;
+  const accuracy = accuracyOf(landed, mistakes);
 
   return {
     wpm,

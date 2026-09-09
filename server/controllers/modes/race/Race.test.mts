@@ -339,6 +339,21 @@ describe('Race', () => {
     expect(race.users[1].dropped).toBe(true);
   });
 
+  it('makes nothing of a racer leaving a race that is already over', () => {
+    const { race, one, two } = ongoing();
+
+    one.type(TEXT, 0, () => {});
+    two.type(TEXT, 0, () => {});
+
+    expect(race.status).toBe('endend');
+
+    race.dropRacer(two);
+
+    // the race is still readable for a minute after the flag, so a visitor who navigated out of
+    // one and came back to read it used to find their own lane labelled *left*
+    expect(race.users[1].dropped).toBe(false);
+  });
+
   it('takes a racer out of the lobby entirely, and closes a lobby nobody is left in', () => {
     const race = newRace();
     const one = join(race, fakeSocket('one'));
@@ -429,19 +444,24 @@ describe('the store', () => {
     vi.useRealTimers();
   });
 
-  it('does not count a finished race as one you are in', () => {
+  it('moves a finished race from the one lookup to the other', () => {
     const race = newRace();
 
     join(race, fakeSocket('one'));
     store.add(race);
 
     expect(store.findByParticipant('one')).toBe(race);
+    expect(store.findFinishedByParticipant('one')).toBeUndefined();
 
     race.end();
 
     // this is what locked a visitor out of the mode: the first race they ever ran answered
     // here forever, so quick start refused them and the layout redirected them back into it
     expect(store.findByParticipant('one')).toBeUndefined();
+
+    // and this is the other half of that — a race nobody is in is still a race somebody has
+    // just run, and it is the only way a reload finds its way back to the result
+    expect(store.findFinishedByParticipant('one')).toBe(race);
 
     store.remove(race);
   });

@@ -220,6 +220,12 @@ const Block = () => (
         </p>
 
         <p>
+          Your result is kept for a minute after the flag, so a refresh brings it back rather than
+          dropping you into a new race — and so does coming back to Race inside that minute. After
+          that it is gone.
+        </p>
+
+        <p>
           Signed in, a race is kept twice over: as a typing session like any other, so it counts
           towards <Link to="/statistic">your stats</Link>, and as a result — where you came, out of
           how many. There is no page for those yet, so the flag is where you read one.

@@ -28,9 +28,13 @@ const Block = () => {
   // is what makes `dropRacer` fire, and clearing the slice puts `active` back to undefined —
   // "not asked yet" — which is what the next mount has to see
   useEffect(() => {
-    // the ack carries the race id, or null when the server knows of none. `?? null` because
-    // an ack is only as good as the server that sent it, and the difference between null and
-    // undefined is the difference between "no race" and the loader below
+    // the ack carries the race id, or null when the server knows of none — and the race it
+    // names may be one that has already finished, which is how a reload finds its way back to a
+    // result. what to do with either is the page's, and both are the same thing to draw: the
+    // race, in whatever state `get race` reports it.
+    //
+    // `?? null` because an ack is only as good as the server that sent it, and the difference
+    // between null and undefined is the difference between "no race" and the loader below
     const registered = (target: Socket) => {
       setSocket(target);
 

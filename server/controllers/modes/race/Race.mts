@@ -20,10 +20,17 @@ import type {
 // ends, since the race only used to finish when every single lane reached the flag
 const FINISH_GRACE = 1000 * 30;
 
-// how long a finished race stays findable by id. the results are worth answering for after
-// the flag — a reload of that page should find the race rather than an error — and nothing
-// is waiting on this to be able to start a new one: both lookups in store.mts already treat
-// a finished race as over
+// how long a finished race is still answered for, which is the whole of how long a result
+// outlives the race that produced it. `findFinishedByParticipant` is what names one to a
+// browser that has lost the id — a reload — and `get race` draws it from the race itself.
+//
+// nothing is waiting on this to be able to start a new race: `findByParticipant` treats a
+// finished race as over the moment the flag goes up, so **Race again** is never held by it.
+//
+// a minute rather than longer because it answers every arrival at the mode and not only a
+// reload: inside the window, somebody coming back from another page reads their last result
+// instead of being put straight into a new race, and a minute is about as long as that is
+// welcome rather than in the way
 const RESULTS_GRACE = 1000 * 60;
 
 // a race nobody has touched for this long is abandoned rather than slow
@@ -322,6 +329,15 @@ class Race {
   // clock is taken away when the room drops back to one — the thing it was waiting for was
   // stragglers to a race, and there is no race to be a straggler to any more
   dropRacer(racer: Racer) {
+    // a race that is over has nobody left to wait for and no lane to take away, so a socket
+    // going away after the flag means nothing at all. it used to mark the racer `dropped` and
+    // broadcast into a room the race had already emptied — and since a finished race is still
+    // readable for a minute, a visitor who navigated out of one and came back to read it found
+    // their own lane labelled *left*
+    if (this.status === 'endend') {
+      return;
+    }
+
     if (this.isOpen) {
       this.racers = this.racers.filter(one => one !== racer);
 

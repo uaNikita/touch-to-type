@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 
+import { accuracyOf } from 'constants/metrics';
 import { rank } from 'constants/race';
 import { useSelector } from 'store/react';
 
@@ -10,12 +11,9 @@ import styles from './results.module.scss';
 interface ResultsProps {
   users: RaceUser[];
   you: string;
-  // the one figure the server has no way of knowing: it only ever saw the characters that were
-  // right, since a typo never leaves the browser as text. it arrives as a number rather than
-  // being read out of the store here because the session statistic is zeroed the moment the
-  // typing surface unmounts, which is exactly what putting this screen up does — so it is
-  // snapshotted at the flag and null after a reload, when there is honestly nothing left to say
-  accuracy: number | null;
+  // the text every racer was handed, which is what turns a lane's progress back into a number
+  // of characters — see the accuracy below
+  textLength: number;
   // why a rematch did nothing, if it did nothing. the button is up beside the mode's name and
   // this is under the thing it would have replaced
   error: string | null;
@@ -30,7 +28,7 @@ interface ResultsProps {
 // another go at, where thirty off the front is only something to feel about. the winner gets the
 // same line pointed the other way.
 const Results = ({
-  users, you, accuracy, error,
+  users, you, textLength, error,
 }: ResultsProps) => {
   const { signedIn } = useSelector(({ user }) => ({
     signedIn: Boolean(user.email),
@@ -46,6 +44,22 @@ const Results = ({
 
   const gap = mine?.time && neighbour?.time
     ? Math.abs(mine.time - neighbour.time)
+    : null;
+
+  // the one figure the lanes do not print, worked out from two they do: how much of the text
+  // this racer got through, and how many typos they reported on the way up. the server never
+  // saw a typo as text, so those two *are* the accounting — this is not a second one.
+  //
+  // it used to be snapshotted out of `main.sessionStatistic` at the flag, and had to be: the
+  // session statistic is zeroed as the typing surface unmounts, which is exactly what putting
+  // this screen up does. reading it off the race instead is what lets the line survive a reload
+  // along with the rest of the result
+  const landed = mine ? Math.round(mine.progress * textLength) : 0;
+  const mistakes = mine?.errors ?? 0;
+
+  // and nobody who never pressed a key is told that all of their keystrokes were right
+  const accuracy = landed + mistakes > 0
+    ? Math.round(accuracyOf(landed, mistakes))
     : null;
 
   return (

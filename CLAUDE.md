@@ -14,7 +14,8 @@ the store's actions, the layer SSR never reaches and the browser is otherwise th
 `constants/learn.test.ts` (over the learn mode's progression rules, which the browser and
 the server both run and so must not be able to disagree about),
 `constants/metrics.test.ts` (over what a finished run is reported as, which Learn and Practice
-both read out and so must mean the same thing in either),
+both read out and so must mean the same thing in either — and over the accuracy inside it, which
+Race reads off a lane and so must reach by a second road without arriving somewhere else),
 `app/routes/statistic/rows.test.ts` (over the chart arithmetic, which has to agree with
 what postgres answers, and over the filter's two directions, which have to agree with each
 other), `constants/race.test.ts` (over the identity a racer is handed, where the load-bearing
@@ -499,7 +500,8 @@ store/          The zustand store: index.ts (factory), react.tsx (the react bind
 constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
                 learn.ts (the learn mode's thresholds and its progression rules),
                 metrics.ts (what a finished run of typing is reported as — speed,
-                accuracy, score — which Learn and Practice both read out),
+                accuracy, score — which Learn and Practice both read out, plus the
+                accuracy on its own, which Race works out from a lane),
                 texts.ts (the catalogue's vocabulary and length bounds),
                 race.ts (the id length, the forty animals, the identity, the ranking
                 and the two figures a lane reads out)
@@ -2449,14 +2451,19 @@ empty for a whole race — the accuracy at the flag was *always* missing, and th
 filed recorded no keystrokes at all. The handler tallies now, `(rest[0], char)`, which is also
 what feeds the typo count going up the wire.
 
-**Accuracy is snapshotted at the flag, and that is not a style choice.** The server cannot compute
-it — the client filters a typo out before it emits, and the count it does send up is a number for
-a lane rather than an accounting — so it comes from `main.sessionStatistic`. But putting the
-result screen up unmounts
-`TypingText`, and `useTypingLoop` zeroes the session statistic when the surface unmounts, so
-reading it inside `Results` would read zero. The route reads it as a prop and `end()` snapshots it
-before the re-render. After a reload of a finished race it is `null` and the figure is left out,
-which is honest: those keystrokes are gone.
+**Accuracy is read off the lane, and the two figures it needs are already there.** A lane carries
+how much of the text a racer got through and the typo count they reported, and the server saw a
+typo no other way — so those two *are* the accounting rather than a second one, and
+`accuracyOf` (`constants/metrics.ts`, the same one `metricsOf` uses) turns them into the figure.
+`Results` takes `textLength` and works it out itself.
+
+It was snapshotted out of `main.sessionStatistic` at the flag, and had to be: putting the result
+screen up unmounts `TypingText`, and `useTypingLoop` zeroes the session statistic when the surface
+unmounts, so reading it there would have read zero. That number was right and could only be read
+once — a reload found the race again and still had no keystrokes left to count. Reading it off the
+race is what makes the whole result survive a reload rather than most of it, and it took a
+`hits` prop, an `accuracy` state and the snapshot in `end()` out with it. `typos` stays a prop:
+that one goes up the wire.
 
 **A finished race is written down twice, by different halves of the app, and neither write can
 produce the other.** The *session* — what one person typed — goes from the client through
@@ -2533,9 +2540,25 @@ would send the page off to ask for another race over the top of the result the v
 reading. The finished race stays the active one until **Race again** replaces it, and the next
 mount of the layout finds none — `findByParticipant` ignores a finished race.
 
-The cost, and it is the whole cost: **reloading the result screen loses it.** The id used to find
-the finished race for a minute after the flag (`RESULTS_GRACE`). The accuracy was already gone on
-a reload, so what is lost is a place and a time, for sixty seconds.
+**A reload finds the result again, and `findFinishedByParticipant` is the whole of how.** The id
+is in the store and a reload does not keep it, so the browser has to be told it a second time —
+and `get active race` is where, because a race that has reached the flag is still the race the
+mode is showing until **Race again** replaces it. It is a second lookup rather than a loosening of
+the first: `findByParticipant` guards every way *into* a race and has to keep ignoring a finished
+one, or a rematch would be refused for a minute. Nothing else changed — `get race` already
+answered for a finished race, because it finds a racer by participant rather than by socket, and
+`RESULTS_GRACE` already kept the race findable by id for exactly this. A finished race is
+deliberately not put back under the new socket: `setSocket` binds `type` and a `disconnect` that
+drops a racer, and `dropRacer` now returns outright on a finished race — it used to mark the lane
+*left*, which is what a visitor who walked out of a result and came back would then read on their
+own row.
+
+The window is `RESULTS_GRACE` and it answers **every** arrival at the mode, not only a reload: for
+a minute after the flag, somebody coming back from another page reads their last result instead of
+being put into a new race. That is the cost, and it is why the number is a minute — the result
+screen leads with **Race again**, so the way on is one press, but a longer window would start
+reading as the mode having stopped. What is genuinely lost past it is the whole result, which is
+honest: the race is gone from memory by then.
 
 ## Language data
 

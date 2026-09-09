@@ -1,10 +1,14 @@
-// what a run of typing is reported as, which two modes now read out and which therefore has to
-// mean the same thing in both. the arithmetic is small; what is pinned here is the editorial
-// position inside it — that a fast run full of typos is worth less than a careful slow one.
+// what a run of typing is reported as, which two modes read out and which therefore has to mean
+// the same thing in both. the arithmetic is small; what is pinned here is the editorial position
+// inside it — that a fast run full of typos is worth less than a careful slow one.
+//
+// and the accuracy inside it separately, because the race reaches it by a second road: a lane
+// knows the characters it got through and the typos that were reported, where a run counts the
+// keystrokes. the two must not be able to arrive at different numbers.
 
 import { describe, expect, it } from 'vitest';
 
-import { metricsOf } from './metrics';
+import { accuracyOf, metricsOf } from './metrics';
 
 describe('run metrics', () => {
   const MINUTE = 60_000;
@@ -49,6 +53,19 @@ describe('run metrics', () => {
     // same characters, and the careful run is slower — but it scores higher, which is the
     // editorial position of the number
     expect(careful.score).toBeGreaterThan(fast.score);
+  });
+
+  // the race reads this one directly: a lane knows the characters it got through and the
+  // typos it reported, and neither of those is the gross keystroke count a run is measured by
+  it('reads accuracy off the characters that landed and the ones that did not', () => {
+    expect(accuracyOf(180, 20)).toBe(90);
+    expect(accuracyOf(200, 0)).toBe(100);
+
+    // and the same two figures a run would hand it, so the two modes cannot drift apart
+    expect(accuracyOf(180, 20)).toBe(metricsOf({ typed: 200, mistakes: 20, ms: 60_000 }).accuracy);
+
+    // nothing typed and nothing wrong: nothing to charge against
+    expect(accuracyOf(0, 0)).toBe(100);
   });
 
   it('reports a run nobody typed as nothing rather than as infinitely fast', () => {

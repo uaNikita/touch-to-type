@@ -12,7 +12,7 @@ import { getSessionUser } from '../../api/authenticate.mts';
 import Race from './Race.mts';
 import racesNamespace from './namespace.mts';
 import {
-  add, findById, findByParticipant, findOpen, remove,
+  add, findById, findByParticipant, findFinishedByParticipant, findOpen, remove,
 } from './store.mts';
 
 import type { RaceResult } from '../../../queries/race.mts';
@@ -68,27 +68,37 @@ racesNamespace
     }
 
     socket
+      // which race this browser is on — one still being typed, or one that has just reached the
+      // flag. both are named here because a finished race is still the race the mode is showing
+      // until **Race again** replaces it, and it is the only way back to a result: reload the
+      // page and the id in the store is gone, so without this the mode saw a visitor with no
+      // race and asked for a new one over the top of what they were reading
       .on('get active race', (fn: (raceId: string | null) => void) => {
         const race = findByParticipant(socket.participant);
 
-        // null rather than no argument at all: the client tells "no race" from "not asked yet"
-        // by this value, and an ack called with nothing hands it `undefined`, which is the
-        // second of those — so the whole section sat on its loader for ever
-        if (!race) {
-          fn(null);
+        if (race) {
+          const racer = race.getRacer(socket);
+
+          // the same visitor on a new socket: a reload, or a reconnect. the racer is still on
+          // the track, so it is the socket under them that is replaced rather than the racer
+          if (racer && racer.socket !== socket) {
+            racer.setSocket(socket);
+          }
+
+          fn(race.id);
 
           return;
         }
 
-        const racer = race.getRacer(socket);
-
-        // the same visitor on a new socket: a reload, or a reconnect. the racer is still on
-        // the track, so it is the socket under them that is replaced rather than the racer
-        if (racer && racer.socket !== socket) {
-          racer.setSocket(socket);
-        }
-
-        fn(race.id);
+        // a finished race is deliberately *not* put back under a new socket: `setSocket` joins
+        // the broadcast room and binds `type` and a `disconnect` that drops a racer, and a race
+        // that is over has no use for any of the three — it is read once, by id, through
+        // `get race`.
+        //
+        // null rather than no argument at all: the client tells "no race" from "not asked yet"
+        // by this value, and an ack called with nothing hands it `undefined`, which is the
+        // second of those — so the whole section sat on its loader for ever
+        fn(findFinishedByParticipant(socket.participant)?.id ?? null);
       })
       // reading the race the visitor is already in, and nothing else. it used to `addRacer`
       // anybody it did not recognise, which the legitimate path never reached — `quick start`
