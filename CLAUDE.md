@@ -1376,8 +1376,15 @@ Race writes **from the
 client like the other two**, and not from `Race.end()`, which could not: the server sees only the
 characters that were right, since the client filters a typo out before it emits, so it cannot
 answer for accuracy. It writes at whichever comes first of this racer's own last character and the
-flag — `processAddStatistic` stamps the end as it is called, and a racer who finished and then
-watched the field come in for half a minute did not spend that half minute typing. `RaceOptions.textId`
+flag. **A run spans its own keystrokes** — `sessionFrom` ends it at `sessionStatistic.lastAt`
+rather than at the moment it is filed — because a racer who finished and then watched the field
+come in for half a minute did not spend that half minute typing, and neither did one who stopped
+dead and had the race called on them thirty seconds later. Race is the only mode this can happen
+to: Learn and Practice file a run on its last keystroke, where the deadline the first finisher
+arms files one for everybody still going, typing or not. **The two discounts cannot reach that
+time** — `MAX_PRESS_MS` waits for the next keystroke and the focus rule for the focus coming
+back, and a racer who stopped dead does neither — so it went into the row whole, and on a
+hundred-odd characters that nearly halved the speed the row was worth. `RaceOptions.textId`
 is what carries the row down, through `RacerData`.
 This replaced a write on every keystroke past the tenth second of a session, throttled to one request
 every two seconds — and the throttle went with it, because with one write per run it would

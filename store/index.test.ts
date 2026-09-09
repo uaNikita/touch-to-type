@@ -496,6 +496,51 @@ describe('the session clock', () => {
   });
 });
 
+describe('what a filed run spans', () => {
+  // the two discounts both measure a pause when the visitor comes back to it — `MAX_PRESS_MS`
+  // on the next keystroke, the focus rule on the focus returning — and a race is the one mode
+  // that files a run without them: the deadline the first finisher arms ends it for everybody
+  // still going. so a racer who stopped dead had the whole wait charged to their typing, which
+  // on a passage of a hundred-odd characters nearly halved the speed the row was worth
+  it('ends at the last keystroke rather than at the moment it was filed', () => {
+    const store = makeStore();
+    const bodies = postedBodies(store);
+
+    store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
+
+    vi.useFakeTimers();
+
+    try {
+      vi.setSystemTime(1_000);
+
+      store.getState().setStartTypingTime(1_000);
+      store.getState().addTouch('e', 'e');
+
+      // and then they stop, and the race is called on them half a minute later
+      vi.setSystemTime(31_000);
+
+      store.getState().processAddStatistic({ mode: 'race', textId: 7 });
+    }
+    finally {
+      vi.useRealTimers();
+    }
+
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]).toMatchObject({ mode: 'race', start: 1_000, end: 1_000 });
+  });
+
+  it('is not filed at all when nothing was typed into it', () => {
+    const store = makeStore();
+    const bodies = postedBodies(store);
+
+    store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
+
+    store.getState().processAddStatistic({ mode: 'race', textId: 7 });
+
+    expect(bodies).toStrictEqual([]);
+  });
+});
+
 describe('the practice mode', () => {
   it('begins a run at the start of the text and zeroes what came before', () => {
     const store = makeStore();

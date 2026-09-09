@@ -14,20 +14,31 @@ interface RunDetails {
 interface Collected {
   presses: Press[];
   confusions: Confusion[];
+  // the run's two ends, and both of them are keystrokes rather than moments in the page's life
   start: number | undefined;
+  lastAt: number | undefined;
 }
 
-// `lastAt` is not among what it is handed, and that is the whole of why: it exists to turn a
-// stream of keystrokes into a per-character time and means nothing to anyone reading the
-// session back. the end is stamped here, as the run is filed — a racer who finished and then
-// watched the field come in for half a minute did not spend that half minute typing
+// a run is the typing rather than the page: it starts at the first keystroke and ends at the
+// last, so a racer who finished and then watched the field come in for half a minute did not
+// spend that half minute typing.
+//
+// the end used to be stamped here, as the run was filed, and for anybody who finishes *on* a
+// keystroke that is the same moment — Learn and Practice always do. Race is the one mode whose
+// run can be filed while nobody is typing into it: the thirty seconds the first finisher puts on
+// the clock end the race for everyone still going, whether they are typing or stopped dead. That
+// put the whole of such a pause inside the row, and it is time neither discount can reach —
+// `MAX_PRESS_MS` waits for the next keystroke and the focus rule waits for the focus to come
+// back, and this is a pause nobody came back from
 export const sessionFrom = (
   { keyboard, mode, textId }: RunDetails,
-  { start, presses, confusions }: Collected,
+  {
+    start, lastAt, presses, confusions,
+  }: Collected,
 ): Session | null => {
-  // the clock is started by the first keystroke, so no keystroke means no run to file —
-  // a race can end without this racer having typed anything into it
-  if (start === undefined) {
+  // the clock is started by the first keystroke and moved by every one after it, so either of
+  // them missing is a run nobody typed — a race can end without this racer having touched a key
+  if (start === undefined || lastAt === undefined) {
     return null;
   }
 
@@ -36,7 +47,7 @@ export const sessionFrom = (
     mode,
     textId,
     start,
-    end: Date.now(),
+    end: lastAt,
     presses,
     confusions,
   };
