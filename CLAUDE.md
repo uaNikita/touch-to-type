@@ -90,18 +90,12 @@ for the failures that look like nothing. This file owns architecture and convent
 *why*. When a fact belongs to both (the port, `PGPASSWORD`, the two `SERVE_BUILD`/`NODE_ENV`
 switches), readme states it and this file explains it — check both when one changes.
 
-Written in early 2021 and being modernized incrementally: the build moved from webpack to
-Vite, React went 17 → 19, `redux-form` gave way to `react-hook-form` and the airbnb/eslintrc
-lint setup to an ESLint 10 flat config, `react-router` went 5 → 7 → 8 and then from declarative
-routes to framework mode, the store went from redux + Immutable.js to zustand + plain objects,
-and MongoDB with mongoose 5 gave way to PostgreSQL with drizzle while a hand-rolled JWT stack
-gave way to better-auth sessions. Two product changes sit among all that plumbing. The text
-mode became **Practice**, a drill over a catalogue the app ships, and lost the crud that let a
-visitor keep texts of their own. The syllable mode became **Learn**, which walks the alphabet a
-letter at a time and builds each lesson out of real words weighted towards the letters the
-visitor is weakest on — it lost both its sub-modes and every option they had, because what a
-lesson contains is now a consequence rather than a choice. See [Known
-issues](#known-issues) before assuming anything is finished.
+Written in early 2021 and modernized incrementally since, so the trajectory is worth knowing:
+webpack → Vite, React 17 → 19, `redux-form` → `react-hook-form`, airbnb/eslintrc → an ESLint 10
+flat config, `react-router` 5 → 7 → 8 and then declarative routes → framework mode, redux +
+Immutable.js → zustand + plain objects, mongoose → drizzle, and a hand-rolled JWT stack →
+better-auth sessions. Each of those is finished; none has a leftover to work around. See [Known
+issues](#known-issues) before assuming the same of the app.
 
 ## Commands
 
@@ -115,16 +109,13 @@ the client modules, and loads `server/app.mts` — the express app, and the entr
 build — through `ssrLoadModule` on every request, so an edit to any component *or to the app
 itself* shows up on the next reload with no restart and no rebuild.
 
-**There is no `--watch` on it either, and that is a decision rather than an omission.** Vite
-picks up every edit on its side by itself, so all a watcher bought was the socket.io half, which
-is on node's side of the split and only re-attaches on a restart — restart that by hand, it is
-the rarer edit by far. What it cost was worse: node's watch mode restarts the child, and a
-restart that lands while the process is still starting closes the port again, so the browser
-gets *"This site can't be reached"* rather than a slow page. Measured on 2026-08-16: a watcher
-started at 7:16 whose child was still being recreated at 7:40, twenty-four minutes with nothing
-listening. Nothing under `server/` had changed — a `fs.watch` over that directory recorded no
-event in the same window, so what node reacted to was never identified, and that is precisely
-why the flag is gone rather than tuned.
+**There is no `--watch` on it, and that is a decision rather than an omission.** Vite picks up
+every edit on its side by itself, so all a watcher buys is the socket.io half, which only
+re-attaches on a restart — do that by hand, it is the rarer edit by far. What it costs is worse:
+node's watch mode restarts the child, and a restart landing while the process is still starting
+closes the port again. Measured once at twenty-four minutes with nothing listening, against no
+change under `server/` at all — what node reacted to was never identified, which is why the flag
+is gone rather than tuned.
 
 **`npm start` carries `--conditions development`, and without it every page is a 500.**
 `react-router`'s package exports name a `development` condition, vite's dev server resolves it,
@@ -138,9 +129,9 @@ it for the same reason vite wants it.
 file the process loads, which once Vite is in the graph means most of `node_modules` — and Vite's
 dep optimizer writes into `node_modules/.vite/`. Each write restarts the server, each restart
 makes the optimizer write again, and it never serves a request: measured 69 restarts and zero
-responses. `--watch-path=./server` is what that was scoped to, and it is what the paragraph above
-had to remove anyway. `SERVE_BUILD=1`, which never constructs Vite, restarts zero times under
-bare `--watch`.
+responses. Scope it to `--watch-path=./server` — and then it buys what the paragraph above says
+it does not. `SERVE_BUILD=1`, which never constructs Vite, restarts zero times under bare
+`--watch`.
 
 **Two switches that look like one.** `SERVE_BUILD=1` makes the server use `build/` — the built
 `build/server/index.js` plus `express.static('build/client')` — instead of Vite. `NODE_ENV`
@@ -149,7 +140,7 @@ which implies `SERVE_BUILD`; locally you want `SERVE_BUILD` alone, because `prod
 expects Heroku's env vars and dies without them. That is what `start-prod` does.
 
 **PostgreSQL must be running on `localhost:5432`, db `ttt`** — see
-`server/config/default.cjs`. MongoDB is no longer involved at all.
+`server/config/default.cjs`.
 
 `default.cjs` deliberately carries no database credentials: `username` and `password` are
 absent there, and `pg` falls back to `PGUSER` / `PGPASSWORD` from the environment when they
@@ -213,10 +204,10 @@ Node runs `server/index.mts` with no transpile in front of it — `npm start` an
 both point at that file. What it loads from there differs: vite's module graph in development,
 `build/server/index.js` under `SERVE_BUILD`.
 
-**`package.json` says `"type": "module"` and the whole tree is ESM.** `server/**` was
-CommonJS until it wasn't; the only `require` left in it is the one in `server/config.mts`,
-and the only CommonJS files anywhere are the two the `config` package loads by name. See the
-extension table under [TypeScript](#typescript) for what each extension is doing.
+**`package.json` says `"type": "module"` and the whole tree is ESM.** The only `require` left
+is the one in `server/config.mts`, and the only CommonJS files anywhere are the two the `config`
+package loads by name. See the extension table under [TypeScript](#typescript) for what each
+extension is doing.
 
 ## Build pipeline
 
@@ -233,10 +224,8 @@ graph covers the request. The route modules reach it through
 `virtual:react-router/server-build`, which react-router's plugin resolves.
 
 There is no `index.html` and no manifest to walk: `app/root.tsx` renders the document, and
-`<Links />` and `<Scripts />` emit the stylesheet, modulepreload and module tags that
-`readAssetTags` used to assemble by hand out of `dist/.vite/manifest.json`. In development
-the same components emit source urls instead, plus react-router's own hmr runtime — nothing
-injects a preamble into a string of html any more, and `splitHead` is gone with it.
+`<Links />` and `<Scripts />` emit the stylesheet, modulepreload and module tags. In development
+the same components emit source urls instead, plus react-router's own hmr runtime.
 
 `build/server/index.js` is only loaded when `SERVE_BUILD` is set, and `server/index.mts` is
 the one file that needs it — through `await import(bundlePath)` with the path in a *variable*,
@@ -252,17 +241,15 @@ drizzle-kit — so cwd is the reliable anchor. `server/index.mts` still uses
 `import.meta.dirname` and is right to: node runs that one itself.
 
 `import.meta.env.SSR` is what tells a render from the browser, in the two isomorphic guards in
-`store/slices/`. It replaced a `BROWSER` global defined per vite environment, which had to be
-declared in `types/globals.d.ts`, taught to eslint as a global, and defined a third time for
-vitest — none of which the framework's own flag needs.
+`store/slices/`. Use it rather than defining a global per vite environment, which also has to be
+declared for tsc, eslint and vitest.
 
-The client environment used to define `global` as `globalThis` as well, and that went out
-with `chartist`: its UMD wrapper ended in `this || global`, an unguarded read, and `this` is
-`undefined` at the top level of an ES module, so the whole page died on load without the
-shim. Nothing left in the bundle reads `global` that way — every remaining occurrence is a
-`typeof global === 'object' && global` guard in lodash and friends, and `typeof` on an
-undeclared name yields `"undefined"` instead of throwing, which is the entire point of the
-pattern. Don't put the define back without checking the bundle for an unguarded read first.
+**There is no `global` → `globalThis` define, and don't add one back without checking the bundle
+for an unguarded read first.** One was needed while `chartist` was in the tree: its UMD wrapper
+ended in `this || global`, and `this` is `undefined` at the top level of an ES module, so the
+whole page died on load. Nothing left reads it that way — every remaining occurrence is a
+`typeof global === 'object' && global` guard in lodash and friends, and `typeof` on an undeclared
+name yields `"undefined"` instead of throwing, which is the entire point of the pattern.
 
 `react-day-picker` is the one entry in the ssr environment's `resolve.noExternal`. It ships
 ESM and CommonJS side by side, and an externalized dep is reached through the CommonJS half,
@@ -277,11 +264,14 @@ the server bundle. Its own dependencies (`date-fns`, `@date-fns/tz`) stay extern
 not a re-export pointing at one somewhere else — and its directories are named after the urls
 they answer, so `app/routes.ts` and the tree beside it say the same thing twice on purpose. One
 filename in there is not a url segment: `layout.tsx`, a component around its children, which
-`layout()` adds without a path — a section's submenu and the pages it frames are both that. There
-was a second, `tabs.tsx`, and only race ever had one, because its own `layout.tsx` was spoken for
-by the socket; it went out with the submenu it drew. A param directory would be written
-`$raceId`, react-router's own spelling, though nothing resolves it by convention and there is
-none left in the tree — `app/routes.ts` names every file explicitly.
+`layout()` adds without a path — a section's submenu and the pages it frames are both that. A
+param directory would be written `$raceId`, react-router's own spelling, though nothing resolves
+it by convention and there is none left in the tree — `app/routes.ts` names every file
+explicitly.
+
+**A route's own parts may not be called `Index`.** Such a directory sits beside its parent's own
+`index.tsx`, Windows resolves `./Index` to that file instead, and the route then imports itself
+and answers 500. Nothing catches it but a request, since both Vite builds succeed.
 
 **`appDirectory` may not be `'.'` again, and that is the expensive kind of load-bearing.**
 react-router watches `[root, appDirectory]`, and its ignore rule keeps any path whose directory
@@ -292,12 +282,10 @@ config and invalidates the ssr module graph *mid-render*. `react-router.config.t
 measurements. The built server was never affected — it constructs no watcher.
 
 Components live beside the routes in `app/components/`, reached through the one alias that
-points into `app/`. A component may not import a route module, which is what the one thin route
-module left in the tree is for: `routes/not-found` owns the status and hands the drawing to
-`components/NotFound`, because `components/NotFound/boundary.tsx` renders it as well. There was
-a second — `routes/authorization/sign-in` handed its form to `components/SignInForm`, because the
-header rendered the same one in a drop-down — and the form moved into the route module when that
-drop-down went, so all four authorization pages are now written where they are answered.
+points into `app/`. **A component may not import a route module**, which is what the one thin
+route module left in the tree is for: `routes/not-found` owns the status and hands the drawing to
+`components/NotFound`, because `components/NotFound/boundary.tsx` renders it as well. Every other
+page is written where it is answered.
 
 **The five pages outside the header are one screen, and `components/AuthPage` is it.** A kicker,
 a heading and half a paragraph on the left; a hairline; the form on the right — the four under
@@ -425,8 +413,7 @@ and the chain that gets it there has three links:
    `useState(() => createAppStore(loaderData.state))`, and renders `StoreContext` around the
    tree with it — react 19 renders a context itself, so there is no provider component. The same
    component runs on the server and in the browser, so there is one code path and nothing to
-   hand over: `window.PRELOADED_STATE`, its `<` escaping and the `delete` that followed it are
-   all gone, and so is the store the old `client/entry.tsx` built separately.
+   hand over — no global on `window` to serialise into the page, escape and delete again.
 
 **`app/root.tsx` exports `shouldRevalidate = () => false`, and that is load-bearing.** Without it
 the root loader re-runs on every client-side navigation, which mints a second store's worth of
@@ -441,9 +428,8 @@ run it without one, and the second is a plain object copy away.
 socket.io client, only ever set in the browser, and typing it out of what the server hands over
 is what keeps react-router's serialisation from trying to describe it.
 
-Keep state JSON-round-trippable — no Sets, Maps, dates or class instances. It used to have to be
-repaired on arrival: `convertListsToSets` rebuilt three `Immutable.Set` fields that JSON had
-flattened to arrays.
+Keep state JSON-round-trippable — no Sets, Maps, dates or class instances, so that nothing has to
+be repaired on arrival.
 
 `useSelector` is zustand's `useStoreWithEqualityFn` from **`zustand/traditional`**, for the
 `shallow` equality function alone — the comment over it in `store/react.tsx` says why
@@ -453,9 +439,9 @@ flattened to arrays.
 setting it afterwards.** `useSyncExternalStore` is handed `getInitialState` as the *server*
 snapshot, and that is frozen at the moment the store was built — so the preloaded state has to
 already be in it by then, which is exactly what `root.tsx` does out of the root loader's data.
-Get that wrong and every selector reads an empty store: the texts render a loader, and the
-syllable mode's free page rendered `null.indexOf` and answered 500. The markup was otherwise
-identical, so only a route-by-route check catches it. **Nothing may write to the store during a
+Get that wrong and every selector reads an empty store — a page renders a loader, or throws on
+reading a field of `null` and answers 500. The markup is otherwise identical, so only a
+route-by-route check catches it. **Nothing may write to the store during a
 render** — that is what retired the hand-rolled `useSyncExternalStoreWithSelector` this replaced.
 
 Anonymous users persist state in one cookie (`utils/anonymousState.ts`); authenticated users
@@ -479,11 +465,8 @@ will store. LZString brings it to ~1.3 kB. base64 would fit but only just.
 
 **There is exactly one thing the two halves do not both do, and it is the statistic.**
 `processAddStatistic` passes a no-op as its client half: a session goes to the server or nowhere.
-The other side of that fork used to be `utils/tempLocalStorage.ts`, LZString into `localStorage`
-with a `tt_ls` cookie beside it so the server could tell the browser had some — the cookie was
-the flag, and `defaultsWhichCanBeOverwrittenByLS` was what got merged in its absence. All three
-are gone with the collecting, and so is `FromLocalStorage` in `app/root.tsx`, which restored the
-branch on mount. Anything an anonymous visitor keeps now fits in the cookie by construction.
+Nothing an anonymous visitor keeps is collected, and what they do keep fits in the cookie by
+construction.
 
 **`processAction` and `requestJSON` both do nothing when `import.meta.env.SSR`, and that is
 load-bearing.** `init()` runs during SSR and generates a lesson, which goes through
@@ -532,21 +515,15 @@ utils/          Shared helpers, all isomorphic. api.ts is the http client — re
                 response out, and no store — and session.ts builds the row one finished run
                 is written down as. Neither holds state, which is the point of both.
 static/         SCSS sources, and fonts/ — the seven woff2 files the three faces are
-                served from. Nothing else: the vendored fontawesome package went with
-                the webfont it was.
+                served from, and nothing else.
 public/         Copied to build/client/ verbatim: the favicon and the metronome sample. There
                 is no images/ left in it — the racers' animals are drawings in
                 constants/animals.json, rendered inline by components/Animal.
 ```
 
-There is no `client/` any more: react-router's default `entry.client.tsx` does the hydrating,
-and the css imports and store creation that used to sit beside it are in `app/root.tsx`. Adding a
-custom client or server entry means `react-router reveal`, which writes the defaults out to be
-edited — don't hand-write one.
-
-`blocks/` is what `app/` replaced, and nothing of it is left: the route modules went to
-`app/routes/` under their url's name, the reusable ones to `app/components/`, and
-`static/styles/blocks/` to `static/styles/components/` with them. See
+There is no `client/`: react-router's default `entry.client.tsx` does the hydrating, and the css
+imports and store creation sit in `app/root.tsx`. **Adding a custom client or server entry means
+`react-router reveal`**, which writes the defaults out to be edited — don't hand-write one. See
 [Routes and types](#routes-and-types) for why the app directory may not be the repo root.
 
 The `static/` ↔ `public/` split is the rule for every asset: if something is reached through
@@ -587,16 +564,15 @@ than in `store/react.tsx` because react is not its only caller — `store/bootst
 a mode's clear action and has to get the same bag. Every domain that moves out is one line
 beside those two; `useActions()` keeps whatever has not moved yet.
 
-**One class component is left, and it has no container.** `Track`, in `routes/race`, is imperative
-in a way hooks would only disguise — a socket that carries the whole race state, and handlers
-that must read it as it stands at the keystroke. The file therefore holds two components: the
-class, and a small function component around it that does the store reading and renders it.
-That is not `connect` under another name — it takes no `mapStateToProps`, it is written out in
-full, and it is the file's default export, so callers still import the directory like everywhere
-else. The flying-words game was the other one, for its own reasons (self-scheduling timers and a
-mutable word list), and it is gone.
+**One class component is left, and it has no container.** `Track`, in `routes/race`, is
+imperative in a way hooks would only disguise — a socket that carries the whole race state, and
+handlers that must read it as it stands at the keystroke. The file therefore holds two
+components: the class, and a small function component around it that does the store reading and
+renders it. That is not `connect` under another name — it takes no `mapStateToProps`, it is
+written out in full, and it is the file's default export, so callers still import the directory
+like everywhere else.
 
-`connect` is gone, all 35 containers with it, and **there is no way to add one back**.
+**There is no `connect` in the tree and no way to add one back.**
 
 ### Routing
 
@@ -607,32 +583,21 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
   `meta`, `headers`, `ErrorBoundary`, and `default` for the component.
   `import type { Route } from './+types/index'` types all of them.
 - **`layout()` adds a component, not a path segment.** Every path in `app/routes.ts` is absolute,
-  so a tabs component and the page it frames nest in the tree without the url nesting. The
-  thirteen nested `<Routes>` blocks this replaced are what forced the two workarounds below,
-  and both went with them.
-- **A loader is how a route says a url makes no sense**, and nothing in the tree needs to say it
-  any more. `routes/race/$raceId` threw `data(null, { status: 404 })` for an id that was not 16
-  characters, which is what a v5 pattern param used to do, and re-exported
-  `components/NotFound/boundary.tsx` as `ErrorBoundary` so the 404 was drawn in place. `Modes/Text/Text`
-  did the same for a `:textId` that was not digits. **There is no dynamic segment left**: practice
-  has no per-text url and a race has no url of its own, so `/race/anything` is caught by the
-  catch-all below like any other typo.
+  so a tabs component and the page it frames nest in the tree without the url nesting.
+- **A loader is how a route says a url makes no sense** — throw `data(null, { status: 404 })` and
+  re-export `components/NotFound/boundary.tsx` as `ErrorBoundary` so the 404 is drawn in place.
+  **There is no dynamic segment left to need it**: practice has no per-text url and a race has no
+  url of its own, so `/race/anything` is caught by the catch-all below like any other typo.
 - **`route('*')` renders `NotFound` in place with a real 404.** Its loader *returns*
   `data(null, { status: 404 })` rather than throwing — that url is a match, not an error. It is
   not a redirect for the same reason it never was: a 301 onto an error page tells a crawler the
   url permanently moved, and hides the mistyped address from the visitor.
 - **A redirect is a loader too.** `/authorization`, `/options`, `/settings` and `/race` have no
   page of their own, so each is an `index.ts` in its section's directory that does nothing but
-  `return redirect(…)` at the tab it opens on. They were `to*.ts` — `toSignIn`, `toKeyboard`,
-  `toProfile`, `toQuickStart` — and the url now names them.
-  `blocks/serverResponse.tsx`, which carried a 404 or a redirect back out to express through a
-  react context because v7's `StaticRouter` had no `context` prop, is gone; so is
-  `blocks/PrivateRoute`, whose job the `settings` layout's loader now does against the session
-  rather than against the store.
-- **A param still may not share a segment with static text**, and there is no longer a param
-  anywhere to test it against. The rule is why `race-:raceId(.{16})` existed in v5 and why the
-  id had to be read off `pathname` with a regex; a flat tree made that an ordinary `:raceId`,
-  and then the id left the url altogether — see [the `race-mode` skill](.claude/skills/race-mode/SKILL.md).
+  `return redirect(…)` at the tab it opens on. Guarding a section is a loader too — the `settings`
+  layout does it against the session rather than against the store.
+- **A param still may not share a segment with static text**, though there is no param anywhere
+  in the tree to test it against.
 - **No `withRouter`.** `useLocation` / `useNavigate` / `useParams` / `useSearchParams` only, so
   a component that reads the router is a function component. `history.push(x)` is `navigate(x)`
   and `history.replace(x)` is `navigate(x, { replace: true })`.
@@ -707,10 +672,9 @@ component renders. Anything wanting a fixed size says so beside itself rather th
 site — 17px in the header's nav links and its gear, 18px in the theme toggle, all three because
 those icons sit in a row of their own rather than in a line of text.
 
-fontawesome is gone — the package, the `@font-face` and the class names. It was three families
-in five formats, and every url a stylesheet names is a file the bundler emits, so the client
-build carried 2.6 MB of webfonts to draw twelve icons. Lucide is tree-shaken: what ships is the
-seventeen drawings and nothing else. Don't reintroduce an icon font.
+**Don't introduce an icon font.** Every url a stylesheet names is a file the bundler emits, so
+one here meant 2.6 MB of webfonts shipped to draw twelve icons. Lucide is tree-shaken: what ships
+is the seventeen drawings and nothing else.
 
 ### Styling and the design system
 
@@ -778,8 +742,7 @@ the branch straight — the `.toJS()` that used to sit at every container bounda
 and with it the re-render on every action it caused, since an untouched branch now keeps its
 reference and `useSelector`'s shallow compare can see that.
 
-The store was Immutable.js until it wasn't, and three things it did for free now have to be
-done on purpose:
+Three things Immutable.js did for free have to be done on purpose now:
 
 - **Deep merges go through `mergeState`** (`utils/index.ts`), which replaced `mergeDeep`.
   An array in the source *replaces* the one it lands on — the learn mode's `letters` arrives
@@ -788,13 +751,11 @@ done on purpose:
   reference, which is what makes the shallow compare above work.
 - **Nothing may mutate.** `initialState` is `_.cloneDeep(defaults.<slice>)` so live state
   never aliases `constants/defaultState`, and `mergeState` rebuilds every object it copies
-  from. `setData` used to mutate the `/user` response in place, back when it answered a mongoose
-  document with the modes nested a level shallower than the store keeps them; it destructures and
-  delegates now, and the rule stands on its own.
+  from — including `setData`, which destructures and delegates rather than touching the `/user`
+  response in place.
 - **State must survive being serialised into the page**, because that is the whole of
-  hydration. No Sets, Maps or class instances. `pressedKeys`, `pressedWrongKeys` and
-  the syllable mode's chosen letter set were `Immutable.Set` and are plain arrays kept unique
-  through `_.union` / `_.difference` / `_.without`. (React-router's own serialisation is
+  hydration. No Sets, Maps or class instances: `pressedKeys` and `pressedWrongKeys` are plain
+  arrays kept unique through `_.union` / `_.difference` / `_.without`. (React-router's own serialisation is
   richer than JSON and would carry a `Date` — the store still holds none, and the two
   timestamps a statistic row has stay in the loader's data rather than in the store.)
 
@@ -982,7 +943,6 @@ so those types are checked against the data rather than asserted over it.
   `types/vite.d.ts` is one triple-slash reference to `vite/client`, which is what types
   `import.meta.env`. It cannot go in `compilerOptions.types` instead: that field is a
   whitelist, and naming one entry would drop the eight `@types/*` packages.
-  `types/globals.d.ts` declared `BROWSER` and `window.PRELOADED_STATE` and is gone with both.
 - `erasableSyntaxOnly` bans enums, namespaces and parameter properties — anything that would
   still need a compiler after the types are stripped. `verbatimModuleSyntax` then forces
   `import type` where an import is only a type, so erasure can never drop a real one.
@@ -996,14 +956,11 @@ so those types are checked against the data rather than asserted over it.
   extension, and `tsc` only accepts that with this flag (which in turn needs `noEmit`, which
   is already how the config runs).
 
-**`import` carries types; `require()` did not.** `moduleResolution: bundler` only resolves
-`import`, so for as long as `server/**` was CommonJS every module it reached arrived as `any`
-and the eight `@types/*` packages in `devDependencies` did nothing whatsoever. They work now,
-and that is most of what the ESM conversion bought: express types its handlers and its
-`Request`, socket.io its namespace, and drizzle infers every row type from the schema. One
-hand-written stand-in went with the conversion — the construct signature `socket.mts` had to put
-on `require('./Race.cts')` — and the first pass of real types found a live bug in the mongoose
-user schema, which defaulted `keyboard` to `defaults.keyboard`, a path that does not exist.
+**`import` carries types and `require()` does not** — `moduleResolution: bundler` only resolves
+`import`, so a CommonJS module arrives as `any` and the eight `@types/*` packages in
+`devDependencies` do nothing for it. With `server/**` on ESM they work: express types its
+handlers and its `Request`, socket.io its namespace, and drizzle infers every row type from the
+schema. Don't reach for `require` to break a cycle; it silently costs the types.
 
 What that leaves:
 
@@ -1012,8 +969,8 @@ What that leaves:
   and nothing else, so the file emits nothing and no one imports it for a value. The race mode
   has its own beside it, `controllers/modes/race/types.mts`.
 - **No row type is written by hand.** `typeof texts.$inferSelect` is the text row and
-  `getSettings`'s return type is the settings row — there is no interface for either to drift
-  from, which is what the `MongoDoc = any` alias existed to paper over.
+  `getSettings`'s return type is the settings row. Don't write an interface for either; there
+  would be nothing to keep it from drifting.
 - **`SessionRequest.authUser` is optional**, because express declares `user` that way and a handler
   demanding it would not be assignable to `RequestHandler`. `controllers/api/authenticate.mts` is
   what actually guarantees it, so a handler behind it reads `req.authUser!`. The name is
@@ -1025,11 +982,10 @@ What that leaves:
   expresses the ordering too, at the price of making most of `server/**` asynchronous. The same
   file declares `AppConfig` and wraps `config.get`, which is generic over a type it cannot
   infer — without the wrapper every call site would quietly read back `unknown`.
-- **`server/database.mts` builds the pool as an import side effect**, and unlike the mongoose
-  connection it replaced, *when* it runs no longer matters: `pg`'s Pool connects lazily on the
-  first query, and drizzle carries the schema on the instance rather than registering models
-  globally. The ordering that used to be spelled out in the body of `index.mts` — connect,
-  *then* require the controllers — is nothing the import list has to preserve now.
+- **`server/database.mts` builds the pool as an import side effect**, and *when* it runs does not
+  matter: `pg`'s Pool connects lazily on the first query, and drizzle carries the schema on the
+  instance rather than registering models globally. There is no connect-then-load ordering for
+  the import list to preserve.
 
 **`declare` on a class field emits nothing**, and `Race` and `Racer` both need that: their
 constructors are `_.defaults(this, options)`, and a real field declaration would be defined as
@@ -1109,42 +1065,28 @@ and when a run is filed. Read it before touching `components/TypingSurface`,
 
 ## Modes
 
-Listed in `app/routes.ts` like everything else — `blocks/Modes/index.tsx`, which used to route them
-through a nested `<Routes>`, is gone. Nothing stores which mode is active; the url is it.
+Listed in `app/routes.ts` like everything else. **There are three, and nothing stores which one
+is active — the url is it.** A fourth, a *flying words* game at `/game`, was deleted outright;
+sessions written under `mode: 'game'` are renamed by migration `0007`, for the reason [Domain
+vocabulary](#domain-vocabulary) gives.
 
-**There were four modes and there are three.** The *flying words* game at `/game` — words
-crossing a play area under a timer, levels and a Game over — is deleted outright, and with it
-`routes/game/`, `copy.game`, the `centred` prop on `TypingText` and the `ref` option on
-`useTypingLoop`, both of which only it used. The header's Race link had been pointing at that
-game all along, under a label belonging to a mode that already existed; there is one Race now
-and it is the socket.io one. Sessions already written under `mode: 'game'` are renamed by
-migration `0007` — see [Domain vocabulary](#domain-vocabulary) for why the value is renamed
-rather than left.
-
-**No mode has tabs now.** Learn and Practice never did — the server picks the text in one and the
-progress picks the letters in the other, so in neither is there anything left to configure — and
-race's submenu went when `/race/laps` came off the menu: what was left was one tab, which is a
-submenu saying nothing. `routes/race/tabs.tsx` is deleted with it, and laps is reachable by url
-alone for now. It is still a real page and still the only reader of `race_results`; what it needs
-before it earns a link back is a figure a lap can be compared by — see [the `race-mode`
-skill](.claude/skills/race-mode/SKILL.md).
+**No mode has tabs, and none has anything left to configure**: the server picks the text in
+Practice and the progress picks the letters in Learn, and race's submenu was down to one tab. So
+`/race/laps` is reachable by url alone for now — still a real page and still the only reader of
+`race_results`; what it needs before it earns a link back is a figure a lap can be compared by,
+which [the `race-mode` skill](.claude/skills/race-mode/SKILL.md) spells out.
 
 - **`/`** — the learn mode: the alphabet a letter at a time, drilled where the visitor is
   weakest. **It is the home page**, and lives at `app/routes/home/` because a directory under
-  `routes/` is named after the url it answers rather than after what it draws. What `/` used to
-  be was a grid of four tiles pointing at the four sections — a page whose whole content was a
-  menu the header already carries, standing between a visitor and the thing they came to do.
-  `/learn` is an `index.ts` redirect now, kept because it is the url a visitor would guess, and
-  `components/sections.tsx` points Learn at `/`. That is also why `components/NavLink`
-  matches on a segment boundary: `^/` alone is true of every url, so every page drew Learn as
-  the section you were already in.
-  The mode was `/syllable` before that, with two sub-modes (*fingers*, walking finger groups by
-  a `setSize` slider, and *free*, a hand-picked letter set) and lessons spelled out of the
-  scraped syllable corpus — nonsense that read like a language rather than words of one. Both
-  tabs, every option and `utils/generateLesson.ts` are gone. See [the `learn-and-practice` skill](.claude/skills/learn-and-practice/SKILL.md).
-- **`/practice`** — real passages from a catalogue the app ships, one after another. It was
-  `/text`: the visitor's own texts, with CRUD and a per-text caret position saved to the server
-  on every keystroke. None of that is left. The rows in `texts` belong to nobody, cannot be
+  `routes/` is named after the url it answers rather than after what it draws. **There is no
+  landing page in front of it** — a menu the header already carries has no business standing
+  between a visitor and the thing they came for. `/learn` is an `index.ts` redirect, kept because
+  it is the url a visitor would guess, and `components/sections.tsx` points Learn at `/`. That is
+  also why `components/NavLink` matches on a segment boundary: `^/` alone is true of every url,
+  so every page would draw Learn as the section you are already in. See [the
+  `learn-and-practice` skill](.claude/skills/learn-and-practice/SKILL.md).
+- **`/practice`** — real passages from a catalogue the app ships, one after another. The rows in
+  `texts` belong to nobody, cannot be
   browsed, added to or chosen from, and **the catalogue never reaches the client** — the server
   knows what has been typed and answers with one row. See [the `learn-and-practice` skill](.claude/skills/learn-and-practice/SKILL.md).
 - **`/race`** — multiplayer, Socket.IO: the same text against other people in real time, and
@@ -1217,12 +1159,10 @@ nothing to submit and `components/Segmented` is a group of buttons rather than a
 page ends in the real component reading the real store, so a setting is seen rather than
 described.
 
-The layout had a page of its own — `/options/keyboard`, a select and a full-size diagram — and
-it is gone: which keys exist and how they are drawn are two halves of one question, and split
-across two pages the gear beside the board could answer neither. `/options` redirects to
-`/options/keypad`, and `static/styles/components/_keyboard.scss` went with the page, since that
-diagram was the only thing that ever wore those class names. Changing the layout is the one
-setting here that reaches further than its own paint: it calls `getKeysFromKeyboard` and
+**The layout deliberately has no page of its own**, and `/options` redirects to
+`/options/keypad`: which keys exist and how they are drawn are two halves of one question, and
+split across two pages the gear beside the board could answer neither. Changing the layout is
+the one setting here that reaches further than its own paint — it calls `getKeysFromKeyboard` and
 `startNewLesson`, because the keys the whole app types against and the language a lesson is
 spelled from both follow it.
 
@@ -1366,11 +1306,10 @@ needed rather than on every session; what is here is what the rest of this file 
 
 ## Head metadata and the app's name
 
-**Head metadata has no library, and no longer needs a trick either.** `app/root.tsx` renders the
-whole document, `<Meta />` and `<Links />` sit in its `<head>`, and every route module exports
-a `meta` function. `react-helmet` went before this and is not coming back; `splitHead`, which
-cut React 19's hoisted `<title>`/`<meta>`/`<link>` prefix off the front of a `renderToString`
-result and moved it into a hand-written `<head>`, went with the shell.
+**Head metadata has no library and needs no trick.** `app/root.tsx` renders the whole document,
+`<Meta />` and `<Links />` sit in its `<head>`, and every route module exports a `meta` function.
+`react-helmet` is not coming back, and nothing cuts React 19's hoisted `<title>`/`<meta>`/`<link>`
+prefix off a rendered string any more.
 
 `constants/meta.ts` is the copy and the tag builder, not a route table any more: `copy` holds a
 title and a description per section, and `pageMeta(args, copy.x)` turns one into the seven or
@@ -1445,33 +1384,18 @@ russian entry in `languages` carries nothing but its name. That is the honest sh
 an omission: a language with no word list has nothing to build a lesson from, which is what
 makes Learn english-only for now.
 
-**Two scraped corpora sat beside them and both are deleted, along with the scraper.**
-`syllables.json` (frequency maps for lengths 2/3/4) was the syllable mode's material and went
-unread when that mode became Learn, which types real words; `nouns.json` went when the practice
-catalogue's word drills did — see [the `learn-and-practice` skill](.claude/skills/learn-and-practice/SKILL.md) for what a line of its keys
-actually looked like. Dropping them from the aggregation took ~470 kB and ~170 kB of literal keys
-out of the client bundle; deleting the four files took 657 kB out of the repository. **Nothing
-ever read the frequency in either of them** — the drills took the keys alone, and the
-flying-words game before them cloned the map per game to delete each key it drew, so that a word
-was never thrown twice. The learn mode's list is a flat array with no counts at all: a word's
-weight there comes from the visitor's mastery, not from how common the word is.
-
-`utils/parser.mts` (`npm run parser`) is what wrote them — `Special:Random` off en/ru Wikipedia
-for ten minutes, keeping syllables seen >2 times and nouns >3 — and it is gone with them, which
-takes `cheerio`, its only consumer, out of `package.json`. **What made that a deletion rather
-than a file left on disk is that it was never a command you could rely on**: it sent no
-`User-Agent` and did not back off, which earned a `429` with a `Retry-After` of ~17 minutes
-inside half a minute of testing, and it only wrote on the success path, so a run that failed
-throughout wrote nothing. `racesTexts.json` and `server/getSyllables.js` — an older,
-syllable-only copy writing to a stale path — went before it. Adding a language now means a
-layout and, for Learn, a word list, and neither of those is scraped.
+**Adding a language means a layout and, for Learn, a word list — and nothing is scraped.** Two
+scraped corpora were aggregated in here once, and they cost ~640 kB of literal keys in the client
+bundle for a frequency count nothing ever read. The scraper that wrote them is deleted too: it
+sent no `User-Agent` and did not back off, so it earned a `429` with a `Retry-After` of ~17
+minutes inside half a minute of testing, and it only wrote on the success path. Don't write
+another one. The learn mode's list is a flat array with no counts at all — a word's weight comes
+from the visitor's mastery, not from how common the word is.
 
 `constants/languages/types.ts` is otherwise types-only, and carries one value for a reason:
 **`LANGUAGE_NAMES`, with `LanguageName` derived from it** — `server/seed/catalogue.mts` walks the
 list to build the catalogue in each language, and a second copy of the union written out by hand
-is one that can disagree with the type. It carried an `isLanguageName` guard beside it for as
-long as the race socket took a language from a client; a race picks its own now, and the guard
-went with the argument rather than being kept for a caller that might turn up.
+is one that can disagree with the type.
 
 **If a large json is ever imported into `LanguageCorpus`, assert it at the import rather than
 leaving it to `satisfies` on the object literal.** Checking 150 kB of literal keys inside the
@@ -1505,10 +1429,7 @@ guarantee in the same one place for free.
 - **The multiplayer race lives in memory, and that is the last thing about it that is unfinished.**
   Races are a module-level array behind `store.mts`, so a restart takes any race in progress with
   it and the mode cannot span two processes. Closing it is a redis-backed `store.mts` and nothing
-  else — which is what that module is for. Everything the mode used to be missing it now has: it
-  no longer traps you (finishing one used to make every later race unreachable), it runs for one
-  visitor rather than waiting on a second, it ends in a result screen, and both halves of a
-  finished race are written down.
+  else — which is what that module is for. Nothing else about the mode is missing.
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
   and the sessions are rows, so this costs a second construction and nothing else. It is why

@@ -135,15 +135,13 @@ is what is left out: Shift, Tab, the arrows, and for now Backspace and Escape, w
 asked for yet. A shortcut is not typing either — `meta`, or `ctrl` without `alt`, since AltGr
 arrives as ctrl+alt on windows and does type.
 
-This was `Modes/ContentArea`, a base class each mode's typing area extended. Retiring it
-is what let those modes become function components.
+There is no base class a mode's typing area extends; all three are function components.
 
-All three modes are now the `index.tsx` of the route that answers them — `routes/home` for learn,
+All three modes are the `index.tsx` of the route that answers them — `routes/home` for learn,
 `routes/practice`, and `routes/race` — which is the whole of that mode, asking for a race
-included. The mode's own file *is* the typing area. Whatever sits beside one
-may not be called `Index`: such a directory sits beside its parent's own `index.tsx`, Windows
-resolves `./Index` to that file instead, and the mode then imports itself and answers 500.
-Nothing catches it but a request, since both Vite builds succeed.
+included. The mode's own file *is* the typing area. Whatever sits beside one may not be called
+`Index`, for the reason `CLAUDE.md`'s [Routes and
+types](../../../CLAUDE.md#routes-and-types) gives.
 
 `typeChar` (in `store/slices/main.ts`) is the keypad primitive and nothing more: it
 resolves the character to key ids, calls `pressKeys` (plus `pressWrongKeys` when its
