@@ -294,43 +294,23 @@ route module left in the tree is for: `routes/not-found` owns the status and han
 `components/NotFound`, because `components/NotFound/boundary.tsx` renders it as well. Every other
 page is written where it is answered.
 
-**The five pages outside the header are one screen, and `components/AuthPage` is it.** A kicker,
-a heading and half a paragraph on the left; a hairline; the form on the right — the four under
-`/authorization` and `/verify` differ only in what fills those four slots, so each of them is a
-call with `label` · `title` · `intro` · `nav` and its form as the children. Three things about
-it are decisions rather than markup:
-
-- **The heading changes with the state and the shell does not.** *Check your inbox* is the same
-  screen as *Reset your password* with a different sentence in it, so a sent link, an
-  unconfirmed address and a finished reset are all a different `title` and `intro` rather than a
-  page of their own. Which is what makes the `<h1>` per page still exactly one.
-- **The top row's link is the page's**, passed in as `nav` — it is the way out of *this* screen
-  (`New here?`, `Already have an account?`, `Back to sign in`), and a layout guessing it from
-  the pathname would be a table of urls kept beside the one in `app/routes.ts`. That is the
-  whole of why the section's layout is `meta` and an `<Outlet />` now.
-- **Its stylesheet is global, like `components/RenderField/field.scss` and for the same
-  reason**: half of what it sets belongs to the shared field, whose class names come from there
-  — the label restacked as a kicker, the hint moved back into the flow — and three of its own
-  classes (`__field-link`, `__alert`, `__submit`) are the pages' to reach for.
-
-*Continue with Google* is `components/AuthPage/GoogleButton`, under the submit on the two forms
-that have one and drawn only when the server says the provider exists — see
-[the `server` skill](.claude/skills/server/SKILL.md) for the whole of what that turns on. The mock's Terms line has no
-counterpart: there is no such page to link to, and what it would have said is a paragraph on
-`/privacy` instead.
+**The five pages outside the header are one screen, and `components/AuthPage` is it** — a
+kicker, a heading and half a paragraph on the left; a hairline; the form on the right. The four
+under `/authorization` and `/verify` differ only in what fills its `label` · `title` · `intro` ·
+`nav` slots, which is why the section's layout is `meta` and an `<Outlet />`. The `styling` skill
+carries the rest.
 
 **Every page carries a `<main>` and exactly one `<h1>`.** `routes/layout.tsx` wraps its
-`<Outlet />` in one, which covers everything under the header — there was no landmark to skip
-it with at all. The five pages outside the header do not get theirs from a layout:
-`components/AuthPage` renders it, because the top row's link differs on every one of them and
-because `/verify` is the same screen from outside `routes/authorization` altogether — which is
-also what left that layout with nothing in it but the section's `meta`.
-`.layout > main` in `_layout.scss` passes the column flex through, because the
-pages were written as direct children of it. The heading rule is why `ModeHead` draws the mode's
-name as an `<h1>` (a `<span>` left the three typing screens with no heading whatsoever) and why
-`/statistic` grew one over its filters, where the charts were a run of `<h3>`s under nothing.
-A page that wants a boundary of its own exports one: `routes/practice` does, so a failed request
-for the next passage stops at the mode rather than taking the header down with it at the root.
+`<Outlet />` in one, which covers everything under the header; the five pages outside it get
+theirs from `components/AuthPage`, because `/verify` is the same screen from outside
+`routes/authorization` altogether. `.layout > main` in `_layout.scss` passes the column flex
+through, since the pages were written as direct children of it. The heading rule is why
+`ModeHead` draws the mode's name as an `<h1>` rather than a `<span>`, and why `/statistic` has
+one over its filters.
+
+**A page that wants an error boundary of its own exports one**: `routes/practice` does, so a
+failed request for the next passage stops at the mode rather than taking the header down with it
+at the root.
 
 `react-router typegen` (which `npm run typecheck` runs first) writes a mirror of the route tree
 into `.react-router/types`: one `+types/` directory per route module, plus the declaration for
@@ -536,45 +516,32 @@ must not write; those two guards are what says so.
 
 ```
 app/            The app directory react-router is pointed at.
-  root.tsx        The document: <html>, <Links/>, <Scripts/>, the root loader that builds
-                  the store, and StoreContext around the whole tree.
-  routes.ts       The url surface, flat. The only place a path is written down.
+  root.tsx        The document, the root loader that builds the store, StoreContext.
+  routes.ts       The url surface, flat.
   routes/         One directory per url, named after it. A page is index.tsx with the
-                  framework exports beside it; layout.tsx is the frame.
-                  robots-txt.ts and practice/next.ts are resource routes — loader, no
-                  component. A route's own parts stay nested under it in PascalCase.
-  components/     Everything reused across routes. One directory per component holding
+                  framework exports beside it; layout.tsx is the frame. robots-txt.ts
+                  and practice/next.ts are resource routes — loader, no component.
+                  A route's own parts stay nested under it in PascalCase.
+  components/     Everything reused across routes, one directory per component holding
                   index.tsx, so a component is imported by its directory. Form/ is the
-                  react-hook-form plumbing; TypingSurface/ (+ useTypingLoop.ts), Keypad/,
-                  TypingText/, TypingActions/ and ModeHead/ are what the three modes share;
-                  AuthPage/ is the screen the five pages outside the header are drawn on.
-server/         index.mts (the node bootstrap) and app.mts (the express app, and the ssr
-                build's entry). controllers/api/ (routers), queries/ (drizzle),
-                schema.mts + authSchema.mts, auth.mts, migrations/, seed/ (the practice
-                catalogue's contents), hydrateStore.mts, loadContext.mts. config.mts and
-                database.mts are the two bootstraps.
-store/          The zustand store: index.ts (factory), react.tsx (the react binding —
-                StoreContext, useSelector, useActions + a hook per domain that has moved
-                out), actions.ts (where those bags are kept), bootstrap.ts (init and
-                clearAppData), slices/ (data, and the actions still in the store).
-constants/      defaultState.ts, meta.ts (the page copy + the meta tag builder),
-                learn.ts (the learn mode's thresholds and its progression rules),
-                metrics.ts (what a finished run of typing is reported as — speed,
-                accuracy, score — which Learn and Practice both read out, plus the
-                accuracy on its own, which Race works out from a lane),
-                texts.ts (the catalogue's vocabulary and length bounds),
-                race.ts (the id length, the forty animals, the identity, the ranking
-                and the two figures a lane reads out)
-                + animals.json (their drawings, which only components/Animal reads),
-                per-language keyboard/corpus data.
-utils/          Shared helpers, all isomorphic. api.ts is the http client — request in,
-                response out, and no store — and session.ts builds the row one finished run
-                is written down as. Neither holds state, which is the point of both.
-static/         SCSS sources, and fonts/ — the seven woff2 files the three faces are
-                served from, and nothing else.
-public/         Copied to build/client/ verbatim: the favicon and the metronome sample. There
-                is no images/ left in it — the racers' animals are drawings in
-                constants/animals.json, rendered inline by components/Animal.
+                  react-hook-form plumbing; see ## Modes for the rest.
+server/         index.mts (the node bootstrap) and app.mts (the express app). Plus
+                controllers/api/ (routers), queries/ (drizzle), schema.mts +
+                authSchema.mts, auth.mts, migrations/, seed/, hydrateStore.mts,
+                loadContext.mts, and config.mts + database.mts, the two bootstraps.
+store/          index.ts (factory), react.tsx (StoreContext, useSelector, useActions +
+                a hook per domain that has moved out), actions.ts (where those bags are
+                kept), bootstrap.ts (init and clearAppData), slices/.
+constants/      defaultState.ts, meta.ts (page copy + the meta tag builder), learn.ts
+                (the progression), metrics.ts (what a finished run is reported as),
+                texts.ts (the catalogue's bounds), race.ts + animals.json (the forty
+                drawings, which only components/Animal reads), and the per-language
+                keyboard data.
+utils/          Shared helpers, all isomorphic and none holding state: api.ts is the
+                http client, session.ts builds the row a finished run is filed as.
+static/         SCSS sources, and fonts/ — the seven woff2 files, and nothing else.
+public/         Copied to build/client/ verbatim: the favicon and the metronome sample,
+                and deliberately no images/.
 ```
 
 There is no `client/`: react-router's default `entry.client.tsx` does the hydrating, and the css
@@ -734,11 +701,7 @@ is the seventeen drawings and nothing else.
 
 ### Styling and the design system
 
-**How things are drawn is the `styling` skill** (`.claude/skills/styling/SKILL.md`) — the token
-set and the two themes, the type and space scales, the three self-hosted faces, the line's
-reading modes and caret shapes, the keypad's four treatments and the finger inks, and the stored
-theme. Read it before writing SCSS or reaching for a colour, a size or a face. Four rules from it
-are here because the rest of this file leans on them:
+**How things are drawn is the `styling` skill.** Four of its rules are here:
 
 - **Two flavors, distinguished by filename.** `*.module.scss` → CSS modules, reached as
   `className={styles.foo}`; plain `*.scss` and everything in `static/styles/**` → global,
@@ -879,28 +842,25 @@ could not both have it, so they were `updatePracticeCharToType` and `updateLearn
 Each is `updateCharToType` again now, in its own module, and neither can see the other's.
 Only the data keys are serialized; `serialize(store)` in `store/index.ts` picks them by name.
 
-**No mode has actions in the store any more** — `race`, `practice` and `learn` all keep data
-there and nothing else: the factory returns the data alone, and `create<Domain>Actions(store)`
-beside it is what changes it. `StoreActions` is `main`, `user` and `fetch`, which is the core
-the modes are written against. Two things follow — the names are the module's rather than
-global, and `get()` cannot reach them, so anything wanting one has to import it and say so.
-`StoreActions` no longer includes either, which is what makes both true in the types rather
-than by agreement.
+**No mode has actions in the store, and `StoreActions` is `main`, `user` and `fetch` — the core
+the modes are written against.** `race`, `practice` and `learn` keep data there and nothing
+else: the factory returns the data alone and `create<Domain>Actions(store)` beside it is what
+changes it. So a mode's action names are its module's rather than global, and `get()` cannot
+reach them — anything wanting one imports it and says so, which the types enforce rather than
+agreement. Inside a domain the actions are plain consts calling each other directly.
 
-**A mode may reach the core and the core may not reach a mode**, and nothing points the wrong
-way any more. A mode calls `typeChar`, `addTouch`, `processAddStatistic`, `processAction` and
-`fetchJSON` through `store.getState()`, while nothing in `main`, `user` or `fetch` knows a
-mode module exists. **Five things used to point up and each was moved rather than tolerated**:
-`init`, `clearAppData`, `setData` and `getData` are `store/bootstrap.ts`'s — they are fan-outs
-across every domain, which is that module's whole job — and `discountAwayTime` was split so
-that a run clock belongs to whichever mode is running it, see [the `typing-loop` skill](.claude/skills/typing-loop/SKILL.md).
-Inside a domain the actions are plain consts and call each other directly, where in a slice a
-sibling had to be fetched back out of `get()`.
+**A mode may reach the core and the core may not reach a mode.** A mode calls `typeChar`,
+`addTouch`, `processAddStatistic`, `processAction` and `fetchJSON` through `store.getState()`,
+while nothing in `main`, `user` or `fetch` knows a mode module exists. Anything that would point
+up belongs somewhere else: a fan-out across every domain is `store/bootstrap.ts`'s (`init`,
+`clearAppData`, `setData`, `getData`), and a run clock belongs to whichever mode is running it,
+which is why `discountAwayTime` is split — see [the `typing-loop`
+skill](.claude/skills/typing-loop/SKILL.md).
 
-That leaves the import graph as the statement: `bootstrap` → every domain; a mode → the core;
-the core → nothing. The one thing to be careful of when adding an action is which of those
-three it is, and `store.getState()` no longer answering with a mode's actions is what makes
-guessing wrong a compile error rather than a habit.
+**The import graph is the statement**: `bootstrap` → every domain; a mode → the core; the core →
+nothing. When adding an action, which of those three it is, is the thing to get right — and
+`store.getState()` not answering with a mode's actions is what makes guessing wrong a compile
+error rather than a habit.
 
 Every domain has a way to clear itself: `clear<Slice>State` for the three still in the store,
 and `clearState` for each of the three that have moved out. `set<Slice>State` is not
@@ -1089,12 +1049,7 @@ back to the ids that must be pressed, adding the opposite-hand Shift when it req
 
 ## Typing loop
 
-**How a keystroke becomes typing is the `typing-loop` skill**
-(`.claude/skills/typing-loop/SKILL.md`) — the surface and its veil, the four-valued focus state,
-the two clocks and how time nobody was typing is discounted from both, `addTouch`, `typeChar`,
-and when a run is filed. Read it before touching `components/TypingSurface`,
-`components/useTypingLoop.ts`, a mode's `onType`, or anything that reads
-`main.sessionStatistic`. Five rules from it are here because the rest of this file leans on them:
+**How a keystroke becomes typing is the `typing-loop` skill.** Five of its rules are here:
 
 - **A keystroke is only typing while the surface has focus, and there are no exceptions.**
   `components/TypingSurface` is where that rule lives; `useTypingLoop` is its insides and is
@@ -1180,10 +1135,7 @@ ids are a contract with the mode names, because `ModeHead` builds the only link 
 Every number in `/help` is the number a constant actually uses, so a threshold changed is a
 sentence to change.
 
-**What a visitor can set is the `settings` skill** (`.claude/skills/settings/SKILL.md`) — the two
-`/options` tabs, `components/ContextualSettings` and the gear beside the line and the board, the
-caret's four shapes and its smooth mode, and the synthesised keystroke click. Read it before
-touching `app/routes/options/`, a settings group or the caret. Two rules from it are here:
+**What a visitor can set is the `settings` skill.** Two of its rules are here:
 **neither options page owns its settings** — `components/LineSettings` and
 `components/KeypadSettings` are the groups, and the pages are one of two ways in, the other
 being the gear beside the thing it changes — and **a setting applies as it is pressed**, so
@@ -1191,12 +1143,7 @@ there is nothing to submit and nothing is a form.
 
 ## Learn and Practice
 
-**Both single-player modes are the `learn-and-practice` skill**
-(`.claude/skills/learn-and-practice/SKILL.md`) — Learn's progression rules and how a lesson is
-built, Practice's catalogue and how a text is picked, and the metrics panel both draw. Read it
-before touching `app/routes/home/`, `app/routes/practice/`, `constants/learn.ts`,
-`constants/texts.ts` or the `learn_*` tables. Five rules from it are here because the rest of
-this file leans on them:
+**Both single-player modes are the `learn-and-practice` skill.** Five of its rules are here:
 
 - **`constants/learn.ts` is the whole of the progression, and both halves of the app run it** —
   the letter order, the thresholds and the four pure functions over them. The server persists
@@ -1224,10 +1171,7 @@ this file leans on them:
 
 ## Statistic page
 
-**The page is the `statistic-page` skill** (`.claude/skills/statistic-page/SKILL.md`) — the two
-key lists, the four Recharts charts, `useChartColours` and the colour-vision checks behind every
-fill, and `rows.ts`'s arithmetic. Read it before touching `app/routes/statistic/` or a chart.
-Three rules from it are here because the rest of this file leans on them:
+**The page is the `statistic-page` skill.** Three of its rules are here:
 
 - **The page is behind an account, and that is what decides where the data comes from.** The sums
   come from the page's own **loader**, which calls `server/queries/statistic.mts` directly — the
@@ -1244,12 +1188,8 @@ Three rules from it are here because the rest of this file leans on them:
 
 ## Server
 
-**The whole of this half is the `server` skill** (`.claude/skills/server/SKILL.md`) — the
-middleware order, the security headers, better-auth and the google provider, the REST routers and
-the two gates in front of them, the queries, the two schema files, `APIError` and the log module,
-the mail templates and the `config` package. Read it before touching anything under `server/` or a
-route loader that imports from it. It is a chapter of this document that is loaded when it is
-needed rather than on every session; what is here is what the rest of this file leans on:
+**The whole of this half is the `server` skill.** What is here is what the rest of this file leans
+on:
 
 - **Two files, and the split is the load-bearing part.** `server/index.mts` is the bootstrap and
   the one file node still runs itself — the http server, the sockets, the process lifecycle, and
@@ -1280,13 +1220,7 @@ needed rather than on every session; what is here is what the rest of this file 
 
 ## Race mode
 
-**The whole of this mode is the `race-mode` skill** (`.claude/skills/race-mode/SKILL.md`) — the
-socket and its four events, the status machine and the five ways a race can end, the lobby's two
-clocks, the store behind it, a racer's identity, the lanes, the result screen and the two writes a
-finished race produces. Read it before touching anything under `app/routes/race/`,
-`server/controllers/modes/race/`, `constants/race.ts` or `race_results`. It is a chapter of this
-document that is loaded when it is needed rather than on every session; three facts are here
-because the rest of this file leans on them:
+**The whole of this mode is the `race-mode` skill.** Three of its facts are here:
 
 - **Socket.IO on namespace `/races`**, and the sockets are the one part of `server/**` that stays
   on node's side of the vite split — `server/index.mts` imports them rather than `app.mts`,
@@ -1351,13 +1285,10 @@ guarantee in the same one place for free.
 - `components/NavLink.tsx`, `components/sections.tsx` and `components/useTypingLoop.ts` sit
   directly in `app/components/` rather than in a directory of their own — the
   one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
-- **The multiplayer race lives in memory, and that is the last thing about it that is unfinished.**
-  Races are a module-level array behind `store.mts`, so a restart takes any race in progress with
-  it and the mode cannot span two processes. Closing it is a redis-backed `store.mts` and nothing
-  else — which is what that module is for. Nothing else about the mode is missing.
+- **The multiplayer race lives in memory** — see the `## Race mode` pointer above. Closing it is
+  a redis-backed `store.mts` and nothing else. Nothing else about the mode is missing.
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts`
   through node, `app.mts` reaches it through vite. Both instances work: the config is stateless
-  and the sessions are rows, so this costs a second construction and nothing else. It is why
-  `database.mts` caches the pool on `globalThis` rather than leaving the same thing to happen to
-  it. Closes only by moving the sockets onto vite's side of the split, which they cannot be —
-  they need the http server, which exists once and only in the bootstrap. Treat as permanent.
+  and the sessions are rows, so this costs a second construction and nothing else. **Treat as
+  permanent**: it closes only by moving the sockets onto vite's side of the split, and they need
+  the http server, which exists once and only in the bootstrap.

@@ -171,3 +171,30 @@ the head. The write goes through `processSetUserSettings`, so it lands in `tt_an
 anonymous visitor and in `user_settings.theme` for a signed-in one; `ThemeSync` in `app/root.tsx`
 is the dom write that keeps the attribute right after a toggle, because `<html>` is above the
 tree React re-renders. `components/Header/ThemeToggle` is the one control.
+
+## The auth screen
+
+**The five pages outside the header are one screen, and `components/AuthPage` is it.** A kicker,
+a heading and half a paragraph on the left; a hairline; the form on the right — the four under
+`/authorization` and `/verify` differ only in what fills those four slots, so each of them is a
+call with `label` · `title` · `intro` · `nav` and its form as the children. Three things about
+it are decisions rather than markup:
+
+- **The heading changes with the state and the shell does not.** *Check your inbox* is the same
+  screen as *Reset your password* with a different sentence in it, so a sent link, an
+  unconfirmed address and a finished reset are all a different `title` and `intro` rather than a
+  page of their own. Which is what makes the `<h1>` per page still exactly one.
+- **The top row's link is the page's**, passed in as `nav` — it is the way out of *this* screen
+  (`New here?`, `Already have an account?`, `Back to sign in`), and a layout guessing it from
+  the pathname would be a table of urls kept beside the one in `app/routes.ts`. That is the
+  whole of why the section's layout is `meta` and an `<Outlet />` now.
+- **Its stylesheet is global, like `components/RenderField/field.scss` and for the same
+  reason**: half of what it sets belongs to the shared field, whose class names come from there
+  — the label restacked as a kicker, the hint moved back into the flow — and three of its own
+  classes (`__field-link`, `__alert`, `__submit`) are the pages' to reach for.
+
+*Continue with Google* is `components/AuthPage/GoogleButton`, under the submit on the two forms
+that have one and drawn only when the server says the provider exists — see
+[the `server` skill](../server/SKILL.md) for the whole of what that turns on. The mock's Terms line has no
+counterpart: there is no such page to link to, and what it would have said is a paragraph on
+`/privacy` instead.
