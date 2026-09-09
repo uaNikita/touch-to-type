@@ -1117,12 +1117,12 @@ skill](.claude/skills/race-mode/SKILL.md).
   The mode was `/syllable` before that, with two sub-modes (*fingers*, walking finger groups by
   a `setSize` slider, and *free*, a hand-picked letter set) and lessons spelled out of the
   scraped syllable corpus — nonsense that read like a language rather than words of one. Both
-  tabs, every option and `utils/generateLesson.ts` are gone. See [Learn mode](#learn-mode).
+  tabs, every option and `utils/generateLesson.ts` are gone. See [the `learn-and-practice` skill](.claude/skills/learn-and-practice/SKILL.md).
 - **`/practice`** — real passages from a catalogue the app ships, one after another. It was
   `/text`: the visitor's own texts, with CRUD and a per-text caret position saved to the server
   on every keystroke. None of that is left. The rows in `texts` belong to nobody, cannot be
   browsed, added to or chosen from, and **the catalogue never reaches the client** — the server
-  knows what has been typed and answers with one row. See [Practice mode](#practice-mode).
+  knows what has been typed and answers with one row. See [the `learn-and-practice` skill](.claude/skills/learn-and-practice/SKILL.md).
 - **`/race`** — multiplayer, Socket.IO: the same text against other people in real time, and
   or alone against the clock when nobody else is here. See [the `race-mode` skill](.claude/skills/race-mode/SKILL.md) —
   what is left of it is the in-memory store. It is the third section the header offers, which it
@@ -1251,168 +1251,38 @@ arriving. The jumping mode does none of this and is the default.
 gesture. Only a correct keystroke sounds: a typo already has the key going red. Don't swap it
 for an `<audio>` element, which cannot be retriggered before it has finished.
 
-## Learn mode
+## Learn and Practice
 
-**`constants/learn.ts` is the whole of the progression, and both halves of the app run it.** The
-letter order, the initial group, the threshold, the recency weight, the confidence samples, the
-weakness boost — and the four pure functions over them: `lettersForLevel`, `levelProgress`,
-`masteryOf` and `applyLesson`. Nothing else decides what a level unlocks or what a score means.
-(`levelProgress` currently has no call site but its test: the row of coloured caps replaced the
-percentage it computed. It is kept because it is the rule, not the drawing.)
-That is deliberate: the server persists what `applyLesson` returns and the browser applies the
-same call optimistically, so the letter caps recolour with the keystroke that finished the
-lesson, and an anonymous visitor — who has no server to ask — gets the same arithmetic against
-their cookie.
-Two implementations of these rules would be two implementations to keep in step. It is also why
-`constants/learn.test.ts` exists: the rules are the one thing here worth pinning.
+**Both single-player modes are the `learn-and-practice` skill**
+(`.claude/skills/learn-and-practice/SKILL.md`) — Learn's progression rules and how a lesson is
+built, Practice's catalogue and how a text is picked, and the metrics panel both draw. Read it
+before touching `app/routes/home/`, `app/routes/practice/`, `constants/learn.ts`,
+`constants/texts.ts` or the `learn_*` tables. Five rules from it are here because the rest of
+this file leans on them:
 
-**A level is complete when every letter it has unlocked reaches `MASTERY_THRESHOLD`, and that is
-all.** No keystroke quota, and nothing keyed off speed — a visitor types at the speed they type,
-and the same words per minute mean different things at level 3 and level 20. Accuracy and recent
-consistency are what mastery is.
-
-Three numbers shape how a score behaves — **`RECENCY_WEIGHT`** (how much of a new lesson's
-accuracy replaces what came before), **`MASTERY_SAMPLES`** (the confidence factor, so a letter
-typed correctly twice cannot unlock the next level on the spot) and **`WEAKNESS_BOOST`** (how
-much more often a word carrying a weak letter is drawn). `constants/learn.ts` holds the values
-and says beside each what it buys; don't copy the numbers here, where they can only go stale.
-
-**A level is never taken back.** Mastery moves in both directions, which is the point of
-weighting recent lessons; a letter slipping under the threshold should mean the next lessons
-drill it, not that the letter it unlocked disappears from under the visitor. `applyLesson` only
-ever raises the level.
-
-**Lessons are generated in the browser, and progress is decided on the server.** That split is
-the architecture: a lesson is a rendering decision and needs no round trip, while what a lesson
-was *worth* is a conclusion, and a conclusion the client draws is a conclusion the client can
-invent. So `POST /api/learn` accepts only what the browser counted — one entry per letter, how
-often it was asked for and how often it was missed — and answers with the progress that
-produced. It will not accept a level or a score.
-
-**`utils/generateLearnLesson.ts` weights whole words by their weakest letter**, and draws
-without replacement while anything is left in the pool — the comments beside `weigh` and the
-`unused` set say why each of those is the rule rather than the obvious alternative.
-
-**A lesson is `MAX_CHARS` (100) characters**, and that number is the practice catalogue's
-`TEXT_MIN_LENGTH` on purpose: a lesson and a practice run are then comparable pieces of work,
-which is what makes one `typing_sessions` row mean the same thing in both modes. An early level
-runs its pool dry well inside one lesson, which is what the refill exists for.
-
-**The vocabulary is `constants/languages/english/learnWords.json`**, ~630 common words, letters
-only. It hangs off the language, and **only english has one** — which is what makes the mode
-english-only for now: a russian layout has no word list, so the
-lesson comes back empty and the page says so rather than drilling letters that spell nothing.
-Adding a language means a word list and a letter order for it, and nothing else. Level one has
-only ~15 words to draw on (`e t a o i` spells very little), and that is the floor of the design
-rather than a gap in the list.
-
-**The metrics panel reports the last finished lesson, not a live reading** — speed in wpm,
-accuracy, and a score, each with the delta against the lesson before it. A lesson is the unit of
-work in this mode, so it is the unit worth comparing; a live score would climb through the lesson
-and its delta would say nothing until the end. Both readings are kept in the slice (`metrics` and
-`previous`) and neither is persisted: "how did that go compared to the last one" is a question
-about this sitting.
-
-The mode's own `run` counter is what those figures come from, and it exists because the session
-statistic cannot answer for one lesson: `main.sessionStatistic.start` spans the whole sitting on
-purpose, since that is what one `typing_sessions` row is. `run` counts every keystroke including
-spaces, where the mastery tally is letters only.
-
-`components/TypingActions` takes an optional `statistic` node for this, defaulting to the
-hits/speed/typos trio the race reads out. Learn does not show those two counters: the accuracy
-above is what they were being read for. The drawing is `components/Metrics` and the three tiles
-are `routes/home/Metrics`'s — practice passes its own to the same component.
-
-**The arithmetic is `constants/metrics.ts`**, not `constants/learn.ts`, and the split is what it
-says: `metricsOf` is about keystrokes and a clock, which is the same question whatever produced
-the characters, where everything in `learn.ts` is about what a lesson *unlocked*. The score is
-the one figure that does not travel — see [Practice mode](#practice-mode) for why.
-
-**Speed counts only the keystrokes that landed**, which is what every other tutor's headline
-number counts and what this one did not: `typed` grows on a miss too, so a run used to be
-credited with the keys it got wrong. A typo already costs the time it took, and the accuracy
-beside the speed is where it is charged. **`scoreOf`'s explicit `accuracy` factor is the old
-cube spelled differently rather than a change of position** — `words` and `wpm` are both net of
-typos now, so accuracy reaches the product three times over and the score is the number it
-always was, to the character. `constants/metrics.test.ts` pins that ratio at 0.729 for exactly
-that reason: the two spellings are not obviously the same one. It also puts this figure and
-`/statistic`'s speed chart on one definition at last — that chart is `hits / minutes`, so the
-two now differ by the five and the window they cover and by nothing else.
-
-**The progress reaches the page through hydration, not a fetch.** `hydrationPayload` carries
-`learn` beside the settings, so the level and every letter's score are in hand before the render
-starts — the row of letter caps above the lesson is part of the server markup. It sits between
-the figures and the line rather than under the keyboard, where the progress it reports was two
-screenfuls away from the lesson that had just moved it. A page render never asks for it and never
-writes: the only write is a finished lesson.
-
-`typing_sessions` rows still say `learn` for what used to say `syllable`; migration `0004`
-renames them by hand, because no schema diff would. It is only a rename because the write
-behaviour did not change: the syllable mode already wrote one session per finished lesson,
-exactly as the learn mode does — see [the `typing-loop` skill](.claude/skills/typing-loop/SKILL.md).
-
-## Practice mode
-
-**The catalogue is content the app ships, and it belongs to nobody.** `texts` holds
-`content` / `source` / `language` and no owner: `user_id` and the caret position went with the
-crud, and `user_settings.text_selected_id` with them. Three check constraints on the table are
-the contract — `source` in `quotes | motivational | facts`, `language` in
-`english | russian`, and `char_length(content) between 100 and 200`. The bounds are what make
-"save on completion" a sane rule, and `constants/texts.ts` names the same two numbers for the
-client.
-
-**The catalogue never reaches the browser.** It is not browsable, not choosable and has no list
-page, so shipping a few dozen rows to pick one from would be a list nobody is allowed to see.
-`pickText` (`server/queries/texts.mts`) answers with one row: right language, not the one just
-finished, and — via `NOT EXISTS` over `typing_sessions` — not one this account has already been
-through. Nothing unread left means the round starts over rather than the mode running out.
-
-**`app/routes/practice/next.ts` is a resource route** — a loader and no component, like
-`app/routes/robots-txt.ts` — and the page fetches it with `useFetcher` for the first text as well
-as every later one. Its header explains why that is a route of its own rather than the page's
-loader, and what both query parameters (`exclude`, `language`) are for; `pickText`'s comment
-explains why `exclude` is passed rather than left to the `NOT EXISTS`.
-
-The area itself is shaped like the learn mode's (`routes/home`) — a plain block that grows to hold the
-text. It was a fixed 200px box with `perfect-scrollbar` and a gradient mask top and bottom,
-because a visitor's own text could be thousands of characters; 200 is the ceiling now, so there
-is nothing to scroll.
-
-**The readout is the learn mode's stat block, not the live trio**, for the same reason it is
-there: a passage is the unit of work, so it is the unit worth a figure, and the panel reports
-the *last finished* one with the change against the one before it. `routes/practice/Metrics`
-selects, `components/Metrics` draws, and `metricsOf` (`constants/metrics.ts`) is the same
-arithmetic Learn runs.
-
-**Two tiles are Learn's and the third is not, and both halves of that are deliberate.** Speed
-and accuracy carry over; the **score** does not, because a passage is anything from 100 to 200
-characters and `scoreOf` multiplies by length — the number would climb with whatever the
-catalogue handed over rather than with the typing. What takes its place is **Passages**, how
-many have been finished this sitting, which is the one figure on the row that is about the
-sitting rather than about a run, and so is also the one with no delta beside it. None of the
-three is persisted, exactly as in Learn.
-
-`npm run db-seed` fills the catalogue (`server/seed/catalogue.mts`), and **every row in it is
-prose somebody might be glad to have read** — quotes, motivational lines written for this app,
-and a page of things that are simply true and worth knowing: sixty rows across the two
-languages. That is a rule about the race as much as about practice, since the two modes draw on
-the same rows and a race is the one place a text is handed to somebody while other people watch
-them type it. There was a third source, **`random-words`**, generated out of `nouns.json` — and
-what it actually produced was `losing best bhva depicted michaud vancouver`: scraped proper
-nouns and fragments, with nothing to follow and nothing to remember. It is deleted rather than
-regenerated from a better word list, because a drill of that shape is what the learn mode is
-for and its words come from a curated one — and `nouns.json` itself went with it, along with
-the scraper that wrote it. See [Language data](#language-data). Migration `0009` drops the old rows and tightens the
-check — the delete is hand-written, for the reason `0002`'s is. Russian is written rather than
-translated, and carries only letters, commas and full stops, which is every mark both russian
-layouts have a key for.
-
-The seed's header says why it is a script rather than a migration, and why it refuses to run
-over a non-empty table without **`--replace`** — which is how a catalogue that has grown
-reaches a database holding the old one. Not the default because of what the delete costs:
-`text_id` is `on delete set null` in `typing_sessions` and `race_results`, so a past session
-keeps its keystrokes and forgets which text they were, and `pickText` then offers texts the
-visitor has already been through.
+- **`constants/learn.ts` is the whole of the progression, and both halves of the app run it** —
+  the letter order, the thresholds and the four pure functions over them. The server persists
+  what `applyLesson` returns and the browser applies the same call optimistically, so the letter
+  caps recolour with the keystroke that finished the lesson and an anonymous visitor gets the
+  same arithmetic against their cookie. Two implementations would be two to keep in step, which
+  is why `constants/learn.test.ts` exists.
+- **Lessons are generated in the browser, and progress is decided on the server.** A lesson is a
+  rendering decision and needs no round trip; what a lesson was *worth* is a conclusion, and a
+  conclusion the client draws is one the client can invent. `POST /api/learn` accepts only the
+  per-letter tally and will not accept a level or a score. The progress rides down with the
+  hydration payload rather than being fetched.
+- **A lesson is `MAX_CHARS` (100) characters, and that is the catalogue's `TEXT_MIN_LENGTH` on
+  purpose**: a lesson and a passage are then comparable pieces of work, which is what makes one
+  `typing_sessions` row mean the same thing in either mode.
+- **The arithmetic is `constants/metrics.ts`** — `metricsOf` is about keystrokes and a clock,
+  which is the same question whatever produced the characters, where everything in `learn.ts` is
+  about what a lesson *unlocked*. Speed counts only the keystrokes that landed. The **score is
+  the one figure that does not travel**: `scoreOf` multiplies by length, so over a 100–200
+  character passage it would climb with whatever the catalogue handed over — Practice shows a
+  passage count in its place.
+- **Learn is english-only**, because only english has a `learnWords.json`; and **the practice
+  catalogue never reaches the browser** — it is not browsable or choosable, so `pickText` answers
+  with one row.
 
 ## Statistic page
 
@@ -1610,7 +1480,7 @@ makes Learn english-only for now.
 **Two scraped corpora sat beside them and both are deleted, along with the scraper.**
 `syllables.json` (frequency maps for lengths 2/3/4) was the syllable mode's material and went
 unread when that mode became Learn, which types real words; `nouns.json` went when the practice
-catalogue's word drills did — see [Practice mode](#practice-mode) for what a line of its keys
+catalogue's word drills did — see [the `learn-and-practice` skill](.claude/skills/learn-and-practice/SKILL.md) for what a line of its keys
 actually looked like. Dropping them from the aggregation took ~470 kB and ~170 kB of literal keys
 out of the client bundle; deleting the four files took 657 kB out of the repository. **Nothing
 ever read the frequency in either of them** — the drills took the keys alone, and the
