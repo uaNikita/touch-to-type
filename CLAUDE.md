@@ -2,12 +2,12 @@
 
 Guidance for working in this repository.
 
-## Six chapters live beside this file
+## Seven chapters live beside this file
 
-**What is in here applies to any edit. Six chapters that don't are skills in
-`.claude/skills/`**, so that a session loads the one it needs rather than all six. Each keeps its
-`##` heading here as a pointer: a paragraph naming the skill, then the handful of its rules the
-rest of this file leans on.
+**What is in here applies to any edit. Seven chapters that don't are skills in
+`.claude/skills/`**, so that a session loads the one it needs rather than all seven. Each keeps
+its `##` heading here as a pointer: a paragraph naming the skill, then the handful of its rules
+the rest of this file leans on.
 
 | skill | read it before touching |
 |---|---|
@@ -15,8 +15,13 @@ rest of this file leans on.
 | `learn-and-practice` | `routes/home/`, `routes/practice/`, `constants/learn.ts`, `constants/metrics.ts`, `constants/texts.ts`, the seed |
 | `race-mode` | `routes/race/`, `controllers/modes/race/`, `constants/race.ts`, `race_results` |
 | `statistic-page` | `routes/statistic/`, a chart, a chart colour, `queries/statistic.mts` |
+| `settings` | `routes/options/`, a settings group, `ContextualSettings`, the caret, `keySound.ts` |
 | `styling` | any SCSS, or reaching for a colour, a size or a face |
 | `server` | anything under `server/`, or a route loader that imports from it |
+
+Three more skills are not chapters of this file and are listed for the Skill tool rather than
+here: `commit-messages`, `code-comments`, and `help-copy` — which owns the voice of anything a
+visitor reads, and how `/help` and `/privacy` are built.
 
 **The pointer is the safety net, so keep it honest.** A skill's body only loads if a session
 opens it — a rule another section of this file cites has to stay in the pointer, and a pointer
@@ -30,7 +35,7 @@ zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL 
 Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
 Russian typewriter layout).
 
-~15k lines of code (plus ~3k of scss), and **six test files**: `store/index.test.ts` (over
+~15k lines of code (plus ~3k of scss), and **seven test files**: `store/index.test.ts` (over
 the store's actions, the layer SSR never reaches and the browser is otherwise the only way to),
 `constants/learn.test.ts` (over the learn mode's progression rules, which the browser and
 the server both run and so must not be able to disagree about),
@@ -43,12 +48,14 @@ other), `constants/race.test.ts` (over the identity a racer is handed, where the
 part is that no two on one track can be the same animal, and over the ranking, which the result
 screen and a saved result both have to read the same way) and
 `server/controllers/modes/race/Race.test.mts` (over the race lifecycle, where every failure is
-a race that hangs rather than a value that comes out wrong — the only one of the six that is
+a race that hangs rather than a value that comes out wrong — the only one of the seven that is
 about *timers*, and it also pins who a finished race is written down for, and the lobby's two
 clocks: that a race nobody else joined starts anyway, that a second racer brings the start
 forward rather than pushing it back, that no arrival can push it past the long clock, and that a
-racer leaving takes both their lane and the short clock with them). None of them
-renders a component, and only the last reaches server code.
+racer leaving takes both their lane and the short clock with them), and `utils/anonymousState.test.ts`
+(over the four ways the anonymous cookie can be bad, which the server and the browser both read
+and so must answer the same way about). None of them renders a component, and only
+`Race.test.mts` reaches server code.
 Nothing else is covered: no component renders, no route, no live socket. Verification outside
 them is still manual — run the app, or at minimum `npm run lint`.
 
@@ -375,6 +382,55 @@ directly. When in doubt, use a relative path; it works on both sides.
 
 There is deliberately **no `server/*` alias**, for that reason: it would read better in the two
 or three route modules whose loader reaches the server, and it would be a trap everywhere else.
+
+## Head metadata and the app's name
+
+**Head metadata has no library and needs no trick.** `app/root.tsx` renders the whole document,
+`<Meta />` and `<Links />` sit in its `<head>`, and every route module exports a `meta` function.
+`react-helmet` is not coming back, and nothing cuts React 19's hoisted `<title>`/`<meta>`/`<link>`
+prefix off a rendered string any more.
+
+`constants/meta.ts` is the copy and the tag builder, not a route table any more: `copy` holds a
+title and a description per section, and `pageMeta(args, copy.x)` turns one into the seven or
+nine tags every page carries. **A route that exports no `meta` inherits its closest ancestor's**,
+which is what the old longest-prefix matching was for — `/race/laps` and
+`/authorization/sign-out` say nothing of their own and get their section's.
+
+**`site` in that file is the app's name, and it is the only place it is written down for
+anything the browser draws** — the titles, and the wordmark in `components/Logo`, which renders
+`{site}` rather than a literal. It was spelled three ways at once: `touchtotype` in the logo and
+the mail's mark (which is what `design/`'s mock spells it, so the logo was following the design
+rather than drifting), `Touch to type` here and in the mail's `from`, and `touch-to-type` in
+`package.json`. It is **Touch to Type** now, and the repo identifier is deliberately left alone —
+an npm name is lowercase-kebab by convention and is not a thing anybody reads.
+
+Two copies are left and each is a boundary rather than an oversight. The **mail chrome** takes it
+as data: `server/email-templates/index.mts` imports `site` — by a *relative* path, since node
+loads that half of `server/**` itself — and hands it to `layout.{html,txt}` as `<%= site %>`,
+beside the theme it already passes the same way. The **`from` name** in
+`server/config/default.cjs` is a literal, because the `config` package `require()`s that file as
+CommonJS and it can import nothing of ours. The gmail address and `touchtotype.com` in
+`components/Email` are addresses, not the name, and do not follow it.
+
+Two kinds of head content, and the split is what it always was:
+
+| what | where | why |
+|---|---|---|
+| `charset`, `viewport`, `data-theme` on `<html>` | `app/root.tsx`'s `Layout` | never varies by route |
+| `title`, `description`, `og:*`, `twitter:card`, `canonical` | `pageMeta` | per route, and must follow client-side navigation |
+
+`canonical` and `og:url` are absolute, so `pageMeta` needs the public origin, and it reads it
+out of the **root loader's data** through `matches[0]` — `publicUrl` is a deployment fact, and
+that is how it reaches a function that also runs in the browser. It is empty when `PUBLIC_URL`
+is unset in production, and then both tags are left out rather than emitted with an `undefined`
+origin. There is no `og:image` yet — nothing in `public/images` is a suitable 1200×630 card.
+
+**A route-by-route check is the only thing that catches an SSR regression**, since nothing
+renders in the test suite. Worth scripting each time: walk every url and record its status, its
+`<title>`, whether anything hoistable leaked inside `#root`, and the `X-Robots-Tag` — then diff
+that before and after. Include `/race/nope`, `/practice/next?language=english` and an unknown
+path, and run it against **both** `SERVE_BUILD=1` and the dev server: the two load different
+module graphs and have diverged before.
 
 ## SSR + state hydration flow
 
@@ -1116,104 +1172,22 @@ Other routes: `/authorization`, `/verify`, `/options`, `/statistic`, `/help`, `/
 `/settings` (behind its layout's session loader), `/404`, and `/robots.txt`. There is no home
 page besides the learn mode — `constants/meta.ts` keeps a `copy.home` and no `copy.learn`,
 because the title `/` carries is the site's own even when the page under it is a lesson.
+**`/help` and `/privacy` are written to be read, and the `help-copy` skill carries both** — the
+voice, and how each is built. Two rules from it reach further than the pages: `/help`'s section
+ids are a contract with the mode names, because `ModeHead` builds the only link to it as
+`/help#<name lowercased>`; and **a column that holds something about a person is a paragraph on
+`/privacy`**, which is why adding one without touching that page is how it comes to be untrue.
+Every number in `/help` is the number a constant actually uses, so a threshold changed is a
+sentence to change.
 
-**`/help` is where every rule a mode does not state on screen is written out**, which is what
-lets a typing screen stay empty: `ModeHead` carries the only link to it and builds the target as
-`/help#<name lowercased>`, so `app/routes/help/`'s section ids (`learn` · `practice` · `race`,
-plus `modes` · `basics` · `numbers` · `settings` · `stats` · `account`) are a contract with the
-mode names rather than decoration. Rename a mode on one side only and the link still resolves —
-it just lands at the top of the page. `routes/help/Contents` lists the same ids and is the
-page's rail; a section added to one and not the other is invisible in it. It is also the one
-page written to be *read*: friendly rather than
-terse, and every number in it (five letters at level one, 22 levels, mastery at 80, 100–200
-characters a passage, 90% accuracy worth ~three quarters of the score) is the number
-`constants/learn.ts`,
-`constants/texts.ts` and `constants/metrics.ts` actually use, so a threshold changed there is a
-sentence to change here. `#numbers` is the one section that is neither a mode nor a page — it is
-where speed, accuracy, the score and practice's passage count are explained once for the two
-modes that read them out, and where the reason practice has no score is written down.
-
-**`/privacy` is the second page written to be read, and it is a reading of the schema.** What an
-account carries is `server/schema.mts` and `server/authSchema.mts` said out loud, the three
-cookies are `constants/cookies.ts`, and what a racer's screen shows of you is what `RacerView`
-actually carries — so **a column that holds something about a person is a paragraph on that
-page**, and adding one without touching it is how the page comes to be untrue. It is in the app's
-own voice rather than a lawyer's for the same reason `/help` is, and it absorbs the one thing a
-terms page would have said (an account used to attack the site gets closed) rather than being
-two pages. The footer is the only link to it. **There is no *Terms* and no cookie banner, and
-both are decisions**: all three cookies are what makes the app work, and consent is for the ones
-that are not.
-
-That is also what `.prose` in `static/styles/components/_prose.scss` is for — the measure, the
-heading sizes and the hairline over each section, shared by the two pages. It lived inside
-`routes/help/help.module.scss` while there was only one of them; what is left in that module is
-the two-column layout and the mode blocks, which are that page's own.
-
-**`/options` has two tabs, one per thing there is to set.** `/options/keypad` is the keyboard —
-the layout (`keyboard`) and how much the drawing of it gives away (`design` · `labels` ·
-`fingerColours` · `nextKey` · `sound`); `/options/text` is the line (`font` · `weight` ·
-`whitespace` + `whitespaceMark` · `caret` · `caretMovement`) **and the metronome**, which is
-not about how the line looks but is the other thing set while typing, and had no other home
-once its button left the bar. Both apply as they are pressed — they are settings, not a form, so there is
-nothing to submit and `components/Segmented` is a group of buttons rather than a field. Each
-page ends in the real component reading the real store, so a setting is seen rather than
-described.
-
-**The layout deliberately has no page of its own**, and `/options` redirects to
-`/options/keypad`: which keys exist and how they are drawn are two halves of one question, and
-split across two pages the gear beside the board could answer neither. Changing the layout is
-the one setting here that reaches further than its own paint — it calls `getKeysFromKeyboard` and
-`startNewLesson`, because the keys the whole app types against and the language a lesson is
-spelled from both follow it.
-
-**Neither page owns its settings.** `components/LineSettings` and `components/KeypadSettings`
-are the groups, and the pages are one of two ways in. The other is the design's own:
-`components/ContextualSettings` — a gear at the edge of the column, beside the thing it
-changes, opening the same group in place. `TypingText` and `Keypad` each render one, so all
-three modes have both without knowing anything about it, and the two previews above are the one
-place it is turned off (`settings={false}`) — the gear there would open the settings the page
-is already showing. A gear is drawn as an opacity-0.28 icon with no box behind it, going to ink
-on hover and gold while open: it shares the screen with the line being read and must not
-compete with it. Whether the panel is open is component state and deliberately not a
-preference — what it *holds* is, and each of those saves itself.
-
-**Escape closes it and a click outside deliberately does not.** The gear reopens on Enter, so
-tabbing back to it to shut the panel is the long way round and Escape is the only way a keyboard
-had — but dismissing on an outside click would be wrong for the line's own panel, where a
-keystroke anywhere is typing rather than dismissal (see [the `typing-loop` skill](.claude/skills/typing-loop/SKILL.md)). The
-listener is attached only while the panel is open, so it can never take an Escape meant for
-something else.
-
-Both components therefore grew a column wrapper (`.wrap`, `.column`) carrying the width
-and the air that used to be on the line and the board. That is what the gear is positioned
-against, and it is why the panel opens inside the column rather than pushing the line out of
-it.
-
-**`whitespace` is what `hiddenChars` was**, renamed because the old name said the opposite of
-what the value meant, and split from the mark it shows. Two fields rather than the design's
-one three-way control, so that the control in `components/LineSettings` can put a chosen bar
-back rather than a default bullet, and it saves through `processSetUserSettings` like every
-other setting. It was an eye in the actions bar once, and the one preference that quietly
-died with the tab.
-
-**The caret is the character it is waiting on**, not a span between two of them: all four
-shapes are that character painted differently, which is what lets the setting change nothing
-about the layout. They are drawn with `box-shadow` rather than the design's borders and
-padding, which would push the rest of the line along by two pixels on every keystroke. Only
-the hairline blinks — the other three carry the letter on a patch of gold, and blinking one
-would flash the character being read.
-
-**Smooth caret movement is the one setting with an effect behind it.** A caret that slides has
-to leave the flow, so that mode measures the current character and draws a copy of it over the
-top, transitioning `transform`; the original stays where it is with `visibility: hidden`,
-holding the space open. It re-measures on every keystroke, on resize and after
-`document.fonts.ready`, which is what keeps it right through a line wrap and the web font
-arriving. The jumping mode does none of this and is the default.
-
-**The keystroke click is synthesised** (`utils/keySound.ts`) — one oscillator per keystroke,
-~25 ms, built on the first press because a browser will not start an audio context outside a
-gesture. Only a correct keystroke sounds: a typo already has the key going red. Don't swap it
-for an `<audio>` element, which cannot be retriggered before it has finished.
+**What a visitor can set is the `settings` skill** (`.claude/skills/settings/SKILL.md`) — the two
+`/options` tabs, `components/ContextualSettings` and the gear beside the line and the board, the
+caret's four shapes and its smooth mode, and the synthesised keystroke click. Read it before
+touching `app/routes/options/`, a settings group or the caret. Two rules from it are here:
+**neither options page owns its settings** — `components/LineSettings` and
+`components/KeypadSettings` are the groups, and the pages are one of two ways in, the other
+being the gear beside the thing it changes — and **a setting applies as it is pressed**, so
+there is nothing to submit and nothing is a form.
 
 ## Learn and Practice
 
@@ -1303,55 +1277,6 @@ needed rather than on every session; what is here is what the rest of this file 
   no custom property. **The google provider is off until `GOOGLE_CLIENT_ID` and
   `GOOGLE_CLIENT_SECRET` are both set**; `googleEnabled` is what says so, and it is why
   `/authorization/sign-in` and `/authorization/sign-up` each have a loader of their own.
-
-## Head metadata and the app's name
-
-**Head metadata has no library and needs no trick.** `app/root.tsx` renders the whole document,
-`<Meta />` and `<Links />` sit in its `<head>`, and every route module exports a `meta` function.
-`react-helmet` is not coming back, and nothing cuts React 19's hoisted `<title>`/`<meta>`/`<link>`
-prefix off a rendered string any more.
-
-`constants/meta.ts` is the copy and the tag builder, not a route table any more: `copy` holds a
-title and a description per section, and `pageMeta(args, copy.x)` turns one into the seven or
-nine tags every page carries. **A route that exports no `meta` inherits its closest ancestor's**,
-which is what the old longest-prefix matching was for — `/race/laps` and
-`/authorization/sign-out` say nothing of their own and get their section's.
-
-**`site` in that file is the app's name, and it is the only place it is written down for
-anything the browser draws** — the titles, and the wordmark in `components/Logo`, which renders
-`{site}` rather than a literal. It was spelled three ways at once: `touchtotype` in the logo and
-the mail's mark (which is what `design/`'s mock spells it, so the logo was following the design
-rather than drifting), `Touch to type` here and in the mail's `from`, and `touch-to-type` in
-`package.json`. It is **Touch to Type** now, and the repo identifier is deliberately left alone —
-an npm name is lowercase-kebab by convention and is not a thing anybody reads.
-
-Two copies are left and each is a boundary rather than an oversight. The **mail chrome** takes it
-as data: `server/email-templates/index.mts` imports `site` — by a *relative* path, since node
-loads that half of `server/**` itself — and hands it to `layout.{html,txt}` as `<%= site %>`,
-beside the theme it already passes the same way. The **`from` name** in
-`server/config/default.cjs` is a literal, because the `config` package `require()`s that file as
-CommonJS and it can import nothing of ours. The gmail address and `touchtotype.com` in
-`components/Email` are addresses, not the name, and do not follow it.
-
-Two kinds of head content, and the split is what it always was:
-
-| what | where | why |
-|---|---|---|
-| `charset`, `viewport`, `data-theme` on `<html>` | `app/root.tsx`'s `Layout` | never varies by route |
-| `title`, `description`, `og:*`, `twitter:card`, `canonical` | `pageMeta` | per route, and must follow client-side navigation |
-
-`canonical` and `og:url` are absolute, so `pageMeta` needs the public origin, and it reads it
-out of the **root loader's data** through `matches[0]` — `publicUrl` is a deployment fact, and
-that is how it reaches a function that also runs in the browser. It is empty when `PUBLIC_URL`
-is unset in production, and then both tags are left out rather than emitted with an `undefined`
-origin. There is no `og:image` yet — nothing in `public/images` is a suitable 1200×630 card.
-
-**A route-by-route check is the only thing that catches an SSR regression**, since nothing
-renders in the test suite. Worth scripting each time: walk every url and record its status, its
-`<title>`, whether anything hoistable leaked inside `#root`, and the `X-Robots-Tag` — then diff
-that before and after. Include `/race/nope`, `/practice/next?language=english` and an unknown
-path, and run it against **both** `SERVE_BUILD=1` and the dev server: the two load different
-module graphs and have diverged before.
 
 ## Race mode
 

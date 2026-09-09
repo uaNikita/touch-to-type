@@ -2,17 +2,19 @@
 
 A touch-typing tutor with English and Russian layouts (including the Russian typewriter
 layout). Three modes: a Learn mode that walks the alphabet a letter at a time and drills where
-you are weakest, real passages to practise on, and a Socket.IO multiplayer race (work in
-progress).
+you are weakest, real passages to practise on, and a Socket.IO multiplayer race — which runs
+for one visitor against the clock when nobody else is around.
 
 Isomorphic React 19 + zustand on react-router 8 in framework mode, over Express + PostgreSQL,
 built with Vite 8 and styled with SCSS. Sessions and accounts are better-auth's; every other
 query goes through drizzle. The server renders the page and the root route's loader carries the
 store into it; the browser hydrates and takes over.
 
-Three vitest suites (`npm test`) cover the store's actions, the learn mode's progression rules
-and the statistic page's arithmetic. They run under two vitest projects — jsdom for anything
-isomorphic, node for `server/**` — because the environment is what decides `import.meta.env.SSR`,
+Seven vitest suites (`npm test`) cover the store's actions, the learn mode's progression rules,
+what a finished run is reported as, the statistic page's arithmetic, a racer's identity and
+ranking, the race lifecycle, and the anonymous-state cookie. They run under two vitest projects
+— jsdom for anything isomorphic, node for `server/**` — because the environment is what decides
+`import.meta.env.SSR`,
 and under node the store's client half would quietly short-circuit instead of running.
 Nothing else is covered — no component render, no route, no socket — so verification of the
 rest is manual. At minimum, run `npm run lint`.
@@ -87,7 +89,7 @@ otherwise resolve two different copies of `react-router`, and every page would a
 | `npm run lint` | eslint; `npm start` does **not** run it, but `npm run build` stops on its errors |
 | `npm run eslint-fix` | the same, with `--fix` |
 | `npm run typecheck` | route typegen, then `tsc --noEmit` over the whole tree — `strict` and `checkJs` are both on |
-| `npm test` | vitest over the store's actions, the learn mode's rules and the statistic page's rows |
+| `npm test` | vitest over the store, the learn rules, the run metrics, the statistic rows, the race identity and lifecycle, and the anonymous cookie |
 | `npm run test-watch` | the same, watching |
 | `npm run build` | lint → typecheck → test → `react-router build` (both bundles into `build/`) |
 | `npm run start-prod` | serve the built bundle on the same port |
@@ -116,12 +118,13 @@ public/      copied to build/client/ verbatim — images, media, favicon
 types/       ambient declarations: stylesheets, vite's client types
 ```
 
-Architecture and code conventions: [CLAUDE.md](CLAUDE.md). Six chapters of it live beside it in
+Architecture and code conventions: [CLAUDE.md](CLAUDE.md). Seven chapters of it live beside it in
 [.claude/skills/](.claude/skills/) — [server](.claude/skills/server/SKILL.md),
 [styling](.claude/skills/styling/SKILL.md),
 [typing-loop](.claude/skills/typing-loop/SKILL.md),
 [learn-and-practice](.claude/skills/learn-and-practice/SKILL.md),
-[statistic-page](.claude/skills/statistic-page/SKILL.md) and
+[statistic-page](.claude/skills/statistic-page/SKILL.md),
+[settings](.claude/skills/settings/SKILL.md) and
 [race-mode](.claude/skills/race-mode/SKILL.md) — so that a session only loads the one it needs;
 CLAUDE.md keeps a pointer and the load-bearing facts for each. What is left in CLAUDE.md itself is
 what applies to any edit.

@@ -1,6 +1,6 @@
 ---
 name: help-copy
-description: The voice user-facing copy is written in here — the /help page, mode taglines, hints, empty states, notices. Warm, second person, honest, motivating without cheering; the reference is app/routes/help/index.tsx. Use whenever you write or edit a sentence a visitor reads rather than types, explain a feature on screen, word an empty state or a limitation — even when the request is just "add a line explaining X".
+description: The voice user-facing copy is written in here — the /help page, mode taglines, hints, empty states, notices. Warm, second person, honest, motivating without cheering; the reference is app/routes/help/index.tsx. Use whenever you write or edit a sentence a visitor reads rather than types, explain a feature on screen, word an empty state or a limitation — even when the request is just "add a line explaining X". It also carries how /help and /privacy are built: the section ids that are a contract with the mode names, the rail that lists them, and the rule that a column holding something about a person is a paragraph on /privacy.
 ---
 
 # Help copy — write as the friend who already knows the app
@@ -96,3 +96,40 @@ somebody it is a gap in the app rather than a verdict on them.
 - [ ] Any sentence that would read the same on someone else's app — cut?
 - [ ] Is every limit admitted where the reader meets it, not further down?
 - [ ] Does it end somewhere they can act — and does it make them want to?
+
+## The two pages written to be read
+
+The voice above is how they sound; this is how they are built.
+
+
+**`/help` is where every rule a mode does not state on screen is written out**, which is what
+lets a typing screen stay empty: `ModeHead` carries the only link to it and builds the target as
+`/help#<name lowercased>`, so `app/routes/help/`'s section ids (`learn` · `practice` · `race`,
+plus `modes` · `basics` · `numbers` · `settings` · `stats` · `account`) are a contract with the
+mode names rather than decoration. Rename a mode on one side only and the link still resolves —
+it just lands at the top of the page. `routes/help/Contents` lists the same ids and is the
+page's rail; a section added to one and not the other is invisible in it. It is also the one
+page written to be *read*: friendly rather than
+terse, and every number in it (five letters at level one, 22 levels, mastery at 80, 100–200
+characters a passage, 90% accuracy worth ~three quarters of the score) is the number
+`constants/learn.ts`,
+`constants/texts.ts` and `constants/metrics.ts` actually use, so a threshold changed there is a
+sentence to change here. `#numbers` is the one section that is neither a mode nor a page — it is
+where speed, accuracy, the score and practice's passage count are explained once for the two
+modes that read them out, and where the reason practice has no score is written down.
+
+**`/privacy` is the second page written to be read, and it is a reading of the schema.** What an
+account carries is `server/schema.mts` and `server/authSchema.mts` said out loud, the three
+cookies are `constants/cookies.ts`, and what a racer's screen shows of you is what `RacerView`
+actually carries — so **a column that holds something about a person is a paragraph on that
+page**, and adding one without touching it is how the page comes to be untrue. It is in the app's
+own voice rather than a lawyer's for the same reason `/help` is, and it absorbs the one thing a
+terms page would have said (an account used to attack the site gets closed) rather than being
+two pages. The footer is the only link to it. **There is no *Terms* and no cookie banner, and
+both are decisions**: all three cookies are what makes the app work, and consent is for the ones
+that are not.
+
+That is also what `.prose` in `static/styles/components/_prose.scss` is for — the measure, the
+heading sizes and the hairline over each section, shared by the two pages. It lived inside
+`routes/help/help.module.scss` while there was only one of them; what is left in that module is
+the two-column layout and the mode blocks, which are that page's own.
