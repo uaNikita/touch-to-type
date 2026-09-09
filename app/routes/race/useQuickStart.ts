@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import _ from 'lodash';
 
-import { keyboards } from 'constants/languages';
 import { RACE_ID_LENGTH } from 'constants/race';
 import { useRaceActions, useSelector } from 'store/react';
 
@@ -10,25 +8,22 @@ import { useRaceActions, useSelector } from 'store/react';
 // after the flag — because a rematch is not a different request, and a second copy of the
 // refusal handling is how two of them would come to disagree about what a refusal looks like
 const useQuickStart = () => {
-  const { keyboard, socket } = useSelector(({ user, race }) => ({
-    keyboard: user.keyboard,
-    socket: race.socket,
-  }));
+  const socket = useSelector(({ race }) => race.socket);
 
   const { setRace } = useRaceActions();
 
   const [error, setError] = useState<string | null>(null);
 
+  // nothing goes up with the ask any more. the language used to, read off the visitor's own
+  // keyboard, and it is the mode's decision now — see `RACE_LANGUAGE`
   const start = () => {
-    const { language } = _.find(keyboards, { name: keyboard })!;
-
     setError(null);
 
-    socket!.emit('quick start', language, (data: string) => {
+    socket!.emit('quick start', (data: string) => {
       // every refusal comes back down the same callback as the race id would, and an id is the
       // only sixteen-character answer there is. it used to check for one refusal by its wording
-      // and navigate to any other one, so a language with no texts in the catalogue put the
-      // visitor on /race/No%20texts… — which the race route then answered 404
+      // and navigate to any other one, so an empty catalogue put the visitor on
+      // /race/No%20texts… — which the race route then answered 404
       if (data.length !== RACE_ID_LENGTH) {
         setError(data);
 

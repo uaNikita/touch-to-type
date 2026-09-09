@@ -3,6 +3,8 @@
 // hands a racer their identity as they join, and the client draws it — and because it is pure,
 // it is the part of the mode a test can actually hold.
 
+import type { LanguageName } from './languages/types';
+
 // how long a race id is. the server mints it as random bytes and `useQuickStart` measures the
 // answer to tell an id from a refusal, so the number is written down here rather than as a 16
 // in each of them
@@ -69,6 +71,21 @@ export const rank = <T extends Standing>(racers: readonly T[]): T[] => (
     return b.progress - a.progress;
   })
 );
+
+// what a race is typed in, and it is the mode's own answer rather than the visitor's. it used
+// to follow whichever keyboard they had chosen, which reads as respect and is the opposite at
+// this much traffic: two visitors on different layouts can never be put in one room, so each of
+// them raced alone while the other was on the site. one language is what makes a race a race.
+//
+// english because it is the language the catalogue is fullest in and the one the learn mode
+// already only speaks. it costs a visitor on another layout the trouble of switching, and the
+// mode says so on screen rather than handing them a text their keys cannot type — see
+// `LanguageNote` in the route module and the Race section of /help.
+//
+// the plumbing around it stays general on purpose: a race still carries a language and
+// `findOpen` still matches on one, so the day there are enough people for two rooms this is the
+// one line that goes
+export const RACE_LANGUAGE: LanguageName = 'english';
 
 // how many lanes a waiting room shows. two rather than three because one empty lane beside you
 // reads as room for somebody and two read as nobody came — and the table grows from there as

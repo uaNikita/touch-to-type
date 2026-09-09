@@ -1,7 +1,10 @@
 import { Component, useEffect, useRef } from 'react';
+import { Link } from 'react-router';
 import _ from 'lodash';
 import type { Socket } from 'socket.io-client';
 
+import { keyboards } from 'constants/languages';
+import { RACE_LANGUAGE } from 'constants/race';
 import { useActions, useSelector } from 'store/react';
 import type { StoreActions } from 'store/types';
 
@@ -67,6 +70,33 @@ interface TrackState {
   // as the broadcast that moved it — and nothing here has to hold a timer of its own
   elapsed: number | null;
 }
+
+// a language reads as a name rather than as the key it is stored under
+const named = (language: string) => `${language[0].toUpperCase()}${language.slice(1)}`;
+
+// every race is typed in one language, so a visitor on another layout has to switch — the
+// setting here, and their system layout with it, which is the half no app can do for them. the
+// mode says so rather than handing them a text their keys cannot type.
+//
+// it reads the store itself instead of arriving as a prop: `Track` is a class, and this is the
+// one thing on the screen that is about the visitor rather than about the race
+const LanguageNote = () => {
+  const keyboard = useSelector(({ user }) => user.keyboard);
+
+  const language = keyboards.find(({ name }) => name === keyboard)?.language;
+
+  if (!language || language === RACE_LANGUAGE) {
+    return null;
+  }
+
+  return (
+    <p className={styles.note}>
+      Races are in {named(RACE_LANGUAGE)} for now, so that everybody lines up in the same room.
+      Your keyboard is set to {named(language)} — <Link to="/options/keypad">switch it</Link>,
+      and your system layout with it, or the letters will not land.
+    </p>
+  );
+};
 
 // the race below is driven by the socket rather than by the store — status, text and the
 // other racers all arrive on a `move` event, and the handlers have to read the text as it
@@ -491,6 +521,8 @@ class Track extends Component<TrackProps, TrackState> {
           The faster you type, the faster your animal runs
         </ModeHead>
 
+        <LanguageNote />
+
         {/* the lanes are the screen: waiting, racing and finished are what happens in them
             rather than three screens of their own, which is why nothing about the table moves
             at the gun or at the flag */}
@@ -593,7 +625,7 @@ const Race = () => {
     );
   }
 
-  // no race and a reason why: no texts in this language, or one the server would not open. the
+  // no race and a reason why: an empty catalogue, or a race the server would not open. the
   // button is the only one in the mode before the flag — with the asking done on arrival, a
   // refused visitor would otherwise be left on a page that has stopped and offers nothing
   if (error) {

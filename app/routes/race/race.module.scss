@@ -20,6 +20,15 @@
   color: var(--tt-error);
 }
 
+// what a visitor on the wrong layout is told, under the mode's name and above the lanes —
+// where it is read before the text is rather than after
+.note {
+  width: var(--tt-col-width);
+  margin: 0 auto var(--tt-space-4);
+  color: var(--tt-chrome);
+  font-size: var(--tt-text-sm);
+}
+
 // what the room is doing, on the right of the mode's name. the count used to be 160px of gold
 // across the middle of the screen, which meant the lanes it was counting down to were behind it
 .state {

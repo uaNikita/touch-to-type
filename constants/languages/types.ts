@@ -6,16 +6,16 @@
 // are drawn from. a language is not a keyboard: russian has two layouts and both type the
 // same russian.
 //
-// a list rather than a bare union, because the names are needed at runtime too — the race
-// socket is handed one by a client and has to check it, and a check against a second copy of
-// the union is a check that can disagree with it
+// a list rather than a bare union, because the names are needed at runtime too: the seed walks
+// them to build the catalogue in each of them.
+//
+// there was an `isLanguageName` guard here as well, for the race socket, which was handed a
+// language by a client and had to check it. a race picks its own language now — see
+// `RACE_LANGUAGE` — and the guard went with the argument rather than being left for a caller
+// that might turn up
 export const LANGUAGE_NAMES = ['english', 'russian'] as const;
 
 export type LanguageName = typeof LANGUAGE_NAMES[number];
-
-export const isLanguageName = (value: string): value is LanguageName => (
-  (LANGUAGE_NAMES as readonly string[]).includes(value)
-);
 
 // the layouts, for the same reason the languages above are a list: `user.keyboard` is a stored
 // preference that arrives from a request body and from a cookie, and both have to be checked

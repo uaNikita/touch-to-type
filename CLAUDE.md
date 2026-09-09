@@ -2222,9 +2222,25 @@ lobby.
 **A race takes its text from the `texts` catalogue**, through `pickText` with no `userId` — the
 same rows `/practice` draws on. It had a corpus of its own, `racesTexts.json`, which held exactly
 one text fifteen characters long; the catalogue's check constraint keeps a text between 100 and
-200 characters, both languages have rows (so russian races work, which they never did), and a
-race and a practice run become comparable pieces of work. `RaceOptions.textId` carries the row
-so a finished race can be saved as a session. **What is in those rows is a race decision as much
+200 characters, and a race and a practice run become comparable pieces of work. `RaceOptions.textId` carries the row
+so a finished race can be saved as a session.
+
+**Which language it picks in is `RACE_LANGUAGE` (`constants/race.ts`), and it is the mode's
+answer rather than the visitor's.** It followed whichever keyboard they had chosen, which reads
+as respect and is the opposite at this much traffic: `findOpen` matches on language, so two
+visitors on different layouts could never be put in one room and each of them raced alone while
+the other was on the site. One language is what makes a race a race. `quick start` therefore
+takes **no argument at all** — the language used to come off the wire and be checked with
+`isLanguageName`, and that refusal is gone with it.
+
+The plumbing around it stays general on purpose: a race still carries a language and `findOpen`
+still matches on one, so the day there are two rooms' worth of people this is one line to
+delete. What the visitor is told is `LanguageNote` in the route module, which is drawn only when
+their own keyboard is set to something else — switching that setting is not enough on its own,
+since their system layout is what decides which characters arrive, and no setting here reaches
+it.
+
+**What is in those rows is a race decision as much
 as a practice one** — every one of them is prose worth reading, and the word drills that used to
 be a third of the catalogue are deleted; see [Practice mode](#practice-mode).
 
@@ -2591,9 +2607,11 @@ syllable-only copy writing to a stale path — went before it. Adding a language
 layout and, for Learn, a word list, and neither of those is scraped.
 
 `constants/languages/types.ts` is otherwise types-only, and carries one value for a reason:
-**`LANGUAGE_NAMES`, with `LanguageName` derived from it**, plus the `isLanguageName` guard. The
-race socket is handed a language by a client and has to check it, and a check written against a
-second copy of the union is a check that can disagree with it.
+**`LANGUAGE_NAMES`, with `LanguageName` derived from it** — `server/seed/catalogue.mts` walks the
+list to build the catalogue in each language, and a second copy of the union written out by hand
+is one that can disagree with the type. It carried an `isLanguageName` guard beside it for as
+long as the race socket took a language from a client; a race picks its own now, and the guard
+went with the argument rather than being kept for a caller that might turn up.
 
 **If a large json is ever imported into `LanguageCorpus`, assert it at the import rather than
 leaving it to `satisfies` on the object literal.** Checking 150 kB of literal keys inside the

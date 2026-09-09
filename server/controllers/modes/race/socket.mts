@@ -3,8 +3,7 @@ import crypto from 'node:crypto';
 import { parseCookie } from 'cookie';
 
 import { ANONYMOUS_ID } from '../../../../constants/cookies.ts';
-import { isLanguageName } from '../../../../constants/languages/types.ts';
-import { RACE_ID_BYTES } from '../../../../constants/race.ts';
+import { RACE_ID_BYTES, RACE_LANGUAGE } from '../../../../constants/race.ts';
 import { saveRaceResults } from '../../../queries/race.mts';
 import { pickText } from '../../../queries/texts.mts';
 import log, { errorFields } from '../../../utils/log.mts';
@@ -117,17 +116,12 @@ racesNamespace
 
         fn(race.getRacerData(racer));
       })
-      .on('quick start', async (language: string, fn: (data: string) => void) => {
+      // the language is `RACE_LANGUAGE` and the client no longer says which it is — see the
+      // constant for why one room beats two. it used to arrive over the wire and be checked
+      // here, which is a refusal and a validator this no longer needs
+      .on('quick start', async (fn: (data: string) => void) => {
         if (findByParticipant(socket.participant)) {
           fn('You are already in a race');
-
-          return;
-        }
-
-        // whatever the client says it is typing in, it says over a socket, so it is checked
-        // rather than passed to a query
-        if (!isLanguageName(language)) {
-          fn('That is not a language this app types in');
 
           return;
         }
@@ -135,29 +129,29 @@ racesNamespace
         // this used to match on status: 'waiting for participants', which the race
         // status machine never produces — so every quick start built its own race
         // and two players could not meet in one
-        let race = findOpen('quick', language);
+        let race = findOpen('quick', RACE_LANGUAGE);
 
         if (!race) {
-          const text = await pickText({ language });
+          const text = await pickText({ language: RACE_LANGUAGE });
 
-          // the catalogue is seeded per language, and a race with no text is one nobody can
-          // finish — the callback already carries the other refusals
+          // a race with no text is one nobody can finish — the callback already carries the
+          // other refusals
           if (!text) {
-            fn('No texts in this language yet');
+            fn('No texts to race on yet');
 
             return;
           }
 
           // and again on this side of the await: two visitors pressing Start at the same
           // moment both find nothing above, and without this they end up in a room each
-          race = findOpen('quick', language);
+          race = findOpen('quick', RACE_LANGUAGE);
 
           if (!race) {
             race = new Race({
               id: crypto.randomBytes(RACE_ID_BYTES)
                 .toString('hex'),
               type: 'quick',
-              language,
+              language: RACE_LANGUAGE,
               text: text.content,
               textId: text.id,
               onEnd: remove,

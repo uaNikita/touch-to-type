@@ -181,8 +181,8 @@ const Block = () => (
         <p>
           Open <Link to="/race">Race</Link> and you are already in one: a room that was waiting, or
           a new one opened for you. There is nothing to press — choosing the mode is the whole of
-          asking. You race as an animal — Swift Otter, Bold Ibex, Quiet Hare — one of forty, and
-          the same one every time, so the others come to know you by it.
+          asking. You race as an animal — Swift Otter, Bold Ibex, Quiet Hare — one of forty,
+          drawn fresh for each race.
         </p>
 
         <p>
@@ -196,7 +196,9 @@ const Block = () => (
         <p>
           The count is up beside the word <b>Race</b>: first what is being waited for and for how
           long, then <em>Starts in</em>, then the text is live — one of the same passages Practice
-          hands out, so a race is a real piece of typing rather than a sprint. Everyone’s progress
+          hands out, so a race is a real piece of typing rather than a sprint. Races are in
+          English for now, whatever your keyboard is set to — one language is what keeps
+          everybody in the same room rather than in one each. Everyone’s progress
           updates twice a second, so you can watch the others creep up on you. Refresh in the
           middle and you are put back exactly where you were.
         </p>
