@@ -13,9 +13,9 @@ say so rather than guessing — one of the two is stale.
 `components/TypingSurface` is the box that rule lives in: it takes `onType`, `enabled`, a
 `label` and a `className`, calls `useTypingLoop` for the props its `<div>` wears, and
 draws the veil — *Click or press Enter to activate…* — over whatever it contains while it does
-not hold focus. `components/TypingText` (Learn, Practice, Race) is the only box wearing it now; the
-flying-words game's play area was the other, and was why it is a component rather than markup
-inside the line. It stays one — the split is the focus rule's own, not the game's.
+not hold focus. `components/TypingText` (Learn, Practice, Race) is the only box wearing it, and
+it stays a component rather than markup inside the line: the split belongs to the focus rule
+rather than to whoever wears it.
 
 `useTypingLoop(onType, { enabled, label })` (`components/useTypingLoop.ts`) is that
 component's insides and is called nowhere else. It returns `surfaceProps` — `ref`, `tabIndex`,
@@ -75,8 +75,8 @@ clock and the thing that decides whether a run exists is why the latch belongs b
   the keyboard's settings stopped the lesson answering with nothing on screen saying so. It
   used to be a plain boolean, so *Click or press Enter to activate…* was in the html of every
   page load and appeared again the moment the settings were opened.
-- The loop holds the element's only ref. It used to be an option, for a caller that had to
-  measure the box — the flying-words game placed its words against it — and went with that mode.
+- **The loop holds the element's only ref, and it is not an option** — nothing outside it
+  measures the box.
 
 **Time the surface was not listening is discounted from every clock, and the mechanism is a
 shift rather than a pause.** `sessionStatistic.start`, its `lastAt` and the run's own
@@ -200,4 +200,3 @@ every two seconds — and the throttle went with it, because with one write per 
 **Written only for a signed-in visitor**, unlike every other persisted thing. `/statistic` is
 behind an account, so a session an anonymous visitor types is counted for the live readout and
 then dropped — keeping a copy in their browser would be collecting typing nobody is ever shown.
-`user.statistic`, `addStatistic` and the localStorage behind them are gone.

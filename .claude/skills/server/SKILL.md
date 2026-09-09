@@ -10,7 +10,6 @@ path-alias rule for `server/**`, the extension table, the SSR hydration chain. W
 only what is true of the server. When a rule here and that file disagree, say so rather than
 guessing — one of the two is stale.
 
-
 **Two files, and the split is the load-bearing part.**
 
 `server/index.mts` is the bootstrap, and the one file node still runs itself. It mounts the
@@ -30,7 +29,7 @@ are commented in the file.
 touches is on vite's side of the line: `trust proxy` → **`X-Request-Id`** → **better-auth** →
 `express.json` → `express.urlencoded` → cookie-parser → `X-Robots-Tag` → `server/controllers` →
 the react-router request handler → `server/errors.mts`. Express 5 ships body-parser as
-`express.json`/`express.urlencoded`, so the standalone dependency is gone.
+`express.json`/`express.urlencoded`; don't add the standalone dependency back.
 
 **The request id is first of everything**, so that better-auth's own requests carry one too. An
 incoming `X-Request-Id` is honoured when it looks reasonable (`/^[\w.-]{1,128}$/`) and replaced
@@ -49,7 +48,7 @@ once per graph, and in development vite re-evaluates its half on every edit.
 virtual module in development, the bundle under `SERVE_BUILD`) and `getLoadContext`, which is
 where the express request meets the route loaders — see
 [SSR + state hydration flow](../../../CLAUDE.md#ssr--state-hydration-flow). There is no `renderToString` call of
-ours left, no html shell in a template literal, and no `splitHead`.
+ours left and no html shell in a template literal.
 
 `/robots.txt` is a **resource route** — `app/routes/robots-txt.ts`, a loader and no component —
 driven by the `allowIndexing` config key. Its header says why it is a route rather than express
@@ -118,9 +117,6 @@ are decisions:
   wording. Its loader reads `auth.api.listUserAccounts` — and asks for the session itself first,
   because the layout's loader and this one run in parallel and a redirect thrown up there is not
   something this one can count on having happened yet.
-
-No migration went with any of it: `account` already carried `providerId`, `accessToken` and
-`scope`, since those are better-auth's own columns.
 
 **better-auth requires an `Origin` header** and answers `403 MISSING_OR_NULL_ORIGIN` without one
 — its CSRF protection. A browser always sends it on a non-GET; `curl` and bare `fetch` do not, so
@@ -237,8 +233,8 @@ for the one setting that is a range rather than a set: the slider, the controlle
 column's own constraint (migration `0012`) are three readers of two numbers.
 
 Errors: throw `APIError` (`server/utils/APIError.mts`); `server/errors.mts` normalizes those into
-JSON. It used to normalize mongoose's `ValidationError` too; nothing produces one now — the
-controllers validate what they accept and postgres refuses the rest with a constraint.
+JSON. There is no framework validation error to normalize — the controllers validate what they
+accept and postgres refuses the rest with a constraint.
 `readme.md` documents the intended status-code semantics.
 
 **The two branches of that handler are not symmetric, and that is the point** — an `APIError` is
@@ -311,10 +307,9 @@ the wording is a thing to keep in step by hand.
 **`server/email-templates/theme.mts` is the one place in the tree allowed to hold a colour
 outside `_tokens.scss`**, and the templates hold none: a mail client resolves no custom
 property and sees no stylesheet of ours, so the tokens are copied out there as literals —
-`light`, `dark` and the `font` stack — and handed to every template as data. It used to be
-literals in the markup, **forty-one hexes and seven copies of the font stack across three
-files**, under a comment telling the next person to grep for them; the rule now is the one
-every other colour follows, which is that it is written down once. Light is inline on the
+`light`, `dark` and the `font` stack — and handed to every template as data. **Don't put a hex in
+a template**: that was forty-one of them and seven copies of the font stack across three files,
+under a comment telling the next person to grep for them. Light is inline on the
 elements, because a client that drops `<style>` still has to draw the mail; dark is a
 `prefers-color-scheme` block that only Apple Mail and Outlook honour, and it is not a second
 design but what stops a client inverting the message on its own guess.
@@ -336,5 +331,4 @@ declares no secret at all** — `database`, `mail`, `googleAuth`, `port`, `allow
 `publicUrl`, `clientIp` and nothing else, with `mail`'s OAuth trio and `googleAuth`'s pair read
 out of the environment inside `default.cjs` the way the database credentials are;
 the two real secrets (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never enter the config
-layer, and the `secretKey` that signed the retired JWT pair is gone outright. Deploy target is
-Heroku (`Procfile`, `heroku-postbuild`).
+layer at all. Deploy target is Heroku (`Procfile`, `heroku-postbuild`).

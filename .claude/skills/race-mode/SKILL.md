@@ -9,8 +9,8 @@ The architecture and conventions this mode is built on are `CLAUDE.md`'s; what f
 what is true of racing. When a rule here and that file disagree, say so rather than guessing —
 one of the two is stale.
 
-It was "(work in progress)" in this heading until a lone visitor could race, and what is left is one
-thing rather than a list: **races live in memory**, so a restart takes any race in progress with it
+**One thing about this mode is unfinished, and it is one thing rather than a list: races live in
+memory**, so a restart takes any race in progress with it
 and the mode cannot span two processes. `store.mts` is the seam that closes it.
 
 **Race is a layout over one page and one url.** `routes/race/layout.tsx` opens the `/races`
@@ -26,11 +26,9 @@ is what makes `dropRacer` fire, and `clearState` beside it is what puts `active`
 `undefined` so the next mount asks again.
 
 **`/race` is then the whole mode**: asking, waiting, racing and reading the result are states of
-one page rather than pages of their own. Opening the url is the ask — there is no **Start**
-button, which was the second press of one intention, since choosing Race is the whole of asking
-for a race. The paragraph beside that button went too: it explained the mode to somebody who had
-already opted into it, and /help says it at length. The url was a redirect to `/race/quick-start`
-before either of those, when the section behaved like a menu.
+one page rather than pages of their own. **Opening the url is the ask**, so there is no **Start**
+button and no paragraph explaining the mode to somebody who has already chosen it — /help says
+it at length.
 
 The one answer that is not a race — no texts in a language, or a race the visitor is somehow
 already in — draws the mode's name, the server's own wording and a **Try again** button. That is
@@ -41,8 +39,7 @@ function every render.
 
 Socket.IO on namespace `/races`. The handshake asks `getSessionUser` for a better-auth session
 and falls back to the `tt_anonymous_id` cookie for someone watching without an account
-(`server/controllers/modes/race/socket.mts`) — it used to decode a `tt_access` JWT and tell an
-expired one apart by its error name, where a session either exists or does not.
+(`server/controllers/modes/race/socket.mts`).
 
 **Races live in `store.mts`, and that module is the seam rather than the storage.** Behind it is
 still a module-level array, so races don't survive a restart and won't work across dynos — but
@@ -54,18 +51,18 @@ every other one for as long as the process lived), and `findOpen` only offers a 
 lobby.
 
 **A race takes its text from the `texts` catalogue**, through `pickText` with no `userId` — the
-same rows `/practice` draws on. It had a corpus of its own, `racesTexts.json`, which held exactly
-one text fifteen characters long; the catalogue's check constraint keeps a text between 100 and
-200 characters, and a race and a practice run become comparable pieces of work. `RaceOptions.textId` carries the row
-so a finished race can be saved as a session.
+same rows `/practice` draws on, and **it may not have a corpus of its own**: the catalogue's
+check constraint keeps a text between 100 and 200 characters, which is what makes a race and a
+practice run comparable pieces of work. `RaceOptions.textId` carries the row so a finished race
+can be saved as a session.
 
 **Which language it picks in is `RACE_LANGUAGE` (`constants/race.ts`), and it is the mode's
 answer rather than the visitor's.** It followed whichever keyboard they had chosen, which reads
 as respect and is the opposite at this much traffic: `findOpen` matches on language, so two
 visitors on different layouts could never be put in one room and each of them raced alone while
 the other was on the site. One language is what makes a race a race. `quick start` therefore
-takes **no argument at all** — the language used to come off the wire and be checked with
-`isLanguageName`, and that refusal is gone with it.
+takes **no argument at all**: nothing about a race comes off the wire that the server can decide
+itself.
 
 The plumbing around it stays general on purpose: a race still carries a language and `findOpen`
 still matches on one, so the day there are two rooms' worth of people this is one line to
@@ -75,8 +72,8 @@ since their system layout is what decides which characters arrive, and no settin
 it.
 
 **What is in those rows is a race decision as much
-as a practice one** — every one of them is prose worth reading, and the word drills that used to
-be a third of the catalogue are deleted; see [Practice mode](../../../CLAUDE.md#practice-mode).
+as a practice one** — every one of them is prose worth reading, and a word drill has no place in
+it; see [Learn and Practice](../../../CLAUDE.md#learn-and-practice).
 
 Client→server events are **four, bound in two places**, which a reconnect has to respect:
 `get active race`, `get race` and `quick start` are bound once at connect in `socket.mts`;
@@ -88,10 +85,8 @@ unable to offer a refused one again. It used to advance optimistically before th
 meant a `Wrong string` was never re-sent: the racer typed to the end while the server still held
 them mid-text, and nothing finished them but the 30 s deadline. One chunk is on the wire at a
 time for the same reason — the server matches a chunk against the text it has *left*, so a
-repeat would be refused. There was a fifth, `start`, behind a **Start
-game** button: joining is the whole of asking for a race now — `addRacer` opens the lobby itself.
-That button was the second of two, and both are gone for one reason: opening the section is the
-whole of asking, so nothing between the url and the start line is a decision anybody is making.
+repeat would be refused. **There is no fifth event and no button before the start line**:
+joining is the whole of asking for a race, and `addRacer` opens the lobby itself.
 Server→client: `registered`, `move` (status + optional counter/users), `error`.
 
 **`type` carries a typo count beside the characters, and it is the one number on the wire that is
@@ -102,8 +97,7 @@ socket.io wants the ack last. What it is **not** is a record — nothing is deci
 session is still written by the client that counted the keystrokes.
 
 **Which means the client's `sendTyped` has to test the count as well as the characters.** It is
-a `_.throttle` (it was called `debounceSocketEmitType`, which named the wrong thing), and it
-bailed out on an empty chunk — so a burst of typos, which moves no characters, went nowhere and
+a `_.throttle`, and it bailed out on an empty chunk — so a burst of typos, which moves no characters, went nowhere and
 the Errors column on everybody else's screen sat still until the racer got the key right. The
 guard is now "no characters *and* no typo since the last ack", and both `sentText` and
 `sentTypos` move only on the ack. Both halves of that are load-bearing: an empty chunk is
@@ -128,12 +122,9 @@ minute is deliberate: the results are worth answering by id after the flag, so a
 page finds the race rather than an error — and nothing is waiting on it, since
 `findByParticipant` treats a finished race as over immediately.
 
-**The lobby runs on two clocks, and the start rule is whichever fires first.** It used to fill
-the empty lanes with pacemakers instead — `Bot.mts`, a `Racer` with no socket driven by an
-interval, calibrated to a multiple of the fastest human in the room. That is all deleted:
-`Bot.mts`, `BOT_CPM`, `BOT_FACTORS`, `botCpm`, `Race.humanPace`, `isFilling`, `armFill`,
-`addBot`, the `'bot'` member of `ParticipantType` and `RacerView.bot`. A clock the visitor can
-watch beats a field they will later work out was machinery.
+**The lobby runs on two clocks, and the start rule is whichever fires first.** **Don't fill the
+empty lanes with pacemakers** — that was tried, and a clock the visitor can watch beats a field
+they will later work out was machinery.
 
 | | value | what it is for | moved by an arrival? |
 |---|---|---|---|
@@ -191,16 +182,14 @@ not to bury it.
 animal ("Swift Otter"), **drawn at random from whatever the race has not handed out yet, and
 lasting exactly one race**. The draw is from what is free rather than from the whole list,
 because two racers sharing an animal would be two identical drawings in two lanes; past forty
-racers there is nothing left and the whole list is offered again. It was seeded from the
-account id or the anonymous cookie token for a while, on the grounds that being the Otter every
-week means something — and the wiring never delivered that (`addRacer` passed no seed, so the
-animal came from the racer's *position* in the room), which is worth knowing because the shape
-is what was wrong rather than the code: an identity that follows the visitor lets a cleared
-cookie change who they appear to be, and puts two strangers in the same seat of two rooms in
-the same costume. `RacerView.id` is **opaque and race-scoped**; it used to be
-`participant` — the account id, or the anonymous cookie token the handshake accepts as identity —
-and that went out to every other racer in the room. `RacerData.you` is how a client now knows
-which lane is its own.
+racers there is nothing left and the whole list is offered again. **Don't seed it from the account
+id or the anonymous cookie token** so that being the Otter every week means something: an
+identity that follows the visitor lets a cleared cookie change who they appear to be, and puts
+two strangers in the same seat of two rooms in the same costume.
+
+**`RacerView.id` is opaque and race-scoped**, and it has to be — it goes out to every other racer
+in the room, so the account id or the anonymous cookie token may not be in it. `RacerData.you` is
+how a client knows which lane is its own.
 
 **The forty drawings are `constants/animals.json`, and `components/Animal` is what renders one.**
 That is a wrapper component where the [icons rule](../../../CLAUDE.md#icons) says there should
@@ -221,8 +210,8 @@ The data is json for the reason the language corpora are: 39 kB of generated pat
 a file `@stylistic/max-len` should be run over. `constants/race.test.ts` is what holds it to
 `ANIMALS` — a name with no drawing is an empty lane, and no build or typecheck can see one, since
 `Animal` takes a `string` on purpose (a name off a socket is not proof). `server/utils/transports.mts`
-and the thirty svgs in `public/images/transport/` are **deleted**; `RacerView.animal` replaced
-`RacerView.transport`, and the two are what the identity already carried.
+and the thirty svgs in `public/images/transport/` are **deleted**: the identity already carries
+the animal, so nothing needs a second set of drawings behind it.
 
 **A racer's time is the race's clock, not their own.** `Race.startedAt` is stamped when the gun
 goes off and `RacerView.time` is milliseconds from it — one anchor for the whole field, which is
@@ -238,9 +227,9 @@ place · racer · progress · speed · errors — that never changes shape, so n
 the gun or at the flag. `app/routes/race/Lanes/` is all three states, and four things in
 it are decisions rather than markup:
 
-- **A lane is a hairline with a fill on it.** The dashed road and the chequered flags at each end
-  went with the redesign: at three lanes to a screen the flags were the loudest thing on it, and
-  the fill already says where everybody is.
+- **A lane is a hairline with a fill on it**, and no more than that. No dashed road and no
+  chequered flags: at three lanes to a screen they are the loudest thing on it, and the fill
+  already says where everybody is.
 - **Every lane has a colour, and it is the racer's rather than the row's.** `--tt-racer-1…4` are
   four hues at rule weight, spread around the wheel and away from gold's ~85, all at one
   lightness so no lane shouts over the caret — the same convention the finger `-line` set
@@ -274,9 +263,9 @@ every lane right, and a racer who reloaded mid-race gets the anchor back. It is 
 `move` rather than on a timer of its own, so a figure on a lane is exactly as old as the broadcast
 that moved it.
 
-**The count sits beside the mode's name, in every state.** It was 160px of gold across the middle
-of the screen, which put it in front of the lanes it was counting down to. `ModeHead` grew an
-`aside` for it — the one thing a mode may put on the right of its own name — and the **Race
+**The count sits beside the mode's name, in every state**, and not across the middle of the
+screen, where it stands in front of the lanes it is counting down to. `ModeHead` has an `aside`
+for it — the one thing a mode may put on the right of its own name — and the **Race
 again** button takes the same place after the flag, because it answers the same question: what
 happens next.
 
@@ -290,8 +279,8 @@ visitor was shown. There is no clock among them: nothing in the mode prints a ti
 be a place to lose**. The table already carries everybody's place, speed and errors, so
 `Results/` is only what the table cannot say: the gap to the lane *directly ahead* (the smallest
 one there is, and the one worth another go at) rather than to the winner, the accuracy, and the
-offer of an account. Nobody is labelled last and there is no "you were beaten by" anywhere. The
-podium this replaced showed the field a second time; the design's own note says so.
+offer of an account. Nobody is labelled last and there is no "you were beaten by" anywhere, and
+no podium — that shows the field a second time, which the design's own note says too.
 
 The wire types the result screen shares with the route module are in `types.ts` beside them, since
 a component may not import a route module.
@@ -381,9 +370,9 @@ live effect was that a shared link put a stranger into a race at any status, thr
 or already over. `get race` now reads a race the caller is in and refuses otherwise; putting
 somebody in one is `quick start`'s job alone.
 
-Three things went with the segment: the layout's `<Navigate>` (there is nothing to redirect to),
-the loader's length check and its `ErrorBoundary` (an unknown `/race/…` is the catch-all's now),
-and `useQuickStart`'s `navigate` — putting the id in the store *is* the navigation.
+So there is no `<Navigate>` in the layout, no length check or `ErrorBoundary` on a loader (an
+unknown `/race/…` is the catch-all's), and no `navigate` in `useQuickStart` — putting the id in
+the store *is* the navigation.
 
 **`end()` no longer clears the race, and that reversed with the url.** It called `setRace(null)`
 because the layout redirected anybody with a race back into it; with no redirect, clearing it

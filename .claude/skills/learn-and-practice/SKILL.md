@@ -105,16 +105,15 @@ the figures and the line rather than under the keyboard, where the progress it r
 screenfuls away from the lesson that had just moved it. A page render never asks for it and never
 writes: the only write is a finished lesson.
 
-`typing_sessions` rows still say `learn` for what used to say `syllable`; migration `0004`
-renames them by hand, because no schema diff would. It is only a rename because the write
-behaviour did not change: the syllable mode already wrote one session per finished lesson,
-exactly as the learn mode does — see [the `typing-loop` skill](../typing-loop/SKILL.md).
+Migration `0004` renames older `typing_sessions` rows to `learn` by hand, because no schema diff
+would — a rename rather than a migration of behaviour, since one session per finished lesson is
+what was already written; see [the `typing-loop` skill](../typing-loop/SKILL.md).
 
 ## Practice mode
 
 **The catalogue is content the app ships, and it belongs to nobody.** `texts` holds
-`content` / `source` / `language` and no owner: `user_id` and the caret position went with the
-crud, and `user_settings.text_selected_id` with them. Three check constraints on the table are
+`content` / `source` / `language` and **no owner**: there is no `user_id`, no saved caret
+position and no `user_settings.text_selected_id`. Three check constraints on the table are
 the contract — `source` in `quotes | motivational | facts`, `language` in
 `english | russian`, and `char_length(content) between 100 and 200`. The bounds are what make
 "save on completion" a sane rule, and `constants/texts.ts` names the same two numbers for the
@@ -160,8 +159,8 @@ them type it. There was a third source, **`random-words`**, generated out of `no
 what it actually produced was `losing best bhva depicted michaud vancouver`: scraped proper
 nouns and fragments, with nothing to follow and nothing to remember. It is deleted rather than
 regenerated from a better word list, because a drill of that shape is what the learn mode is
-for and its words come from a curated one — and `nouns.json` itself went with it, along with
-the scraper that wrote it. See [Language data](../../../CLAUDE.md#language-data). Migration `0009` drops the old rows and tightens the
+for, and its words come from a curated list. See [Language
+data](../../../CLAUDE.md#language-data). Migration `0009` drops the old rows and tightens the
 check — the delete is hand-written, for the reason `0002`'s is. Russian is written rather than
 translated, and carries only letters, commas and full stops, which is every mark both russian
 layouts have a key for.

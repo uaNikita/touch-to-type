@@ -22,19 +22,10 @@ and that file disagree, say so rather than guessing — one of the two is stale.
   when conditional. Both appear on one element in places — the header's user menu is
   `` `drop-down__button ${styles.button}` ``.
 
-Stylus was the original preprocessor and none of what it offers over sass was ever used —
-no variables, mixins, loops or colour functions, only nesting and `&`-concatenation. The
-conversion was therefore mechanical, and the emitted CSS is byte-identical to what stylus
-produced once the module hashes (which are content-derived, so they all moved) are
-normalized away. Two stylus-only things had to go: **property lookup** (`height: @width`,
-which walks up the nesting chain for the value) is inlined as a literal in 19 places, and
-`syllable.styl` called an `mb` mixin that was never defined anywhere — stylus dropped that
-rule silently, so the class had never reached the stylesheet and it is gone now.
-
 `static/styles/` holds the global sheet. `main.scss` is the only entry point there and is a
 plain `@use` manifest; every other file is a `_`-prefixed partial, and the `@use` order *is*
-the cascade order. Sass requires `@use` before any rule, which is why the element styles that
-used to sit in the middle of that list live in `_base.scss`. `_fonts.scss` is the one entry
+the cascade order. Sass requires `@use` before any rule, which is why the element styles live
+in `_base.scss` rather than in the middle of that list. `_fonts.scss` is the one entry
 whose position in that list means nothing — `@font-face` declares a face rather than painting
 anything — and it is second only so that `tokens` stays first.
 
@@ -51,8 +42,7 @@ latin and cyrillic, plus greek for Inter alone, because the delta on `/statistic
 greek character in the tree and `unicode-range` makes an unfetched subset free at runtime but
 not in the repository; and **Google's ranges verbatim**, since they are what makes that true.
 This is 330 kB of text faces the app draws every word with, which is a different thing from
-the 2.6 MB of icon webfonts that went with fontawesome — that rule is about icons and still
-stands. A fourth face belongs in the script rather than beside it.
+the 2.6 MB an icon webfont would cost — that rule is about icons and still stands. A fourth face belongs in the script rather than beside it.
 
 **`_tokens.scss` is the design system, and the only place a colour is written down.** It is
 first in the manifest, and a literal hex anywhere else is a bug: it can only be right in one

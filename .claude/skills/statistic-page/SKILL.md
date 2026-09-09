@@ -9,13 +9,11 @@ The token set the colours come from is the `styling` skill; what a session row i
 written is the `typing-loop` skill; the rest is `CLAUDE.md`'s. What follows is only this page.
 When a rule here and that file disagree, say so rather than guessing — one of the two is stale.
 
-
 **Charts** are Recharts, in `app/routes/statistic/index.tsx` and nowhere else. Four bar
-charts; three of them share one session row each, since they all plot the same x axis. It
-replaced chartist, which was last released in 2019 and was driven imperatively — four refs,
-`new Chartist.Bar(...)` in `componentDidMount`, `.update()` on every filter change, and no
-`componentWillUnmount`, so the instances leaked. Recharts takes the data as a prop, which is
-why all of that is gone rather than ported.
+charts; three of them share one session row each, since they all plot the same x axis. **A chart
+takes its data as a prop** — don't reach for a library driven imperatively out of an effect, which
+is what this replaced: refs, a constructor in `componentDidMount`, `.update()` on every filter
+change, and instances that leaked for want of a `componentWillUnmount`.
 
 **The page opens with two lists rather than a chart, and they are not one.** *Missed most* and
 *Slowest to reach* are the only readers of `press_confusions` and `presses.total_ms`, and they
@@ -33,23 +31,20 @@ The loader returns `null` when there is no session and the page draws `SignInReq
 the charts. It is a real page at 200, not a redirect — a visitor who followed the Stats link is
 told what is missing rather than dropped on a form.
 
-There used to be a second way in, and keeping the two in agreement is why
-`app/routes/statistic/rows.ts` is a plain module: an anonymous visitor's sessions lived in
-`localStorage` under `user.statistic`, and the browser summed them itself through `localRows`.
-That is gone, along with the collecting behind it — see [SSR + state hydration
-flow](../../../CLAUDE.md#ssr--state-hydration-flow). Postgres owns the filter semantics now, and they are odd
-enough to be worth writing down: `from` is strictly greater and tests the session's start, `to`
-tests its end against the end of that day.
+`app/routes/statistic/rows.ts` is a plain module so that a test can reach the arithmetic without
+a page. **Postgres owns the filter semantics**, and they are odd enough to be worth writing down:
+`from` is strictly greater and tests the session's start, `to` tests its end against the end of
+that day.
 
-The history is **not** in the hydration payload; it used to be every session ever typed with
-every keystroke of each, sent on every render, and stopping that is why the summing is the
+**The history may not go into the hydration payload** — that is every session ever typed with
+every keystroke of each, on every render, which is the whole reason the summing is the
 database's job.
 
 `searchFrom` and `filterFrom` in that module are the two directions of the query string, and
 they are both there so a test can hold them to each other rather than trusting them to agree.
-This replaced a `useEffect` + `fetchJSON` against `GET /api/statistic` that had to keep the
-answer beside the url it came from, so that a slow response could not be drawn against a newer
-axis. A loader has no such race, and the endpoint is gone — `POST /api/statistic` stays.
+**Don't fetch the rows from an effect**: that has to keep the answer beside the url it came from,
+or a slow response is drawn against a newer axis. A loader has no such race, which is why there
+is no `GET /api/statistic` — `POST` stays.
 
 - **Colours are tokens in `_tokens.scss` like every other colour**, and `useChartColours`
   (beside the page) is what fetches them — Recharts takes a colour as a *prop*, so something
