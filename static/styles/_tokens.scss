@@ -10,6 +10,12 @@
 // loader ran — still has a full set
 
 :root {
+  // which of its two built-in palettes the browser draws with — the scrollbars, the native
+  // form controls, the text caret. it is a token rather than a `color-scheme` on each of the
+  // two selectors below for the reason every colour here is one: the theme is one set of
+  // names with two sets of values, and this is one of the values. `_base.scss` reads it
+  --tt-color-scheme: light;
+
   --tt-bg: #f3f2f2;          // ground
   --tt-surface: #eae9e9;     // cards, tables — not the field
   --tt-ink: #201f1d;         // typed text, headings
@@ -50,6 +56,11 @@
   --tt-chart-race: #0891b2;
   --tt-rule: rgba(32, 31, 29, 0.16);
   --tt-key: rgba(32, 31, 29, 0.22);
+  // the scrollbar's thumb, at rest and under the pointer. an alpha over the ink rather than a
+  // flat grey on purpose: a scrolling box here can stand on the ground or on a surface, and one
+  // colour has to be right on both. the track is left transparent — see `_base.scss`
+  --tt-scroll: rgba(32, 31, 29, 0.3);
+  --tt-scroll-hover: rgba(32, 31, 29, 0.52);
   --tt-shadow: 0 14px 30px rgba(32, 31, 29, 0.07);
   --tt-raise: #fbfafa;       // the selected capsule on a track
 
@@ -161,6 +172,8 @@
 }
 
 [data-theme='dark'] {
+  --tt-color-scheme: dark;
+
   --tt-bg: #1a1918;
   --tt-surface: #232120;
   --tt-ink: #f3f2f2;
@@ -188,6 +201,8 @@
   --tt-chart-race: oklch(0.74 0.11 213);
   --tt-rule: rgba(243, 242, 242, 0.14);
   --tt-key: rgba(243, 242, 242, 0.2);
+  --tt-scroll: rgba(243, 242, 242, 0.26);
+  --tt-scroll-hover: rgba(243, 242, 242, 0.46);
   --tt-shadow: 0 14px 30px rgba(0, 0, 0, 0.36);
   --tt-raise: #35322f;
 

@@ -60,6 +60,28 @@ day picker, a drop-down), and `--tt-raise` is the selected capsule on a track. `
 one role that is ours rather than the design's — the hits/typos readout needs a green, and the
 design only specifies the four states a *character* can be in.
 
+**Two more are ours and neither is the design's either, because the design does not draw
+scrollbars.** `--tt-scroll` is the thumb, and `--tt-color-scheme` is not a colour at all: it is
+`light` or `dark`, and `html` in `_base.scss` reads it into `color-scheme`, which is what tells
+the browser which of its own two palettes to draw the scrollbars, the native form controls and
+the text caret with. A token rather than a `color-scheme` on each of the two theme selectors,
+so the theme stays one set of names with two sets of values. It is also the floor: whatever else
+is unsupported, the bar is at least the right colour.
+
+**The bar is drawn twice, and that is deliberate.** `scrollbar-width: thin` and
+`scrollbar-color: var(--tt-scroll) transparent` on `html` are the standard pair and what firefox
+gets; they inherit, so that one rule reaches every scrolling box. Neither can answer the pointer
+— `scrollbar-color` has no selector for the thumb alone, and `scrollbar-width` has three
+keywords and no length — so the `::-webkit-scrollbar` block beneath it draws the same bar by
+hand for chrome and safari, where declaring it switches the standard pair off. Keep the two
+halves looking alike. What it buys is the hover (`--tt-scroll-hover`, eased over 140ms); what it
+costs is a classic always-visible bar on a mac instead of the overlay one. The gutter is fixed
+at 14px and the **thumb** grows inside it — a transparent border with `background-clip:
+padding-box`, 4px at rest and 2px under the pointer — so hovering changes a border width rather
+than a width the page would reflow around. The thumb is an alpha over the ink so it is right on
+the ground and on a surface alike, and the track is transparent because a groove would draw a
+border the layout does not have.
+
 **The type scale is the same rule for size.** Nine steps, `--tt-text-2xs` (11px) through
 `--tt-text-4xl` (56px), declared in **rem from the 16px browser root** — so a visitor who has
 set a larger default gets a larger interface, which a typing tutor of all things has no

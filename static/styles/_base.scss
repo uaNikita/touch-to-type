@@ -1,7 +1,58 @@
 // the ground and the two colours on it. everything here reads a token from _tokens.scss;
 // a literal colour in this file could only ever be right in one of the two themes
+// the scrollbars are the one piece of the interface the browser draws, and everything from
+// here to the end of this block is about making it draw ours.
+//
+// `color-scheme` is what the theme actually turns — a light scrollbar on a dark page is what it
+// was reached for — and it takes the native form controls and the text caret with it, which is
+// worth more than the bar. it is the only one of these a browser cannot ignore, so it is also
+// the floor: whatever else below is unsupported, the bar is at least the right colour.
+//
+// the track is transparent throughout on purpose — a scrolling box here sits inside the page
+// rather than beside it, and a groove would draw a border the layout does not have. what is
+// left is a thumb over whatever ground the box already stands on
 html {
   background-color: var(--tt-bg);
+  color-scheme: var(--tt-color-scheme);
+  // the standard pair, and what firefox draws. both properties inherit, so this one rule
+  // reaches every scrolling box — but neither can answer the pointer: `scrollbar-color` has no
+  // selector for the thumb alone (`html:hover` is the whole page under the pointer, not the
+  // bar), and `scrollbar-width` has three keywords and no length. so this is the resting state
+  // and firefox keeps it
+  scrollbar-width: thin;
+  scrollbar-color: var(--tt-scroll) transparent;
+}
+
+// the same bar drawn by hand, which is the only way it can answer the pointer at all. these are
+// chrome's and safari's, and declaring them switches the standard pair above *off* in those
+// browsers while firefox ignores them and keeps it — the two halves are one bar, so keep them
+// looking alike. the cost is that a mac draws a classic always-visible bar rather than the
+// overlay one, which is the price of a hover state and is worth saying out loud.
+//
+// the gutter is fixed and the *thumb* grows inside it: the border is transparent and the
+// background is clipped to the padding box, so what changes on hover is a border width rather
+// than a width the page would have to reflow around. the colour eases; a browser that does not
+// interpolate a scrollbar pseudo-element snaps it, and nothing is lost when it does
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--tt-scroll);
+  background-clip: padding-box;
+  border: 4px solid transparent;
+  border-radius: 8px;
+  transition: background-color 140ms ease, border-width 140ms ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--tt-scroll-hover);
+  border-width: 2px;
 }
 
 body {
