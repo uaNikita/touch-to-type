@@ -68,19 +68,27 @@ the text caret with. A token rather than a `color-scheme` on each of the two the
 so the theme stays one set of names with two sets of values. It is also the floor: whatever else
 is unsupported, the bar is at least the right colour.
 
-**The bar is drawn twice, and that is deliberate.** `scrollbar-width: thin` and
-`scrollbar-color: var(--tt-scroll) transparent` on `html` are the standard pair and what firefox
-gets; they inherit, so that one rule reaches every scrolling box. Neither can answer the pointer
-— `scrollbar-color` has no selector for the thumb alone, and `scrollbar-width` has three
-keywords and no length — so the `::-webkit-scrollbar` block beneath it draws the same bar by
-hand for chrome and safari, where declaring it switches the standard pair off. Keep the two
-halves looking alike. What it buys is the hover (`--tt-scroll-hover`, eased over 140ms); what it
-costs is a classic always-visible bar on a mac instead of the overlay one. The gutter is fixed
-at 14px and the **thumb** grows inside it — a transparent border with `background-clip:
-padding-box`, 4px at rest and 2px under the pointer — so hovering changes a border width rather
-than a width the page would reflow around. The thumb is an alpha over the ink so it is right on
-the ground and on a surface alike, and the track is transparent because a groove would draw a
-border the layout does not have.
+**The bar itself is drawn twice, and the two blocks are exclusive rather than layered.**
+`scrollbar-width: thin` + `scrollbar-color: var(--tt-scroll) transparent` is the standard pair,
+and `::-webkit-scrollbar` beneath it is the same bar drawn by hand for chrome and safari, which
+is the only way it answers the pointer at all — the standard pair has no selector for the thumb
+alone, and `scrollbar-width` has three keywords and no length. **Where a browser has both, the
+standard pair wins and the pseudo-elements are ignored outright** (a CSSWG resolution, shipped
+in chrome 121), so the standard pair sits inside `@supports not selector(::-webkit-scrollbar)`
+— unguarded on `html` it inherits into every scroller and silently switches the hover off
+everywhere. Get that backwards and nothing below it runs, in any browser. Keep the two halves
+looking alike; the cost of the second is an always-visible classic bar on a mac rather than the
+overlay one.
+
+The gutter is fixed at 14px and the **thumb** grows inside it — a transparent border with
+`background-clip: padding-box`, 4px at rest and 2px under the pointer — so hovering changes a
+border width rather than a width the page would reflow around. **It snaps, and there is
+deliberately no `transition`**: nothing animates on a scrollbar pseudo-element in any
+webkit-derived engine ([bug 104412](https://bugs.webkit.org/show_bug.cgi?id=104412), open since
+2012), and the one way round it — painting the thumb in `currentColor` and transitioning the
+scroller's own `color` — means a colour on `html` that anything outside `body`'s would inherit.
+The thumb is an alpha over the ink so it is right on the ground and on a surface alike, and the
+track is transparent because a groove would draw a border the layout does not have.
 
 **The type scale is the same rule for size.** Nine steps, `--tt-text-2xs` (11px) through
 `--tt-text-4xl` (56px), declared in **rem from the 16px browser root** — so a visitor who has
