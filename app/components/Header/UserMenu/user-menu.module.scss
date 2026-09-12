@@ -1,30 +1,6 @@
-// the same 36px square as the gear and the theme toggle, so the right of the row is one
-// evenly spaced set of controls rather than three sizes of icon
+// a word rather than the outline of a head it was — the one thing in the row somebody arrives
+// looking for by name. the size is all it says: gold and underlined comes from the `a` rule in
+// _base.scss, so it is the same link as `.auth-page__nav-link` on the pages outside the header
 .signIn {
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--tt-radius);
-  text-decoration: none;
-  color: var(--tt-chrome);
-  svg {
-    width: 18px;
-    height: 18px;
-  }
-  &:hover {
-    color: var(--tt-ink);
-    background-color: var(--tt-surface);
-  }
-}
-
-// the icon carries no visible label in the row, so its name is here for a screen reader alone
-.assistive {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  font-size: var(--tt-text-sm);
 }

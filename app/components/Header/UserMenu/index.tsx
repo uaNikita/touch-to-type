@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import { CircleUserRound } from 'lucide-react';
 
 import { useSelector } from 'store/react';
 import PersonalMenu from './PersonalMenu';
@@ -16,13 +15,7 @@ const Block = () => {
 
   return id
     ? <PersonalMenu />
-    : (
-      <Link className={styles.signIn} to="/authorization/sign-in" title="Sign in">
-        <CircleUserRound />
-
-        <span className={styles.assistive}>Sign in</span>
-      </Link>
-    );
+    : <Link className={styles.signIn} to="/authorization/sign-in">Sign in</Link>;
 };
 
 export default Block;
