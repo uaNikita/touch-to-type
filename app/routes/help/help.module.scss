@@ -1,31 +1,10 @@
-// the longest page in the app, and the only one laid out in two columns: the prose takes
-// whatever width the layout gives it, and the contents ride down the right of it.
+// the longest page in the app. the two-column frame it is laid out in is `.prose-page` and
+// `.prose-rail`, shared with /privacy, and the prose itself is `.prose` — all three in
+// static/styles/components/_prose.scss. what is left here is this page's own.
 //
-// nothing else here is a new idea: the heading sizes are the type scale's, the air is the space
-// scale's, and the mode blocks below repeat ModeHead's own name-over-tagline shape on purpose,
-// so a mode's section here looks like the screen it explains
-
-// there is no breakpoint here and there is none anywhere else in the app — the layout is 770px
-// at its narrowest, so a narrow window squeezes the prose rather than losing the rail: the
-// prose track takes everything left over and the rail keeps a floor of 9rem
-.page {
-  display: grid;
-  grid-template-columns: 1fr minmax(9rem, 13rem);
-  gap: var(--tt-space-6);
-  // the rail is only as tall as its own links, which is what it needs to be to stick. a
-  // stretched grid item is as tall as the prose beside it and so has nowhere to move to
-  align-items: start;
-}
-
-// the reader's place in the page follows them down it. the offset is the air a heading would
-// have had above it anyway, so the rail lines up with the prose rather than with the window
-.rail {
-  position: sticky;
-  top: var(--tt-space-5);
-}
-
-// the prose itself is `.prose` in static/styles/components/_prose.scss, shared with /privacy —
-// what is left here is this page's own
+// nothing here is a new idea either: the heading sizes are the type scale's, the air is the
+// space scale's, and the mode blocks below repeat ModeHead's own name-over-tagline shape on
+// purpose, so a mode's section here looks like the screen it explains
 .help {
   padding-bottom: var(--tt-space-6);
 }

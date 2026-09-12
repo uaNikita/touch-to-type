@@ -1,17 +1,35 @@
 import { Link } from 'react-router';
 
 import { copy, pageMeta } from 'constants/meta';
+import Contents from 'components/Contents';
 import Email from 'components/Email';
 import Keypad from 'components/Keypad';
 
-import Contents from './Contents';
 import ModeMap from './ModeMap';
 
+import type { Section } from 'components/Contents';
 import type { Route } from './+types/index';
 
 import styles from './help.module.scss';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.help);
+
+// the rail's map of this page, at module level so its identity is stable — `components/Contents`
+// measures against it on every scroll and re-reads the page when it changes. every id below is
+// a heading or a mode block in the markup, and the two are only kept in step by hand
+const SECTIONS: Section[] = [
+  { id: 'top', label: 'How this works' },
+  { id: 'basics', label: 'The basics' },
+  { id: 'modes', label: 'The three modes' },
+  { id: 'learn', label: 'Learn', nested: true },
+  { id: 'practice', label: 'Practice', nested: true },
+  { id: 'race', label: 'Race', nested: true },
+  { id: 'numbers', label: 'The numbers' },
+  { id: 'settings', label: 'Settings' },
+  { id: 'stats', label: 'Your stats' },
+  { id: 'account', label: 'Your account' },
+  { id: 'contact', label: 'Bugs and ideas' },
+];
 
 // the long version of everything the modes only hint at, and the one screen in the app that is
 // read rather than typed at — so it is written the way you would explain it to somebody sitting
@@ -22,7 +40,7 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.help);
 // mode. ModeHead builds them out of the mode's own name, so a mode renamed without a matching
 // id here lands the visitor at the top of this page instead — keep the two in step
 const Block = () => (
-  <div className={styles.page}>
+  <div className="prose-page">
     <section className={`prose ${styles.help}`}>
       <h1 id="top">How this works</h1>
 
@@ -400,7 +418,7 @@ const Block = () => (
       <p className={styles.sendOff}>Now go and type something. See you at level 22.</p>
     </section>
 
-    <div className={styles.rail}><Contents /></div>
+    <div className="prose-rail"><Contents sections={SECTIONS} /></div>
   </div>
 );
 

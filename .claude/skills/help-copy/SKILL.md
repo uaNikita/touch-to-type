@@ -107,8 +107,10 @@ lets a typing screen stay empty: `ModeHead` carries the only link to it and buil
 `/help#<name lowercased>`, so `app/routes/help/`'s section ids (`learn` · `practice` · `race`,
 plus `modes` · `basics` · `numbers` · `settings` · `stats` · `account`) are a contract with the
 mode names rather than decoration. Rename a mode on one side only and the link still resolves —
-it just lands at the top of the page. `routes/help/Contents` lists the same ids and is the
-page's rail; a section added to one and not the other is invisible in it. It is also the one
+it just lands at the top of the page. `components/Contents` is the rail down the side, and it
+draws whatever list the page hands it — `SECTIONS` at the top of the route module, beside the
+markup it describes, and only kept in step with it by hand: a section added to one and not the
+other is invisible in the rail. It is also the one
 page written to be *read*: friendly rather than
 terse, and every number in it (five letters at level one, 22 levels, mastery at 80, 100–200
 characters a passage, 90% accuracy worth ~three quarters of the score) is the number
@@ -129,7 +131,13 @@ two pages. The footer is the only link to it. **There is no *Terms* and no cooki
 both are decisions**: all three cookies are what makes the app work, and consent is for the ones
 that are not.
 
-That is also what `.prose` in `static/styles/components/_prose.scss` is for — the measure, the
-heading sizes and the hairline over each section, shared by the two pages. It lived inside
-`routes/help/help.module.scss` while there was only one of them; what is left in that module is
-the two-column layout and the mode blocks, which are that page's own.
+**Both pages carry the rail, and both are one screen wide.** `/privacy` had a 72ch measure and
+no contents until it had both: it is a list of answers, so the rail is also the list of
+questions, and somebody who came to check one thing reads it before anything else.
+
+That is also what `static/styles/components/_prose.scss` is for, and it now holds the frame as
+well as the type: `.prose` is the heading sizes and the hairline over each section, and
+`.prose-page` / `.prose-rail` are the two columns the contents ride in. The frame is there
+rather than in either route's module because the two have to agree — the rail's floor width is
+what keeps a narrow window squeezing the prose instead of losing the contents. What is left in
+`routes/help/help.module.scss` is the mode blocks and the specimens, which are that page's own.

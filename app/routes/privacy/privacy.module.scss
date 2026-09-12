@@ -1,8 +1,11 @@
 // one column, unlike /help beside it: this is a page you arrive at, read once and leave, so a
-// contents rail down the side of it would be furniture. the measure is what does the work —
-// `.prose` in static/styles/components/_prose.scss is everything the two pages share
+// contents rail down the side of it would be furniture. `.prose` in
+// static/styles/components/_prose.scss is everything the two pages share.
+//
+// it takes the whole layout column rather than a 72ch measure. that is wider than a line of
+// prose wants — the layout caps at 1440 and nothing here re-narrows it — and it is deliberate:
+// this page is scanned for the paragraph that answers a question rather than read through
 .page {
-  max-width: 72ch;
   padding-bottom: var(--tt-space-6);
   // the two cookie names and the one http attribute. a name in the markup rather than a rule
   // in the shared prose, since /help never has cause to spell one out

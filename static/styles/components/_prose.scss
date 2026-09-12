@@ -53,3 +53,27 @@
   font-size: var(--tt-text-lg);
   line-height: 1.55;
 }
+
+// the frame both of these pages are laid out in: the prose takes whatever width the layout
+// gives it, and `components/Contents` rides down the right of it. it is here rather than in
+// either route's module because the two have to agree — the rail's floor is what keeps a
+// narrow window squeezing the prose instead of losing the contents, and one page's copy of
+// that number would drift.
+//
+// there is no breakpoint here and there is none anywhere else in the app: the layout is 770px
+// at its narrowest, which the two columns still fit in
+.prose-page {
+  display: grid;
+  grid-template-columns: 1fr minmax(9rem, 13rem);
+  gap: var(--tt-space-6);
+  // the rail is only as tall as its own links, which is what it needs to be to stick. a
+  // stretched grid item is as tall as the prose beside it and so has nowhere to move to
+  align-items: start;
+}
+
+// the reader's place in the page follows them down it. the offset is the air a heading would
+// have had above it anyway, so the rail lines up with the prose rather than with the window
+.prose-rail {
+  position: sticky;
+  top: var(--tt-space-5);
+}

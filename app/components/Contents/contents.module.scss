@@ -1,7 +1,7 @@
 // the rail: a soft rule down the left of every entry, with the current one's segment turned
-// gold. that is the page's own idiom rather than a new one — the asides on it carry a 2px gold
-// rule and the mode blocks are framed by a left rule of their own, so the contents read as the
-// same page seen from the side. gold is a line here, never a fill behind the label
+// gold. that is the idiom of the pages it stands beside rather than a new one — /help's asides
+// carry a 2px gold rule and its mode blocks are framed by a left rule of their own, so the
+// contents read as the same page seen from the side. gold is a line here, never a fill
 .contents {
   display: flex;
   flex-direction: column;
@@ -34,9 +34,9 @@
   }
 }
 
-// the three modes hang under the heading that introduces them, indented far enough to read as
-// inside it rather than as a fourth sibling
-.link.mode {
+// an entry that hangs under the one above it — /help's three modes under the heading that
+// introduces them — indented far enough to read as inside it rather than as a sibling
+.link.nested {
   padding-left: var(--tt-space-5);
 }
 
