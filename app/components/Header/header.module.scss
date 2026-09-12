@@ -1,17 +1,26 @@
 // one row, one hairline under it, and nothing else drawn. the design runs that hairline edge
 // to edge; here it stops at the column, because #root carries `.layout` and everything on the
-// page sits inside those margins
+// page sits inside those margins.
+//
+// the height is `--tt-top-row`, which components/AuthPage's own logo row reads too — the
+// design had two stacked rows here, a brand row and the nav under it, and this is the one they
+// were merged into, so nothing about the nav links may decide where the hairline lands
 .root {
   display: flex;
   align-items: center;
+  min-height: var(--tt-top-row);
   gap: 26px;
   margin-bottom: 32px;
   border-bottom: 1px solid var(--tt-rule);
 }
 
+// stretched to the row rather than centred in it, so that the gold underline on the current
+// section lands on the row's own bottom edge — and so the links can be re-padded without the
+// row growing under them
 .sections {
   display: flex;
-  align-items: center;
+  align-self: stretch;
+  align-items: stretch;
   gap: 22px;
 }
 
@@ -25,7 +34,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 18px 2px 16px;
+  padding: 0 2px;
   border-bottom: 2px solid transparent;
   font-size: var(--tt-text-sm);
   text-decoration: none;

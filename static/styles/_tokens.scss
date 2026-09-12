@@ -110,6 +110,15 @@
   --tt-col-gutter: min(10rem, 12vw);
   --tt-col-width: calc(100% - var(--tt-col-gutter));
 
+  // the row at the top of every page — the header, and the logo row the five pages outside it
+  // draw instead of one. it is one number because a visitor moving between the two must not
+  // see the hairline jump: the header's height was an accident of the padding on its nav links
+  // (18/16 over a 15px line, plus the 2px underline) and the auth row's of the logo plus 18,
+  // which left them 8px apart and the two logos 4px. rem rather than px for the reason the
+  // scales above are: the row holds text, so a visitor who has set a larger default font wants
+  // a taller row rather than the same one with the words pressed against the rule
+  --tt-top-row: 4rem;
+
   // the finger inks, and the one part of the system the two old keyboards are outside of.
   // four hues mirrored across the hands, all at one lightness so that no finger shouts and
   // gold stays free for the key the line is waiting on. `-line` is the same hue at a weight

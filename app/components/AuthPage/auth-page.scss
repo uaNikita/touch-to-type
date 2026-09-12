@@ -7,11 +7,14 @@
 // hairline under the top row stops at the column exactly as the app's header does
 .auth-page {
   &__ {
+    // the app's header is the same row and has to be the same height, or the hairline moves
+    // when a visitor arrives here from a page that has one. it was `padding: 18px 0`, which
+    // sized the row by the logo where the header is sized by its nav links — 8px apart
     &nav {
       display: flex;
       align-items: center;
+      min-height: var(--tt-top-row);
       gap: 14px;
-      padding: 18px 0;
       border-bottom: 1px solid var(--tt-rule);
     }
     &spacer {
