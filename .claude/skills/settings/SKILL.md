@@ -50,6 +50,13 @@ and the air that used to be on the line and the board. That is what the gear is 
 against, and it is why the panel opens inside the column rather than pushing the line out of
 it.
 
+**The gear sits at `left: 100%` of that column, which means the column may never scroll.** It is
+58px of content past the column's own right edge, so an `overflow-x` on the same box shows a
+scrollbar at every window size and parks the gear off the end of it, reachable only by
+scrolling — which is what the keyboard's column did until the scroller became a `.board` inside
+it. Anything that has to scroll goes in a box of its own under the column; the column is the
+gear's frame and nothing else.
+
 **`whitespace` is what `hiddenChars` was**, renamed because the old name said the opposite of
 what the value meant, and split from the mark it shows. Two fields rather than the design's
 one three-way control, so that the control in `components/LineSettings` can put a chosen bar

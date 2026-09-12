@@ -84,15 +84,17 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
         </ContextualSettings>
       )}
 
-      <div
-        className={classNames(styles.root, designs[keypad.design], {
-          // the labels are hidden rather than dropped: a key with no text in it is a key of a
-          // different width, and the whole board would reflow when the setting changed
-          [styles.unlabelled]: !keypad.labels,
-          [styles.noFingers]: !keypad.fingerColours,
-        })}
-      >
-        {keysNode}
+      <div className={styles.board}>
+        <div
+          className={classNames(styles.root, designs[keypad.design], {
+            // the labels are hidden rather than dropped: a key with no text in it is a key of
+            // a different width, and the whole board would reflow when the setting changed
+            [styles.unlabelled]: !keypad.labels,
+            [styles.noFingers]: !keypad.fingerColours,
+          })}
+        >
+          {keysNode}
+        </div>
       </div>
     </div>
   );

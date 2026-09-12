@@ -19,13 +19,20 @@
 .column {
   position: relative;
   width: 840px;
-  margin: 0 auto;
-
-  // the board keeps its own geometry at any window size — it is a drawing of a physical
-  // keyboard, and a squashed one teaches the wrong shape — so a window narrower than it
-  // scrolls this box rather than the document. everything else on the page then stays where
-  // the visitor can read it, which is the whole difference between a limitation and a bug
   max-width: 100%;
+  margin: 0 auto;
+}
+
+// the board keeps its own geometry at any window size — it is a drawing of a physical
+// keyboard, and a squashed one teaches the wrong shape — so a window narrower than it scrolls
+// this box rather than the document. everything else on the page then stays where the visitor
+// can read it, which is the whole difference between a limitation and a bug.
+//
+// it is a box of its own rather than `.column`, and that is the whole reason it exists: the
+// gear is positioned at `left: 100%` of the column, so a column that scrolls carries 58px of
+// content past its own right edge and shows a scrollbar at every window size — with the gear
+// itself parked off the end of it, reachable only by scrolling. what scrolls is the drawing
+.board {
   overflow-x: auto;
 }
 
