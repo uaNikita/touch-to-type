@@ -119,18 +119,120 @@
   // a taller row rather than the same one with the words pressed against the rule
   --tt-top-row: 4rem;
 
-  // the finger inks, and the one part of the system the two old keyboards are outside of.
-  // four hues mirrored across the hands, all at one lightness so that no finger shouts and
-  // gold stays free for the key the line is waiting on. `-line` is the same hue at a weight
-  // that reads as a rule under a letter rather than as a wash behind it
-  --tt-fing-1: oklch(0.94 0.045 25);    // index
-  --tt-fing-2: oklch(0.94 0.042 128);   // middle
-  --tt-fing-3: oklch(0.94 0.038 245);   // ring
-  --tt-fing-4: oklch(0.94 0.036 305);   // pinky
-  --tt-fing-1-line: oklch(0.66 0.13 25);
-  --tt-fing-2-line: oklch(0.62 0.10 128);
-  --tt-fing-3-line: oklch(0.63 0.11 245);
-  --tt-fing-4-line: oklch(0.63 0.11 305);
+  // the finger inks. one arc read outwards from the middle of the board — amber under the index
+  // fingers, then ochre, warm green, jade, and a steel blue at the pinkies on both edges — so the
+  // colour says how far from the home position a key is. five rather than four, because the two
+  // index fingers carry a hue each: `classic` drew them apart and the rest of the board now
+  // agrees with it, so a finger means one thing whichever treatment is on.
+  //
+  // **red and indigo are absent on purpose.** they are the two states' — a mistyped key and the
+  // one you are about to press — and a finger wearing either would argue with them. the arc sits
+  // inside 48°–222° for that reason alone.
+  //
+  // one chroma for all five, taken from the weakest hue's srgb ceiling at this lightness rather
+  // than each hue's own — amber is the one that holds it, at 0.118 where green could reach 0.25 —
+  // so no finger is louder than another. that ceiling is also what sets the lightness: these sat
+  // at 0.94, where srgb has only 0.032 to give amber, which is a wash with almost no colour in it
+  // at all. every step down buys the whole set some: 0.86 gives 0.079 and 0.80 gives 0.118.
+  //
+  // it is deeper than `classic`'s caps, which sit at 0.861 and 0.078, and that is not an
+  // inconsistency — a cap carries a gradient, a lit corner and two bevels, so the same numbers
+  // read as more colour on it than on a flat tile. these are the values at which the two boards
+  // look equally painted. the label still clears 8.5:1, so it is a key with colour in it rather
+  // than a panel
+  --tt-fing-1: oklch(0.80 0.118 48);    // left index
+  --tt-fing-2: oklch(0.80 0.118 88);    // right index
+  --tt-fing-3: oklch(0.80 0.118 130);   // middle
+  --tt-fing-4: oklch(0.80 0.118 175);   // ring
+  --tt-fing-5: oklch(0.80 0.118 222);   // pinky
+  // the same five at a weight that reads as a rule under a letter rather than as a wash behind
+  // it. one chroma again, and the ceiling here is high enough that the arc keeps its full spread
+  --tt-fing-1-line: oklch(0.63 0.105 48);
+  --tt-fing-2-line: oklch(0.63 0.105 88);
+  --tt-fing-3-line: oklch(0.63 0.105 130);
+  --tt-fing-4-line: oklch(0.63 0.105 175);
+  --tt-fing-5-line: oklch(0.63 0.105 222);
+
+  // the key you are about to press, on the three flat treatments — the same indigo `classic`
+  // paints its deepest cap with, so the four keyboards answer that question the same way. it is
+  // **not** gold: gold is the caret's, and the board pointing at a key in the line's own colour
+  // made the two compete rather than agree. the three weights follow gold's own pattern, since
+  // they do the same three jobs: a rule, a label, and the wash behind them
+  --tt-next: oklch(0.520 0.170 265);
+  --tt-next-text: oklch(0.470 0.160 265);
+  --tt-next-tint: oklch(0.945 0.018 265);
+
+  // the classic keycap. the other three treatments paint a key with the roles above; this one
+  // draws an *object* — a lit top-left corner, a face turning away from the light, the rolled
+  // edge round it, the skirt it stands on and the wall in front — so it gets a ramp of its own.
+  // `-top` and `-bottom` are a gradient's two stops and the top is always the lighter: that is
+  // the whole of the 3D, and the one thing not to invert when editing one.
+  //
+  // the ramp is the board at the lightness it was drawn at, to three decimals, with a hair of
+  // warmth added so it stands beside --tt-bg and --tt-surface rather than beside nothing.
+  --tt-cap-top: oklch(0.861 0.006 60);
+  --tt-cap-bottom: oklch(0.754 0.006 60);   // …and a *pressed* cap's wall, which is the wall vanishing
+  --tt-cap-highlight: oklch(0.916 0.006 60);
+  --tt-cap-edge: oklch(0.770 0.006 60);
+  --tt-cap-skirt: oklch(0.722 0.006 60);
+  --tt-cap-wall: oklch(0.583 0.006 60);
+  --tt-cap-drop: rgba(0, 0, 0, 0.8);    // what it casts
+  --tt-cap-sunk: rgba(0, 0, 0, 0.3);    // pressed: that lit corner, now in shadow
+  --tt-cap-seat: rgba(0, 0, 0, 0.05);   // pressed: the near-nothing left of the drop
+  // and the same idea for a flat key, which has no face to catch light: much weaker, because
+  // here it falls on a colour rather than on grey plastic — --tt-cap-sunk over a red key reads
+  // as dirt rather than as depth
+  --tt-key-sunk: rgba(0, 0, 0, 0.16);
+
+  // the fingers are one arc read outwards: amber under the index fingers in the middle of the
+  // board, then ochre, warm green, jade, and a steel blue at the pinkies on both edges. so the
+  // colour says how far from the home position a key is, which is the thing a beginner is
+  // actually getting wrong — and the edges, which are two solid columns of one colour, get the
+  // quietest end of it rather than the loudest.
+  //
+  // **red and violet are deliberately absent.** they belong to the two states below, and a
+  // finger wearing either would argue with a mistyped key or with the key you are about to
+  // press. the five hues sit inside 48°–222° for that reason alone.
+  //
+  // one chroma for all five, and it is the *weakest* hue's ceiling rather than each hue's own:
+  // srgb gives amber only 0.078 at this lightness where it gives green 0.191, so painting every
+  // hue as loud as it can go makes a board where the middle finger shouts and the index does
+  // not. one number is what keeps the arc reading as one set
+  --tt-cap-left-index-top: oklch(0.861 0.078 48);
+  --tt-cap-left-index-bottom: oklch(0.754 0.078 48);
+  --tt-cap-right-index-top: oklch(0.861 0.078 88);
+  --tt-cap-right-index-bottom: oklch(0.754 0.078 88);
+  --tt-cap-middle-top: oklch(0.861 0.078 130);
+  --tt-cap-middle-bottom: oklch(0.754 0.078 130);
+  --tt-cap-ring-top: oklch(0.861 0.078 175);
+  --tt-cap-ring-bottom: oklch(0.754 0.078 175);
+  --tt-cap-pinky-top: oklch(0.861 0.078 222);
+  --tt-cap-pinky-bottom: oklch(0.754 0.078 222);
+
+  // the two states are the loudest caps on the board, which is what the quiet arc above buys,
+  // and between them they answer two different questions. **neither is gold** — gold is the
+  // caret's, and neither the key you are about to press nor the one you got wrong is chrome.
+  //
+  // the next key is an indigo cap that stays *inside* the ramp: denser than any finger but no
+  // lighter than the board, which is what lets it keep the shared lit corner. a cap brighter than
+  // that corner turns it into a shadow inside the key and the whole thing reads as already
+  // pressed — the near-white version of this did exactly that.
+  //
+  // hue 265 continues the finger arc past its cool end rather than standing apart from it, and
+  // the loudness is chroma: 0.126 against the arc's 0.078, at one step below its lightness
+  --tt-cap-next-top: oklch(0.740 0.126 265);
+  --tt-cap-next-bottom: oklch(0.633 0.160 265);
+
+  // the mistyped key is the one colour on the board that is not a finger, and it is the red
+  // classic was drawn with, kept to the byte. it is also the only cap that is *down* without
+  // being held: colour says what happened and the geometry says it a second time, so the two
+  // together carry it even where one of them cannot be seen
+  --tt-wrong-top: #ffa5a5;
+  --tt-wrong-bottom: #ff4d4d;
+
+  // a fill this bright wants dark type, in every treatment that uses it. here that is the ink the
+  // whole board already carries; on the dark board it is the ground, and the two mean the same
+  --tt-wrong-ink: var(--tt-ink);
 
   // the racers, and the one place in the app where a colour *is* an identity: four lanes have
   // to be told apart at a glance, and the drawing on each of them is a line at 36px rather than
@@ -155,14 +257,14 @@
   // at one lightness: on a real board, at 50px a key, the middle two were the same colour.
   // lightness carries part of the ramp here so the steps separate without any of them turning
   // into a fill — a wash that reads as a panel is exactly what the system forbids
-  --tt-warm-1: oklch(0.90 0.100 32);
-  --tt-warm-2: oklch(0.92 0.075 32);
-  --tt-warm-3: oklch(0.94 0.050 32);
-  --tt-warm-4: oklch(0.96 0.028 32);
-  --tt-cool-1: oklch(0.90 0.090 232);
-  --tt-cool-2: oklch(0.92 0.070 232);
-  --tt-cool-3: oklch(0.94 0.048 232);
-  --tt-cool-4: oklch(0.96 0.026 232);
+  --tt-warm-1: oklch(0.86 0.073 32);
+  --tt-warm-2: oklch(0.89 0.055 32);
+  --tt-warm-3: oklch(0.92 0.038 32);
+  --tt-warm-4: oklch(0.95 0.022 32);
+  --tt-cool-1: oklch(0.86 0.080 232);
+  --tt-cool-2: oklch(0.89 0.060 232);
+  --tt-cool-3: oklch(0.92 0.042 232);
+  --tt-cool-4: oklch(0.95 0.024 232);
 
   // the air, and it is in rem for the same reason the type scale is: this is the space
   // *between text*, and a visitor who has set a larger default font is asking for a larger
@@ -215,16 +317,92 @@
   --tt-shadow: 0 14px 30px rgba(0, 0, 0, 0.36);
   --tt-raise: #35322f;
 
-  // the same hues held to the dark ground's lightness rather than inverted: a wash light
-  // enough to read on paper is a lamp on a dark page
-  --tt-fing-1: oklch(0.34 0.045 25);
-  --tt-fing-2: oklch(0.34 0.040 128);
-  --tt-fing-3: oklch(0.34 0.040 245);
-  --tt-fing-4: oklch(0.34 0.038 305);
-  --tt-fing-1-line: oklch(0.72 0.12 25);
-  --tt-fing-2-line: oklch(0.70 0.10 128);
-  --tt-fing-3-line: oklch(0.71 0.10 245);
-  --tt-fing-4-line: oklch(0.71 0.10 305);
+  // the same arc hue for hue, held to this ground's lightness rather than inverted: a wash light
+  // enough to read on paper is a lamp on a dark page. the chroma goes the other way from the
+  // light half's and that is the gamut rather than a decision — at 0.34 the weakest hue of the
+  // five still has 0.059 to give where at 0.94 amber had 0.032
+  --tt-fing-1: oklch(0.34 0.042 48);
+  --tt-fing-2: oklch(0.34 0.042 88);
+  --tt-fing-3: oklch(0.34 0.042 130);
+  --tt-fing-4: oklch(0.34 0.042 175);
+  --tt-fing-5: oklch(0.34 0.042 222);
+  --tt-fing-1-line: oklch(0.71 0.105 48);
+  --tt-fing-2-line: oklch(0.71 0.105 88);
+  --tt-fing-3-line: oklch(0.71 0.105 130);
+  --tt-fing-4-line: oklch(0.71 0.105 175);
+  --tt-fing-5-line: oklch(0.71 0.105 222);
+
+  // the next key, lifted to this ground the way every other role is. the tint changes kind
+  // rather than value, as --tt-gold-tint does: an opaque near-white wash on paper, the colour
+  // itself at 16% here
+  --tt-next: oklch(0.720 0.130 265);
+  --tt-next-text: oklch(0.790 0.100 265);
+  --tt-next-tint: oklch(0.720 0.130 265 / 0.16);
+
+  // the same cap on this ground. the structure is one translation — every dark lightness is its
+  // light one less 0.398 in oklch — so each step inside the cap keeps the exact size it has on
+  // paper: 0.055 from the lit corner to the face, 0.107 down the face, 0.016 from the rolled
+  // edge to the face's bottom stop, 0.032 to the skirt and 0.139 to the wall. the light is where
+  // it always was; only the room moved.
+  //
+  // and moving the room is the one relationship that had to *invert*. on paper a cap is 0.101
+  // darker than the sheet it lies on; here it is an object catching light in an unlit room, 0.249
+  // lighter than the ground, with only what it casts going under. the chain stays monotone —
+  // wall 0.186 · GROUND 0.214 · skirt 0.325 · bottom 0.357 · edge 0.373 · top 0.463 · lit corner
+  // 0.518 — so the wall dips below the page, which is what turns the 1px of ground showing
+  // through the skirt into a seat shadow where on paper it is a bright gap
+  --tt-cap-top: oklch(0.463 0.006 60);
+  --tt-cap-bottom: oklch(0.357 0.006 60);
+  --tt-cap-highlight: oklch(0.518 0.006 60);
+  --tt-cap-edge: oklch(0.373 0.006 60);
+  --tt-cap-skirt: oklch(0.325 0.006 60);
+  --tt-cap-wall: oklch(0.186 0.006 60);
+  // the alphas are calibrated rather than carried across, because a black over a dark ground has
+  // much less room: at 0.8 it drops 0.652 of lightness on paper and 0.099 here, and 0.9 is all
+  // there is — which is why the lift lives in the lit corner instead. the two pressed marks go
+  // the other way and go *up*, since an alpha takes a share of a face rather than a fixed amount
+  --tt-cap-drop: rgba(0, 0, 0, 0.9);
+  --tt-cap-sunk: rgba(0, 0, 0, 0.6);
+  --tt-cap-seat: rgba(0, 0, 0, 0.25);
+  --tt-key-sunk: rgba(0, 0, 0, 0.4);
+
+  // the same arc, hue for hue, and the same rule: one chroma for all five, taken from the
+  // weakest hue's ceiling at this lightness. it lands at 0.062 rather than the light board's
+  // 0.078 — a dark cap has less room before a hue turns to mud — and the difference is what
+  // makes the two boards look like the same keyboard under two lamps rather than two keyboards
+  --tt-cap-left-index-top: oklch(0.463 0.062 48);
+  --tt-cap-left-index-bottom: oklch(0.357 0.062 48);
+  --tt-cap-right-index-top: oklch(0.463 0.062 88);
+  --tt-cap-right-index-bottom: oklch(0.357 0.062 88);
+  --tt-cap-middle-top: oklch(0.463 0.062 130);
+  --tt-cap-middle-bottom: oklch(0.357 0.062 130);
+  --tt-cap-ring-top: oklch(0.463 0.062 175);
+  --tt-cap-ring-bottom: oklch(0.357 0.062 175);
+  --tt-cap-pinky-top: oklch(0.463 0.062 222);
+  --tt-cap-pinky-bottom: oklch(0.357 0.062 222);
+
+  // the same indigo, the same idea: inside the ramp, under the lit corner at 0.518, loud by
+  // chroma rather than by lightness. it sits one step above the cap's own face here where on
+  // paper it sits one below — the room is on the other side of the board, and what matters is
+  // only that the corner stays the lightest thing on the key.
+  //
+  // the one number to know before editing it: the pinky's steel blue is 43° away on the wheel,
+  // and under deuteranopia the two tops come within ΔE 3.1. the light is what separates them,
+  // so if this hue ever moves, it moves *away* from 222 rather than towards it
+  --tt-cap-next-top: oklch(0.500 0.130 265);
+  --tt-cap-next-bottom: oklch(0.394 0.170 265);
+
+  // the mistyped key, re-checked against this ground rather than darkened from the light one. it
+  // keeps its hue and the cap's own 0.107 of falloff and sits *above* the cap ramp, since hue is
+  // the first thing colour deficiency takes away and lightness is what is left: ΔE 19 from every
+  // finger. the geometry says it a second time by staying down, as it does on paper.
+  //
+  // **not chosen by eye, and not to be changed by eye.** what caps it is the label: a cap this
+  // bright takes the dark type below, and the bottom stop is what binds, at 4.6:1
+  --tt-wrong-top: oklch(0.737 0.125 27);
+  --tt-wrong-bottom: oklch(0.630 0.185 27);
+
+  --tt-wrong-ink: var(--tt-bg);
 
   // the same four hues lifted to the dark ground's lightness rather than inverted, which is
   // what the finger set above does and for the same reason

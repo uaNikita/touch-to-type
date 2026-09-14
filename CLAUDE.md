@@ -721,10 +721,12 @@ is the seventeen drawings and nothing else.
   boxes, the keyboards. And the
   rule that matters more than either: **never give a box with text in it a fixed height** —
   `padding` and `min-height`, so it grows.
-- **The keypad and the typing line are deliberately outside the system**, and both say so in
-  their own stylesheets: the keyboard is a drawing of a physical board rather than a piece of
+- **The keypad and the typing line are deliberately outside the *size* system**, and both say so
+  in their own stylesheets: the keyboard is a drawing of a physical board rather than a piece of
   text, and the line is measured against the words in front of the visitor rather than against
-  the chrome around them.
+  the chrome around them. Their **colours are tokens like everything else** — the keycap's own
+  set is `--tt-cap-*`, which is what makes `classic` follow the theme rather than staying a
+  light-grey board on a dark page.
 
 ### Dates and forms
 

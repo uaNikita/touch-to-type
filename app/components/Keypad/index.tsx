@@ -16,8 +16,9 @@ interface KeypadProps {
 }
 
 // the four treatments, and the reason each is a class rather than a value read in javascript:
-// what a key looks like is the stylesheet's business. `classic` is the keyboard this app has
-// always drawn — the 3D cap with its own finger colours — and the other three are the design's
+// what a key looks like is the stylesheet's business. the keys here are the stored values rather
+// than what the settings page calls them — `wash` is *Flat keys* and the one a visitor starts on,
+// `classic` is *Keycaps*, `plain` is *Underlines* — see constants/defaultState for why they differ
 const designs: Record<Keypad['design'], string> = {
   classic: styles.classic,
   plain: styles.plain,
@@ -84,17 +85,15 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
         </ContextualSettings>
       )}
 
-      <div className={styles.board}>
-        <div
-          className={classNames(styles.root, designs[keypad.design], {
-            // the labels are hidden rather than dropped: a key with no text in it is a key of
-            // a different width, and the whole board would reflow when the setting changed
-            [styles.unlabelled]: !keypad.labels,
-            [styles.noFingers]: !keypad.fingerColours,
-          })}
-        >
-          {keysNode}
-        </div>
+      <div
+        className={classNames(styles.root, designs[keypad.design], {
+          // the labels are hidden rather than dropped: a key with no text in it is a key of
+          // a different width, and the whole board would reflow when the setting changed
+          [styles.unlabelled]: !keypad.labels,
+          [styles.noFingers]: !keypad.fingerColours,
+        })}
+      >
+        {keysNode}
       </div>
     </div>
   );

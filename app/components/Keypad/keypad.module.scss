@@ -2,13 +2,14 @@
 // is where and how wide it is — is the same in all four, because it is the layout the visitor
 // is actually typing on; what changes is how a key is painted and how much it gives away.
 //
-// `classic` is the keyboard this app has always drawn, and it is deliberately outside the
-// token system: the finger colours are the app's own and are kept as drawn. the other three
-// come from the design and are drawn in tokens, which is why they follow the theme and it
-// does not.
+// `classic` is the keyboard this app has always drawn, and what is its own is the *cap* — the
+// moulded key with a lit corner and a wall — rather than the colours on it. those are tokens like
+// every other colour here, so it follows the theme as the other three do: the set is `--tt-cap-*`
+// in `_tokens.scss`, where the dark half is derived from the light one and the arithmetic is
+// written down beside it.
 //
 // the states rank the same way everywhere: what was pressed beats what was expected. a key
-// lit gold and then hit should read as hit.
+// lit as the next one and then hit should read as hit.
 //
 // which key belongs to which finger is a data attribute rather than a class, so those
 // selectors are untouched by the hashing and the treatments below all paint by them.
@@ -21,19 +22,6 @@
   width: 840px;
   max-width: 100%;
   margin: 0 auto;
-}
-
-// the board keeps its own geometry at any window size — it is a drawing of a physical
-// keyboard, and a squashed one teaches the wrong shape — so a window narrower than it scrolls
-// this box rather than the document. everything else on the page then stays where the visitor
-// can read it, which is the whole difference between a limitation and a bug.
-//
-// it is a box of its own rather than `.column`, and that is the whole reason it exists: the
-// gear is positioned at `left: 100%` of the column, so a column that scrolls carries 58px of
-// content past its own right edge and shows a scrollbar at every window size — with the gear
-// itself parked off the end of it, reachable only by scrolling. what scrolls is the drawing
-.board {
-  overflow-x: auto;
 }
 
 .root {
@@ -87,17 +75,18 @@
 }
 
 // ---------------------------------------------------------------- classic
+// the only treatment that draws an object rather than a wash behind a letter: a moulded cap with
+// a lit top-left corner, a face turning away from the light, a rolled edge, the skirt it stands
+// on and the wall in front. the label is the theme's ink now — it was pinned to a literal while
+// the caps were, which was the hardcoding defending itself rather than a decision about labels
 .classic {
   .key {
-    // the keycaps are deliberately not on the theme's tokens — this keyboard stays as it was
-    // drawn — so the label has to be pinned to ink rather than inherited. in the dark theme it
-    // would otherwise be near-white on a light grey key
-    color: #201f1d;
+    color: var(--tt-ink);
     border-radius: 2px;
-    border-bottom: 1px solid #7b7b7b;
-    background-color: #eee;
-    background-image: linear-gradient(to bottom, #d1d1d1, #afafaf);
-    box-shadow: inset 1px 1px 0 #e3e3e3;
+    border-bottom: 1px solid var(--tt-cap-wall);
+    background-color: var(--tt-cap-bottom);
+    background-image: linear-gradient(to bottom, var(--tt-cap-top), var(--tt-cap-bottom));
+    box-shadow: inset 1px 1px 0 var(--tt-cap-highlight);
     transition: background-color .1s linear;
     &:before, &:after {
       content: '';
@@ -106,59 +95,95 @@
       right: -1px;
       top: -1px;
       bottom: -1px;
-      border: 1px solid #b4b4b4;
-      border-bottom: 1px solid #7b7b7b;
+      border: 1px solid var(--tt-cap-edge);
+      border-bottom: 1px solid var(--tt-cap-wall);
       border-radius: 3px;
     }
     &:before {
       bottom: -3px;
       border-top: 0;
-      border-color: #a5a5a5;
-      box-shadow: 0 1px 1px 0px rgba(0, 0, 0, 0.8);
+      border-color: var(--tt-cap-skirt);
+      box-shadow: 0 1px 1px 0px var(--tt-cap-drop);
     }
-    &.pressed {
-      border: none;
+    // the mistyped key is the only cap that goes *above* the ramp, so it is the only one the ink
+    // above stops fitting: a cap this bright takes dark type, which the light board has always
+    // done and the dark one needs for the same reason
+    &.wrong {
+      color: var(--tt-wrong-ink);
+      background-image: linear-gradient(to bottom,
+        var(--tt-wrong-top), var(--tt-wrong-bottom));
+      // and it is the one cap that is *down* without being held: the colour says what happened
+      // and the geometry says it again, so the two carry it together even where one of them
+      // cannot be seen. the wall takes the cap's own bottom stop, as a pressed key's does
       top: 2px;
-      border-bottom: 1px solid #afafaf;
-      box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.05), inset 0 1px 0px rgba(0, 0, 0, 0.3);
+      border: none;
+      border-bottom: 1px solid var(--tt-wrong-bottom);
+      box-shadow: 1px 1px 0 var(--tt-cap-seat), inset 0 1px 0px var(--tt-cap-sunk);
       &:before, &:after {
         border: none;
         box-shadow: none;
       }
     }
-    &.wrong {
-      background-image: linear-gradient(to bottom, #ffa5a5, #FF4D4D);
-    }
+    // the next key keeps the board's own ink: it is a *deeper* cap than the rest rather than a
+    // brighter one, which is also what keeps the lit corner above it and the key looking pressable
     &.toType {
-      background-image: linear-gradient(to bottom, #cfb5ff, #b286ff);
+      background-image: linear-gradient(to bottom,
+        var(--tt-cap-next-top), var(--tt-cap-next-bottom));
+    }
+    // being pressed is geometry here rather than paint: the cap goes down and whichever colour
+    // won keeps it. that is the whole difference between this treatment and the three that fill
+    // a pressed key with ink
+    &.pressed {
+      border: none;
+      top: 2px;
+      // the wall does not go away, it takes the face's own bottom stop and stops being visible.
+      // one token now, so the two can no longer drift apart
+      border-bottom: 1px solid var(--tt-cap-bottom);
+      box-shadow: 1px 1px 0 var(--tt-cap-seat), inset 0 1px 0px var(--tt-cap-sunk);
+      &:before, &:after {
+        border: none;
+        box-shadow: none;
+      }
     }
   }
 }
 
+// one arc read outwards from the middle of the board: the two index fingers are its warm end and
+// the pinkies its cool one, so the colour says how far from the home position a key is. the two
+// index fingers keep a hue each rather than sharing one, which is what makes this five colours
+// where the design's own treatments have four
 .classic:not(.noFingers) {
   .key {
     &[data-finger="left-index"] {
-      background-image: linear-gradient(to bottom, #ffd9b2, #ffc07e);
+      background-image: linear-gradient(to bottom,
+        var(--tt-cap-left-index-top), var(--tt-cap-left-index-bottom));
     }
     &[data-finger="right-index"] {
-      background-image: linear-gradient(to bottom, #fff5b2, #ffef7e);
+      background-image: linear-gradient(to bottom,
+        var(--tt-cap-right-index-top), var(--tt-cap-right-index-bottom));
     }
     &[data-finger="middle"] {
-      background-image: linear-gradient(to bottom, #d0f1a6, #b0e86a);
+      background-image: linear-gradient(to bottom,
+        var(--tt-cap-middle-top), var(--tt-cap-middle-bottom));
     }
     &[data-finger="ring"] {
-      background-image: linear-gradient(to bottom, #a1eeff, #63e3ff);
+      background-image: linear-gradient(to bottom,
+        var(--tt-cap-ring-top), var(--tt-cap-ring-bottom));
     }
     &[data-finger="pinky"] {
-      background-image: linear-gradient(to bottom, #aeeecc, #78e2aa);
+      background-image: linear-gradient(to bottom,
+        var(--tt-cap-pinky-top), var(--tt-cap-pinky-bottom));
     }
-    // the state colours are the same paint as a finger's, so they have to be said again here
-    // or the finger would win on specificity and a wrong key would stay green
+    // the state colours are the same paint as a finger's, so they have to be said again here or
+    // the finger would win on specificity and a wrong key would stay green. the label does not
+    // need repeating: no finger rule sets one
     &.wrong {
-      background-image: linear-gradient(to bottom, #ffa5a5, #FF4D4D);
+      background-image: linear-gradient(to bottom,
+        var(--tt-wrong-top), var(--tt-wrong-bottom));
     }
     &.toType {
-      background-image: linear-gradient(to bottom, #cfb5ff, #b286ff);
+      background-image: linear-gradient(to bottom,
+        var(--tt-cap-next-top), var(--tt-cap-next-bottom));
     }
   }
 }
@@ -171,9 +196,17 @@
     line-height: 44px;
     color: var(--tt-chrome);
     border-bottom: 2px solid var(--tt-key);
+    // the rule alone carries the whole treatment, so the two states that have to be seen get a
+    // second thing to say it with: the colour bleeds up off the rule for a few pixels. there is
+    // no box here to press in, which is what the other three use.
+    //
+    // the next key's bleed is the shorter of the two — 8px against the mistyped key's 10 — because
+    // it stands under the letter the visitor is reading rather than under one they have already
+    // got wrong, and a glow tall enough to reach the letter is a glow that makes it harder to read
     &.toType {
-      color: var(--tt-gold-text);
-      border-bottom: 4px solid var(--tt-gold);
+      color: var(--tt-next-text);
+      border-bottom: 4px solid var(--tt-next);
+      box-shadow: inset 0 -8px 10px -8px var(--tt-next);
     }
     &.pressed {
       color: var(--tt-ink);
@@ -182,26 +215,30 @@
     &.wrong {
       color: var(--tt-error);
       border-bottom: 4px solid var(--tt-error);
+      box-shadow: inset 0 -10px 12px -10px var(--tt-error);
     }
   }
 }
 
 .plain:not(.noFingers) {
   .key {
-    &[data-finger$="index"], &[data-finger="thumb"] {
+    &[data-finger="left-index"], &[data-finger="thumb"] {
       border-bottom-color: var(--tt-fing-1-line);
     }
-    &[data-finger="middle"] {
+    &[data-finger="right-index"] {
       border-bottom-color: var(--tt-fing-2-line);
     }
-    &[data-finger="ring"] {
+    &[data-finger="middle"] {
       border-bottom-color: var(--tt-fing-3-line);
     }
-    &[data-finger="pinky"] {
+    &[data-finger="ring"] {
       border-bottom-color: var(--tt-fing-4-line);
     }
+    &[data-finger="pinky"] {
+      border-bottom-color: var(--tt-fing-5-line);
+    }
     &.toType {
-      border-bottom-color: var(--tt-gold);
+      border-bottom-color: var(--tt-next);
     }
     &.wrong {
       border-bottom-color: var(--tt-error);
@@ -218,40 +255,53 @@
     border-radius: var(--tt-radius-key);
     line-height: 48px;
     &.toType {
-      color: var(--tt-gold-text);
-      border-color: var(--tt-gold);
-      background: var(--tt-gold-tint);
+      color: var(--tt-next-text);
+      border-color: var(--tt-next);
+      background: var(--tt-next-tint);
+      // a second ring inside the border, because a tint this light is carried by its edge
+      box-shadow: inset 0 0 0 1px var(--tt-next);
     }
-    // the two live states are the one place these treatments leave the wash: a colour the
-    // board does not otherwise use is what makes a keystroke readable at speed
+    // a pressed key is pushed in rather than filled. it used to take the ink outright, which
+    // made the loudest thing on the board the one state the visitor is not looking at — the eye
+    // is on the line, and what a keystroke has to say is *that* it landed rather than where.
+    // the finger's own colour stays underneath, so the board does not lose its map mid-word
     &.pressed {
-      color: var(--tt-bg);
       border-color: transparent;
-      background: var(--tt-ink);
+      box-shadow: inset 0 2px 5px var(--tt-key-sunk), inset 0 0 0 1px var(--tt-key);
     }
+    // the mistyped key keeps the fill, and is pressed in as well: colour says what happened and
+    // the box says it again, which is what `classic` does with its geometry. the red is the
+    // board's own rather than --tt-error, so a mistyped key looks the same whichever treatment is
+    // on — on the light theme those two were a brick and a bright red, which read as two
+    // different events. --tt-error is still what a mistyped *letter* goes, in the line and in a
+    // form: that one is text and needs a contrast a fill does not
     &.wrong {
-      color: var(--tt-bg);
+      color: var(--tt-wrong-ink);
       border-color: transparent;
-      background: var(--tt-error);
+      background: var(--tt-wrong-bottom);
+      box-shadow: inset 0 2px 5px var(--tt-key-sunk);
     }
   }
 }
 
-// one hue per finger, mirrored across the hands: the same colour left and right, so the
-// symmetry of the two hands reads before anything else does
+// one hue per finger, read outwards from the middle of the board: the two index fingers differ,
+// as they do on `classic`, so a finger means the same thing whichever treatment is on
 .wash:not(.noFingers) {
   .key {
-    &[data-finger$="index"], &[data-finger="thumb"] {
+    &[data-finger="left-index"], &[data-finger="thumb"] {
       background: var(--tt-fing-1);
     }
-    &[data-finger="middle"] {
+    &[data-finger="right-index"] {
       background: var(--tt-fing-2);
     }
-    &[data-finger="ring"] {
+    &[data-finger="middle"] {
       background: var(--tt-fing-3);
     }
-    &[data-finger="pinky"] {
+    &[data-finger="ring"] {
       background: var(--tt-fing-4);
+    }
+    &[data-finger="pinky"] {
+      background: var(--tt-fing-5);
     }
   }
 }
@@ -288,28 +338,28 @@
   }
 }
 
-// the two token treatments say their states again after the wash, for the same reason
-// classic does: a background set by the finger would otherwise outrank one set by a state.
-// [data-key] carries weight rather than selecting anything — every key has one — because
-// temperature matches a finger two attributes deep ([data-hand] and [data-finger]) and so
-// outranks a state written at the wash's one attribute. Without it a pressed or mistyped key
-// there kept its warm/cool wash, and the keystroke read as nothing having happened
+// the two token treatments say their states again after the wash, for the same reason classic
+// does: a background set by the finger would otherwise outrank one set by a state. [data-key]
+// carries weight rather than selecting anything — every key has one — because temperature matches
+// a finger two attributes deep ([data-hand] and [data-finger]) and so outranks a state written at
+// the wash's one attribute. Without it a mistyped key there kept its warm/cool wash, and the
+// keystroke read as nothing having happened.
+//
+// a *pressed* key is deliberately absent from this list now: it no longer paints a background at
+// all, so the finger's own colour is what it presses in — the board keeps its map mid-word
 .wash:not(.noFingers), .temperature:not(.noFingers) {
   .key[data-key] {
     &.toType {
-      background: var(--tt-gold-tint);
-    }
-    &.pressed {
-      background: var(--tt-ink);
+      background: var(--tt-next-tint);
     }
     &.wrong {
-      background: var(--tt-error);
+      background: var(--tt-wrong-bottom);
     }
   }
 }
 
 // last in the file on purpose, and matched on [data-key] to carry the weight of a state rule:
-// the label colour is set by every treatment above, the gold of the next key included, and a
+// the label colour is set by every treatment above, the next key's own included, and a
 // keyboard with the letters off must not read out the one letter it is waiting for. the key
 // keeps its width, so the board does not move when the setting changes
 .unlabelled .key[data-key] {

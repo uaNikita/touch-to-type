@@ -117,8 +117,9 @@ front of the visitor rather than against the chrome around them, and it is their
 than the interface's — though there is no size control in `LineSettings` yet.
 `typing-text.module.scss` carries the number and what the design mock's own value means, as
 `calc(34px * var(--tt-line-scale))` — see the reading modes below for what multiplies it. The
-three keyboards keep their px sizes for the same reason they keep their colours — they are
-outside the system by decision.
+keyboards keep their px sizes by the same decision: they are a drawing of a board rather than a
+piece of text. Their colours are the system's, which is a separate question and answered the
+other way.
 
 **The line has three reading modes and they are one family tree.** `sans` is Inter, the face the
 interface is already in; `serif` is Source Serif 4 and `mono` is Source Code Pro, which share a
@@ -165,29 +166,80 @@ Three rules the design turns on, and each of them is why a token exists rather t
   caret is not ahead of anything. One rule for all three modes, since they share
   `components/TypingText`.
 
-The keyboard (`keypad.module.scss`) is **deliberately outside the system** — the finger colours are
-the app's own and were kept as drawn, and so are its px sizes: it is a drawing of a physical
-board rather than a piece of text, and has no business growing with a font setting. Its key
-labels are pinned to a literal ink rather than inheriting one, since the caps do not change
-with the theme and a `--tt-ink` label would go near-white on a light grey key. That is true of the
-**`classic`** treatment only, which is what that keyboard now is: `user.keypad.design` picks
-between it and the design's three, and those three are drawn in tokens and do follow the theme.
+The keyboard (`keypad.module.scss`) is **outside the size system and inside the colour one** — its
+px sizes are kept as drawn, because it is a drawing of a physical board rather than a piece of
+text and has no business growing with a font setting. Its colours are tokens like everything
+else. That split matters for **`classic`**, the treatment that is that keyboard: `user.keypad.design`
+picks between it and the design's three, and all four follow the theme now. Classic's own set is
+**`--tt-cap-*`**, and what is its own there is the *cap* rather than the colours on it: each one is
+a two-stop gradient rather than a wash, because it draws an *object* — a lit corner, a face
+turning away from the light, a rolled edge, a skirt and a wall. The fingers are five hues of its own,
+read outwards from the middle of the board — amber under the index fingers, then ochre, warm green,
+jade, and a steel blue at the pinkies — so the colour says how far from the home position a key
+is, and the edges, which are two solid columns of one colour, get the quietest end of the arc. All
+five carry **one chroma**, taken from the weakest hue's srgb ceiling at that lightness rather than
+each hue's own (0.078 light, 0.062 dark): srgb gives amber 0.078 where it gives green 0.191, so
+painting each as loud as it can go makes a board where the middle finger shouts and the index does
+not. **Red and violet are absent by construction** — they are the two states', and a finger
+wearing either would argue with a mistyped key or with the key you are about to press. The dark
+half is derived from the light one by a single translation in oklch, so every step inside the cap
+keeps the size it has on paper and only the room moves — the one relationship that inverts is the
+cap against its ground, since an object darker than a dark page sinks into it.
 
-**The finger inks are the design's, and they are in `_tokens.scss` like every other colour** —
-`--tt-fing-1…4` (a wash) with `--tt-fing-1…4-line` (the same hue at rule weight), and
-`--tt-warm-1…4` / `--tt-cool-1…4` for the temperature treatment. They are `oklch` and **all at
-one lightness on purpose**: no finger is allowed to shout, because gold is spoken for by the key
-the line is waiting on. The temperature set is the one exception and varies by saturation rather
-than hue — that is what makes the *hand* legible before the letter is read. Don't reach for a
-literal here either; the two sets have a dark half.
+**The two states are the exception and are deliberately the loudest caps on the board**, which is
+what the quiet fingers buy. They are classic's own violet and red rather than gold: gold is the
+caret's, and the key you are about to press is not a piece of chrome. They also *leave* the cap's
+lightness, and that is load-bearing rather than taste: hue is the first thing colour deficiency
+takes away, so a state sitting on the ramp with the fingers separates by lightness or it does not
+separate at all (ΔE 2.2 under deuteranopia at one lightness, 20.5 here). Being pressed stays
+geometry: the cap goes down and whichever paint won keeps it, where the other three fill a pressed
+key with ink. A state cap carries `--tt-cap-state-ink`, the dark type a bright cap wants — the
+ink in the light theme, the ground in the dark one, which are the same thing said twice. Its key
+labels otherwise inherit `--tt-ink` like every other treatment's; they were pinned to a literal
+only while the caps themselves were.
+
+**The finger inks are in `_tokens.scss` like every other colour, and every treatment now says the
+same thing with them** — `--tt-fing-1…5` (a wash) with `--tt-fing-1…5-line` (the same hue at rule
+weight), and `--tt-warm-1…4` / `--tt-cool-1…4` for the temperature treatment. **Five rather than
+the design's four**, because the two index fingers carry a hue each: `classic` always drew them
+apart, and the rest of the board agrees with it now rather than mirroring across the hands, so a
+finger means one thing whichever treatment is on.
+
+They are one arc read outwards from the middle of the board — amber, ochre, warm green, jade,
+steel blue at the pinkies — and **red and indigo are absent from it by construction**: those are
+the two states', and a finger wearing either would argue with a mistyped key or with the one you
+are about to press. They are `oklch`, **all at one lightness and all at one chroma**, the latter
+taken from the weakest hue's srgb ceiling at that lightness rather than each hue's own — at 0.94
+amber has 0.032 where green has 0.142, so painting each as loud as it can go would make a board
+where the middle finger shouts and the index does not. No finger is allowed to shout, because the
+next key is. The temperature set is the one exception and varies by saturation rather than hue —
+that is what makes the *hand* legible before the letter is read. Don't reach for a literal here
+either; every set has a dark half.
+
+**`--tt-next` · `--tt-next-text` · `--tt-next-tint` is the key you are about to press**, and it is
+indigo rather than gold on all four treatments. Gold is the caret's: the board pointing at a key
+in the line's own colour made the two compete rather than agree, and it is the one accent a
+visitor asked to be rid of here. It is still the app's everywhere else — the caret, the header's
+underline, the logo, a focused field. The three weights follow gold's own pattern because they do
+the same three jobs: a rule, a label, and the wash behind them.
 
 Four treatments over one geometry, all in `keypad.module.scss` and all painting the same board:
 `classic` (the 3D cap), `plain` (no key at all — the letter stands on its finger's rule),
-`wash` (one hue per finger, mirrored across the hands) and `temperature` (left hand warm,
-right hand cool). Two things they share and neither is optional: **a state outranks a finger**,
-so every treatment repeats, after the colour a finger set, whichever state rules paint the same
-property the finger did — `wrong` and `next` under `classic` and `plain`, all three under `wash`
-and `temperature`, whose fingers set the background that `pressed` also sets. A background from
+`wash` (one hue per finger, read outwards from the middle of the board) and `temperature` (left
+hand warm, right hand cool — the one treatment whose vocabulary is its own, because it answers
+*which hand* rather than which finger). Two things they share and neither is optional: **a state
+outranks a finger**, so every treatment repeats, after the colour a finger set, whichever state
+rules paint the same property the finger did — `wrong` and `next` in all four. `pressed` is no
+longer among them anywhere: on `classic` it is geometry, and on the flat three it presses the key
+in with an inset shadow instead of filling it, so the finger's colour stays underneath and the
+board keeps its map mid-word. It used to take `--tt-ink` outright, which made the loudest thing on
+the board the one state nobody is looking at — the eye is on the line, and what a keystroke has to
+say is *that* it landed rather than where.
+
+**Every state that matters carries two channels rather than one.** A mistyped key is red *and*
+pressed in — sunk on `classic`, an inset shadow under the fill on `wash` and `temperature`, the
+colour bleeding up off the rule on `plain`, which has no box to press. The next key is a colour
+*and* an edge: its own ring inside the border on the flat three, the deepest cap on `classic`. A background from
 `[data-finger]` and one from `.wrong` are the same specificity, and without the repeat a
 mistyped key stays green. **The finger stays a `data-` attribute rather than becoming a class**
 for that reason as much as any: it is data the component already carries, and leaving it out of
