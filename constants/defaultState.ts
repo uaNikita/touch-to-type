@@ -118,12 +118,15 @@ export interface LineSettings {
   caretMovement: typeof SETTING_VALUES.lineCaretMovement[number];
 }
 
-// how the on-screen keyboard is drawn, and what it is allowed to give away. `classic` is the
-// keyboard this app has always had — a 3D keycap with its own finger colours, deliberately
-// outside the token system. the other three are the design's, and they paint the same keys:
-// `plain` stands each letter on its finger's rule with no key around it, `wash` gives each
-// finger one hue mirrored across both hands, `temperature` makes the left hand warm and the
-// right cool with saturation falling off towards the pinky
+// how the on-screen keyboard is drawn, and what it is allowed to give away. three of the four
+// colour a key by the finger that reaches it and differ only in the drawing — `wash` is a flat
+// filled key (*Flat keys*, and the one a visitor starts on), `classic` the moulded 3D cap this
+// app has always had (*Keycaps*), `plain` no key at all with the letter standing on its finger's
+// rule (*Underlines*). `temperature` is the odd one and colours by hand instead: the left warm
+// and the right cool, saturation falling off towards the pinky.
+//
+// the stored values keep their old names and the labels do not match them any more, which is on
+// purpose — a rename here is a database migration and a value already in every visitor's cookie
 export interface KeypadSettings {
   design: typeof SETTING_VALUES.keypadDesign[number];
   labels: boolean;
@@ -258,9 +261,10 @@ export const defaults: DefaultState = {
     },
 
     keypad: {
-      // the keyboard the app already had. the three from the design are offered beside it
-      // rather than in place of it — this one is what every screenshot of the app shows
-      design: 'classic',
+      // the flat key, which is the quietest of the three that colour by finger: it teaches the
+      // same map as the moulded cap without drawing a second object under the line. the cap is
+      // still there for anyone who wants it, one press away in the gear beside the board
+      design: 'wash',
       labels: true,
       fingerColours: true,
       nextKey: true,

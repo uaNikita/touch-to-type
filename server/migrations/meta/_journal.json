@@ -99,6 +99,13 @@
       "when": 1788272057665,
       "tag": "0013_shiny_tusk",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1789381956673,
+      "tag": "0014_amazing_sentinels",
+      "breakpoints": true
     }
   ]
 }

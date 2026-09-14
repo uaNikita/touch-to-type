@@ -1,0 +1,1 @@
+ALTER TABLE "user_settings" ALTER COLUMN "keypad_design" SET DEFAULT 'wash';

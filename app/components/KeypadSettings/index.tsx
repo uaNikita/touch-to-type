@@ -51,18 +51,17 @@ const KeypadSettings = () => {
 
       <Setting
         title="Design"
-        hint="Classic is the keyboard this app has always drawn. The other three are the
-              design's: a letter on its finger's rule, one hue per finger, or a warm left hand
-              and a cool right one."
+        hint="The first three colour a key by the finger that reaches it. Warm and cool does it by
+              hand instead."
       >
         <Segmented
           name="Design"
           value={keypad.design}
           onChange={design => set({ design })}
           options={[
-            { value: 'classic', label: 'Classic' },
-            { value: 'plain', label: 'Typeplate' },
-            { value: 'wash', label: 'Finger pairs' },
+            { value: 'wash', label: 'Flat keys' },
+            { value: 'classic', label: 'Keycaps' },
+            { value: 'plain', label: 'Underlines' },
             { value: 'temperature', label: 'Warm and cool' },
           ]}
         />

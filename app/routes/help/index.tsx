@@ -340,9 +340,10 @@ const Block = () => (
         </li>
         <li>
           <strong>Beside the keyboard.</strong> Which layout you are on — English, Russian, or the
-          Russian typewriter arrangement — and which of four drawings the board wears: the classic
-          keycaps, a bare typeplate, one colour per finger, or warm for your left hand and cool for
-          your right. Then three hints you can switch off: the letters on the keys, the finger
+          Russian typewriter arrangement — and which of four drawings the board wears: flat keys,
+          moulded keycaps, underlines with no key at all, or warm for your left hand and cool for
+          your right. The first three colour a key by the finger that reaches it; the last by
+          hand. Then three hints you can switch off: the letters on the keys, the finger
           colours, and the highlight on the next key. There is also a soft click on correct
           keystrokes, off by default.
         </li>
