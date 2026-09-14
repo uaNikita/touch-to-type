@@ -189,7 +189,7 @@ The app serves on **port 5550**, and in development the HMR websocket shares it.
 Package manager: **Yarn 4.18** (`.yarnrc.yml`, `nodeLinker: node-modules`), with `yarn.lock`
 committed and no zero-installs.
 
-**There is one `resolutions` entry, and package.json cannot say why, so it says it here.**
+**There are two `resolutions` entries, and package.json cannot say why, so it says it here.**
 `@esbuild-kit/core-utils/esbuild` is pinned to `^0.25.4` to get GHSA-67mh-4wv8-2f99 (esbuild
 `<=0.24.2`: any website can read a response out of its dev server) off the tree. It arrived
 through `drizzle-kit`, which still depends on `@esbuild-kit/esm-loader` — deprecated, merged
@@ -200,6 +200,13 @@ still carries the dead dependency. The pin also makes the tree *smaller*: core-u
 the 0.25 esbuild drizzle-kit was already on, so the whole 0.18 copy is gone. Drop the entry when
 drizzle-kit drops the dependency, and check with `yarn npm audit --recursive`; the two
 `@esbuild-kit` lines it still prints are deprecation notices rather than vulnerabilities.
+
+`qs` is pinned to `^6.16.0` for the same kind of reason and a different shape of one: two
+moderate advisories (GHSA-x5fp-wj9c-mxmx, an array-limit bypass; GHSA-4mjr-xmp4-gh2g, a DoS
+through an attacker-controlled `isBuffer`) against the copy `express` pulls in, and express
+5.2.1 is itself the current release — so there is no version to upgrade *to*, only a floor to
+raise under it. Unlike the entry above this one is not dead code: every query string the app
+parses goes through it. Drop it when express ships a release depending on `qs` >= 6.16.
 
 `engines` asks for **Node ≥ 24.8**, and every part of that is load-bearing: nothing polyfills
 `fetch` any more; eslint 10 refuses to run below `^20.19 || ^22.13 || >=24`; and **type
