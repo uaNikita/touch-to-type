@@ -124,7 +124,7 @@ Architecture and code conventions: [CLAUDE.md](CLAUDE.md). Seven chapters of it 
 [typing-loop](.claude/skills/typing-loop/SKILL.md),
 [learn-and-practice](.claude/skills/learn-and-practice/SKILL.md),
 [statistic-page](.claude/skills/statistic-page/SKILL.md),
-[settings](.claude/skills/settings/SKILL.md) and
+[visitor-settings](.claude/skills/visitor-settings/SKILL.md) and
 [race-mode](.claude/skills/race-mode/SKILL.md) — so that a session only loads the one it needs;
 CLAUDE.md keeps a pointer and the load-bearing facts for each. What is left in CLAUDE.md itself is
 what applies to any edit.

@@ -1,5 +1,5 @@
 ---
-name: settings
+name: visitor-settings
 description: What a visitor can set and how each control behaves — the two /options tabs and what lives on each, ContextualSettings (the gear beside the line and the board) and why Escape closes it while an outside click does not, the whitespace pair, the four caret shapes and the smooth-movement mode, and the synthesised keystroke click. Use whenever you touch app/routes/options/, components/ContextualSettings, LineSettings, KeypadSettings, Segmented, Setting, utils/keySound.ts, the caret, or any user_settings field a control writes.
 ---
 

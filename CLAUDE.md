@@ -15,7 +15,7 @@ the rest of this file leans on.
 | `learn-and-practice` | `routes/home/`, `routes/practice/`, `constants/learn.ts`, `constants/metrics.ts`, `constants/texts.ts`, the seed |
 | `race-mode` | `routes/race/`, `controllers/modes/race/`, `constants/race.ts`, `race_results` |
 | `statistic-page` | `routes/statistic/`, a chart, a chart colour, `queries/statistic.mts` |
-| `settings` | `routes/options/`, a settings group, `ContextualSettings`, the caret, `keySound.ts` |
+| `visitor-settings` | `routes/options/`, a settings group, `ContextualSettings`, the caret, `keySound.ts` |
 | `styling` | any SCSS, or reaching for a colour, a size or a face |
 | `server` | anything under `server/`, or a route loader that imports from it |
 
@@ -1144,7 +1144,7 @@ ids are a contract with the mode names, because `ModeHead` builds the only link 
 Every number in `/help` is the number a constant actually uses, so a threshold changed is a
 sentence to change.
 
-**What a visitor can set is the `settings` skill.** Two of its rules are here:
+**What a visitor can set is the `visitor-settings` skill.** Two of its rules are here:
 **neither options page owns its settings** — `components/LineSettings` and
 `components/KeypadSettings` are the groups, and the pages are one of two ways in, the other
 being the gear beside the thing it changes — and **a setting applies as it is pressed**, so
