@@ -1,0 +1,7 @@
+# the one thing in front of the app: TLS from Let's Encrypt, renewed by itself, http → https,
+# and the race websocket, which reverse_proxy passes through with no setting of its own.
+# DOMAIN comes from .env through compose.yaml. express compresses nothing, so Caddy does
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:5550
+}

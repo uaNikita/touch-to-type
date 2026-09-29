@@ -156,6 +156,33 @@ Two switches that look alike: `SERVE_BUILD=1` serves the bundle from `build/` (t
 `start-prod`), while `NODE_ENV=production` switches the config file. Locally you only want
 the first — `production.cjs` expects Heroku variables and crashes without them.
 
+## Deploying
+
+`compose.yaml` is the whole deployment on one server: postgres, a one-off migration, the app, and
+Caddy in front for TLS. On a box with Docker, clone the repo, write a `.env` beside it (the
+*docker compose* section of `.env.example` says which names), point the domain's A record at the
+server, and:
+
+```bash
+docker compose up -d --build
+docker compose run --rm app node server/seed/catalogue.mts
+```
+
+The second line is once, to fill the catalogue. After that every deploy is:
+
+```bash
+git pull
+docker compose up -d --build
+docker image prune -f
+```
+
+It rebuilds the image, applies pending migrations through `server/migrate.mts` and replaces the
+app. A race in progress does not survive it. The prune drops the image it replaced, which
+otherwise stays on the disk for good. Backups are not part of it: set up a nightly `pg_dump` off
+the server, or the host's own disk backups.
+
+Mail goes out on port 587. Cloud hosts block 465 by default, Hetzner among them.
+
 ## Gotchas
 
 | Symptom | Cause |

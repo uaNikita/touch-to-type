@@ -1,0 +1,78 @@
+# the whole deployment on one server: postgres, the migrations, the app and Caddy in front.
+# `docker compose up -d --build` is a deploy — it rebuilds the image, applies any pending
+# migration, then replaces the app. the values come from .env beside this file; see the
+# docker compose section of .env.example.
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ttt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    # 18 keeps its data under a versioned directory inside this one, which is what makes a
+    # later pg_upgrade possible without a second volume
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "ttt"]
+      interval: 5s
+      retries: 10
+
+  # the same image with a different command, run to completion before the app is started
+  migrate:
+    build: .
+    image: touch-to-type
+    env_file: .env
+    environment: &database
+      dbhost: db
+      dbport: "5432"
+      dbuser: postgres
+      dbpassword: ${POSTGRES_PASSWORD}
+    command: ["node", "server/migrate.mts"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    image: touch-to-type
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *database
+      PUBLIC_URL: https://${DOMAIN:?set DOMAIN in .env}
+      # the only proxy is Caddy, and the fixed subnet below is how it can be named: better-auth
+      # then reads the visitor's address out of the X-Forwarded-For Caddy writes, rather than
+      # putting every visitor in one rate-limit bucket
+      TRUSTED_PROXIES: 172.30.0.0/24
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+
+volumes:
+  pgdata:
+  # the certificates live here — losing it means asking Let's Encrypt again, which is rate-limited
+  caddy_data:
+  caddy_config:
