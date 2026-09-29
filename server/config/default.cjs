@@ -11,7 +11,7 @@ module.exports = {
   // default on purpose: a forgotten environment variable must not open it
   allowIndexing: false,
   // the origin canonical and og:url are built from. empty means both are omitted
-  // rather than emitted wrong, which is what an unset PUBLIC_URL gives on heroku
+  // rather than emitted wrong, which is what an unset PUBLIC_URL gives in production
   publicUrl: 'http://localhost:5550',
 
   // how better-auth is to work out which address a request came from — server/auth.mts is the

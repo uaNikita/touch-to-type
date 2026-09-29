@@ -135,9 +135,10 @@ it does not. `SERVE_BUILD=1`, which never constructs Vite, restarts zero times u
 
 **Two switches that look like one.** `SERVE_BUILD=1` makes the server use `build/` — the built
 `build/server/index.js` plus `express.static('build/client')` — instead of Vite. `NODE_ENV`
-separately drives which file the `config` package reads. Heroku sets `NODE_ENV=production`,
-which implies `SERVE_BUILD`; locally you want `SERVE_BUILD` alone, because `production.cjs`
-expects Heroku's env vars and dies without them. That is what `start-prod` does.
+separately drives which file the `config` package reads. The production image sets
+`NODE_ENV=production`, which implies `SERVE_BUILD`; locally you want `SERVE_BUILD` alone, because
+`production.cjs` expects the env vars `compose.yaml` hands the container and dies without them.
+That is what `start-prod` does.
 
 **PostgreSQL must be running on `localhost:5432`, db `ttt`** — see
 `server/config/default.cjs`.
@@ -204,11 +205,12 @@ parses goes through it. Drop it when express ships a release depending on `qs` >
 `engines` asks for **Node ≥ 24.8**, and every part of that is load-bearing: nothing polyfills
 `fetch` any more; eslint 10 refuses to run below `^20.19 || ^22.13 || >=24`; and **type
 stripping runs `.ts` directly, unflagged and without a warning**, which is what lets
-`server/**` be typescript at all — it is the one part of the tree no bundler touches. Heroku
-has no version pinned anywhere else, so this field is what keeps the dyno off an older one.
+`server/**` be typescript at all — it is the one part of the tree no bundler touches. In
+production the version is the Dockerfile's `node:24-slim` rather than this field, so the two
+move together.
 
-Node runs `server/index.mts` with no transpile in front of it — `npm start` and the `Procfile`
-both point at that file. What it loads from there differs: vite's module graph in development,
+Node runs `server/index.mts` with no transpile in front of it — `npm start` and the Dockerfile's
+`CMD` both point at that file. What it loads from there differs: vite's module graph in development,
 `build/server/index.js` under `SERVE_BUILD`.
 
 **`package.json` says `"type": "module"` and the whole tree is ESM.** The only `require` left
@@ -243,8 +245,8 @@ build reaches is bundled into `build/server/assets/`, so a path resolved from th
 directory points at the bundle rather than at the source tree. Two places read files that way
 and both now resolve from `process.cwd()` instead: `server/config.mts` finding
 `server/config/`, and `server/email-templates/index.mts` reading the two html files. Every way
-the process starts runs from the project root — `npm start`, `start-prod`, the `Procfile`,
-drizzle-kit — so cwd is the reliable anchor. `server/index.mts` still uses
+the process starts runs from the project root — `npm start`, `start-prod`, the image (whose
+`WORKDIR` is the root), drizzle-kit — so cwd is the reliable anchor. `server/index.mts` still uses
 `import.meta.dirname` and is right to: node runs that one itself.
 
 `import.meta.env.SSR` is what tells a render from the browser, in the two isomorphic guards in
@@ -359,6 +361,33 @@ directly. When in doubt, use a relative path; it works on both sides.
 
 There is deliberately **no `server/*` alias**, for that reason: it would read better in the two
 or three route modules whose loader reaches the server, and it would be a trap everywhere else.
+
+## Deployment
+
+**`compose.yaml` is the whole deployment, on one server**: postgres, a one-off `migrate`, the app
+and Caddy in front. `readme.md` has the commands; what follows is why it is shaped that way. It is
+on Hetzner today, and nothing in those files knows it — the host is a VPS with Docker and nothing
+more, so moving is a `git clone` somewhere else.
+
+- **One server because the mode is one process.** Races live in memory and Socket.IO holds a
+  socket per racer, so a second replica would split the lobby in two. That is also why nothing
+  serverless can host it. The redis-backed `store.mts` under [Known issues](#known-issues) is
+  what would lift it.
+- **`server/migrate.mts` rather than `npm run db-migrate`**, because drizzle-kit is a
+  devDependency and the image carries none. drizzle-orm's own migrator reads the same folder
+  and keeps the same journal table, so a database migrated by either is current for the other.
+- **The image carries the source as well as the bundle.** Node runs `server/index.mts` itself,
+  and the sockets, the migrator and the seed are all on node's side of the split. `node_modules`
+  is copied before the source so a code-only deploy reuses that layer.
+- **The image runs `react-router build` alone**, not `npm run build` — see
+  [ESLint](#eslint) for what guards a deploy instead.
+- **`TRUSTED_PROXIES` names Caddy by a fixed subnet**, which is the only reason `compose.yaml`
+  declares its network. Caddy discards an `X-Forwarded-For` a client sends, so the chain the
+  app sees cannot be spoofed.
+- **Mail goes out on 587.** Cloud hosts block outgoing 25 and 465 against spam, Hetzner among
+  them; `server/utils/transporter.mts` says so beside the port.
+- **`/privacy` names the host**, as one of the two services that see a visitor's data. Moving
+  is a sentence to change there.
 
 ## Head metadata and the app's name
 
@@ -934,9 +963,10 @@ there for the same reason and is easy to miss, because it is gitignored: it is r
 material rather than source, and the mock's generated runtime alone is 850 errors deep — enough
 to fail `npm run build`, which runs the lint.
 
-`npm run build` runs `npm run lint`, `npm run typecheck` and `npm test`, stopping on any, so a
-broken build never reaches Heroku. `npm start` does **not** run them — do it yourself while
-working.
+`npm run build` runs `npm run lint`, `npm run typecheck` and `npm test`, stopping on any. The
+image does not — it runs `react-router build` alone, since a deploy should not fail on what CI
+already passed — so what keeps a broken build off the server is deploying a master CI is green
+on. `npm start` does **not** run them either — do it yourself while working.
 
 ### TypeScript
 

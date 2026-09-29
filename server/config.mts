@@ -22,7 +22,7 @@ if (fs.existsSync(envFile)) {
 // the project root, not this module's own directory. app.mts is the entry of the ssr build, so
 // this file is bundled into build/server/assets/ — and import.meta.url would then name a
 // directory with no config/ under it at all. every way the process is started runs from the
-// root: npm start, start-prod, the Procfile, and drizzle-kit loading drizzle.config.mts
+// root: npm start, start-prod, the docker image, and drizzle-kit loading drizzle.config.mts
 process.env.NODE_CONFIG_DIR = path.join(process.cwd(), 'server/config');
 
 // the assignment above has to happen before the config package is first evaluated,

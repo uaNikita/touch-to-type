@@ -133,8 +133,9 @@ const Block = () => (
 
       <p>
         Two services are involved because they have to be: the site and its PostgreSQL database
-        run on Heroku, and the two emails it ever sends — confirm your address, reset your
-        password — go out through Gmail. Neither is handed anything beyond what it needs for that.
+        run on a server rented from Hetzner, in the EU, and the two emails it ever sends —
+        confirm your address, reset your password — go out through Gmail. Neither is handed
+        anything beyond what it needs for that.
       </p>
 
       <p>

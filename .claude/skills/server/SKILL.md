@@ -331,4 +331,5 @@ declares no secret at all** — `database`, `mail`, `googleAuth`, `port`, `allow
 `publicUrl`, `clientIp` and nothing else, with `mail`'s OAuth trio and `googleAuth`'s pair read
 out of the environment inside `default.cjs` the way the database credentials are;
 the two real secrets (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never enter the config
-layer at all. Deploy target is Heroku (`Procfile`, `heroku-postbuild`).
+layer at all. What deploys it is `compose.yaml` on one server, which sets every one of
+those names but the secrets — CLAUDE.md's `## Deployment` says why it is one server.

@@ -42,7 +42,7 @@ and falls back to the `tt_anonymous_id` cookie for someone watching without an a
 (`server/controllers/modes/race/socket.mts`).
 
 **Races live in `store.mts`, and that module is the seam rather than the storage.** Behind it is
-still a module-level array, so races don't survive a restart and won't work across dynos — but
+still a module-level array, so races don't survive a restart and won't work across processes — but
 nothing outside that file knows it, which is what makes redis a change to one module instead of
 to `Race`. The two lookups carry the rules the array cannot, and both were bugs before they were
 functions: **`findByParticipant` ignores a finished race** (it used to answer with any race

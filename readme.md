@@ -132,7 +132,7 @@ what applies to any edit.
 ## Configuration
 
 `server/config/` is read by the `config` package: `default.cjs` for development,
-`production.cjs` for Heroku environment variables. They are the only CommonJS files left —
+`production.cjs` for the environment variables `compose.yaml` sets. They are the only CommonJS files left —
 `config` resolves them by name and `require`s them. Everything reads them through
 `server/config.mts`, which is where the expected shape is written down.
 
@@ -154,7 +154,7 @@ is set in production.
 
 Two switches that look alike: `SERVE_BUILD=1` serves the bundle from `build/` (that's
 `start-prod`), while `NODE_ENV=production` switches the config file. Locally you only want
-the first — `production.cjs` expects Heroku variables and crashes without them.
+the first — `production.cjs` expects the deployment's variables and crashes without them.
 
 ## Deploying
 
@@ -193,7 +193,7 @@ Mail goes out on port 587. Cloud hosts block 465 by default, Hetzner among them.
 | `db-migrate` hangs on its spinner | the same thing — drizzle-kit doesn't report the failure |
 | `403 MISSING_OR_NULL_ORIGIN` | better-auth needs an `Origin` header; `curl` and bare `fetch` don't send one |
 | `npm run build` fails on working code | it starts with the linter — look further up the log |
-| the server won't listen, or can't reach postgres, right after you set `NODE_ENV=production` | that switches the config to `production.cjs`, which expects Heroku's variables — unset, they give an undefined host and a `NaN` port |
+| the server won't listen, or can't reach postgres, right after you set `NODE_ENV=production` | that switches the config to `production.cjs`, which expects the deployment's variables — unset, they give an undefined host and a `NaN` port |
 | every page 500s with `Invalid context value provided to handleRequest` | `--conditions development` is missing — run through `npm start`, not bare `node` |
 | a missing `build/server/index.js` | `SERVE_BUILD=1` without a build; run `npm run build` |
 | `/practice` or `/race` never hands you a text | the catalogue is empty — run `npm run db-seed` |
