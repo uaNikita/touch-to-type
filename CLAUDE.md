@@ -177,19 +177,13 @@ The app serves on **port 5550**, and in development the HMR websocket shares it.
 Package manager: **Yarn 4.18** (`.yarnrc.yml`, `nodeLinker: node-modules`), with `yarn.lock`
 committed and no zero-installs.
 
-**There are two `resolutions` entries, and package.json cannot say why, so it says it here.**
-
-- `@esbuild-kit/core-utils/esbuild` → `^0.25.4` takes GHSA-67mh-4wv8-2f99 (esbuild `<=0.24.2`:
-  any website can read a response out of its dev server) off the tree. It comes through
-  drizzle-kit's dead `@esbuild-kit/esm-loader` dependency — installed, never loaded — which the
-  current drizzle-kit (0.31.10) still carries. The pin also removes a whole 0.18 esbuild copy.
-  Drop it when drizzle-kit drops that dependency; check with `yarn npm audit --recursive`, whose
-  two `@esbuild-kit` lines are deprecation notices, not vulnerabilities.
-- `qs` → `^6.16.0` lifts the copy `express` pulls in past two moderate advisories
-  (GHSA-x5fp-wj9c-mxmx, an array-limit bypass; GHSA-4mjr-xmp4-gh2g, a DoS through an
-  attacker-controlled `isBuffer`). express 5.2.1 is current, so there is nothing to upgrade to,
-  only a floor to raise. This one is live code: every query string goes through it. Drop it when
-  express depends on `qs` >= 6.16.
+**There is one `resolutions` entry, and package.json cannot say why, so it says it here.**
+`@esbuild-kit/core-utils/esbuild` → `^0.25.4` takes GHSA-67mh-4wv8-2f99 (esbuild `<=0.24.2`:
+any website can read a response out of its dev server) off the tree. It comes through
+drizzle-kit's dead `@esbuild-kit/esm-loader` dependency — installed, never loaded — which the
+current drizzle-kit (0.31.11) still carries. The pin also removes a whole 0.18 esbuild copy.
+Drop it when drizzle-kit drops that dependency; check with `yarn npm audit --recursive`, whose
+two `@esbuild-kit` lines are deprecation notices, not vulnerabilities.
 
 `engines` asks for **Node ≥ 24.8**, and every part of that is load-bearing: nothing polyfills
 `fetch` any more; eslint 10 refuses to run below `^20.19 || ^22.13 || >=24`; and **type
