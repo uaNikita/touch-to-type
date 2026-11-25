@@ -35,27 +35,26 @@ zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL 
 Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
 Russian typewriter layout).
 
-~15k lines of code (plus ~3k of scss), and **seven test files**: `store/index.test.ts` (over
-the store's actions, the layer SSR never reaches and the browser is otherwise the only way to),
-`constants/learn.test.ts` (over the learn mode's progression rules, which the browser and
-the server both run and so must not be able to disagree about),
-`constants/metrics.test.ts` (over what a finished run is reported as, which Learn and Practice
-both read out and so must mean the same thing in either — and over the accuracy inside it, which
-Race reads off a lane and so must reach by a second road without arriving somewhere else),
-`app/routes/statistic/rows.test.ts` (over the chart arithmetic, which has to agree with
-what postgres answers, and over the filter's two directions, which have to agree with each
-other), `constants/race.test.ts` (over the identity a racer is handed, where the load-bearing
-part is that no two on one track can be the same animal, and over the ranking, which the result
-screen and a saved result both have to read the same way) and
-`server/controllers/modes/race/Race.test.mts` (over the race lifecycle, where every failure is
-a race that hangs rather than a value that comes out wrong — the only one of the seven that is
-about *timers*, and it also pins who a finished race is written down for, and the lobby's two
-clocks: that a race nobody else joined starts anyway, that a second racer brings the start
-forward rather than pushing it back, that no arrival can push it past the long clock, and that a
-racer leaving takes both their lane and the short clock with them), and `utils/anonymousState.test.ts`
-(over the four ways the anonymous cookie can be bad, which the server and the browser both read
-and so must answer the same way about). None of them renders a component, and only
-`Race.test.mts` reaches server code.
+~15k lines of code (plus ~3k of scss), and **seven test files**. None renders a component, and
+only `Race.test.mts` reaches server code. What each guards, and why that needs a test:
+
+- `store/index.test.ts` — the store's actions, which SSR never reaches and only the browser
+  otherwise runs.
+- `constants/learn.test.ts` — Learn's progression rules, which the browser and the server both
+  run and so must not disagree about.
+- `constants/metrics.test.ts` — what a finished run is reported as, which must mean the same in
+  Learn and Practice; and the accuracy inside it, which Race reaches by a second road and must
+  arrive at the same value.
+- `app/routes/statistic/rows.test.ts` — the chart arithmetic, which must agree with what
+  postgres answers, and the filter's two directions, which must agree with each other.
+- `constants/race.test.ts` — a racer's identity (no two on one track are the same animal) and
+  the ranking, which the result screen and a saved result must read the same way.
+- `server/controllers/modes/race/Race.test.mts` — the race lifecycle, where a failure is a race
+  that hangs rather than a wrong value; the only one about *timers*. It also pins who a finished
+  race is written down for, and the lobby's two clocks (the `race-mode` skill has the rules).
+- `utils/anonymousState.test.ts` — the four ways the anonymous cookie can be bad, which the
+  server and the browser both read and must answer alike.
+
 Nothing else is covered: no component renders, no route, no live socket. Verification outside
 them is still manual — run the app, or at minimum `npm run lint`.
 
@@ -110,12 +109,10 @@ build — through `ssrLoadModule` on every request, so an edit to any component 
 itself* shows up on the next reload with no restart and no rebuild.
 
 **There is no `--watch` on it, and that is a decision rather than an omission.** Vite picks up
-every edit on its side by itself, so all a watcher buys is the socket.io half, which only
-re-attaches on a restart — do that by hand, it is the rarer edit by far. What it costs is worse:
-node's watch mode restarts the child, and a restart landing while the process is still starting
-closes the port again. Measured once at twenty-four minutes with nothing listening, against no
-change under `server/` at all — what node reacted to was never identified, which is why the flag
-is gone rather than tuned.
+every edit on its side by itself; a watcher only buys the socket.io half, which re-attaches on a
+restart — do that by hand, it is the rarer edit. The cost was worse: a restart landing while the
+process is still starting closes the port again — once twenty-four minutes with nothing
+listening, with no change under `server/` and no cause ever found. So the flag is gone, not tuned.
 
 **`npm start` carries `--conditions development`, and without it every page is a 500.**
 `react-router`'s package exports name a `development` condition, vite's dev server resolves it,
@@ -125,13 +122,10 @@ handler checks it against. The error says only *"Invalid `context` value provide
 `handleRequest`"*, which points nowhere near the cause. `NODE_ENV=development` rides along with
 it for the same reason vite wants it.
 
-**If you put a watcher back, `--watch` bare is the one form that cannot work.** It follows every
-file the process loads, which once Vite is in the graph means most of `node_modules` — and Vite's
-dep optimizer writes into `node_modules/.vite/`. Each write restarts the server, each restart
-makes the optimizer write again, and it never serves a request: measured 69 restarts and zero
-responses. Scope it to `--watch-path=./server` — and then it buys what the paragraph above says
-it does not. `SERVE_BUILD=1`, which never constructs Vite, restarts zero times under bare
-`--watch`.
+**If you put a watcher back, `--watch` bare is the one form that cannot work.** It follows most
+of `node_modules`, where Vite's dep optimizer writes `.vite/`: each write restarts the server,
+each restart writes again — 69 restarts, zero responses. Scope it to `--watch-path=./server`.
+`SERVE_BUILD=1` never constructs Vite and survives bare `--watch`.
 
 **Two switches that look like one.** `SERVE_BUILD=1` makes the server use `build/` — the built
 `build/server/index.js` plus `express.static('build/client')` — instead of Vite. `NODE_ENV`
@@ -184,23 +178,18 @@ Package manager: **Yarn 4.18** (`.yarnrc.yml`, `nodeLinker: node-modules`), with
 committed and no zero-installs.
 
 **There are two `resolutions` entries, and package.json cannot say why, so it says it here.**
-`@esbuild-kit/core-utils/esbuild` is pinned to `^0.25.4` to get GHSA-67mh-4wv8-2f99 (esbuild
-`<=0.24.2`: any website can read a response out of its dev server) off the tree. It arrived
-through `drizzle-kit`, which still depends on `@esbuild-kit/esm-loader` — deprecated, merged
-into `tsx`, which drizzle-kit *also* depends on and actually uses: nothing in its shipped code
-references `@esbuild-kit` at all, so the vulnerable esbuild was installed and never loaded.
-Pinning is not a workaround for a broken upgrade, then — 0.31.10 is the current release and it
-still carries the dead dependency. The pin also makes the tree *smaller*: core-utils now shares
-the 0.25 esbuild drizzle-kit was already on, so the whole 0.18 copy is gone. Drop the entry when
-drizzle-kit drops the dependency, and check with `yarn npm audit --recursive`; the two
-`@esbuild-kit` lines it still prints are deprecation notices rather than vulnerabilities.
 
-`qs` is pinned to `^6.16.0` for the same kind of reason and a different shape of one: two
-moderate advisories (GHSA-x5fp-wj9c-mxmx, an array-limit bypass; GHSA-4mjr-xmp4-gh2g, a DoS
-through an attacker-controlled `isBuffer`) against the copy `express` pulls in, and express
-5.2.1 is itself the current release — so there is no version to upgrade *to*, only a floor to
-raise under it. Unlike the entry above this one is not dead code: every query string the app
-parses goes through it. Drop it when express ships a release depending on `qs` >= 6.16.
+- `@esbuild-kit/core-utils/esbuild` → `^0.25.4` takes GHSA-67mh-4wv8-2f99 (esbuild `<=0.24.2`:
+  any website can read a response out of its dev server) off the tree. It comes through
+  drizzle-kit's dead `@esbuild-kit/esm-loader` dependency — installed, never loaded — which the
+  current drizzle-kit (0.31.10) still carries. The pin also removes a whole 0.18 esbuild copy.
+  Drop it when drizzle-kit drops that dependency; check with `yarn npm audit --recursive`, whose
+  two `@esbuild-kit` lines are deprecation notices, not vulnerabilities.
+- `qs` → `^6.16.0` lifts the copy `express` pulls in past two moderate advisories
+  (GHSA-x5fp-wj9c-mxmx, an array-limit bypass; GHSA-4mjr-xmp4-gh2g, a DoS through an
+  attacker-controlled `isBuffer`). express 5.2.1 is current, so there is nothing to upgrade to,
+  only a floor to raise. This one is live code: every query string goes through it. Drop it when
+  express depends on `qs` >= 6.16.
 
 `engines` asks for **Node ≥ 24.8**, and every part of that is load-bearing: nothing polyfills
 `fetch` any more; eslint 10 refuses to run below `^20.19 || ^22.13 || >=24`; and **type
@@ -1300,12 +1289,14 @@ guarantee in the same one place for free.
   longer carries any: the three OAuth values read `MAIL_CLIENT_ID` / `MAIL_CLIENT_SECRET` /
   `MAIL_REFRESH_TOKEN` from the environment like the database credentials and
   `BETTER_AUTH_SECRET`, and `secretKey: 'white cat'` is deleted along with the JWT pair it
-  signed. But the old values are in the history and must be treated as burnt — whoever wires
-  mail up again has to **issue a new client** rather than recover them. Only the address stays,
-  which is not a secret.
-- **Mail cannot be sent locally** while those variables are unset, which is the normal state.
-  What the callbacks do with it *can* be checked — stub `transporter.sendMail` in-process — but
-  only in the same process, which a test driving a separate server over HTTP is not.
+  signed. The old values in the history are burnt: mail now runs on a **newly issued client**,
+  and nothing should ever go back to the old one. Only the address stays, which is not a secret.
+- **Mail only goes out locally with the three `MAIL_*` values in `.env`.** Without them — a fresh
+  clone — signup answers as usual and delivers nothing. With them, test with a real mailbox:
+  disposable inboxes on short public names (`maildrop.cc`) drop mail silently while gmail answers
+  `250 OK`. What the callbacks do with mail *can* be checked without sending — stub
+  `transporter.sendMail` in-process — but only in the same process, which a test driving a
+  separate server over HTTP is not.
 - **The site is closed to crawlers, deliberately** — it isn't finished, and `allowIndexing`
   is `false` everywhere. Don't flip it without asking. The metadata behind it is ready:
   per-route titles, descriptions, canonical and OG tags all exist, and so does `/privacy`.

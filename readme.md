@@ -142,9 +142,9 @@ in there — they come from the environment, so a committed file never carries t
 
 > ⚠️ **They used to be committed, and are still in the git history** — a mail account, Google
 > OAuth id/secret and refresh token, and `secretKey: 'white cat'`. Treat them as compromised:
-> whoever wires mail up again has to issue a new OAuth client rather than recover those.
+> mail now runs on a newly issued OAuth client, and the old one must never be recovered.
 > `secretKey` signed the retired JWT pair and is gone entirely. With the mail variables unset,
-> which is the normal local state, signup answers as usual and delivers nothing.
+> as in a fresh clone, signup answers as usual and delivers nothing.
 
 One of `CLIENT_IP_HEADER` and `TRUSTED_PROXIES` has to be set once the site is public: they
 are how better-auth works out which address a request came from, and without either every
