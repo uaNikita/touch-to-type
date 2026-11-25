@@ -22,8 +22,6 @@ export default [
       'build/**',
       // react-router's generated route types
       '.react-router/**',
-      // an unrelated algorithm scratch file, see CLAUDE.md
-      'task.js',
       // the design package the interface is built to: a bundled mock, its stylesheet and a
       // generated runtime. it is reference material rather than source — gitignored, never
       // shipped — and its bundle alone is 850 stylistic errors deep

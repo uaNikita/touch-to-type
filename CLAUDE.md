@@ -956,7 +956,7 @@ explaining why: the live speed readout in `components/TypingActions/Statistic`.
 `npm run lint` is `eslint .` and covers the whole repo — `constants/`, `vite.config.mjs`,
 `app/routes.ts` and `server/config/` included, which the old `--ext .jsx --ext .js utils redux
 blocks client server` invocation missed. Ignores (`build/`,
-`.react-router/`, `task.js`, `design/`) are in the config; `.eslintignore` is not read by flat
+`.react-router/`, `design/`) are in the config; `.eslintignore` is not read by flat
 config and is gone. **Keeping `build/` in that list matters** — the bundled output is one
 enormous line and every stylistic rule fires on it, thousands of errors deep. `design/` is
 there for the same reason and is easy to miss, because it is gitignored: it is reference
@@ -1313,8 +1313,6 @@ guarantee in the same one place for free.
   postal address on `/privacy`** — GDPR wants the controller identified, and an email address
   is not that. It is deliberately not invented in the markup; whoever opens the site puts
   their own there.
-- `task.js` at the repo root is an unrelated algorithm scratch file (XOR-indexed sequence
-  queries). Not part of the app; safe to ignore.
 - `components/NavLink.tsx`, `components/sections.tsx` and `components/useTypingLoop.ts` sit
   directly in `app/components/` rather than in a directory of their own — the
   one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
