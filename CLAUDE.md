@@ -919,7 +919,12 @@ every layout rule from core. Two settings are load-bearing:
 - `braceStyle: 'stroustrup'` — `}` and `else` on separate lines. Pervasive; match it.
 - `arrowParens: false` → `as-needed` — `x => x`, not `(x) => x`.
 
-Neither can be expressed by Prettier or Biome, which is the reason formatting stays inside
+And one rule is off against the preset: **`@stylistic/list-style`**, which since 6.0 allows a
+wrapped list only one item per line, where the tree packs several up to `max-len`. The two
+bracket-spacing rules it replaced stand in for it; both are deprecated, so stylistic 7 forces
+the choice. A type alias that opens with `|` or `&` ends its first line with `=`.
+
+Neither of the two settings can be expressed by Prettier or Biome, which is the reason formatting stays inside
 ESLint rather than moving to a formatter.
 
 The short override list is all justified by the tree, not by taste — `react/prop-types` off

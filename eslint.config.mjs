@@ -101,6 +101,14 @@ export default [
         offsetTernaryExpressions: false,
       }],
       '@stylistic/jsx-one-expression-per-line': 'off',
+      // stylistic 6 replaced the two bracket-spacing rules with list-style, which allows a
+      // wrapped list only one item per line. the house style packs several items per line up
+      // to max-len, so list-style is off and the two rules it replaced keep checking spacing.
+      // both are deprecated since 6.0.0 — when 7 removes them, the choice is list-style's
+      // layout or no bracket-spacing check at all
+      '@stylistic/list-style': 'off',
+      '@stylistic/array-bracket-spacing': ['error', 'never'],
+      '@stylistic/object-curly-spacing': ['error', 'always'],
       '@stylistic/max-len': ['error', 100, 2, {
         ignoreUrls: true,
         ignoreStrings: true,

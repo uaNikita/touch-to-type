@@ -112,10 +112,10 @@ export type PreloadedState = Omit<StoreData, 'race'> & { race: Omit<RaceState, '
 // race is absent, and that is the migration rather than an oversight: its actions are built
 // over the store instead of living in it, so they are neither in this bag nor reachable
 // through `get()`. see store/slices/modes/race.ts
-export type StoreActions
-  = & MainActions
-    & UserActions
-    & FetchActions;
+export type StoreActions =
+  & MainActions
+  & UserActions
+  & FetchActions;
 
 // a slice's data lives under its own key and its actions sit flat beside it, which is
 // what lets any action reach any other through get(). it also means an action name has

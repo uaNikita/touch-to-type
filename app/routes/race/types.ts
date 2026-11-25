@@ -4,13 +4,13 @@
 
 // the statuses Race.mts moves a race through. `endend` is
 // the string it sets — a typo, but the one the protocol carries
-export type RaceStatus
-  = | 'created'
-    | 'waiting for racers'
-    | 'final countdown'
-    | 'start'
-    | 'ongoing'
-    | 'endend';
+export type RaceStatus =
+  | 'created'
+  | 'waiting for racers'
+  | 'final countdown'
+  | 'start'
+  | 'ongoing'
+  | 'endend';
 
 // one racer as Race.mts puts them on the wire. the id is opaque and scoped to this race — it
 // used to be the account id or the anonymous cookie token, which had no business being in a
