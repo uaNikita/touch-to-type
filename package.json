@@ -72,7 +72,7 @@
     "@radix-ui/react-slider": "^1.6.1",
     "@react-router/express": "^8.5.3",
     "@react-router/node": "^8.5.3",
-    "better-auth": "^1.7.4",
+    "better-auth": "^1.7.28",
     "classnames": "^2.2.6",
     "config": "^5",
     "cookie": "^2",
