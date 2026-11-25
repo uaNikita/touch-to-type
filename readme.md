@@ -25,7 +25,7 @@ module importing server code is only kept out of the browser by tree-shaking.
 
 ## Getting started
 
-You need **Node 24.8+** and **PostgreSQL on `localhost:5432`** with a database named `ttt`.
+You need **Node 24.15+** and **PostgreSQL on `localhost:5432`** with a database named `ttt`.
 Nothing creates the database for you — `createdb ttt` against a server you already run, or
 let a container do both:
 

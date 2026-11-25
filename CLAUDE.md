@@ -185,10 +185,11 @@ current drizzle-kit (0.31.11) still carries. The pin also removes a whole 0.18 e
 Drop it when drizzle-kit drops that dependency; check with `yarn npm audit --recursive`, whose
 two `@esbuild-kit` lines are deprecation notices, not vulnerabilities.
 
-`engines` asks for **Node ≥ 24.8**, and every part of that is load-bearing: nothing polyfills
-`fetch` any more; eslint 10 refuses to run below `^20.19 || ^22.13 || >=24`; and **type
+`engines` asks for **Node ≥ 24.15**, and every part of that is load-bearing: nothing polyfills
+`fetch` any more; eslint 10 refuses to run below `^20.19 || ^22.13 || >=24`; **type
 stripping runs `.ts` directly, unflagged and without a warning**, which is what lets
-`server/**` be typescript at all — it is the one part of the tree no bundler touches. In
+`server/**` be typescript at all — it is the one part of the tree no bundler touches; and
+jsdom 31, the `browser` test project's environment, wants `^24.15`, which sets the floor. In
 production the version is the Dockerfile's `node:24-slim` rather than this field, so the two
 move together.
 

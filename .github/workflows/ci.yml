@@ -36,8 +36,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # package.json's `engines` is the real floor (>=24.8, for unflagged type stripping in
-      # server/**, and for eslint 10). This only has to land above it
+      # package.json's `engines` is the real floor (>=24.15, for jsdom 31 in the tests, unflagged
+      # type stripping in server/**, and eslint 10). This only has to land above it
       - uses: actions/setup-node@v5
         with:
           node-version: 24.x
