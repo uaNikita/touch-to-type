@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 import classNames from 'classnames';
 
 import { useSelector } from 'store/react';
@@ -35,8 +35,8 @@ interface TypingTextProps {
   children?: ReactNode;
 }
 
-// where the caret sits, in the coordinates of the line's own box. only the smooth mode needs
-// it: the jumping caret is the character itself, drawn in place
+// the box of the character the line is waiting on, in the line's own coordinates — what the
+// caret's layer is laid over
 interface CaretBox {
   left: number;
   top: number;
@@ -94,9 +94,9 @@ const nodes = (text: string, mark: string) => text.split(/([ \n])/).map((part, i
 // they each rolled their own, Race's was plain spans and the hidden-characters setting quietly
 // did nothing there. see typing-text.module.scss for what the block looks like and why.
 //
-// the caret wraps the character the line is waiting for rather than sitting between two spans,
-// which is what lets one setting choose between a hairline, a filled block, a box and an
-// underline: all four are that character painted differently
+// the caret is laid over the character the line is waiting for rather than sitting between two
+// of them, which is what lets one setting choose between a hairline, a filled block, a box and
+// an underline: all four are that character's box painted differently
 const TypingText = ({
   typed, rest, caret = true, settings = true, onType, enabled = true, onAway, children,
 }: TypingTextProps) => {
@@ -118,27 +118,38 @@ const TypingText = ({
   const hostRef = useRef<HTMLSpanElement>(null);
   const [box, setBox] = useState<CaretBox | null>(null);
 
-  // a caret that slides has to be taken out of the flow, so the smooth mode measures the
-  // character it is on and draws a copy of it over the top. the jumping mode needs none of
-  // this: the character in the line is the caret.
+  // the caret is a layer of its own rather than the character painted — the stylesheet says
+  // why — so the character it sits on is measured on every keystroke. a layout effect, because
+  // it has to land before the browser paints: a frame late, the caret would stand on the letter
+  // just typed, which the smooth mode's slide hid and the jumping mode would show.
   //
-  // measuring on every keystroke is what keeps it right through a line wrap, a resize and the
-  // web font arriving — the box is the character's own, so there is nothing to keep in step
-  useEffect(() => {
+  // measuring every time is what keeps it right through a line wrap, a resize and the web font
+  // arriving — the box is the character's own, so there is nothing to keep in step. a server
+  // render has no caret at all: there is nothing to measure, and the line takes no keystroke
+  // before it hydrates anyway
+  useLayoutEffect(() => {
     const element = hostRef.current;
+    const parent = element?.offsetParent;
 
-    if (!smooth || !element) {
+    if (!element || !parent) {
       setBox(null);
 
       return undefined;
     }
 
-    const measure = () => setBox({
-      left: element.offsetLeft,
-      top: element.offsetTop,
-      width: element.offsetWidth,
-      height: element.offsetHeight,
-    });
+    // rects rather than offsetLeft and friends, which round to whole pixels — half a pixel is
+    // the difference between the hairline touching the letter and standing in the gap before it
+    const measure = () => {
+      const own = element.getBoundingClientRect();
+      const origin = parent.getBoundingClientRect();
+
+      setBox({
+        left: own.left - origin.left - parent.clientLeft,
+        top: own.top - origin.top - parent.clientTop,
+        width: own.width,
+        height: own.height,
+      });
+    };
 
     measure();
 
@@ -150,7 +161,7 @@ const TypingText = ({
     document.fonts?.ready.then(measure).catch(() => {});
 
     return () => window.removeEventListener('resize', measure);
-  }, [smooth, typed, rest, font, weight, mark]);
+  }, [caret, typed, rest, font, weight, mark]);
 
   const shape = caretShapes[line.caret];
 
@@ -158,42 +169,48 @@ const TypingText = ({
     // nothing left to type: the caret has no character to be, so it is the bare mark it has
     // always been, sitting after the last one
     if (!current) {
-      return <span className={classNames(styles.caret, styles.caretEnd)} />;
+      return <span className={styles.caretEnd} />;
     }
 
-    if (!smooth) {
-      return (
-        <span className={classNames(styles.caret, shape)}>
-          {nodes(current, mark)}
-        </span>
-      );
-    }
+    const onBlock = !!box && line.caret === 'block';
 
+    // the block's colour only once the block is there to stand on: before it, a letter in the
+    // page's own colour would be no letter at all. the key makes each keystroke's letter a span
+    // of its own, so the smooth mode's turn of colour starts again on every one
     return (
-      <>
-        <span ref={hostRef} className={classNames({ [styles.hidden]: !!box })}>
-          {nodes(current, mark)}
-        </span>
-
-        {box && (
-          <span
-            className={classNames(styles.caret, shape, styles.sliding)}
-            style={{
-              transform: `translate(${box.left}px, ${box.top}px)`,
-              width: box.width,
-              height: box.height,
-            }}
-          >
-            {nodes(current, mark)}
-          </span>
-        )}
-      </>
+      <span
+        key={typed.length}
+        ref={hostRef}
+        className={classNames(styles.current, {
+          [styles.onBlock]: onBlock,
+          [styles.onBlockSlides]: onBlock && smooth,
+        })}
+      >
+        {nodes(current, mark)}
+      </span>
     );
   };
+
+  // first in the line, ahead of every character — see `.caret` for why the place matters
+  const layer = (caret && current && box)
+    ? (
+      <span
+        aria-hidden
+        className={classNames(styles.caret, shape, { [styles.caretSlides]: smooth })}
+        style={{
+          transform: `translate(${box.left}px, ${box.top}px)`,
+          width: box.width,
+          height: box.height,
+        }}
+      />
+    )
+    : null;
 
   const body = (typed || rest)
     ? (
       <>
+        {layer}
+
         <span className={styles.typed}>{nodes(typed, mark)}</span>
 
         {caret ? caretNode() : nodes(current, mark)}

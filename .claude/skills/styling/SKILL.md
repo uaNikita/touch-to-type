@@ -145,11 +145,10 @@ face rather than of the mode:
   the one place it shows, and `1ch` is the advance of `0`, which in a monospace face is the
   advance of everything: it is right for any mono face rather than measured out of this one.
 
-Nothing else needed touching, and the one thing worth checking was the caret: the smooth mode
-measures the current character's own box (`offsetLeft`/`offsetWidth`) rather than assuming an
-advance, so a fixed one makes it steadier and not redundant — the box is still the character's
-and a line wrap still moves it. All four cursor shapes draw on that box too, which is why they
-line up in a mode nobody drew them against.
+Nothing else needed touching, and the one thing worth checking was the caret: it measures the
+current character's own box rather than assuming an advance, so a fixed one makes it steadier
+and not redundant — the box is still the character's and a line wrap still moves it. All four
+cursor shapes draw on that box, which is why they line up in a mode nobody drew them against.
 
 Three rules the design turns on, and each of them is why a token exists rather than a colour:
 

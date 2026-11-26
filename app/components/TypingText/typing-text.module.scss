@@ -18,10 +18,12 @@
   margin: 5rem auto;
 }
 
-// `position: relative` is what the sliding caret is measured against — this is the
-// offsetParent of every character on the line
+// `position: relative` is what the caret is measured against — this is the offsetParent of
+// every character on the line. `isolation` keeps the caret's layer, which sits under the text,
+// inside the line rather than under whatever the line is drawn on
 .root {
   position: relative;
+  isolation: isolate;
   width: 100%;
   font-family: var(--tt-font-line);
   // the scale is 1 in every mode but mono, which needs 0.92 to read at the same size as
@@ -53,48 +55,84 @@
   color: var(--tt-muted);
 }
 
-// gold marks the position the line is waiting at, the one thing that has to be seen at a
-// glance. the caret is the character itself, painted one of four ways: everything below draws
-// on the box the letter already occupies, so switching shape never moves a single character.
+// the character the line is waiting on. it is wrapped only so that it can be measured — the
+// caret is a layer of its own, laid over this box, see `.caret`.
 //
-// box-shadow rather than a border or a padding — those are what the design's own rules use,
-// and they would push the rest of the line along by two pixels on every keystroke.
-//
-// it says its colour rather than inheriting it, though the line is ink around it now: the caret
-// is the character being waited on, and that is never the greyed half whichever way the two are
+// it says its colour rather than inheriting it, though the line is ink around it now: this is
+// the character being waited on, and that is never the greyed half whichever way the two are
 // painted
-.caret {
+.current {
   color: var(--tt-ink);
 }
 
-// the hairline straddles the left edge of the character's own box, so it sits hard against the
-// letter it is waiting on rather than in the gap before it: half outside the edge, half inside
-@function caret-line($ink) {
-  @return calc(var(--caret-width) / -2) 0 0 $ink, inset calc(var(--caret-width) / 2) 0 0 $ink;
+// gold marks the position the line is waiting at, the one thing that has to be seen at a
+// glance.
+//
+// the caret is an empty layer of its own, the character's size, moved onto the character's box
+// by a transform. it sits under the text rather than over it, so the block's gold is behind the
+// letter instead of covering it.
+//
+// it is the line's first child, and that is the whole point. anything at the caret's place in
+// the text — a margin, a padding, an absolute element beside the character or inside it — cuts
+// the text run there: the kerning across it is lost, and everything after it on the row moves
+// by up to a third of a pixel, differently at every letter. at the head of the line there is
+// nothing to cut.
+//
+// out of the flow it may have borders, and the shapes are drawn with them rather than with
+// shadows: the layer stands at a fraction of a pixel, and a shadow's edges bled there into a
+// faint frame around the character
+.caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  box-sizing: border-box;
 }
 
-// two shadows and nothing else, because anything that takes part in the layout shook the line.
-// a margin with a padding to cancel it, or an absolutely positioned bar inside the span, both
-// cut the text run at the caret — the kerning across it is lost, and everything after it on the
-// row moved by up to a third of a pixel, differently at every letter. a shadow is only painted
+// the smooth mode is the same layer, given time to get there
+$slide: 90ms ease-out;
+
+.caretSlides {
+  transition: transform $slide, width $slide, height $slide;
+}
+
+// the hairline straddles the left edge of the character's box, so it sits hard against the
+// letter it is waiting on rather than in the gap before it: half outside the edge, half inside
 .caretLine {
   --caret-width: 2.4px;
 
-  box-shadow: caret-line(var(--tt-gold));
+  margin-left: calc(var(--caret-width) / -2);
+  border-left: var(--caret-width) solid var(--tt-gold);
   animation: caret 1.2s ease-in-out infinite;
 }
 
 .caretBlock {
   background: var(--tt-gold);
-  color: var(--tt-bg);
 }
 
 .caretBox {
-  box-shadow: inset 0 0 0 2px var(--tt-gold);
+  border: 2px solid var(--tt-gold);
 }
 
 .caretUnderline {
-  box-shadow: inset 0 -3px 0 var(--tt-gold);
+  border-bottom: 3px solid var(--tt-gold);
+}
+
+// the letter on the block: the layer holds no letter, so the character takes the colour itself
+.onBlock {
+  color: var(--tt-bg);
+}
+
+// and in the smooth mode it turns as the block arrives. switched at once, it went the page's
+// colour while the gold was still on its way, so the letter blinked out and back
+.onBlockSlides {
+  animation: onto-block $slide;
+}
+
+@keyframes onto-block {
+  from {
+    color: var(--tt-ink);
+  }
 }
 
 // the blink is ours and only the hairline gets it: the design is a still, and a 2px rule is
@@ -108,13 +146,13 @@
 // the eye caught was the snap rather than the caret
 @keyframes caret {
   0%, 60% {
-    box-shadow: caret-line(var(--tt-gold));
+    opacity: 1;
   }
   72%, 80% {
-    box-shadow: caret-line(transparent);
+    opacity: 0;
   }
   92%, 100% {
-    box-shadow: caret-line(var(--tt-gold));
+    opacity: 1;
   }
 }
 
@@ -130,25 +168,6 @@
 // hairline it has always been rather than one of the four shapes
 .caretEnd {
   outline: 1px solid var(--tt-gold);
-}
-
-// the smooth mode: a copy of the current character, taken out of the flow and slid to where
-// the character underneath it sits. the copy is what carries the shape, and the original is
-// only holding the space open
-.sliding {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 90ms ease-out, width 90ms ease-out;
-  // the caret must not swallow a click meant for the text under it
-  pointer-events: none;
-}
-
-.hidden {
-  visibility: hidden;
 }
 
 // the marks are always in the markup and only ever hidden, so switching the setting does not
@@ -171,7 +190,8 @@
 }
 
 // a hidden mark inside a block caret would still be a gap of gold, which is right — the space
-// is a character the line is waiting for like any other
-.caretBlock .space, .caretBlock .enter {
-  color: var(--tt-bg);
+// is a character the line is waiting for like any other. a shown one takes the letter's colour,
+// and so turns with it in the smooth mode
+.onBlock .space, .onBlock .enter {
+  color: inherit;
 }

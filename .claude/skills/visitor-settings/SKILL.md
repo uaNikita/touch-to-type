@@ -64,19 +64,28 @@ back rather than a default bullet, and it saves through `processSetUserSettings`
 other setting. It was an eye in the actions bar once, and the one preference that quietly
 died with the tab.
 
-**The caret is the character it is waiting on**, not a span between two of them: all four
-shapes are that character painted differently, which is what lets the setting change nothing
-about the layout. They are drawn with `box-shadow` rather than the design's borders and
-padding, which would push the rest of the line along by two pixels on every keystroke. Only
-the hairline blinks — the other three carry the letter on a patch of gold, and blinking one
-would flash the character being read.
+**The caret is a layer of its own, laid over the character it is waiting on** — an empty span,
+moved onto the character's box by a `transform` and drawn under the text. All four shapes paint
+that layer, which is what lets the setting change nothing about the layout. **The layer is the
+line's first child, and that is the point of it.** Anything at the caret's place in the text — a
+margin with a padding to cancel it, an absolute element beside the character or inside it — cut
+the text run there, lost the kerning across it, and moved the rest of the row by up to a third
+of a pixel on every keystroke, which read as the whole line shaking. At the head of the line
+there is nothing to cut. The shapes are borders and a background rather than shadows: the layer
+stands at fractions of a pixel, where a shadow's edges bled into a faint frame. Only the
+hairline blinks — the other three carry the letter on a patch of gold, and blinking one would
+flash the character being read. The block's letter is the one thing the layer cannot paint, so
+the character takes `--tt-bg` itself, and only once the layer is there to stand on.
 
-**Smooth caret movement is the one setting with an effect behind it.** A caret that slides has
-to leave the flow, so that mode measures the current character and draws a copy of it over the
-top, transitioning `transform`; the original stays where it is with `visibility: hidden`,
-holding the space open. It re-measures on every keystroke, on resize and after
-`document.fonts.ready`, which is what keeps it right through a line wrap and the web font
-arriving. The jumping mode does none of this and is the default.
+**Both movements measure the character; smooth is the same layer with a transition.** The box
+comes from `getBoundingClientRect` against the line — `offsetLeft` and friends round to whole
+pixels — in a layout effect, because a frame late the caret would stand on the letter just
+typed. It re-measures on every keystroke, on resize and after `document.fonts.ready`, which is
+what keeps it right through a line wrap and the web font arriving. Smooth adds a 90 ms
+transition, and the block's letter turns its colour over the same 90 ms: switched at once, it
+went the page's colour while the gold was still on its way and blinked. A server render has no
+caret at all — nothing to measure, and the line takes no keystroke before it hydrates. Jumping
+is the default.
 
 **The keystroke click is synthesised** (`utils/keySound.ts`) — one oscillator per keystroke,
 ~25 ms, built on the first press because a browser will not start an audio context outside a
