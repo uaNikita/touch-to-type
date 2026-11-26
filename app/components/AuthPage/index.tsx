@@ -34,6 +34,11 @@ export const AuthNav = ({ note, to, children }: AuthNavProps) => (
   </>
 );
 
+// where the link in a confirmation email lands, so the two forms that ask for one cannot
+// disagree. better-auth adds `error=<code>` to it when the link was stale or broken, and the
+// sign-in page reads that back along with whether the click signed the visitor in
+export const confirmationLanding = '/authorization/sign-in?confirmed';
+
 // the five pages outside the header — the four under /authorization and /verify — are one
 // screen with a different form in it: a welcome on the left, a hairline, and the form on the
 // right. the <main> is here rather than in the section's layout because /verify has no layout

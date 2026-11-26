@@ -83,6 +83,12 @@ export const auth = betterAuth({
   emailVerification: {
     sendOnSignUp: true,
 
+    // the link signs the visitor in on its way to the callback, so following it is the last
+    // step rather than one more form. better-auth only does it for the click that confirms —
+    // a second click on the same link arrives without a session, and the page it lands on
+    // (`confirmationLanding` in components/AuthPage) tells the two apart
+    autoSignInAfterVerification: true,
+
     sendVerificationEmail: async ({ user, url }) => {
       await sendMail({
         from,

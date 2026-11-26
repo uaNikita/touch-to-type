@@ -9,7 +9,7 @@ import useAppForm from 'components/Form/useAppForm';
 import setServerErrors from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
-import AuthPage, { AuthNav } from 'components/AuthPage';
+import AuthPage, { AuthNav, confirmationLanding } from 'components/AuthPage';
 import GoogleButton from 'components/AuthPage/GoogleButton';
 import { copy, pageMeta } from 'constants/meta';
 
@@ -77,7 +77,7 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
     // better-auth requires a name. the form does not ask for one — the address's local part
     // stands in until the visitor sets a real one on /settings/account
     return fetchJSON<SignUpResponse>('/api/auth/sign-up/email', {
-      body: { ...values, name: values.email.split('@')[0] },
+      body: { ...values, name: values.email.split('@')[0], callbackURL: confirmationLanding },
     })
       .then(res => {
         if (res.ok) {
@@ -99,8 +99,8 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
       <AuthPage
         label="Create an account"
         title="Check your inbox"
-        intro={'Follow the link in the email to confirm the address, and the account is ready '
-          + 'to sign in to. If it does not arrive in a few minutes, look in spam.'}
+        intro={'Follow the link in the email: it confirms the address and signs you in. If it '
+          + 'does not arrive in a few minutes, look in spam.'}
         nav={<AuthNav to="/authorization/sign-in">Back to sign in</AuthNav>}
       >
         <div className="auth-page__sent">

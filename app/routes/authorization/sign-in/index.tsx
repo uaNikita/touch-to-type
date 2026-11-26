@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
@@ -10,20 +11,65 @@ import useAppForm from 'components/Form/useAppForm';
 import setServerErrors from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
-import AuthPage, { AuthNav } from 'components/AuthPage';
+import AuthPage, { AuthNav, confirmationLanding } from 'components/AuthPage';
 import GoogleButton from 'components/AuthPage/GoogleButton';
 import { copy, pageMeta } from 'constants/meta';
 
 import { googleEnabled } from '../../../../server/auth.mts';
+import { getSessionUserFromRequest } from '../../../../server/controllers/api/authenticate.mts';
 
 import type { Route } from './+types/index';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.signIn);
 
+// how a visitor arriving from the link in a confirmation email got here. the click that
+// confirms also signs them in; a second click on the same link does not, and a link past its
+// hour or cut short comes back with better-auth's error code instead
+type Arrival = 'signed-in' | 'confirmed' | 'expired' | 'broken';
+
+const arrivalOf = async (request: Request): Promise<{ arrival?: Arrival; email?: string }> => {
+  const query = new URL(request.url).searchParams;
+
+  if (!query.has('confirmed')) {
+    return {};
+  }
+
+  const error = query.get('error');
+
+  if (error) {
+    return { arrival: error === 'TOKEN_EXPIRED' ? 'expired' : 'broken' };
+  }
+
+  const user = await getSessionUserFromRequest(request);
+
+  return user ? { arrival: 'signed-in', email: user.email } : { arrival: 'confirmed' };
+};
+
 // whether there is a second way in. it is a deployment fact rather than state, so it comes
 // down with the page — react-router strips this out of the client build along with the server
-// module it reached for
-export const loader = () => ({ google: googleEnabled });
+// modules it reached for. the session is only asked about on the way in from the email
+export const loader = async ({ request }: Route.LoaderArgs) => ({
+  google: googleEnabled,
+  ...await arrivalOf(request),
+});
+
+// what the page says over the form when the visitor came from the email, rather than to sign in
+const arrivalCopy: Record<Exclude<Arrival, 'signed-in'>, { title: string; intro: string }> = {
+  confirmed: {
+    title: 'Your address is confirmed',
+    intro: 'Sign in with it and the password you chose, and you go straight into a lesson.',
+  },
+  expired: {
+    title: 'That link has expired',
+    intro: 'A confirmation link works for an hour. Sign in below, and if the address still '
+      + 'needs confirming you can have a new link sent straight away.',
+  },
+  broken: {
+    title: 'That link did not work',
+    intro: 'Part of it may have gone missing on the way. Sign in below, and if the address '
+      + 'still needs confirming you can have a new link sent straight away.',
+  },
+};
 
 // the form lives here rather than in components/, like sign-up and restore-access beside it.
 // it was a component for as long as the header rendered it in a drop-down as well; the header
@@ -47,7 +93,7 @@ const validate = (values: SignInValues): ValidationErrors => ({
   ...validatePassword('password', values.password),
 });
 
-const Block = ({ loaderData: { google } }: Route.ComponentProps) => {
+const Block = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.ComponentProps) => {
   const { setFetchState, fetchJSON } = useActions();
 
   const { init, clearAppData, getData } = useAppActions();
@@ -123,6 +169,7 @@ const Block = ({ loaderData: { google } }: Route.ComponentProps) => {
     return fetchJSON('/api/auth/send-verification-email', {
       body: {
         email,
+        callbackURL: confirmationLanding,
       },
     })
       .then(() => setSubmittedVerifyLink(true))
@@ -134,6 +181,16 @@ const Block = ({ loaderData: { google } }: Route.ComponentProps) => {
   let title = 'Welcome back';
   let intro = 'Your level, your letter scores and everything you have set about the keyboard '
     + 'pick up exactly where you left them.';
+
+  if (arrival && arrival !== 'signed-in') {
+    ({ title, intro } = arrivalCopy[arrival]);
+  }
+
+  let nav: ReactNode = (
+    <AuthNav note="New here?" to="/authorization/sign-up">
+      Create an account
+    </AuthNav>
+  );
 
   let content = (
     <FormProvider {...methods}>
@@ -170,10 +227,38 @@ const Block = ({ loaderData: { google } }: Route.ComponentProps) => {
     </FormProvider>
   );
 
-  if (submittedVerifyLink) {
+  // the click that confirmed the address signed the visitor in too, and the document request
+  // that brought them here hydrated the store with the account — so there is nothing to submit
+  // and the only thing left to offer is the way into a lesson
+  if (arrival === 'signed-in') {
+    title = 'You’re in';
+    intro = 'The address is confirmed, and you are signed in. From here on your level and '
+      + 'settings are kept with the account, and every lesson and passage you finish shows '
+      + 'up in Stats.';
+
+    // signed in, so there is no counterpart to offer: neither form is a way on from here
+    nav = undefined;
+
+    content = (
+      <>
+        <div className="auth-page__sent">
+          <span className="auth-page__kicker">Account</span>
+
+          <span className="auth-page__sent-value">{arrivedAs}</span>
+        </div>
+
+        <hr className="auth-page__hr" />
+
+        <div className="auth-page__actions">
+          <Button to="/">Start a lesson</Button>
+        </div>
+      </>
+    );
+  }
+  else if (submittedVerifyLink) {
     title = 'Check your inbox';
-    intro = 'Follow the link in the email and the account is yours to sign in to. If it does '
-      + 'not arrive in a few minutes, look in spam.';
+    intro = 'Follow the link in the email: it confirms the address and signs you in. If it '
+      + 'does not arrive in a few minutes, look in spam.';
 
     content = (
       <div className="auth-page__sent">
@@ -212,11 +297,7 @@ const Block = ({ loaderData: { google } }: Route.ComponentProps) => {
       label="Sign in"
       title={title}
       intro={intro}
-      nav={(
-        <AuthNav note="New here?" to="/authorization/sign-up">
-          Create an account
-        </AuthNav>
-      )}
+      nav={nav}
     >
       {content}
     </AuthPage>
