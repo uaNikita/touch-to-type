@@ -67,16 +67,20 @@
   color: var(--tt-ink);
 }
 
-// the hairline is drawn *inside* the left edge of the character's own box, so it sits hard
-// against the letter it is waiting on rather than in the gap before it. pulling it back by half
-// its own width straddles that edge instead, and the padding hands the same space back, so the
-// box keeps its advance and nothing on the line moves
+// the hairline straddles the left edge of the character's own box, so it sits hard against the
+// letter it is waiting on rather than in the gap before it: half outside the edge, half inside
+@function caret-line($ink) {
+  @return calc(var(--caret-width) / -2) 0 0 $ink, inset calc(var(--caret-width) / 2) 0 0 $ink;
+}
+
+// two shadows and nothing else, because anything that takes part in the layout shook the line.
+// a margin with a padding to cancel it, or an absolutely positioned bar inside the span, both
+// cut the text run at the caret — the kerning across it is lost, and everything after it on the
+// row moved by up to a third of a pixel, differently at every letter. a shadow is only painted
 .caretLine {
   --caret-width: 2.4px;
 
-  margin-left: calc(var(--caret-width) / -2);
-  padding-left: calc(var(--caret-width) / 2);
-  box-shadow: inset var(--caret-width) 0 0 var(--tt-gold);
+  box-shadow: caret-line(var(--tt-gold));
   animation: caret 1.2s ease-in-out infinite;
 }
 
@@ -104,13 +108,13 @@
 // the eye caught was the snap rather than the caret
 @keyframes caret {
   0%, 60% {
-    box-shadow: inset var(--caret-width) 0 0 var(--tt-gold);
+    box-shadow: caret-line(var(--tt-gold));
   }
   72%, 80% {
-    box-shadow: inset var(--caret-width) 0 0 transparent;
+    box-shadow: caret-line(transparent);
   }
   92%, 100% {
-    box-shadow: inset var(--caret-width) 0 0 var(--tt-gold);
+    box-shadow: caret-line(var(--tt-gold));
   }
 }
 
