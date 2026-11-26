@@ -21,7 +21,7 @@ interface SliderState {
 // radix models a multi-thumb range, so the value crosses its boundary as an array.
 // the wrapper holds the value itself rather than passing defaultValue through,
 // because the marks need to know which of them the thumb has already passed
-class Block extends Component<SliderProps, SliderState> {
+class Slider extends Component<SliderProps, SliderState> {
   constructor(props: SliderProps) {
     super(props);
 
@@ -97,4 +97,4 @@ class Block extends Component<SliderProps, SliderState> {
   }
 }
 
-export default Block;
+export default Slider;

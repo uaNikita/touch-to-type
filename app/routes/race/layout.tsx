@@ -16,7 +16,7 @@ import styles from './races.module.scss';
 // render, and whether the visitor is already in a race is the first thing it asks
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.race);
 
-const Block = () => {
+const RaceLayout = () => {
   const activeRace = useSelector(({ race }) => race.active);
 
   const { setRace, setSocket, clearState } = useRaceActions();
@@ -86,4 +86,4 @@ const Block = () => {
   return <Outlet />;
 };
 
-export default Block;
+export default RaceLayout;

@@ -311,8 +311,8 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
   );
 };
 
-const Block = ({ loaderData }: Route.ComponentProps) => (
+const Statistic = ({ loaderData }: Route.ComponentProps) => (
   loaderData ? <Charts data={loaderData} /> : <SignInRequired />
 );
 
-export default Block;
+export default Statistic;

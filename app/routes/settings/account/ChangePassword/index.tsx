@@ -39,7 +39,7 @@ const validate = (values: ChangePasswordValues): ValidationErrors => {
   };
 };
 
-const Block = () => {
+const ChangePassword = () => {
   const { fetchJSON, setGlobalMessage } = useActions();
 
   const methods = useAppForm<ChangePasswordValues>(validate);
@@ -116,4 +116,4 @@ const Block = () => {
   );
 };
 
-export default Block;
+export default ChangePassword;

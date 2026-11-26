@@ -93,7 +93,7 @@ const validate = (values: SignInValues): ValidationErrors => ({
   ...validatePassword('password', values.password),
 });
 
-const Block = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.ComponentProps) => {
+const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.ComponentProps) => {
   const { setFetchState, fetchJSON } = useActions();
 
   const { init, clearAppData, getData } = useAppActions();
@@ -304,4 +304,4 @@ const Block = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Comp
   );
 };
 
-export default Block;
+export default SignIn;

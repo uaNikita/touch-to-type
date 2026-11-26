@@ -63,7 +63,7 @@ const keyboardsOptions = withAll(_.map(keyboards, ({ name }) => (
 // the filters are their own form and only report the four values upwards; the page writes them
 // into the url and the charts re-derive from it. nothing here is submitted — validateDate runs
 // so a half-typed date shows its format hint
-const Block = (props: FiltersProps) => {
+const Filters = (props: FiltersProps) => {
   const {
     defaultValues,
     onChangeMode,
@@ -115,4 +115,4 @@ const Block = (props: FiltersProps) => {
   );
 };
 
-export default Block;
+export default Filters;

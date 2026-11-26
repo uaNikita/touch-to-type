@@ -16,7 +16,7 @@ const personal = [
   },
 ];
 
-const Block = () => {
+const PersonalMenu = () => {
   const { email, name } = useSelector(({ user }) => ({
     email: user.email,
     name: user.name,
@@ -95,4 +95,4 @@ const Block = () => {
   );
 };
 
-export default Block;
+export default PersonalMenu;

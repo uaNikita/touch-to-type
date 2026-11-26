@@ -6,7 +6,7 @@ import styles from '../options.module.scss';
 // the same group the gear beside the board opens. the board under it is the real component
 // reading the real store, so a treatment is seen on the layout being typed rather than on a
 // mock of one
-const Block = () => (
+const KeypadOptions = () => (
   <>
     <KeypadSettings />
 
@@ -16,4 +16,4 @@ const Block = () => (
   </>
 );
 
-export default Block;
+export default KeypadOptions;

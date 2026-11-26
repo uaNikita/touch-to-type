@@ -39,7 +39,7 @@ const SECTIONS: Section[] = [
 // always pointed at, and `#learn` / `#practice` / `#race` are what it points at now, one per
 // mode. ModeHead builds them out of the mode's own name, so a mode renamed without a matching
 // id here lands the visitor at the top of this page instead — keep the two in step
-const Block = () => (
+const Help = () => (
   <div className="prose-page">
     <section className={`prose ${styles.help}`}>
       <h1 id="top">How this works</h1>
@@ -423,4 +423,4 @@ const Block = () => (
   </div>
 );
 
-export default Block;
+export default Help;

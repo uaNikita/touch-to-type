@@ -27,7 +27,7 @@ const Mark = () => (
 // the home page's own logo is not a link to the home page — it was a span there before and
 // still is. what changed is that the wordmark makes it read as a title rather than as a
 // dead icon
-const Block = () => {
+const Logo = () => {
   const { pathname } = useLocation();
 
   const content = (
@@ -43,4 +43,4 @@ const Block = () => {
     : <Link className={styles.logo} to="/">{content}</Link>;
 };
 
-export default Block;
+export default Logo;

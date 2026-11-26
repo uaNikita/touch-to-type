@@ -37,7 +37,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   return null;
 };
 
-const Block = () => {
+const SettingsLayout = () => {
   const location = useLocation();
 
   const links = menuLinks.map(({ pathname, text }) => {
@@ -71,4 +71,4 @@ const Block = () => {
   );
 };
 
-export default Block;
+export default SettingsLayout;

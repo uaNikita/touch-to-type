@@ -66,7 +66,7 @@ const Empty = () => (
   </>
 );
 
-const Block = ({ loaderData }: Route.ComponentProps) => {
+const Laps = ({ loaderData }: Route.ComponentProps) => {
   // the page's name, over whichever of the three things below it has to draw. it is the same
   // heading in all three because they are the same page: your races, or the reason there are
   // none to show yet
@@ -121,4 +121,4 @@ const Block = ({ loaderData }: Route.ComponentProps) => {
   );
 };
 
-export default Block;
+export default Laps;

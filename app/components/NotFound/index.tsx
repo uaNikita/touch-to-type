@@ -5,7 +5,7 @@ import styles from './not-found.module.scss';
 // the page itself, drawn by two things: the /404 and catch-all routes, and `boundary.tsx`
 // beside it, which is what a route throws a 404 into. the status and the metadata belong to
 // whichever of those is rendering it, so neither is here
-const Block = () => (
+const NotFound = () => (
   <section className={styles.root}>
     <h2 className={styles.status}>
       404
@@ -30,4 +30,4 @@ const Block = () => (
   </section>
 );
 
-export default Block;
+export default NotFound;

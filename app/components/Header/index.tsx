@@ -10,7 +10,7 @@ import styles from './header.module.scss';
 // for the current one, and the gold underline is what marks it. there was a second highlight
 // here, on the home page only, marking the mode the visitor was last in — it was the only
 // thing that ever read a stored `user.mode`, and it went when the column did
-const Block = () => {
+const Header = () => {
   const items = sections.map(({ to, label, Icon }) => (
     <NavLink
       key={to}
@@ -52,4 +52,4 @@ const Block = () => {
   );
 };
 
-export default Block;
+export default Header;

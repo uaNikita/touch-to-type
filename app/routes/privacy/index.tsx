@@ -35,7 +35,7 @@ const SECTIONS: Section[] = [
 // the list of what an account carries is server/schema.mts and server/authSchema.mts read out
 // loud, the cookies are constants/cookies.ts, and the race paragraph is what RacerView actually
 // carries. add a column that holds something about a person and this page is part of the change
-const Block = () => (
+const Privacy = () => (
   <div className="prose-page">
     <section className={`prose ${styles.page}`}>
       <h1 id="top">What this app knows about you</h1>
@@ -204,4 +204,4 @@ const Block = () => (
   </div>
 );
 
-export default Block;
+export default Privacy;

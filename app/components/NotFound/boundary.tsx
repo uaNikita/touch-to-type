@@ -1,6 +1,6 @@
 import { isRouteErrorResponse, useRouteError } from 'react-router';
 
-import Block from './index';
+import NotFound from './index';
 
 // re-exported as `ErrorBoundary` by the routes whose loader can decide a url makes no sense —
 // a race id of the wrong length. react-router renders it in place of that route, so
@@ -10,7 +10,7 @@ const ErrorBoundary = () => {
   const error = useRouteError();
 
   if (isRouteErrorResponse(error) && error.status === 404) {
-    return <Block />;
+    return <NotFound />;
   }
 
   throw error;

@@ -12,6 +12,6 @@ import type { Route } from './+types/index';
 // different on every page here, and /verify is the same screen from outside this layout
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.authorization);
 
-const Block = () => <Outlet />;
+const AuthorizationLayout = () => <Outlet />;
 
-export default Block;
+export default AuthorizationLayout;

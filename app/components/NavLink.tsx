@@ -12,7 +12,7 @@ interface NavLinkProps {
 // deliberately not react-router's NavLink: that one always renders an anchor, and the
 // point here is that the section you are already in is a span you cannot click. v6
 // also dropped activeClassName, so the prop is ours now and keeps its old meaning
-const Block = (props: NavLinkProps) => {
+const NavLink = (props: NavLinkProps) => {
   const {
     children,
     className,
@@ -30,4 +30,4 @@ const Block = (props: NavLinkProps) => {
     : <Link className={className} to={to}>{children}</Link>;
 };
 
-export default Block;
+export default NavLink;

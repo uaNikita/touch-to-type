@@ -3,11 +3,11 @@ import classNames from 'classnames';
 
 import styles from './email.module.scss';
 
-interface BlockProps {
+interface EmailProps {
   className?: string;
 }
 
-class Block extends PureComponent<BlockProps> {
+class Email extends PureComponent<EmailProps> {
   name = 'info';
 
   domain = 'touchtotype';
@@ -33,4 +33,4 @@ class Block extends PureComponent<BlockProps> {
   }
 }
 
-export default Block;
+export default Email;

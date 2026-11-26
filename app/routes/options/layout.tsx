@@ -29,7 +29,7 @@ const linkClassName = ({ isActive }: NavLinkRenderProps) => classNames('submenu-
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.options);
 
-const Block = () => {
+const OptionsLayout = () => {
   const links = menuLinks.map(({ url: linkUrl, text }) => (
     <NavLink
       key={linkUrl}
@@ -56,4 +56,4 @@ const Block = () => {
   );
 };
 
-export default Block;
+export default OptionsLayout;

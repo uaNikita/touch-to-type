@@ -11,7 +11,7 @@ import styles from './footer.module.scss';
 //
 // the dots are spans rather than a `gap` with pseudo-elements because they are content: read
 // aloud, "email · year · help · privacy" is the list it looks like
-class Block extends PureComponent {
+class Footer extends PureComponent {
   year = new Date().getFullYear();
 
   render() {
@@ -37,4 +37,4 @@ class Block extends PureComponent {
   }
 }
 
-export default Block;
+export default Footer;

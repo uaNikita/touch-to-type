@@ -25,7 +25,7 @@ interface DayPickerFieldState {
   error: boolean;
 }
 
-class Block extends Component<DayPickerFieldProps, DayPickerFieldState> {
+class DayPickerField extends Component<DayPickerFieldProps, DayPickerFieldState> {
   state: DayPickerFieldState = {
     day: undefined,
     show: false,
@@ -166,4 +166,4 @@ class Block extends Component<DayPickerFieldProps, DayPickerFieldState> {
   }
 }
 
-export default Block;
+export default DayPickerField;
