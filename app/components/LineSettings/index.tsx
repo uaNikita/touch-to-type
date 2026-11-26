@@ -40,6 +40,9 @@ const LineSettings = () => {
       : set({ whitespace: true, whitespaceMark: value })
   );
 
+  // the grid fills row by row, so the order here alternates between its two columns: the text
+  // on the left — font, weight, whitespace — and the caret on the right, with the metronome
+  // last under it
   return (
     <Grid>
       <Setting
@@ -54,37 +57,6 @@ const LineSettings = () => {
             { value: 'sans', label: 'Inter' },
             { value: 'serif', label: 'Source Serif 4' },
             { value: 'mono', label: 'Source Code Pro' },
-          ]}
-        />
-      </Setting>
-
-      <Setting
-        title="Weight"
-        hint="A heavier line is easier to hold on to at speed."
-      >
-        <Segmented
-          name="Weight"
-          value={line.weight}
-          onChange={weight => set({ weight })}
-          options={[
-            { value: 400, label: 'Regular' },
-            { value: 600, label: 'Semibold' },
-          ]}
-        />
-      </Setting>
-
-      <Setting
-        title="Whitespace"
-        hint="A mark where every space belongs — harder to skip one."
-      >
-        <Segmented
-          name="Whitespace"
-          value={whitespace}
-          onChange={setWhitespace}
-          options={[
-            { value: 'none', label: 'None' },
-            { value: 'bar', label: 'Bar' },
-            { value: 'bullet', label: 'Bullet' },
           ]}
         />
       </Setting>
@@ -107,6 +79,21 @@ const LineSettings = () => {
       </Setting>
 
       <Setting
+        title="Weight"
+        hint="A heavier line is easier to hold on to at speed."
+      >
+        <Segmented
+          name="Weight"
+          value={line.weight}
+          onChange={weight => set({ weight })}
+          options={[
+            { value: 400, label: 'Regular' },
+            { value: 600, label: 'Semibold' },
+          ]}
+        />
+      </Setting>
+
+      <Setting
         title="Caret movement"
         hint="Smooth is calmer; jumping keeps the beat of each keystroke."
       >
@@ -117,6 +104,22 @@ const LineSettings = () => {
           options={[
             { value: 'jump', label: 'Jumping' },
             { value: 'smooth', label: 'Smooth' },
+          ]}
+        />
+      </Setting>
+
+      <Setting
+        title="Whitespace"
+        hint="A mark where every space belongs — harder to skip one."
+      >
+        <Segmented
+          name="Whitespace"
+          value={whitespace}
+          onChange={setWhitespace}
+          options={[
+            { value: 'none', label: 'None' },
+            { value: 'bar', label: 'Bar' },
+            { value: 'bullet', label: 'Bullet' },
           ]}
         />
       </Setting>
