@@ -1,6 +1,7 @@
 import classNames from 'classnames';
+import type { ReactNode } from 'react';
 
-import { LETTER_ORDER, MASTERY_THRESHOLD, lettersForLevel, masteryOf } from 'constants/learn';
+import { LETTER_ORDER, MASTERY_SAMPLES, MASTERY_THRESHOLD, lettersForLevel, nextLetter } from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
 
 import styles from './progress.module.scss';
@@ -39,7 +40,7 @@ const step = (mastery: number) => {
 //
 // never below the first gold step, and that is the half that matters — a letter nobody has been
 // asked for yet cannot be a weakness, so it is never drawn as the red one. it is also what a
-// first visit gets, where there is nothing to average at all. the `title` stays honest
+// first visit gets, where there is nothing to average at all. the card stays honest
 const seededMastery = (letters: LetterMastery[]) => {
   const scored = letters.filter(letter => letter.typed > 0);
 
@@ -52,40 +53,107 @@ const seededMastery = (letters: LetterMastery[]) => {
   return Math.max(LV2, Math.round(average));
 };
 
+// only what the bar cannot show: that the score is done, or that it is capped by mileage rather
+// than by accuracy. how far a letter is from 80 is the bar's own job
+const noteFor = ({ mastery, typed }: LetterMastery) => {
+  if (mastery >= MASTERY_THRESHOLD) {
+    return `At ${MASTERY_THRESHOLD} or above. Mastered, for as long as it stays there.`;
+  }
+
+  if (typed < MASTERY_SAMPLES) {
+    return `Held down until you have typed it ${MASTERY_SAMPLES} times — ${MASTERY_SAMPLES - typed} to go.`;
+  }
+
+  return null;
+};
+
+interface CardProps {
+  character: string;
+  aside: ReactNode;
+  record?: LetterMastery;
+  children?: string | null;
+}
+
+const Card = ({ character, aside, record, children }: CardProps) => (
+  <div className={styles.card}>
+    <div className={styles.head}>
+      {/* the cap already says the letter to a screen reader */}
+      <span aria-hidden="true">{character.toUpperCase()}</span>
+      {aside}
+    </div>
+
+    {record && (
+      <>
+        <div className={styles.bar} aria-hidden="true">
+          <div className={styles.fill} style={{ width: `${record.mastery}%` }} />
+          <div className={styles.mark} style={{ left: `${MASTERY_THRESHOLD}%` }} />
+        </div>
+
+        <dl className={styles.facts}>
+          <dt>Recent accuracy</dt>
+          <dd>{Math.round(record.accuracy * 100)}%</dd>
+          <dt>Typed</dt>
+          <dd>{record.typed}</dd>
+          <dt>Missed</dt>
+          <dd>{record.mistakes}</dd>
+        </dl>
+      </>
+    )}
+
+    {children && <p className={styles.note}>{children}</p>}
+  </div>
+);
+
 // the curriculum as a row of keycaps, filled by how well each letter is typed. that fill is the
-// whole of what this says now: the level number, the percentage and the bar under them are
-// gone, because the caps already carry both answers — how far along you are is how much gold
-// there is, and which level you are on is how many caps are not dashed.
+// whole of what the row says at a glance: how far along you are is how much gold there is, and
+// which level you are on is how many caps are not dashed.
 //
 // the locked letters stay, dashed and in order, because seeing what is coming is half of what
-// makes a progression feel like one. the exact score is on every cap as a `title`
+// makes a progression feel like one. the numbers behind a cap are on a card under the pointer
 const Progress = ({ level, letters }: ProgressProps) => {
   const unlocked = lettersForLevel(level);
+  const next = nextLetter(level);
   const seeded = seededMastery(letters);
 
   const letterNodes = LETTER_ORDER.map(character => {
     if (!unlocked.includes(character)) {
+      const ahead = LETTER_ORDER.indexOf(character) - LETTER_ORDER.indexOf(next ?? character);
+
       return (
-        <li
-          key={character}
-          className={classNames(styles.letter, styles.locked)}
-          title={`${character.toUpperCase()} — locked`}
-        >
+        <li key={character} className={classNames(styles.letter, styles.locked)}>
           {character}
+          {ahead ? (
+            <Card character={character} aside={<span className={styles.label}>locked</span>}>
+              {`Opens after ${ahead} more ${ahead === 1 ? 'letter' : 'letters'}.`}
+            </Card>
+          ) : (
+            <Card character={character} aside={<span className={styles.label}>next</span>}>
+              {`Opens when every letter before it reaches ${MASTERY_THRESHOLD}.`}
+            </Card>
+          )}
         </li>
       );
     }
 
-    const touched = letters.find(letter => letter.character === character)?.typed;
-    const mastery = masteryOf(letters, character);
+    const record = letters.find(letter => letter.character === character);
+
+    if (!record?.typed) {
+      return (
+        <li key={character} className={classNames(styles.letter, step(seeded))}>
+          {character}
+          <Card character={character} aside={<span className={styles.label}>new</span>}>
+            {`Not typed yet. Your lessons lean on it until it reaches ${MASTERY_THRESHOLD}.`}
+          </Card>
+        </li>
+      );
+    }
 
     return (
-      <li
-        key={character}
-        className={classNames(styles.letter, step(touched ? mastery : seeded))}
-        title={touched ? `${character.toUpperCase()} — ${mastery}` : `${character.toUpperCase()} — not typed yet`}
-      >
+      <li key={character} className={classNames(styles.letter, step(record.mastery))}>
         {character}
+        <Card character={character} aside={record.mastery} record={record}>
+          {noteFor(record)}
+        </Card>
       </li>
     );
   });

@@ -3,7 +3,7 @@
 // progress colour throughout — the caret, the caps and the metronome's slider are the same
 // accent, and it is the only one on the page.
 //
-// what a colour means is on every cap as a `title`, and the two ends of the scale are told
+// what a colour means is on a card under every cap, and the two ends of the scale are told
 // apart by more than hue: the weakest letters carry the error tint, a locked one is dashed.
 // the three gold steps between them differ by fill alone, which is what the design specifies —
 // don't add a fourth without re-checking that they still separate
@@ -17,6 +17,7 @@
 }
 
 .letter {
+  position: relative;
   min-width: 26px;
   padding: 4px 8px;
   border: 1px solid var(--tt-key);
@@ -63,5 +64,96 @@
 .letter.locked {
   border-style: dashed;
   border-color: var(--tt-rule);
+  color: var(--tt-muted);
+}
+
+// the card is in the markup whether or not it is drawn, so a screen reader reads it as part of
+// the cap. out of sight it is clipped to nothing rather than hidden, which would take it from
+// them too, or faded, which would still widen the page where a card overhangs the row's end
+.card {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// drawn the way a drop-down is: the ground, a hairline and the shared shadow. it resets what the
+// cap sets on itself — the capitals, the centring, and the ground-coloured ink of a mastered one
+.letter:hover .card {
+  top: calc(100% + 6px);
+  left: 50%;
+  z-index: 10;
+  width: 15em;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  transform: translateX(-50%);
+  padding: var(--tt-space-2) var(--tt-space-3);
+  border: 1px solid var(--tt-rule);
+  border-radius: var(--tt-radius);
+  background-color: var(--tt-bg);
+  box-shadow: var(--tt-shadow);
+  color: var(--tt-ink);
+  text-align: left;
+  text-transform: none;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: var(--tt-text-lg);
+}
+
+.label {
+  font-size: var(--tt-text-xs);
+  color: var(--tt-muted);
+}
+
+// the score against the 80 it needs. gold as a line, the way every progress fill here is
+.bar {
+  position: relative;
+  height: 3px;
+  margin: var(--tt-space-1) 0 var(--tt-space-2);
+  border-radius: 2px;
+  background-color: var(--tt-rule);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background-color: var(--tt-gold);
+}
+
+.mark {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background-color: var(--tt-ink);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--tt-space-3);
+  margin: 0;
+
+  dt {
+    color: var(--tt-muted);
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+  }
+}
+
+.note {
+  margin: var(--tt-space-2) 0 0;
   color: var(--tt-muted);
 }
