@@ -1,0 +1,61 @@
+// the three steps fill towards gold the way the letter caps on the learn page do — the same
+// steps for the same idea. gold stays a line, never a fill
+.work {
+  --band: var(--tt-rule);
+}
+
+.good {
+  --band: color-mix(in srgb, var(--tt-gold) 48%, transparent);
+}
+
+.excellent {
+  --band: var(--tt-gold);
+}
+
+// one track, the two cut-offs standing on the joins like marks on an axis
+.bands {
+  margin: var(--tt-space-3) 0 var(--tt-space-2);
+}
+
+.ticks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-size: var(--tt-text-sm);
+  color: var(--tt-ink);
+  font-feature-settings: 'tnum';
+}
+
+.tick {
+  justify-self: end;
+  transform: translateX(50%);
+}
+
+.track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin-top: var(--tt-space-1);
+  padding: 0;
+}
+
+// two classes deep, so it outranks `.prose li`, whose bullet and indent are for the text list
+// this sits inside — a module class and a global one would tie
+.track .segment {
+  margin: 0;
+  padding-top: var(--tt-space-1);
+  border-top: 6px solid var(--band);
+  list-style: none;
+  font-size: var(--tt-text-xs);
+  color: var(--tt-muted);
+  text-align: center;
+}
+
+// the step's range, for a screen reader — the marks over the track say it to the eye
+.range {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

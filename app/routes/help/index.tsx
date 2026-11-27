@@ -5,6 +5,7 @@ import Contents from 'components/Contents';
 import Email from 'components/Email';
 import Keypad from 'components/Keypad';
 
+import Bands from './Bands';
 import ModeMap from './ModeMap';
 
 import type { Section } from 'components/Contents';
@@ -276,19 +277,29 @@ const Help = () => (
           a word you would recognise — the convention every typing test uses, so that a passage of
           long words and one of short words come out comparable. Spaces count towards it; a key you
           got wrong does not. It has already cost you the time it took to press, and the accuracy
-          below is where a typo is charged.
+          below is where a typo is charged. Most people who type every day sit around 40, and
+          switching to touch typing usually costs speed before it gives it back — in the first
+          weeks it is normal to come in well under what you managed before.
+          <Bands low="40" high="80" />
         </li>
         <li>
           <strong>Accuracy</strong> is how much of that one run you landed first time. Spaces
           count, and a wrong key counts once however long you then take to find the right one. It
-          is that run alone — not your history, and not an average of anything.
+          is that run alone — not your history, and not an average of anything. Below 95% you
+          miss more than one key every four words, and slowing down fixes that faster than
+          anything else does.
+          <Bands low="95" high="98" unit="%" />
         </li>
         <li>
           <strong>Score</strong> is the two put together, and it is weighted rather than fair: how
           many words you got down, times how fast you got them down, times your accuracy. Accuracy
           is inside all three of those, which is what makes it the whole opinion in the number —
           90% accurate is worth about three quarters of the points, 80% barely half. Typing fast
-          and wrong is not an achievement here, and this is where the app says so out loud.
+          and wrong is not an achievement here, and this is where the app says so out loud. A
+          lesson is about twenty words, so the score is roughly twenty times your speed, trimmed
+          by accuracy — the scale below is the two above multiplied together. The arrow beside
+          it is the part worth watching.
+          <Bands low="750" high="1,550" />
         </li>
         <li>
           <strong>Passages</strong> is Practice only, and it is the odd one out: not a reading of

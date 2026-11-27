@@ -89,12 +89,21 @@ somebody it is a gap in the app rather than a verdict on them.
   the reader can go and find them.
 - **One idea at a time.** Domain words stay precise: character, key, id.
 
+## Show values, don't list them in a sentence
+
+**A set of values the reader compares is drawn, not written out.** "Under 95% is worth working
+on, 95% is good, 98% is excellent" is dry text, and nobody takes it in. Put the values under the
+paragraph as a small figure — `routes/help/Bands` for a three-step scale, `ModeMap` for a shape.
+The paragraph keeps what only a sentence can say: why the values are what they are, and what to
+do about them. The user asked for this as a rule.
+
 ## Before finalizing — checklist
 
 - [ ] Would somebody trying this at 11pm feel talked with, or talked at?
 - [ ] Every number checked against the constant it came from?
 - [ ] Any sentence that would read the same on someone else's app — cut?
 - [ ] Is every limit admitted where the reader meets it, not further down?
+- [ ] Any run of values in a sentence that should be a figure under it?
 - [ ] Does it end somewhere they can act — and does it make them want to?
 
 ## The two pages written to be read
