@@ -53,18 +53,14 @@ const seededMastery = (letters: LetterMastery[]) => {
   return Math.max(LV2, Math.round(average));
 };
 
-// only what the bar cannot show: that the score is done, or that it is capped by mileage rather
-// than by accuracy. how far a letter is from 80 is the bar's own job
+// only what the bar cannot show: that the score is capped by mileage rather than by accuracy —
+// and only while that cap is what keeps it under 80. how far it is from 80 is the bar's own job
 const noteFor = ({ mastery, typed }: LetterMastery) => {
-  if (mastery >= MASTERY_THRESHOLD) {
-    return `At ${MASTERY_THRESHOLD} or above. Mastered, for as long as it stays there.`;
+  if (mastery >= MASTERY_THRESHOLD || typed >= MASTERY_SAMPLES) {
+    return null;
   }
 
-  if (typed < MASTERY_SAMPLES) {
-    return `Held down until you have typed it ${MASTERY_SAMPLES} times — ${MASTERY_SAMPLES - typed} to go.`;
-  }
-
-  return null;
+  return `Held down until you have typed it ${MASTERY_SAMPLES} times — ${MASTERY_SAMPLES - typed} to go.`;
 };
 
 interface CardProps {
