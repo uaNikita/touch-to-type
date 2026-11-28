@@ -6,7 +6,9 @@ import _ from 'lodash';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaults } from 'constants/defaultState';
-import { MASTERY_SAMPLES, MASTERY_THRESHOLD, lettersForLevel } from 'constants/learn';
+import {
+  MASTERY_SAMPLES, MASTERY_THRESHOLD, lettersForLevel, nextLetter,
+} from 'constants/learn';
 import { ANONYMOUS_STATE } from 'constants/cookies';
 import { anonymousState, mergeState } from 'utils';
 
@@ -379,6 +381,26 @@ describe('the learn mode', () => {
     expect(letters.every(letter => letter.mastery >= MASTERY_THRESHOLD)).toBe(true);
     expect(level, 'one letter further into the alphabet').toBe(2);
     expect(lettersForLevel(level).length).toBe(lettersForLevel(1).length + 1);
+  });
+
+  it('announces an unlocked letter for exactly the lesson after it', () => {
+    const store = makeStore();
+
+    init(store);
+
+    const mastered = lettersForLevel(1).map(character => ({
+      character,
+      typed: MASTERY_SAMPLES,
+      mistakes: 0,
+    }));
+
+    learnActions(store).processFinishLesson(mastered);
+
+    expect(store.getState().learn.introduced).toStrictEqual([nextLetter(1)]);
+
+    learnActions(store).processFinishLesson([]);
+
+    expect(store.getState().learn.introduced, 'gone once that lesson is finished').toStrictEqual([]);
   });
 
   it('leans the next lesson towards the letter that is going badly', () => {

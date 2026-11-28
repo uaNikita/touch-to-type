@@ -41,6 +41,14 @@ weighting recent lessons; a letter slipping under the threshold should mean the 
 drill it, not that the letter it unlocked disappears from under the visitor. `applyLesson` only
 ever raises the level.
 
+**An unlock is announced, not celebrated.** `learn.introduced` holds what the last finished
+lesson unlocked, worked out from the optimistic `applyLesson` and rewritten on every finish, so
+it lasts exactly the next lesson and is never persisted. It drives one line under the row of
+caps (the letter and its finger on the current layout), a gold ring on the new cap and on its
+key. **No dialog**: the keystroke that finishes a lesson is often followed straight away by the
+next one, and a dialog would take the focus from the line. The line is laid over the gap above
+the text rather than in the flow, so the line being typed never jumps.
+
 **Lessons are generated in the browser, and progress is decided on the server.** That split is
 the architecture: a lesson is a rendering decision and needs no round trip, while what a lesson
 was *worth* is a conclusion, and a conclusion the client draws is a conclusion the client can

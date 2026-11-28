@@ -212,6 +212,9 @@ export interface LearnState {
   // "how did that go compared to the last one" is a question about this sitting
   metrics: RunMetrics | null;
   previous: RunMetrics | null;
+  // the letters the last finished lesson unlocked, announced for the whole of the lesson after
+  // it — the first one built to lean on them. not persisted either: it is news about this sitting
+  introduced: string[];
 }
 
 export interface RaceState {
@@ -314,6 +317,8 @@ export const defaults: DefaultState = {
     metrics: null,
 
     previous: null,
+
+    introduced: [],
   },
   race: {
     active: undefined,

@@ -153,7 +153,13 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     // applied here as well as on the server so the bar moves with the keystroke that finished
     // the lesson. the server's answer replaces this a moment later, and for a visitor without
     // an account it is the only place the arithmetic happens at all
-    setProgress(applyLesson({ level, letters }, tally));
+    const progress = applyLesson({ level, letters }, tally);
+
+    setProgress(progress);
+
+    // worked out from the optimistic answer, since that is the one the visitor sees arrive.
+    // every finish writes it, so the announcement lasts exactly one lesson
+    patch({ introduced: _.difference(lettersForLevel(progress.level), lettersForLevel(level)) });
 
     core().processAddStatistic({ mode: 'learn' });
 

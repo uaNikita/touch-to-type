@@ -13,6 +13,8 @@ interface KeypadProps {
   // the gear beside the board. the options page's own preview is the one place it is not
   // wanted: the settings it opens are the ones that page is already showing
   settings?: boolean;
+  // characters whose keys pulse once, for the lesson that has just unlocked them
+  introduced?: string[];
 }
 
 // the four treatments, and the reason each is a class rather than a value read in javascript:
@@ -26,7 +28,7 @@ const designs: Record<Keypad['design'], string> = {
   temperature: styles.temperature,
 };
 
-const KeyPad = ({ settings = true }: KeypadProps) => {
+const KeyPad = ({ settings = true, introduced = [] }: KeypadProps) => {
   const {
     keys,
     pressedKeys,
@@ -46,6 +48,7 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
       [styles.pressed]: pressedKeys.indexOf(obj.id) + 1,
       [styles.wrong]: pressedWrongKeys.indexOf(obj.id) + 1,
       [styles.toType]: keypad.nextKey && idCharsToType.indexOf(obj.id) + 1,
+      [styles.introduced]: introduced.includes(obj.key),
     });
 
     let finger: string = obj.finger;

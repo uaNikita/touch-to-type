@@ -3,13 +3,56 @@ import type { ReactNode } from 'react';
 
 import { LETTER_ORDER, MASTERY_SAMPLES, MASTERY_THRESHOLD, lettersForLevel, nextLetter } from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
+import { keyboards } from 'constants/languages';
+import type { KeyboardName } from 'constants/languages/types';
 
 import styles from './progress.module.scss';
 
 interface ProgressProps {
   level: number;
   letters: LetterMastery[];
+  // what the last lesson unlocked, if anything — see LearnState
+  introduced: string[];
+  keyboard: KeyboardName;
 }
+
+// which finger types a character on this layout — the one thing worth knowing about a new
+// letter before reaching for it
+const fingerFor = (keyboard: KeyboardName, character: string) => {
+  const key = keyboards
+    .find(board => board.name === keyboard)
+    ?.keys.find(candidate => candidate.key === character);
+
+  return key?.hand ? `${key.hand} ${key.finger}` : null;
+};
+
+// news rather than a prize: which letter arrived, how to reach it, and what happens next. one
+// line under the row and no button — a dialog would take the focus from the line, and the
+// keystroke that finished the last lesson is often followed straight away by the next one
+const announcement = (introduced: string[], keyboard: KeyboardName) => {
+  if (!introduced.length) {
+    return null;
+  }
+
+  const [character] = introduced;
+  const finger = introduced.length === 1 ? fingerFor(keyboard, character) : null;
+
+  return (
+    <>
+      {introduced.length === 1 ? 'New letter ' : 'New letters '}
+      {introduced.map((letter, i) => (
+        <span key={letter}>
+          {i ? ', ' : ''}
+          <b className={styles.newLetter}>{letter}</b>
+        </span>
+      ))}
+      {finger ? ` — your ${finger} finger.` : '.'}
+      {introduced.length === 1
+        ? ` It turns up more often in your lessons until its score reaches ${MASTERY_THRESHOLD}.`
+        : ` They turn up more often in your lessons until each one's score reaches ${MASTERY_THRESHOLD}.`}
+    </>
+  );
+};
 
 // where the three lower steps begin. the top one is `MASTERY_THRESHOLD` rather than a round
 // number, so a letter reaching solid gold and a letter no longer holding the level back are the
@@ -106,7 +149,9 @@ const Card = ({ character, aside, record, children }: CardProps) => (
 //
 // the locked letters stay, dashed and in order, because seeing what is coming is half of what
 // makes a progression feel like one. the numbers behind a cap are on a card under the pointer
-const Progress = ({ level, letters }: ProgressProps) => {
+const Progress = ({
+  level, letters, introduced, keyboard,
+}: ProgressProps) => {
   const unlocked = lettersForLevel(level);
   const next = nextLetter(level);
   const seeded = seededMastery(letters);
@@ -135,10 +180,15 @@ const Progress = ({ level, letters }: ProgressProps) => {
 
     if (!record?.typed) {
       return (
-        <li key={character} className={classNames(styles.letter, step(seeded))}>
+        <li
+          key={character}
+          className={classNames(styles.letter, step(seeded), {
+            [styles.arrived]: introduced.includes(character),
+          })}
+        >
           {character}
           <Card character={character} aside={<span className={styles.label}>new</span>}>
-            {`Not typed yet. Your lessons lean on it until it reaches ${MASTERY_THRESHOLD}.`}
+            {`Not typed yet. It turns up more often in your lessons until its score reaches ${MASTERY_THRESHOLD}.`}
           </Card>
         </li>
       );
@@ -154,7 +204,13 @@ const Progress = ({ level, letters }: ProgressProps) => {
     );
   });
 
-  return <ul className={styles.letters}>{letterNodes}</ul>;
+  return (
+    <div className={styles.root}>
+      <ul className={styles.letters}>{letterNodes}</ul>
+      {/* always in the markup, so a screen reader is already listening when the news lands */}
+      <p className={styles.announcement} role="status">{announcement(introduced, keyboard)}</p>
+    </div>
+  );
 };
 
 export default Progress;
