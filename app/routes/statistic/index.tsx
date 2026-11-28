@@ -8,6 +8,8 @@ import {
   BarChart,
   CartesianGrid,
   Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -83,13 +85,34 @@ const MODE_SERIES: Record<UserMode, { label: string; key: keyof ChartColours }> 
   race: { label: 'Race', key: 'race' },
 };
 
-// rounded on the free end, square where it meets the baseline
-const radius: [number, number, number, number] = [4, 4, 0, 0];
+// thin and square, the way chartist drew them — a wide block of the same fill reads much
+// louder. a cap rather than a fixed width, so a crowded axis can still narrow them
+const BAR_WIDTH = 10;
 
 // the value is a duration in ms, read off the epoch as minutes and seconds
 const formatDuration = (value: number) => format(value, 'm:ss');
 
 const formatSpeed = (value: number) => `${Math.round(value)} chars/min`;
+
+const formatAccuracy = (value: number) => `${Math.round(value)}%`;
+
+// accuracy lives in the nineties, and an axis from zero draws every session as the same flat
+// line along the top — so it starts at the ten below the worst session
+const accuracyFloor = (lowest: number) => Math.max(0, Math.floor(lowest / 10) * 10);
+
+// the lines over sessions, drawn the way chartist drew them: smoothed, with a dot on every
+// session. a row carries the speed of its own mode only, so connectNulls is what joins one
+// mode's sessions across the others' — and the dot is all a mode typed once gets
+const lineOf = (stroke: string) => ({
+  type: 'monotone' as const,
+  stroke,
+  strokeWidth: 3,
+  dot: { r: 4, fill: stroke, strokeWidth: 0 },
+  connectNulls: true,
+});
+
+// a line's first and last dots would sit on the axis edges otherwise
+const linePadding = { left: 16, right: 16 };
 
 // a tooltip hands its formatter whatever the payload holds, which the types widen to
 // string | number | array | undefined, so the number case has to be picked out
@@ -162,6 +185,7 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
   // the eye lands on
   const axis = { stroke: colours.axis, fontSize: 12, tickLine: false };
   const cursor = { fill: colours.grid, fillOpacity: 0.4 };
+  const lineCursor = { stroke: colours.grid };
 
   const filter = useMemo(() => filterFrom(searchParams), [searchParams]);
 
@@ -245,65 +269,70 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
           </Keys>
         </section>
 
+        {/* stacked, so a bar is every press of the character and its red top is the share
+            missed — side by side, the most-typed letter looked like the worst one */}
         <h3 className={styles.title}>Which characters you hit and miss</h3>
         <Chart>
-          <BarChart data={rows.characters} barGap={2}>
+          <BarChart data={rows.characters} maxBarSize={BAR_WIDTH}>
             <CartesianGrid stroke={colours.grid} vertical={false} />
             {/* a space is a blank tick otherwise, which reads as a bar belonging to nothing */}
             <XAxis dataKey="character" tickFormatter={characterLabel} {...axis} />
             <YAxis allowDecimals={false} {...axis} />
             <Tooltip cursor={cursor} />
             <Legend />
-            <Bar dataKey="hits" name="Hits" fill={colours.hits} radius={radius} />
-            <Bar dataKey="typos" name="Typos" fill={colours.typos} radius={radius} />
+            <Bar dataKey="hits" name="Hits" stackId="presses" fill={colours.hits} />
+            <Bar dataKey="typos" name="Typos" stackId="presses" fill={colours.typos} />
           </BarChart>
         </Chart>
 
-        <h3 className={styles.title}>Hits and typos, session by session</h3>
+        {/* one series, so no legend — the heading names it */}
+        <h3 className={styles.title}>Accuracy, session by session</h3>
         <Chart>
-          <BarChart data={rows.sessions} barGap={2}>
+          <LineChart data={rows.sessions}>
             <CartesianGrid stroke={colours.grid} vertical={false} />
-            <XAxis dataKey="date" {...axis} />
-            <YAxis allowDecimals={false} {...axis} />
-            <Tooltip cursor={cursor} />
-            <Legend />
-            <Bar dataKey="hits" name="Hits" fill={colours.hits} radius={radius} />
-            <Bar dataKey="typos" name="Typos" fill={colours.typos} radius={radius} />
-          </BarChart>
+            <XAxis dataKey="date" padding={linePadding} {...axis} />
+            <YAxis
+              domain={[accuracyFloor, 100]}
+              tickFormatter={formatAccuracy}
+              allowDecimals={false}
+              {...axis}
+            />
+            <Tooltip cursor={lineCursor} formatter={inTooltip(formatAccuracy)} />
+            <Line dataKey="accuracy" name="Accuracy" {...lineOf(colours.hits)} />
+          </LineChart>
         </Chart>
 
-        {/* one series per mode, so a legend: three fills cannot tell themselves apart, and the
+        {/* one series per mode, so a legend: three lines cannot tell themselves apart, and the
             heading can no longer name the series the way a single-series chart's does */}
         <h3 className={styles.title}>Speed, session by session</h3>
         <Chart>
-          <BarChart data={rows.sessions} barGap={2}>
+          <LineChart data={rows.sessions}>
             <CartesianGrid stroke={colours.grid} vertical={false} />
-            <XAxis dataKey="date" {...axis} />
+            <XAxis dataKey="date" padding={linePadding} {...axis} />
             <YAxis allowDecimals={false} {...axis} />
-            <Tooltip cursor={cursor} formatter={inTooltip(formatSpeed)} />
+            <Tooltip cursor={lineCursor} formatter={inTooltip(formatSpeed)} />
             <Legend />
             {MODES.map(mode => (
-              <Bar
+              <Line
                 key={mode}
                 dataKey={speedKey(mode)}
                 name={MODE_SERIES[mode].label}
-                fill={colours[MODE_SERIES[mode].key]}
-                radius={radius}
+                {...lineOf(colours[MODE_SERIES[mode].key])}
               />
             ))}
-          </BarChart>
+          </LineChart>
         </Chart>
 
         {/* one series, so no legend — the heading names it. duration is a fact about the session
             rather than a rate, so unlike speed it is not distorted by mixing the modes */}
         <h3 className={styles.title}>How long you kept typing</h3>
         <Chart>
-          <BarChart data={rows.sessions}>
+          <BarChart data={rows.sessions} maxBarSize={BAR_WIDTH}>
             <CartesianGrid stroke={colours.grid} vertical={false} />
             <XAxis dataKey="date" {...axis} />
             <YAxis tickFormatter={formatDuration} {...axis} />
             <Tooltip cursor={cursor} formatter={inTooltip(formatDuration)} />
-            <Bar dataKey="durability" name="Durability" fill={colours.learn} radius={radius} />
+            <Bar dataKey="durability" name="Durability" fill={colours.learn} />
           </BarChart>
         </Chart>
       </div>

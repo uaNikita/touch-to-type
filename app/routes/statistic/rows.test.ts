@@ -114,15 +114,13 @@ describe('serverRows', () => {
     expect(answered.sessions).toStrictEqual([
       {
         date: '2026 Jan 10, 10:00',
-        hits: 13,
-        typos: 2,
+        accuracy: (13 / 15) * 100,
         speed_learn: 6.5,
         durability: 120000,
       },
       {
         date: '2026 Feb 15, 10:00',
-        hits: 5,
-        typos: 0,
+        accuracy: 100,
         speed_practice: 5,
         durability: 60000,
       },
@@ -165,6 +163,25 @@ describe('toSessionRows', () => {
 
     expect(rows[1].speed_race).toBe(50);
     expect(rows[1].speed_practice).toBeUndefined();
+  });
+
+  // accuracyOf answers 100 for a run with nothing in it, which is right for a mode reporting a
+  // run and wrong on a chart: a session nobody typed in would plot as a perfect one
+  it('leaves accuracy out for a session with no presses, rather than plotting it as 100', () => {
+    const [typed, empty] = toSessionRows(
+      [
+        {
+          start: january, end: january + 60 * 1000, hits: 9, typos: 1, mode: 'learn',
+        },
+        {
+          start: february, end: february + 60 * 1000, hits: 0, typos: 0, mode: 'learn',
+        },
+      ],
+      'HH:mm',
+    );
+
+    expect(typed.accuracy).toBe(90);
+    expect(empty.accuracy).toBeUndefined();
   });
 });
 

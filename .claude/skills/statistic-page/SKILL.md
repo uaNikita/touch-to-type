@@ -1,6 +1,6 @@
 ---
 name: statistic-page
-description: The /statistic page — the two key lists that open it (missed most, slowest to reach) and the three rules behind them, the four Recharts bar charts, useChartColours and the colour-vision checks behind every fill, the loader-driven filter and postgres's odd from/to semantics, and rows.ts's arithmetic. Use whenever you touch app/routes/statistic/, rows.ts, server/queries/statistic.mts, a chart, a chart colour, the presses / press_confusions tables, or the statistic filter.
+description: The /statistic page — the two key lists that open it (missed most, slowest to reach) and the three rules behind them, the four Recharts charts (two bar, two line), useChartColours and the colour-vision checks behind every fill, the loader-driven filter and postgres's odd from/to semantics, and rows.ts's arithmetic. Use whenever you touch app/routes/statistic/, rows.ts, server/queries/statistic.mts, a chart, a chart colour, the presses / press_confusions tables, or the statistic filter.
 ---
 
 # Statistic page
@@ -9,8 +9,11 @@ The token set the colours come from is the `styling` skill; what a session row i
 written is the `typing-loop` skill; the rest is `CLAUDE.md`'s. What follows is only this page.
 When a rule here and that file disagree, say so rather than guessing — one of the two is stale.
 
-**Charts** are Recharts, in `app/routes/statistic/index.tsx` and nowhere else. Four bar
-charts; three of them share one session row each, since they all plot the same x axis. **A chart
+**Charts** are Recharts, in `app/routes/statistic/index.tsx` and nowhere else. Four charts;
+three of them share one session row each, since they all plot the same x axis. **Over sessions
+it is lines** (accuracy, speed per mode) — a trend is the question there. **Over categories it
+is bars**: the characters chart stacks hits and typos, so a bar is every press of a character
+and its red top the share missed; duration stays bars, being an amount per session. **A chart
 takes its data as a prop** — don't reach for a library driven imperatively out of an effect, which
 is what this replaced: refs, a constructor in `componentDidMount`, `.update()` on every filter
 change, and instances that leaked for want of a `componentWillUnmount`.
@@ -66,10 +69,16 @@ is no `GET /api/statistic` — `POST` stays.
   lightness spread, and the dark set flips it (hits and race go lighter than their partners):
   ΔE 14.4 for hits/typos and 14.2 for the three modes, every fill between 3:1 and 9:1 against
   the dark ground.
+- **Bars are thin and square**, at most `BAR_WIDTH` (10px) — the way chartist drew them. A wide
+  block of the same fill reads much louder; a cap rather than a fixed width lets a crowded axis
+  narrow them.
 - **The speed chart draws one series per mode**, which is why `SessionRow` carries
   `speed_<mode>` keys rather than a flat `speed` — recharts leaves a gap for an absent key, where
-  a zero would claim the visitor typed that mode and scored nothing. The reasoning is beside
-  `SpeedByMode` in `rows.ts`. Duration is left mixed on purpose: it is a fact about the session
+  a zero would claim the visitor typed that mode and scored nothing. `connectNulls` then joins
+  one mode's sessions across the others'; the dot on every session is all a mode typed once
+  gets. The reasoning is beside `SpeedByMode` in `rows.ts`. **Accuracy is a share, not the two
+  counts** (which mostly said how long a session ran), and is left out for a session with no
+  presses rather than plotted as the 100 `accuracyOf` answers for nothing typed. Duration is left mixed on purpose: it is a fact about the session
   rather than a rate, so combining modes does not distort it.
 - **Its three fills were computed, not chosen**, and the check that produced them — all three
   pairs, under simulated colour-vision deficiency — is written out beside the tokens in

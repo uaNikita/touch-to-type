@@ -1,14 +1,16 @@
 // what the charts are drawn from, and the arithmetic that gets there. it is a module of its own
 // rather than part of index.tsx because the two directions of the query string have to agree
 // with each other and with the comparisons server/queries/statistic.mts makes, and because
-// speed and durability are derived here rather than answered by postgres. nothing here touches
-// react or the dom, which is what lets that agreement be a test rather than a claim.
+// speed, accuracy and durability are derived here rather than answered by postgres. nothing
+// here touches react or the dom, which is what lets that agreement be a test rather than a claim.
 //
 // it used to carry a second way in as well — `localRows`, which summed an anonymous visitor's
 // own sessions out of localStorage. the page is behind an account now, so postgres is the only
 // source and there is nothing left to keep in step with it.
 
 import { format } from 'date-fns';
+
+import { accuracyOf } from 'constants/metrics';
 
 import type { UserMode } from 'constants/defaultState';
 
@@ -52,8 +54,9 @@ export type SpeedByMode = Partial<Record<`speed_${UserMode}`, number>>;
 // one row per session; the three charts that share the session axis all read it
 export type SessionRow = SpeedByMode & {
   date: string;
-  hits: number;
-  typos: number;
+  // a share rather than the two counts, which mostly said how long the session ran. absent for
+  // a session with no presses: a gap, where accuracyOf would answer 100 for nothing typed
+  accuracy?: number;
   durability: number;
 };
 
@@ -153,16 +156,18 @@ export const dateFormatFor = ({ from, to }: Filter): string => {
   return 'HH:mm';
 };
 
-// speed and durability are arithmetic on the four fields above, which is why the server
-// answers those four and stops there
+// speed, accuracy and durability are arithmetic on the four fields above, which is why the
+// server answers those four and stops there
 export const toSessionRows = (totals: Totals[], dateFormat: string): SessionRow[] => totals.map(
   ({ start, end, hits, typos, mode }) => {
     const row: SessionRow = {
       date: format(start, dateFormat),
-      hits,
-      typos,
       durability: end - start,
     };
+
+    if (hits + typos > 0) {
+      row.accuracy = accuracyOf(hits, typos);
+    }
 
     row[speedKey(mode)] = hits / ((end - start) / (1000 * 60));
 
