@@ -134,23 +134,22 @@ export const filterFrom = (params: URLSearchParams): Filter => ({
   to: dateFrom(params.get('to')),
 });
 
-// how much of the date a label has to spell out to stay unambiguous over the range asked
-// for. date-fns tokens, not the dayjs ones this used to carry: lowercase yyyy and dd
-export const dateFormatFor = ({ from, to }: Filter): string => {
-  if (!from || !to) {
+// how much of the date a label has to spell out to stay unambiguous over the range on screen.
+// an open end of the filter is closed by the sessions themselves: spelling the year out on
+// every label just because nobody picked a range made them too long to sit side by side.
+// date-fns tokens, not the dayjs ones this used to carry: lowercase yyyy and dd
+export const dateFormatFor = ({ from, to }: Filter, starts: Date[]): string => {
+  const times = starts.map(start => start.getTime());
+  const first = from ?? (times.length ? new Date(Math.min(...times)) : undefined);
+  const last = to ?? (times.length ? new Date(Math.max(...times)) : undefined);
+
+  if (!first || !last || last.getFullYear() !== first.getFullYear()) {
     return 'yyyy MMM dd, HH:mm';
   }
 
-  if (to.getFullYear() - from.getFullYear() > 0) {
-    return 'yyyy MMM dd, HH:mm';
-  }
-
-  if (to.getMonth() - from.getMonth() > 0) {
+  // a bare day number says nothing on its own, so a range of days names the month too
+  if (last.getMonth() !== first.getMonth() || last.getDate() !== first.getDate()) {
     return 'MMM dd, HH:mm';
-  }
-
-  if (to.getDate() - from.getDate() > 0) {
-    return 'dd, HH:mm';
   }
 
   return 'HH:mm';

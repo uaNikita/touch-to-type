@@ -69,18 +69,25 @@ describe('filterFrom', () => {
 });
 
 describe('dateFormatFor', () => {
-  it('spells the year out when the range is open', () => {
-    expect(dateFormatFor({})).toBe('yyyy MMM dd, HH:mm');
-    expect(dateFormatFor({ from: new Date(2026, 0, 1) })).toBe('yyyy MMM dd, HH:mm');
+  it('closes an open end of the range with the sessions themselves', () => {
+    const starts = [new Date(2026, 10, 26, 15, 52), new Date(2026, 10, 27, 11, 23)];
+
+    expect(dateFormatFor({}, starts)).toBe('MMM dd, HH:mm');
+    expect(dateFormatFor({ from: new Date(2025, 11, 1) }, starts)).toBe('yyyy MMM dd, HH:mm');
+    expect(dateFormatFor({ to: new Date(2026, 10, 26) }, [starts[0]])).toBe('HH:mm');
+  });
+
+  it('spells the year out when there is nothing to close an open end with', () => {
+    expect(dateFormatFor({}, [])).toBe('yyyy MMM dd, HH:mm');
   });
 
   it('says only as much of the date as the range needs', () => {
     const from = new Date(2026, 0, 1);
 
-    expect(dateFormatFor({ from, to: new Date(2027, 0, 1) })).toBe('yyyy MMM dd, HH:mm');
-    expect(dateFormatFor({ from, to: new Date(2026, 1, 1) })).toBe('MMM dd, HH:mm');
-    expect(dateFormatFor({ from, to: new Date(2026, 0, 2) })).toBe('dd, HH:mm');
-    expect(dateFormatFor({ from, to: new Date(2026, 0, 1) })).toBe('HH:mm');
+    expect(dateFormatFor({ from, to: new Date(2027, 0, 1) }, [])).toBe('yyyy MMM dd, HH:mm');
+    expect(dateFormatFor({ from, to: new Date(2026, 1, 1) }, [])).toBe('MMM dd, HH:mm');
+    expect(dateFormatFor({ from, to: new Date(2026, 0, 2) }, [])).toBe('MMM dd, HH:mm');
+    expect(dateFormatFor({ from, to: new Date(2026, 0, 1) }, [])).toBe('HH:mm');
   });
 });
 

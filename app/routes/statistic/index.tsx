@@ -186,12 +186,18 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
   const axis = { stroke: colours.axis, fontSize: 12, tickLine: false };
   const cursor = { fill: colours.grid, fillOpacity: 0.4 };
   const lineCursor = { stroke: colours.grid };
+  // recharts drops a date label only once it would touch the next, so by default they end up
+  // five pixels apart and run together
+  const dateAxis = { dataKey: 'date', minTickGap: 24, ...axis };
 
   const filter = useMemo(() => filterFrom(searchParams), [searchParams]);
 
   // already here: the rows arrive with the navigation that asked for them, so there is
   // nothing to wait on and no loader to draw
-  const rows = useMemo(() => serverRows(data, dateFormatFor(filter)), [data, filter]);
+  const rows = useMemo(() => serverRows(
+    data,
+    dateFormatFor(filter, data.sessions.map(session => new Date(session.startedAt))),
+  ), [data, filter]);
 
   const keys = useMemo(() => keyRows(data.characters, data.confusions), [data]);
 
@@ -290,7 +296,7 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
         <Chart>
           <LineChart data={rows.sessions}>
             <CartesianGrid stroke={colours.grid} vertical={false} />
-            <XAxis dataKey="date" padding={linePadding} {...axis} />
+            <XAxis padding={linePadding} {...dateAxis} />
             <YAxis
               domain={[accuracyFloor, 100]}
               tickFormatter={formatAccuracy}
@@ -308,7 +314,7 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
         <Chart>
           <LineChart data={rows.sessions}>
             <CartesianGrid stroke={colours.grid} vertical={false} />
-            <XAxis dataKey="date" padding={linePadding} {...axis} />
+            <XAxis padding={linePadding} {...dateAxis} />
             <YAxis allowDecimals={false} {...axis} />
             <Tooltip cursor={lineCursor} formatter={inTooltip(formatSpeed)} />
             <Legend />
@@ -329,7 +335,7 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
         <Chart>
           <BarChart data={rows.sessions} maxBarSize={BAR_WIDTH}>
             <CartesianGrid stroke={colours.grid} vertical={false} />
-            <XAxis dataKey="date" {...axis} />
+            <XAxis {...dateAxis} />
             <YAxis tickFormatter={formatDuration} {...axis} />
             <Tooltip cursor={cursor} formatter={inTooltip(formatDuration)} />
             <Bar dataKey="durability" name="Durability" fill={colours.learn} />
