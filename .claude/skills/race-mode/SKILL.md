@@ -202,16 +202,22 @@ data into elements.
 lane's own colour reaches the animal by plain inheritance, so which lane is yours (gold) and which
 theme is on are both already answered — where an svg behind `background-image` is a separate
 document that no page variable can reach, and the alternative, `mask-image`, reads alpha only and
-paints a solid square wherever it is unsupported. The cost is ~38 kB of path data, which rolldown
-puts in a chunk of its own (`Animal-*.js`, ~13 kB gzipped) that only a visitor who opens the Race
+paints a solid square wherever it is unsupported. The cost is ~45 kB of path data, which rolldown
+puts in a chunk of its own (`Animal-*.js`, ~15 kB gzipped) that only a visitor who opens the Race
 section loads. It also means Laps can draw thirty rows without thirty requests.
 
-The data is json for the reason the language corpora are: 39 kB of generated path strings is not
+The data is json for the reason the language corpora are: 45 kB of generated path strings is not
 a file `@stylistic/max-len` should be run over. `constants/race.test.ts` is what holds it to
 `ANIMALS` — a name with no drawing is an empty lane, and no build or typecheck can see one, since
 `Animal` takes a `string` on purpose (a name off a socket is not proof). `server/utils/transports.mts`
 and the thirty svgs in `public/images/transport/` are **deleted**: the identity already carries
 the animal, so nothing needs a second set of drawings behind it.
+
+**Every drawing shares one ground, and the lanes stylesheet depends on it.** In the 24-unit
+frame the longer side is 20 units; a land animal's feet sit at 22, and a bird flies centred
+higher up. `.mark` hangs the frame `var(--mark) / 12` below the road so that the feet land on
+it, which nothing checks — a new drawing has to keep that line, or its animal runs under the
+road or floats above it.
 
 **A racer's time is the race's clock, not their own.** `Race.startedAt` is stamped when the gun
 goes off and `RacerView.time` is milliseconds from it — one anchor for the whole field, which is

@@ -86,6 +86,10 @@
 .track {
   height: 1px;
   position: relative;
+  // a quarter of the mark below the row's middle, so the animal standing on the road is what
+  // sits level with the name. a road through the middle would put the tall ones into the lane
+  // above
+  top: calc(var(--mark) / 4);
   background: var(--tt-rule);
 
   // how wide the drawing on it is. the mark is placed inside the track rather than centred on
@@ -110,9 +114,10 @@
   width: var(--mark);
   height: var(--mark);
   position: absolute;
-  top: 50%;
+  // a land animal's feet are 2 of the drawing's 24 units above its frame, so the frame hangs
+  // that far below the road for them to land on it. the birds are drawn higher up the frame
+  bottom: calc(var(--mark) / -12);
   display: block;
-  transform: translateY(-50%);
   color: var(--lane, var(--tt-chrome));
   // matched to how often the server broadcasts progress, and linear rather than eased: a lane's
   // next position arrives every 500ms, so anything shorter animates for a moment and then sits
