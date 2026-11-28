@@ -35,8 +35,7 @@ export const auth = betterAuth({
   baseURL: getConfig('publicUrl') || undefined,
 
   // no `secret` here on purpose: better-auth reads BETTER_AUTH_SECRET from the environment,
-  // which keeps it out of server/config/default.cjs — that file is committed, and the
-  // `secretKey: 'white cat'` it used to carry is in git history for good
+  // which keeps it out of server/config/default.cjs — that file is committed
   emailAndPassword: {
     enabled: true,
 

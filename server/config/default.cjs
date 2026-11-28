@@ -23,17 +23,15 @@ module.exports = {
     trustedProxies: [],
   },
 
-  // this file is committed, so the three OAuth credentials are read from the environment for
-  // the same reason PGPASSWORD and BETTER_AUTH_SECRET are — see .env.example. they used to sit
-  // here in plain text, and they are in git history: whoever wires mail up again has to issue
-  // a new client rather than recover those. the address is not a secret and stays
-  // *Continue with Google*, and it is off until both of these are set — see GoogleAuthConfig
-  // in server/config.mts for why this is not the same OAuth client the mail below uses
+  // the provider behind *Continue with Google*, off until both of these are set — see
+  // GoogleAuthConfig in server/config.mts for why this is not the OAuth client mail uses
   googleAuth: {
     clientId: env.GOOGLE_CLIENT_ID || '',
     clientSecret: env.GOOGLE_CLIENT_SECRET || '',
   },
 
+  // this file is committed, so the OAuth credentials come from the environment, like
+  // PGPASSWORD and BETTER_AUTH_SECRET — see .env.example. the address is not a secret
   mail: {
     user: 'touchtotype@gmail.com',
 

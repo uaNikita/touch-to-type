@@ -1285,12 +1285,6 @@ guarantee in the same one place for free.
 
 ## Known issues
 
-- **Secrets that were committed, and are still in git history.** `server/config/default.cjs` no
-  longer carries any: the three OAuth values read `MAIL_CLIENT_ID` / `MAIL_CLIENT_SECRET` /
-  `MAIL_REFRESH_TOKEN` from the environment like the database credentials and
-  `BETTER_AUTH_SECRET`, and `secretKey: 'white cat'` is deleted along with the JWT pair it
-  signed. The old values in the history are burnt: mail now runs on a **newly issued client**,
-  and nothing should ever go back to the old one. Only the address stays, which is not a secret.
 - **Mail only goes out locally with the three `MAIL_*` values in `.env`.** Without them — a fresh
   clone — signup answers as usual and delivers nothing. With them, test with a real mailbox:
   disposable inboxes on short public names (`maildrop.cc`) drop mail silently while gmail answers

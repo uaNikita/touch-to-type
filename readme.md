@@ -138,13 +138,8 @@ what applies to any edit.
 
 Database credentials, `BETTER_AUTH_SECRET` and the three mail values are deliberately **not**
 in there — they come from the environment, so a committed file never carries them. See
-`.env.example` for the full list of names.
-
-> ⚠️ **They used to be committed, and are still in the git history** — a mail account, Google
-> OAuth id/secret and refresh token, and `secretKey: 'white cat'`. Treat them as compromised:
-> mail now runs on a newly issued OAuth client, and the old one must never be recovered.
-> `secretKey` signed the retired JWT pair and is gone entirely. With the mail variables unset,
-> as in a fresh clone, signup answers as usual and delivers nothing.
+`.env.example` for the full list of names. With the mail values unset, as in a fresh clone,
+signup answers as usual and delivers nothing.
 
 One of `CLIENT_IP_HEADER` and `TRUSTED_PROXIES` has to be set once the site is public: they
 are how better-auth works out which address a request came from, and without either every
