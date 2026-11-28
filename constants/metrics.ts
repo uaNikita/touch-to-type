@@ -20,6 +20,12 @@ export interface Run {
 }
 
 export interface RunMetrics {
+  // what the three figures below were worked out from, kept beside them so the tiles can show
+  // the sum with the visitor's own numbers in it rather than redo it
+  typed: number;
+  landed: number;
+  words: number;
+  seconds: number;
   // words per minute, a word being five characters that landed — the convention every typing
   // test uses, and why this is not the `cpm` the race reads out
   wpm: number;
@@ -59,12 +65,17 @@ export const metricsOf = ({ typed, mistakes, ms }: Run): RunMetrics => {
   // being charged twice — the accuracy beside the speed is where it is charged
   const landed = typed - mistakes;
   const words = landed / 5;
+  const seconds = ms / 1000;
 
   // a run with no elapsed time is not infinitely fast: it is a run nobody typed
-  const wpm = ms > 0 ? words / (ms / 60_000) : 0;
+  const wpm = ms > 0 ? words / (seconds / 60) : 0;
   const accuracy = accuracyOf(landed, mistakes);
 
   return {
+    typed,
+    landed,
+    words,
+    seconds,
     wpm,
     accuracy,
     score: scoreOf(words, wpm, accuracy),

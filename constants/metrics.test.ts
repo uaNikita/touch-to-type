@@ -70,6 +70,10 @@ describe('run metrics', () => {
 
   it('reports a run nobody typed as nothing rather than as infinitely fast', () => {
     expect(metricsOf({ typed: 0, mistakes: 0, ms: 0 })).toStrictEqual({
+      typed: 0,
+      landed: 0,
+      words: 0,
+      seconds: 0,
       wpm: 0,
       accuracy: 100,
       score: 0,

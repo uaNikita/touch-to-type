@@ -1,4 +1,5 @@
 import classNames from 'classnames';
+import type { ReactNode } from 'react';
 
 import styles from './metrics.module.scss';
 
@@ -18,6 +19,9 @@ export interface MetricTile {
   // how much has been done this sitting is going one way and an arrow on it would say nothing
   previous?: number | null;
   format: (value: number) => string;
+  // how the figure is worked out, on a card over the tile while the pointer is on it — see
+  // ./hints.tsx
+  hint?: ReactNode;
 }
 
 interface MetricsProps {
@@ -48,9 +52,9 @@ const Delta = ({ value, format }: { value: number; format: (value: number) => st
 const Metrics = ({ tiles }: MetricsProps) => (
   <dl className={styles.root}>
     {tiles.map(({
-      label, value, previous, format,
+      label, value, previous, format, hint,
     }) => (
-      <div key={label} className={styles.tile}>
+      <div key={label} className={classNames(styles.tile, hint !== undefined && styles.hinted)}>
         <dt className={styles.label}>{label}</dt>
 
         <dd className={styles.value}>
@@ -60,6 +64,9 @@ const Metrics = ({ tiles }: MetricsProps) => (
             ? <Delta value={value - previous} format={format} />
             : null}
         </dd>
+
+        {/* a second description of the same term, so a screen reader reads it after the figure */}
+        {hint !== undefined && <dd className={styles.hint}>{hint}</dd>}
       </div>
     ))}
   </dl>

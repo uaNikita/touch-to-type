@@ -321,8 +321,9 @@ const Help = () => (
       <p>
         It stops when the line does. Click away, or switch to another window, and the veil goes
         up over the line — the clock waits behind it and picks up where it left off when you come
-        back. What it cannot see is you sitting in front of an open lesson and not typing: nothing
-        left the line, so that time is still yours to account for.
+        back. Sitting in front of an open lesson and not typing is caught as well: a pause between
+        two keys counts five seconds at most, so stopping to think mid-word costs you no more than
+        that.
       </p>
 
       <p>

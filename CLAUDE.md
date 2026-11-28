@@ -1136,7 +1136,9 @@ nothing and only keeps the beat — its two controls are a settings row now, and
 whatever reads out on the left — its `statistic` prop, defaulting to the live hits/speed/typos
 trio, which is Race's), `Metrics` (the stat block Learn and Practice pass instead: a label over
 a figure per tile with the change against the run before it, and the tiles are the caller's,
-since what a run is worth is the mode's own business), `ModeHead` (the mode's name at the top of its column, with the tagline rule below, plus an
+since what a run is worth is the mode's own business — plus a card on hover with the sum the
+figure came from, in the visitor's own numbers, which `hints.tsx` beside it writes out from what
+`metricsOf` returns), `ModeHead` (the mode's name at the top of its column, with the tagline rule below, plus an
 `aside` slot on the right of that row — Race is what it is for and its only caller),
 `TypingText` (the line itself), `TypingSurface` (the focusable box it is drawn in — see
 [the `typing-loop` skill](.claude/skills/typing-loop/SKILL.md)), `Animal` (one of the forty racer drawings, by name — the one
