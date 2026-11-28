@@ -12,11 +12,11 @@ import { useSyncExternalStore } from 'react';
 // `useSyncExternalStore` over a MutationObserver on that one attribute. it also means nothing
 // here depends on `ThemeSync` in app/root.tsx having run first, which an effect would have.
 const FALLBACK = {
-  hits: '#59922b',
-  typos: '#f05b4f',
-  learn: '#0544d3',
-  practice: '#d97706',
-  race: '#0891b2',
+  hits: '#5d9669',
+  typos: '#a83634',
+  learn: '#5c87ec',
+  practice: '#b68028',
+  race: '#8d559a',
   grid: 'rgba(32, 31, 29, 0.16)',
   axis: '#7d7979',
 };

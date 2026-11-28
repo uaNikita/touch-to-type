@@ -39,21 +39,22 @@
   // these were written in the component and stayed light-theme values on a dark page.
   //
   // **not chosen by eye, and not to be changed by eye.** every pair is checked under simulated
-  // protanopia, deuteranopia and tritanopia, and each fill clears 3:1 against its own ground.
-  // the two below separate by ΔE 6.8 at worst (protanopia), which is allowed only because the
-  // legend also tells them apart — chartist drew none, so until recently they were told apart
-  // by colour alone. don't add a third series to those charts without re-running the check.
-  --tt-chart-hits: #59922b;
-  --tt-chart-typos: #f05b4f;
+  // protanopia, deuteranopia and tritanopia (machado 2009 at full severity, ΔE as CIEDE2000),
+  // and each fill clears 3:1 against its own ground. the hues are the site's own inks — ok's
+  // green, error's red, next's blue, the gold — not chartist's louder set they replaced.
+  // hits/typos separate by ΔE 14.8 at worst (deuteranopia), with the red the darker of the two.
+  // don't add a third series to those charts without re-running the check
+  --tt-chart-hits: oklch(0.62 0.09 150);
+  --tt-chart-typos: oklch(0.5 0.15 25);
 
   // one per mode on the speed chart, in a fixed order — a colour follows the mode rather than
-  // its rank, so filtering one out must not repaint the rest. worst pair ΔE 19.5 (tritanopia)
-  // against a target of 8. that is why it is blue/amber/cyan and not, say, blue/amber/purple:
-  // purple sits ΔE 1.5 from this blue under protanopia. green and red are absent on purpose —
-  // they already mean hits and typos on the charts above
-  --tt-chart-learn: #0544d3;
-  --tt-chart-practice: #d97706;
-  --tt-chart-race: #0891b2;
+  // its rank, so filtering one out must not repaint the rest. worst pair ΔE 14.3 (learn/race,
+  // deuteranopia). blue and magenta lean on lightness: held to one lightness they drop to 8.3
+  // under protanopia, so race stays well darker than learn. green and red are absent on
+  // purpose — they already mean hits and typos on the charts above
+  --tt-chart-learn: oklch(0.64 0.16 265);
+  --tt-chart-practice: oklch(0.64 0.12 75);
+  --tt-chart-race: oklch(0.54 0.12 320);
   --tt-rule: rgba(32, 31, 29, 0.16);
   --tt-key: rgba(32, 31, 29, 0.22);
   // the scrollbar's thumb, at rest and under the pointer. an alpha over the ink rather than a
@@ -301,15 +302,15 @@
   --tt-track: #444141;
 
   // the bars, re-checked against this ground rather than lightened from the light ones. the
-  // spread here is deliberately in *lightness* as much as in hue: the light pair above only
-  // clears protanopia because its green is much darker than its red, and a set held to one
-  // lightness — which is right for the finger inks, where nothing may shout — collapses to
-  // ΔE 2.1 under deuteranopia. these separate by ΔE 10.9 at worst, and the modes below by 8.8
-  --tt-chart-hits: oklch(0.68 0.15 142);
-  --tt-chart-typos: oklch(0.77 0.115 27);
-  --tt-chart-learn: oklch(0.66 0.16 258);
-  --tt-chart-practice: oklch(0.8 0.14 75);
-  --tt-chart-race: oklch(0.74 0.11 213);
+  // lightness spread flips here — hits and race go lighter than their partners — because the
+  // pairs clear deficient vision on lightness as much as on hue, and a set held to one
+  // lightness collapses. ΔE 14.4 at worst for hits/typos, 14.2 for the modes, every fill
+  // between 3:1 and 9:1 against this ground
+  --tt-chart-hits: oklch(0.76 0.09 150);
+  --tt-chart-typos: oklch(0.62 0.15 25);
+  --tt-chart-learn: oklch(0.62 0.16 265);
+  --tt-chart-practice: oklch(0.62 0.12 75);
+  --tt-chart-race: oklch(0.8 0.12 320);
   --tt-rule: rgba(243, 242, 242, 0.14);
   --tt-key: rgba(243, 242, 242, 0.2);
   --tt-scroll: rgba(243, 242, 242, 0.26);

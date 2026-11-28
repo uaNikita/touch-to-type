@@ -54,24 +54,26 @@ is no `GET /api/statistic` — `POST` stays.
   is what makes it a subscription rather than an effect that writes state — and what keeps it
   from depending on `ThemeSync` having run first. The stylesheet also keeps the height, which
   `ResponsiveContainer` needs from its parent or it measures zero and draws nothing.
-- The hits/typos green and red separate by **ΔE 6.8 under protanopia** on the light ground —
-  allowed only when something besides colour also distinguishes them. The legend is that
-  something; chartist rendered none. Don't drop it, and don't add a third series to those two
-  charts without re-checking the separation.
-- **The dark values are not the light ones lightened, and the reason is worth keeping.** The
-  light pair clears deficient vision largely on *lightness*: its green is much darker than its
-  red. Held to one lightness — which is right for the finger inks, where nothing may shout —
-  the same two hues collapse to ΔE 2.1 under deuteranopia. So the dark set keeps a deliberate
-  lightness spread and re-checks: ΔE 10.9 for hits/typos and 8.8 for the three modes, every
-  fill between 3:1 and 9:1 against the dark ground.
+- **The fills are the site's own inks**, not chartist's louder palette they replaced: ok's
+  green and error's red for hits/typos, next's blue, the gold and a magenta for the modes. The
+  check is simulated protanopia, deuteranopia and tritanopia (Machado 2009, full severity) with
+  ΔE as CIEDE2000, and every fill clears 3:1 against its ground. Hits/typos separate by
+  **ΔE 14.8 at worst** on the light ground; keep the legend all the same, and don't add a third
+  series to those two charts without re-checking the separation.
+- **The dark values are not the light ones lightened, and the reason is worth keeping.** Every
+  pair clears deficient vision on *lightness* as much as on hue — held to one lightness, the
+  learn blue and race magenta drop to ΔE 8.3 under protanopia. So each theme keeps a deliberate
+  lightness spread, and the dark set flips it (hits and race go lighter than their partners):
+  ΔE 14.4 for hits/typos and 14.2 for the three modes, every fill between 3:1 and 9:1 against
+  the dark ground.
 - **The speed chart draws one series per mode**, which is why `SessionRow` carries
   `speed_<mode>` keys rather than a flat `speed` — recharts leaves a gap for an absent key, where
   a zero would claim the visitor typed that mode and scored nothing. The reasoning is beside
   `SpeedByMode` in `rows.ts`. Duration is left mixed on purpose: it is a fact about the session
   rather than a rate, so combining modes does not distort it.
 - **Its three fills were computed, not chosen**, and the check that produced them — all three
-  pairs, under simulated colour-vision deficiency — is written out above `MODE_SERIES`, along
-  with the alternative it rules out. Green and red are absent because they already mean hits and
+  pairs, under simulated colour-vision deficiency — is written out beside the tokens in
+  `_tokens.scss`, along with what goes wrong if the lightness spread is lost. Green and red are absent because they already mean hits and
   typos above. Re-run the check before changing any of the three; do not reason about it by eye.
 - Charts with one series deliberately have **no** legend: the heading names the series. The speed
   chart has one now, because three fills cannot introduce themselves.
