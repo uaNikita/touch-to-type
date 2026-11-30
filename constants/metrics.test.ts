@@ -8,15 +8,23 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { accuracyOf, metricsOf } from './metrics';
+import {
+  HISTORY_RUNS, accuracyOf, metricsOf, trendOf, withRun,
+} from './metrics';
 
 describe('run metrics', () => {
   const MINUTE = 60_000;
 
   it('measures speed in five-character words', () => {
-    // 200 characters in a minute is 40 words
-    expect(metricsOf({ typed: 200, mistakes: 0, ms: MINUTE }).wpm).toBe(40);
-    expect(metricsOf({ typed: 100, mistakes: 0, ms: MINUTE / 2 }).wpm).toBe(40);
+    // 201 keys in a minute: the first started the clock, and the other 200 are 40 words
+    expect(metricsOf({ typed: 201, mistakes: 0, ms: MINUTE }).wpm).toBe(40);
+    expect(metricsOf({ typed: 101, mistakes: 0, ms: MINUTE / 2 }).wpm).toBe(40);
+  });
+
+  it('does not count the key that started the clock', () => {
+    // 100 keys are 99 gaps, so a minute of them is 19.8 words rather than 20
+    expect(metricsOf({ typed: 100, mistakes: 0, ms: MINUTE }).wpm).toBeCloseTo(19.8, 10);
+    expect(metricsOf({ typed: 1, mistakes: 0, ms: MINUTE }).wpm).toBe(0);
   });
 
   it('counts every keystroke against accuracy', () => {
@@ -25,10 +33,11 @@ describe('run metrics', () => {
   });
 
   it('leaves a typo out of the speed but not out of the accuracy', () => {
-    // 200 keystrokes in the minute, 20 of them wrong: 180 landed, so 36 words rather than 40
+    // 200 keystrokes in the minute, 20 of them wrong: 180 landed, the first of which started
+    // the clock, so 35.8 words rather than 39.8
     const run = metricsOf({ typed: 200, mistakes: 20, ms: MINUTE });
 
-    expect(run.wpm).toBe(36);
+    expect(run.wpm).toBeCloseTo(35.8, 10);
     expect(run.accuracy).toBe(90);
   });
 
@@ -78,5 +87,56 @@ describe('run metrics', () => {
       accuracy: 100,
       score: 0,
     });
+  });
+});
+
+// the arrow beside a figure: the latest runs against as many before them, never one against one
+describe('trend', () => {
+  const MINUTE = 60_000;
+  const run = (typed: number, mistakes: number, ms = MINUTE) => metricsOf({ typed, mistakes, ms });
+  const times = (count: number, typed: number) => (
+    Array.from({ length: count }, () => run(typed, 0))
+  );
+
+  it('draws nothing until there are three runs a side', () => {
+    expect(trendOf([])).toBeNull();
+    expect(trendOf(times(5, 101))).toBeNull();
+    expect(trendOf(times(6, 101))?.runs).toBe(3);
+  });
+
+  it('compares the latest runs with as many before them, up to ten a side', () => {
+    // three runs at 20 words a minute, then three at 40
+    expect(trendOf([...times(3, 101), ...times(3, 201)])?.wpm).toBeCloseTo(20, 10);
+
+    // past twenty runs the oldest drop out: the five slow ones here are not read at all
+    expect(trendOf([...times(5, 101), ...times(20, 201)]))
+      .toMatchObject({ runs: 10, wpm: 0, accuracy: 0 });
+  });
+
+  it('pools a stretch rather than averaging its runs', () => {
+    // 300 timed keys over a minute and a half: 40 words a minute
+    const before = [run(101, 0, MINUTE / 2), run(101, 0, MINUTE / 2), run(101, 0, MINUTE / 2)];
+    // a short run at 40 and two long ones at 20. run by run that averages 26.7; pooled it is
+    // 450 timed keys over 4.25 minutes, 21.2 — the long runs are most of the typing
+    const latest = [run(51, 0, MINUTE / 4), run(201, 0, MINUTE * 2), run(201, 0, MINUTE * 2)];
+
+    expect(trendOf([...before, ...latest])?.wpm).toBeCloseTo(450 / 5 / 4.25 - 40, 10);
+  });
+
+  it('keeps no more history than the widest trend reads', () => {
+    const history = Array.from({ length: HISTORY_RUNS }, (_, index) => run(101 + index, 0));
+    const next = withRun(history, run(500, 0));
+
+    expect(next).toHaveLength(HISTORY_RUNS);
+    expect(next[0], 'the oldest falls off').toBe(history[1]);
+    expect(next.at(-1)!.typed, 'the newest is last').toBe(500);
+  });
+
+  it('reads accuracy over every key of the stretch', () => {
+    // one run with 50 typos out of 150 keys and two clean ones: 250 of 300 keys right
+    const sloppy = [run(150, 50), run(100, 0), run(50, 0)];
+
+    expect(trendOf([...times(3, 100), ...sloppy])?.accuracy)
+      .toBeCloseTo((250 / 300) * 100 - 100, 10);
   });
 });

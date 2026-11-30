@@ -2,8 +2,9 @@ import { useSelector } from 'store/react';
 import Metrics from 'components/Metrics';
 import type { MetricTile } from 'components/Metrics';
 import { accuracyHint, scoreHint, speedHint } from 'components/Metrics/hints';
+import { trendOf } from 'constants/metrics';
 
-// how the last lesson went, and whether that is better or worse than the one before it. it
+// how the last lesson went, and which way the lessons have been going lately. it
 // replaces the hits/typos pair the race reads out: those two numbers are the same fact twice —
 // the accuracy here is what they were being read for.
 //
@@ -25,25 +26,26 @@ const TILES = [
   {
     key: 'score',
     label: 'Score',
-    format: (value: number) => String(value),
+    // a run's score is whole already, but its arrow is an average of them and is not
+    format: (value: number) => String(Math.round(value)),
     hint: scoreHint,
   },
 ] as const;
 
 const LearnMetrics = () => {
-  const { metrics, previous } = useSelector(({ learn }) => ({
-    metrics: learn.metrics,
-    previous: learn.previous,
-  }));
+  const history = useSelector(({ learn }) => learn.history);
+
+  const run = history.at(-1) ?? null;
+  const trend = trendOf(history);
 
   const tiles: MetricTile[] = TILES.map(({
     key, label, format, hint,
   }) => ({
     label,
     format,
-    hint: hint(metrics),
-    value: metrics ? metrics[key] : null,
-    previous: previous ? previous[key] : null,
+    hint: hint({ run, trend, unit: 'lesson' }),
+    value: run ? run[key] : null,
+    trend: trend ? trend[key] : null,
   }));
 
   return <Metrics tiles={tiles} />;

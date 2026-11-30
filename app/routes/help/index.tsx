@@ -265,10 +265,11 @@ const Help = () => (
       <h2 id="numbers">Speed, accuracy, score and passages</h2>
 
       <p>
-        Learn and Practice both put a small row of numbers above the line, and they fill in when
-        you finish a run — a lesson in one, a passage in the other — with an arrow showing which
-        way each has moved since the run before. Until you have finished one, the readings are
-        dashes rather than zeros: nothing has happened yet, and a zero would be a claim about you.
+        Learn and Practice both put a small row of numbers above the line: how your last run
+        went — a lesson in one, a passage in the other — with an arrow beside each figure for
+        which way it has been heading. Until there is a run to read, the readings are dashes
+        rather than zeros: nothing has happened yet, and a zero would be a claim about you. Rest
+        the pointer on a figure and it shows you the sum it came from, with your own numbers in it.
       </p>
 
       <ul>
@@ -277,15 +278,20 @@ const Help = () => (
           a word you would recognise — the convention every typing test uses, so that a passage of
           long words and one of short words come out comparable. Spaces count towards it; a key you
           got wrong does not. It has already cost you the time it took to press, and the accuracy
-          below is where a typo is charged. Most people who type every day sit around 40, and
-          switching to touch typing usually costs speed before it gives it back — in the first
-          weeks it is normal to come in well under what you managed before.
+          below is where a typo is charged. One key is left out on purpose: the clock starts on
+          your first one, so that key took no time at all, and counting it would credit you with a
+          key typed in zero seconds. A minute that held a hundred keys is 99 in the sum — 19.8
+          rather than 20. It is how people who study typing measure speed, and it means a short
+          run can’t flatter you. Most people who type every day sit around 40, and switching to
+          touch typing usually costs speed before it gives it back — in the first weeks it is
+          normal to come in well under what you managed before.
           <Bands low="40" high="80" />
         </li>
         <li>
-          <strong>Accuracy</strong> is how much of that one run you landed first time. Spaces
-          count, and a wrong key counts once however long you then take to find the right one. It
-          is that run alone — not your history, and not an average of anything. Below 95% you
+          <strong>Accuracy</strong> is the share of your keystrokes that were right: the right
+          ones divided by every key you pressed. Spaces count, and so does every wrong key — press
+          two wrong ones before you find the right one and that is two. It is that run alone — not
+          your history, and not an average of anything. Below 95% you
           miss more than one key every four words, and slowing down fixes that faster than
           anything else does.
           <Bands low="95" high="98" unit="%" />
@@ -312,6 +318,14 @@ const Help = () => (
       </ul>
 
       <p>
+        <strong>The arrow is a trend, not one run against another.</strong> A single lesson set
+        against the one before is mostly luck — speed wobbles by a word or two for no reason at
+        all. So the arrow sets your latest runs against as many before them, every key and every
+        second of each stretch taken together: three against three once you have six, growing to
+        ten against ten. No arrow means the two came out even.
+      </p>
+
+      <p>
         <strong>The clock is that run’s own.</strong> It starts on your first keystroke of the
         lesson or the passage in front of you — not when the page opened, and not when you sat
         down — and stops on its last character. Thinking for a minute before you start costs you
@@ -327,9 +341,11 @@ const Help = () => (
       </p>
 
       <p>
-        All of it is about the sitting you are in. Reload the page and the row starts over —
-        dashes again, and the count back at zero. It is a reading, not a record; what is kept for
-        the long view goes to <Link to="/statistic">your statistics</Link>.
+        Signed in, the row remembers: come back tomorrow and it opens on your last run, arrow and
+        all, read from the runs your account has kept. Without an account it is about the sitting
+        you are in — reload and it starts over, dashes again. The passage count starts over either
+        way, since it is about this sitting. What is kept for the long view goes
+        to <Link to="/statistic">your statistics</Link>.
       </p>
 
       <h2 id="settings">Make it yours</h2>
@@ -391,8 +407,10 @@ const Help = () => (
         chart: <b>Missed most</b> and <b>Slowest to reach</b>. Five keys each, and two orderings
         rather than one score — a key you keep mistyping and a key you keep hunting for are
         different problems, and only you know which of them is worth an evening. A key needs at
-        least ten presses before it is judged, and none of them counts for more than five
-        seconds — past that you had stopped typing rather than reached slowly. Under the lists
+        least ten presses before it is judged. A press after more than five seconds of nothing
+        isn’t timed — you had stopped typing rather than reached slowly — and neither is the
+        first of a run, which had nothing to be timed from; each gets that key’s usual time
+        instead, so it neither flatters the key nor sinks it. Under the lists
         are four charts — hits and typos by character and by session, speed over time split by
         mode, and how long you kept going — and you can filter all of it by mode, by keyboard
         and by date.

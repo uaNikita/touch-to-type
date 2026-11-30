@@ -18,6 +18,7 @@ import express from 'express';
 import { status as httpStatus } from 'http-status';
 
 import { getLearnProgress } from '../../queries/learn.mts';
+import { getRecentRuns } from '../../queries/statistic.mts';
 import { createSettings, getSettings, updateSettings } from '../../queries/settings.mts';
 import APIError from '../../utils/APIError.mts';
 import authenticate from './authenticate.mts';
@@ -32,6 +33,8 @@ import {
 
 import type { SessionHandler, SessionUser } from '../../types.mts';
 import type { LearnProgress } from '../../../constants/learn.ts';
+import { HISTORY_RUNS } from '../../../constants/metrics.ts';
+import type { Run } from '../../../constants/metrics.ts';
 
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 
@@ -45,6 +48,7 @@ const payload = (
   authUser: SessionUser,
   settings: NonNullable<Settings>,
   learn: LearnProgress,
+  history: Record<'learn' | 'practice', Run[]>,
 ) => ({
   user: {
     id: authUser.id,
@@ -77,6 +81,7 @@ const payload = (
     },
   },
   learn,
+  history,
 });
 
 // exported because the ssr render needs exactly this and has no request to make it with:
@@ -84,14 +89,17 @@ const payload = (
 //
 // the learn progress rides down with the settings rather than being asked for separately: the
 // page draws the level and every letter's score above the lesson, so a render that did not
-// have it would draw an empty curriculum and then jump
+// have it would draw an empty curriculum and then jump. the last runs of each mode ride along
+// for the same reason: the arrows beside the figures are read from them
 export const hydrationPayload = async (authUser: SessionUser) => {
-  const [settings, learn] = await Promise.all([
+  const [settings, learn, learnRuns, practiceRuns] = await Promise.all([
     settingsFor(authUser.id),
     getLearnProgress(authUser.id),
+    getRecentRuns(authUser.id, 'learn', HISTORY_RUNS),
+    getRecentRuns(authUser.id, 'practice', HISTORY_RUNS),
   ]);
 
-  return payload(authUser, settings, learn);
+  return payload(authUser, settings, learn, { learn: learnRuns, practice: practiceRuns });
 };
 
 const get: SessionHandler = (req, res, next) => {

@@ -38,7 +38,14 @@ that day.
 
 **The history may not go into the hydration payload** — that is every session ever typed with
 every keystroke of each, on every render, which is the whole reason the summing is the
-database's job.
+database's job. What does ride along is bounded and is not this page's: each mode's last 20 runs
+as three counts apiece (`getRecentRuns`), which the arrows on the typing screen are read from.
+
+The speed chart is in **wpm, through `wpmOf`** — the same sum the typing screen's tile does,
+`− 1` included, since a saved session's clock starts on its first keystroke in every mode. The
+per-key times *Slowest to reach* reads have no keystroke over five seconds in them and no first
+keystroke of a run at zero: both are filled in with the key's own average before the session is
+sent (the `typing-loop` skill has why).
 
 `searchFrom` and `filterFrom` in that module are the two directions of the query string, and
 they are both there so a test can hold them to each other rather than trusting them to agree.

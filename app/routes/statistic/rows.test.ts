@@ -116,14 +116,14 @@ describe('serverRows', () => {
         date: '2026 Jan 10, 10:00',
         hits: 13,
         typos: 2,
-        speed_learn: 6.5,
+        speed_learn: 1.2,
         durability: 120000,
       },
       {
         date: '2026 Feb 15, 10:00',
         hits: 5,
         typos: 0,
-        speed_practice: 5,
+        speed_practice: 0.8,
         durability: 60000,
       },
     ]);
@@ -131,15 +131,16 @@ describe('serverRows', () => {
 });
 
 describe('toSessionRows', () => {
-  it('reads speed in characters a minute and durability in milliseconds', () => {
+  it('reads speed in words a minute and durability in milliseconds', () => {
     const [row] = toSessionRows(
       [{
-        start: january, end: january + 30 * 1000, hits: 30, typos: 0, mode: 'learn',
+        start: january, end: january + 30 * 1000, hits: 31, typos: 0, mode: 'learn',
       }],
       'HH:mm',
     );
 
-    expect(row.speed_learn).toBe(60);
+    // 31 keys are 30 gaps, so half a minute of them is six words, twelve a minute
+    expect(row.speed_learn).toBe(12);
     expect(row.durability).toBe(30000);
   });
 
@@ -150,20 +151,20 @@ describe('toSessionRows', () => {
     const rows = toSessionRows(
       [
         {
-          start: january, end: january + 60 * 1000, hits: 100, typos: 0, mode: 'practice',
+          start: january, end: january + 60 * 1000, hits: 101, typos: 0, mode: 'practice',
         },
         {
-          start: february, end: february + 60 * 1000, hits: 50, typos: 0, mode: 'race',
+          start: february, end: february + 60 * 1000, hits: 51, typos: 0, mode: 'race',
         },
       ],
       'HH:mm',
     );
 
-    expect(rows[0].speed_practice).toBe(100);
+    expect(rows[0].speed_practice).toBe(20);
     expect(rows[0].speed_learn).toBeUndefined();
     expect(rows[0].speed_race).toBeUndefined();
 
-    expect(rows[1].speed_race).toBe(50);
+    expect(rows[1].speed_race).toBe(10);
     expect(rows[1].speed_practice).toBeUndefined();
   });
 });

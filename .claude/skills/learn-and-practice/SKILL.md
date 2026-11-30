@@ -66,11 +66,21 @@ only ~15 words to draw on (`e t a o i` spells very little), and that is the floo
 rather than a gap in the list.
 
 **The metrics panel reports the last finished lesson, not a live reading** — speed in wpm,
-accuracy, and a score, each with the delta against the lesson before it. A lesson is the unit of
-work in this mode, so it is the unit worth comparing; a live score would climb through the lesson
-and its delta would say nothing until the end. Both readings are kept in the slice (`metrics` and
-`previous`) and neither is persisted: "how did that go compared to the last one" is a question
-about this sitting.
+accuracy, and a score, each with an arrow for the trend. A lesson is the unit of work in this
+mode, so it is the unit worth comparing; a live score would climb through the lesson and its
+arrow would say nothing until the end.
+
+**Finished runs are kept as `history`, oldest first and at most `HISTORY_RUNS` (20)**; the tiles
+read the last one and `trendOf` reads the arrow off the rest. **The arrow is a trend rather than
+a delta against the run before**, because one run against one is mostly noise — speed wobbles by
+a word between lessons for nothing. It sets the latest runs against as many before them, three a
+side at the least and ten at the most, and pools each stretch (every key over every second)
+rather than averaging runs, so a short run cannot count as much as a long one; the score has
+nothing to pool and is averaged. **A signed-in visitor's history arrives with the page**:
+`hydrationPayload` reads each mode's last 20 out of `typing_sessions` (`getRecentRuns` in
+`server/queries/statistic.mts`) as raw counts, and `metricsOf` turns them into figures in the
+browser, so the arithmetic is in one place. An anonymous visitor's starts with the sitting —
+twenty runs would not fit in the cookie.
 
 The mode's own `run` counter is what those figures come from, and it exists because the session
 statistic cannot answer for one lesson: `main.sessionStatistic.start` spans the whole sitting on
@@ -94,9 +104,15 @@ beside the speed is where it is charged. **`scoreOf`'s explicit `accuracy` facto
 cube spelled differently rather than a change of position** — `words` and `wpm` are both net of
 typos now, so accuracy reaches the product three times over and the score is the number it
 always was, to the character. `constants/metrics.test.ts` pins that ratio at 0.729 for exactly
-that reason: the two spellings are not obviously the same one. It also puts this figure and
-`/statistic`'s speed chart on one definition at last — that chart is `hits / minutes`, so the
-two now differ by the five and the window they cover and by nothing else.
+that reason: the two spellings are not obviously the same one.
+
+**And speed leaves out the first keystroke** — `wpmOf` divides `landed − 1`. The clock starts on
+the first key, so n keys are n − 1 gaps, and counting the first credits a key typed in no time
+(about 1% over a lesson). That is MacKenzie's convention in text-entry research, and `/help`
+says it in plain words with the 19.8-rather-than-20 example. **The race is the one place it does
+not apply**: its clock is the gun, so its first character took time like any other —
+`constants/race.ts`'s `wpm` has no `− 1`. `/statistic`'s speed chart is `wpmOf` over a session's
+hits and clock, and a row is one run, so that chart and these tiles are one figure.
 
 **The progress reaches the page through hydration, not a fetch.** `hydrationPayload` carries
 `learn` beside the settings, so the level and every letter's score are in hand before the render
@@ -138,7 +154,7 @@ is nothing to scroll.
 
 **The readout is the learn mode's stat block, not the live trio**, for the same reason it is
 there: a passage is the unit of work, so it is the unit worth a figure, and the panel reports
-the *last finished* one with the change against the one before it. `routes/practice/Metrics`
+the *last finished* one with the trend beside it. `routes/practice/Metrics`
 selects, `components/Metrics` draws, and `metricsOf` (`constants/metrics.ts`) is the same
 arithmetic Learn runs.
 

@@ -886,7 +886,8 @@ from outside), and `practice` lost its when the texts stopped being the visitor'
 outside either. `learn` has none for the same reason and a `setProgress` instead, which takes
 the level and the letter scores whole:
 they arrive whole, from the server or the cookie, and a deep merge over an array of letters is
-exactly the corruption `mergeState`'s array rule exists to prevent.
+exactly the corruption `mergeState`'s array rule exists to prevent. Both have a `setHistory` on
+the same terms: `/api/user`'s `history` branch, a signed-in visitor's last runs, replaced whole.
 Anything throttled (`_.throttle` around a save) is built **inside** the factory, so it is per
 store rather than per module: at module level one signed-in visitor's save would swallow the
 next visitor's, since the server creates a store per request.
@@ -1135,7 +1136,7 @@ pressed/wrong/next keys, in one of four treatments, with its own settings gear),
 nothing and only keeps the beat — its two controls are a settings row now, and
 whatever reads out on the left — its `statistic` prop, defaulting to the live hits/speed/typos
 trio, which is Race's), `Metrics` (the stat block Learn and Practice pass instead: a label over
-a figure per tile with the change against the run before it, and the tiles are the caller's,
+a figure per tile with an arrow for the trend over the last runs, and the tiles are the caller's,
 since what a run is worth is the mode's own business — plus a card on hover with the sum the
 figure came from, in the visitor's own numbers, which `hints.tsx` beside it writes out from what
 `metricsOf` returns), `ModeHead` (the mode's name at the top of its column, with the tagline rule below, plus an
@@ -1185,7 +1186,8 @@ there is nothing to submit and nothing is a form.
   `typing_sessions` row mean the same thing in either mode.
 - **The arithmetic is `constants/metrics.ts`** — `metricsOf` is about keystrokes and a clock,
   which is the same question whatever produced the characters, where everything in `learn.ts` is
-  about what a lesson *unlocked*. Speed counts only the keystrokes that landed. The **score is
+  about what a lesson *unlocked*. Speed counts only the keystrokes that landed, less the one that
+  started the clock — except in a race, whose clock is the gun. The **score is
   the one figure that does not travel**: `scoreOf` multiplies by length, so over a 100–200
   character passage it would climb with whatever the catalogue handed over — Practice shows a
   passage count in its place.

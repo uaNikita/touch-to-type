@@ -4,9 +4,9 @@ import type { ReactNode } from 'react';
 import styles from './metrics.module.scss';
 
 // the design's stat block, and what the modes that measure a *run* read out instead of the
-// hits/speed/typos trio: a small uppercase label over a large tabular figure, with the change
-// against the run before it. Learn reports a lesson and Practice a passage, which is why the
-// tiles are the caller's and only the drawing is here.
+// hits/speed/typos trio: a small uppercase label over a large tabular figure, with an arrow for
+// which way it has been going lately (`trendOf`). Learn reports a lesson and Practice a passage,
+// which is why the tiles are the caller's and only the drawing is here.
 //
 // these are the last *finished* run's figures rather than a live reading, and that is the point
 // of them: a run is the unit of work, so it is the unit worth comparing. a live score would
@@ -15,9 +15,9 @@ export interface MetricTile {
   label: string;
   // null until there has been a run to report, which the tile draws as a dash
   value: number | null;
-  // the run before it, or nothing when the figure has none to be compared against — a count of
-  // how much has been done this sitting is going one way and an arrow on it would say nothing
-  previous?: number | null;
+  // how far the latest runs moved this figure against the ones before them, or nothing — too few
+  // runs yet, or a figure like a count of passages, which only goes one way
+  trend?: number | null;
   format: (value: number) => string;
   // how the figure is worked out, on a card over the tile while the pointer is on it — see
   // ./hints.tsx
@@ -52,7 +52,7 @@ const Delta = ({ value, format }: { value: number; format: (value: number) => st
 const Metrics = ({ tiles }: MetricsProps) => (
   <dl className={styles.root}>
     {tiles.map(({
-      label, value, previous, format, hint,
+      label, value, trend, format, hint,
     }) => (
       <div key={label} className={classNames(styles.tile, hint !== undefined && styles.hinted)}>
         <dt className={styles.label}>{label}</dt>
@@ -60,8 +60,8 @@ const Metrics = ({ tiles }: MetricsProps) => (
         <dd className={styles.value}>
           {value === null ? '–' : format(value)}
 
-          {value !== null && previous !== null && previous !== undefined
-            ? <Delta value={value - previous} format={format} />
+          {value !== null && trend !== null && trend !== undefined
+            ? <Delta value={trend} format={format} />
             : null}
         </dd>
 

@@ -34,9 +34,12 @@ export interface Press {
   character: string;
   hits?: number;
   typos?: number;
-  // summed time-to-press, so the average is totalMs / (hits + typos). absent until the
-  // second keystroke of the session: the first has nothing to be measured from
+  // summed time-to-press, so the average is totalMs / (hits + typos)
   totalMs?: number;
+  // keystrokes the clock could not speak for — the first of a run, and one after a pause past
+  // MAX_PRESS_MS — counted above and charged nothing here. only the browser keeps it:
+  // `sessionFrom` fills their time in and drops the count before the session is sent
+  untimed?: number;
 }
 
 // what arrived instead of what the lesson asked for, counted per pair. `presses` can say a
@@ -176,11 +179,10 @@ export interface PracticeState {
     typed: number;
     mistakes: number;
   };
-  // the last finished passage and the one before it. two are kept because a figure on its own
-  // does not say which way it is going, and neither is persisted — "how did that one go
-  // compared to the last" is a question about this sitting
-  metrics: RunMetrics | null;
-  previous: RunMetrics | null;
+  // the finished passages, oldest first: the last is what the tiles read out and the rest are
+  // what its arrow is read from (`trendOf`). a signed-in visitor's arrive with the page from
+  // typing_sessions; an anonymous one's start with the sitting
+  history: RunMetrics[];
   // how many passages this sitting has finished, which is the one figure here that is about
   // the sitting rather than about a single run
   passages: number;
@@ -207,11 +209,11 @@ export interface LearnState {
     typed: number;
     mistakes: number;
   };
-  // the last finished lesson and the one before it, which is the only reason two are kept: a
-  // number on its own does not say whether it is going the right way. they are not persisted —
-  // "how did that go compared to the last one" is a question about this sitting
-  metrics: RunMetrics | null;
-  previous: RunMetrics | null;
+  // the finished lessons, oldest first: the last is what the tiles read out and the rest are
+  // what its arrow is read from (`trendOf`). a signed-in visitor's arrive with the page from
+  // typing_sessions; an anonymous one's start with the sitting, since twenty runs would not fit
+  // in the cookie
+  history: RunMetrics[];
 }
 
 export interface RaceState {
@@ -285,9 +287,7 @@ export const defaults: DefaultState = {
 
     run: { startedAt: null, typed: 0, mistakes: 0 },
 
-    metrics: null,
-
-    previous: null,
+    history: [],
 
     passages: 0,
   },
@@ -311,9 +311,7 @@ export const defaults: DefaultState = {
       mistakes: 0,
     },
 
-    metrics: null,
-
-    previous: null,
+    history: [],
   },
   race: {
     active: undefined,

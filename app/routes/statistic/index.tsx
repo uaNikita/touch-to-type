@@ -89,7 +89,7 @@ const radius: [number, number, number, number] = [4, 4, 0, 0];
 // the value is a duration in ms, read off the epoch as minutes and seconds
 const formatDuration = (value: number) => format(value, 'm:ss');
 
-const formatSpeed = (value: number) => `${Math.round(value)} chars/min`;
+const formatSpeed = (value: number) => `${value.toFixed(1)} wpm`;
 
 // a tooltip hands its formatter whatever the payload holds, which the types widen to
 // string | number | array | undefined, so the number case has to be picked out
@@ -274,7 +274,7 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
 
         {/* one series per mode, so a legend: three fills cannot tell themselves apart, and the
             heading can no longer name the series the way a single-series chart's does */}
-        <h3 className={styles.title}>Speed, session by session</h3>
+        <h3 className={styles.title}>Words per minute, session by session</h3>
         <Chart>
           <BarChart data={rows.sessions} barGap={2}>
             <CartesianGrid stroke={colours.grid} vertical={false} />

@@ -19,7 +19,8 @@ import { defaults } from 'constants/defaultState';
 import type { LearnState } from 'constants/defaultState';
 import { applyLesson, lettersForLevel } from 'constants/learn';
 import type { LearnProgress, LetterTally } from 'constants/learn';
-import { metricsOf } from 'constants/metrics';
+import { metricsOf, withRun } from 'constants/metrics';
+import type { Run } from 'constants/metrics';
 import type { KeyboardName } from 'constants/languages/types';
 import { keyboards } from 'constants/languages';
 
@@ -77,6 +78,8 @@ export interface LearnActions {
   //
   // the progress the server has just recomputed, replacing the browser's optimistic copy
   setProgress: (progress: LearnProgress) => void;
+  // a signed-in visitor's last lessons, from typing_sessions, which the arrow is read from
+  setHistory: (runs: Run[]) => void;
   setCurrentLesson: (lesson: string) => void;
   // pushes this lesson's clock forward past time the surface was not listening
   discountRun: (ms: number) => void;
@@ -111,8 +114,10 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     { level, letters },
   ) => patch({ level, letters });
 
-  // a new lesson zeroes what the last one counted, but not `metrics` and `previous`: those are
-  // the reading the visitor is looking at while typing this one
+  const setHistory: LearnActions['setHistory'] = runs => patch({ history: runs.map(metricsOf) });
+
+  // a new lesson zeroes what the last one counted, but not `history`: that is the reading the
+  // visitor is looking at while typing this one
   const setCurrentLesson: LearnActions['setCurrentLesson'] = lesson => patch({
     lesson: { typed: '', rest: lesson },
     tally: [],
@@ -135,18 +140,17 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   // the whole loop's turning point: the scores move, the level may unlock, the session is
   // written, and the next lesson is built from what that leaves
   const processFinishLesson: LearnActions['processFinishLesson'] = tally => {
-    const { level, letters, metrics, run } = core().learn;
+    const { level, letters, history, run } = core().learn;
 
-    // the reading rolls one along: what was current becomes what the next lesson is measured
-    // against. a run nobody typed leaves both alone — nothing happened to report
+    // the finished lesson joins the history, which is what the tiles read out. a run nobody
+    // typed leaves it alone — nothing happened to report
     if (run.startedAt !== null && run.typed > 0) {
       patch({
-        previous: metrics,
-        metrics: metricsOf({
+        history: withRun(history, metricsOf({
           typed: run.typed,
           mistakes: run.mistakes,
           ms: Date.now() - run.startedAt,
-        }),
+        })),
       });
     }
 
@@ -201,6 +205,8 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     clearState: () => reset(initialState()),
 
     setProgress,
+
+    setHistory,
 
     setCurrentLesson,
 

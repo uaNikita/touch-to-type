@@ -105,12 +105,19 @@
   color: var(--tt-muted);
 }
 
-// under a sum the note takes no width of its own, so the card is as wide as the sum and the note
-// wraps to it rather than stretching the card past the figures
-.formula + .note {
+// under a sum a note takes no width of its own, so the card is as wide as the sum and the notes
+// wrap to it rather than stretching the card past the figures
+.formula ~ .note {
   width: 0;
   min-width: 100%;
+}
+
+.formula + .note {
   margin-top: var(--tt-space-2);
+}
+
+.note + .note {
+  margin-top: var(--tt-space-1);
 }
 
 .label {

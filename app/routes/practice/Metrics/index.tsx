@@ -2,6 +2,7 @@ import { useSelector } from 'store/react';
 import Metrics from 'components/Metrics';
 import type { MetricTile } from 'components/Metrics';
 import { accuracyHint, passagesHint, speedHint } from 'components/Metrics/hints';
+import { trendOf } from 'constants/metrics';
 
 // how the last passage went, read the same way Learn reads a lesson — the unit of work here is
 // a whole passage, so that is what is worth a figure and a comparison.
@@ -26,11 +27,13 @@ const RATES = [
 ] as const;
 
 const PracticeMetrics = () => {
-  const { metrics, previous, passages } = useSelector(({ practice }) => ({
-    metrics: practice.metrics,
-    previous: practice.previous,
+  const { history, passages } = useSelector(({ practice }) => ({
+    history: practice.history,
     passages: practice.passages,
   }));
+
+  const run = history.at(-1) ?? null;
+  const trend = trendOf(history);
 
   const tiles: MetricTile[] = [
     ...RATES.map(({
@@ -38,9 +41,9 @@ const PracticeMetrics = () => {
     }) => ({
       label,
       format,
-      hint: hint(metrics),
-      value: metrics ? metrics[key] : null,
-      previous: previous ? previous[key] : null,
+      hint: hint({ run, trend, unit: 'passage' }),
+      value: run ? run[key] : null,
+      trend: trend ? trend[key] : null,
     })),
     {
       label: 'Passages',

@@ -276,7 +276,7 @@ again** button takes the same place after the flag, because it answers the same 
 happens next.
 
 **`constants/race.ts` owns the ranking and the two figures.** `rank` places finishers by the clock
-and everyone else behind them by how far they got; `ordinal` spells a place and `cpm` a speed. They
+and everyone else behind them by how far they got; `ordinal` spells a place and `wpm` a speed. They
 are there rather than in the component because a saved result has to say the same thing the
 visitor was shown. There is no clock among them: nothing in the mode prints a time, so the
 `raceClock` that formatted one is gone — bring it back with the column that needs it.
@@ -341,7 +341,7 @@ the handshake answered — so the page was a spinner in the server markup and jo
 namespace to read its own history. `app/routes.ts` is a flat table of urls, so taking it out of
 the layout costs nothing but its own `meta`, which it now has.
 Two things are worth fixing before it earns a link back — a lap's **time** is only comparable
-within one text, where a **speed** (which `cpm` will work out from the time and the text's length)
+within one text, where a **speed** (which `wpm` will work out from the time and the text's length)
 is comparable across all of them; and a first place out of a field of one is not a ranking, so a
 lap should say how many lanes it was won from the way the result screen does.
 

@@ -11,6 +11,7 @@
 import { format } from 'date-fns';
 
 import type { UserMode } from 'constants/defaultState';
+import { wpmOf } from 'constants/metrics';
 
 export interface CharacterRow {
   character: string;
@@ -164,7 +165,9 @@ export const toSessionRows = (totals: Totals[], dateFormat: string): SessionRow[
       durability: end - start,
     };
 
-    row[speedKey(mode)] = hits / ((end - start) / (1000 * 60));
+    // words a minute, the same sum the typing screen does: a saved session's clock starts on
+    // its first keystroke whichever mode it was typed in
+    row[speedKey(mode)] = wpmOf(hits, (end - start) / 1000);
 
     return row;
   },

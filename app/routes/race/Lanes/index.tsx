@@ -1,7 +1,7 @@
 import classnames from 'classnames';
 import { Trophy } from 'lucide-react';
 
-import { cpm, LANES, rank } from 'constants/race';
+import { LANES, rank, wpm } from 'constants/race';
 import Animal from 'components/Animal';
 
 import type { RaceUser } from '../types';
@@ -46,14 +46,14 @@ const Lanes = ({
 
   const speed = ({ time, progress }: RaceUser) => {
     if (time) {
-      return `${cpm(textLength, time)}`;
+      return `${wpm(textLength, time)}`;
     }
 
     // they are still going, so it is the race's clock against what they have typed of the text.
     // not past the flag: whoever is still short of it then stopped somewhere, and dividing what
     // they typed by a clock that ran on without them is a speed nobody ran at
     if (!finished && elapsed && elapsed > 0 && progress > 0) {
-      return `${cpm(progress * textLength, elapsed)}`;
+      return `${wpm(progress * textLength, elapsed)}`;
     }
 
     return null;
@@ -82,7 +82,8 @@ const Lanes = ({
         <span className={styles.label}>Pos</span>
         <span className={styles.label}>Racer</span>
         <span className={styles.label}>Progress</span>
-        <span className={classnames(styles.label, styles.figure)}>Speed</span>
+        {/* the unit alone: the column is a number wide, and "Speed, wpm" wraps in it */}
+        <span className={classnames(styles.label, styles.figure)}>wpm</span>
         <span className={classnames(styles.label, styles.figure)}>Errors</span>
       </div>
 
@@ -92,7 +93,7 @@ const Lanes = ({
         } = racer;
 
         const at = place(id);
-        const cpmValue = speed(racer);
+        const wpmValue = speed(racer);
 
         return (
           <div
@@ -139,7 +140,7 @@ const Lanes = ({
                 they got is the whole of what there is to say. the per cent sign is what tells
                 the two apart in one column */}
             <span className={classnames(styles.figure, { [styles.quiet]: !time && finished })}>
-              {cpmValue ?? (finished ? `${Math.round(progress * 100)}%` : '—')}
+              {wpmValue ?? (finished ? `${Math.round(progress * 100)}%` : '—')}
             </span>
 
             <span className={styles.figure}>{started ? errors : '—'}</span>
