@@ -136,7 +136,8 @@ const Help = () => (
           <strong>And a level is never taken back.</strong> Scores go down as well as up, which is
           the point of weighting recent lessons — but a letter slipping under 80 only means the
           next lessons will drill it, not that you lose what you earned. A really good lesson can
-          even open more than one letter at once.
+          even open more than one letter at once. Either way, a card shows you what opened: the
+          letter, the finger that reaches it, and a few of the words it brings.
         </p>
 
         <p>

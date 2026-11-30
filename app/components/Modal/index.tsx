@@ -12,9 +12,12 @@ interface ModalProps {
   nonCloseable?: boolean;
   onClose?: MouseEventHandler;
   className?: string;
-  // what a screen reader calls it. the one caller confirms a destructive thing, so the default
-  // says which kind of box this is rather than leaving it announced as an unlabelled group
+  // what a screen reader calls it. a modal that confirms a destructive thing is the common case,
+  // so the default says which kind of box this is rather than leaving it an unlabelled group
   label?: string;
+  // the X in the corner. a dialog whose own button already says how to leave can do without it,
+  // and still closes on Escape and on a click outside
+  closeButton?: boolean;
 }
 
 const Modal = ({
@@ -23,12 +26,16 @@ const Modal = ({
   onClose,
   className,
   label = 'Confirm',
+  closeButton: withCloseButton = true,
 }: ModalProps) => {
   const props: { onClick?: MouseEventHandler } = {};
   let closeButton = null;
 
   if (!nonCloseable) {
     props.onClick = onClose;
+  }
+
+  if (!nonCloseable && withCloseButton) {
     closeButton = (
       <button
         type="button"

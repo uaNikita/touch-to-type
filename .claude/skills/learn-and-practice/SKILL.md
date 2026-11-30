@@ -36,6 +36,17 @@ typed correctly twice cannot unlock the next level on the spot) and **`WEAKNESS_
 much more often a word carrying a weak letter is drawn). `constants/learn.ts` holds the values
 and says beside each what it buys; don't copy the numbers here, where they can only go stale.
 
+**A letter opening is marked by a card** — `routes/home/NewLetter`, a modal with the letter as a
+cap, where it sits on the board, the finger that reaches it and a few words it brings. It is a
+greeting card rather than a postcard on purpose: stamps and postmarks were tried and dropped. The
+board is drawn from `main.keys`, so it is whichever layout is active rather than a drawing. It
+**watches the level rather than being told by `processFinishLesson`**, in component state, and
+that is safe only because of where a level can move while `/` is mounted: a finished lesson is
+the one thing that raises it. Signing in and out happen on pages of their own, and the card
+mounts afresh at whatever level it finds; a fall (a 401 wiping the store) sends nothing. Put a
+second way of raising the level on this page and the card needs telling instead. The words on
+it are the card's own pick and nothing the lesson generator promises.
+
 **A level is never taken back.** Mastery moves in both directions, which is the point of
 weighting recent lessons; a letter slipping under the threshold should mean the next lessons
 drill it, not that the letter it unlocked disappears from under the visitor. `applyLesson` only

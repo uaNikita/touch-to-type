@@ -7,6 +7,7 @@ import Keypad from 'components/Keypad';
 import ModeHead from 'components/ModeHead';
 import TypingText from 'components/TypingText';
 import Metrics from './Metrics';
+import NewLetter from './NewLetter';
 import Progress from './Progress';
 
 import type { Route } from './+types/index';
@@ -73,6 +74,8 @@ const Learn = () => {
       </TypingText>
 
       <Keypad />
+
+      <NewLetter />
     </>
   );
 };
