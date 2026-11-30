@@ -63,8 +63,10 @@ const Help = () => (
         </li>
         <li>
           <strong>There is no Backspace.</strong> A wrong key is counted and the caret stays
-          exactly where it was: the letter waits until you land it. Shift, Tab, Escape and the
-          arrows are quietly ignored too, so nothing you press by accident becomes a mistake.
+          exactly where it was: the letter waits until you land it. Shift, Escape and the arrows
+          are quietly ignored too, and a key held down counts once, so nothing you press by
+          accident becomes a mistake. Tab is the one exception: it steps out of the line, the
+          way it does on any page, and Enter brings you back.
         </li>
         <li>
           <strong>The keyboard on screen is a step ahead of your hands.</strong> It lights the key
@@ -250,7 +252,7 @@ const Help = () => (
         <p>
           Signed in, a race is kept twice over: as a typing session like any other, so it counts
           towards <Link to="/statistic">your stats</Link>, and as a result — where you came, out of
-          how many. There is no page for those yet, so the flag is where you read one.
+          how many. Nothing links to a list of them yet, so the flag is where you read one.
         </p>
 
         <p className={styles.aside}>
@@ -364,8 +366,9 @@ const Help = () => (
           Source Code Pro, where every character takes up the same width — whether spaces are
           marked and with what, the shape of the caret — block, box, line or underline — and
           whether it jumps to the next character or slides there. And the metronome: a beat to
-          type to, anywhere from three a second to one every two seconds. It waits for your
-          first keystroke before it starts, and pauses when you leave the window.
+          type to, anywhere from three a second to one every two seconds. It waits until you
+          first press a key or click — a browser plays no sound before that — and pauses when
+          you leave the window.
         </li>
         <li>
           <strong>Beside the keyboard.</strong> Which layout you are on — English, Russian, or the
@@ -433,8 +436,9 @@ const Help = () => (
 
       <p>
         So if you intend to stick with
-        this: <Link to="/authorization/sign-up">make an account</Link>. It takes an email address
-        and nothing else, and everything you have done so far comes with you. Already have
+        this: <Link to="/authorization/sign-up">make an account</Link>, and make it early. It
+        takes an email address and nothing else — but for now it starts at level one, and what
+        this browser has kept stays with the browser rather than moving across. Already have
         one? <Link to="/authorization/sign-in">Sign in</Link>.
       </p>
 
