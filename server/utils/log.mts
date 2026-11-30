@@ -60,7 +60,10 @@ const formatDuration = (ms: number) => {
     return `+${(ms / 1000).toFixed(1)}s`;
   }
 
-  return `+${Math.floor(ms / 60_000)}m${String(Math.round((ms % 60_000) / 1000)).padStart(2, '0')}s`;
+  // rounded to whole seconds before it is split, or 119.6s came out as +1m60s
+  const seconds = Math.round(ms / 1000);
+
+  return `+${Math.floor(seconds / 60)}m${String(seconds % 60).padStart(2, '0')}s`;
 };
 
 const formatValue = (value: unknown) => (
