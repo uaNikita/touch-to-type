@@ -13,6 +13,7 @@ import Button from 'components/Button';
 
 import Keypad from 'components/Keypad';
 import ModeHead from 'components/ModeHead';
+import Metronome from 'components/TypingActions/Metronome';
 import TypingText from 'components/TypingText';
 
 import Lanes from './Lanes';
@@ -555,6 +556,10 @@ class Track extends Component<TrackProps, TrackState> {
               <div className={styles.keypad}>
                 <Keypad />
               </div>
+
+              {/* the readout is the lanes here, so of the bar the other modes carry only the
+                  beat is wanted — the gear beside the line offers it in a race too */}
+              <Metronome />
             </>
           )}
       </>
