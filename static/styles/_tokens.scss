@@ -62,6 +62,7 @@
   --tt-scroll: rgba(32, 31, 29, 0.3);
   --tt-scroll-hover: rgba(32, 31, 29, 0.52);
   --tt-shadow: 0 14px 30px rgba(32, 31, 29, 0.07);
+  --tt-scrim: rgba(0, 0, 0, 0.4);  // the page behind an open modal
   --tt-raise: #fbfafa;       // the selected capsule on a track
 
   --tt-font-display: 'Inter', system-ui, sans-serif;
@@ -315,6 +316,7 @@
   --tt-scroll: rgba(243, 242, 242, 0.26);
   --tt-scroll-hover: rgba(243, 242, 242, 0.46);
   --tt-shadow: 0 14px 30px rgba(0, 0, 0, 0.36);
+  --tt-scrim: rgba(0, 0, 0, 0.6);  // darker, or a dark page barely dims under it
   --tt-raise: #35322f;
 
   // the same arc hue for hue, held to this ground's lightness rather than inverted: a wash light

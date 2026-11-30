@@ -95,6 +95,7 @@
   height: var(--key);
   border: 1px dashed var(--tt-rule);
   border-radius: 3px;
+  // px like the keypad's own: this is a drawing of a board sized in `--key`, not a line of text
   font-size: 10px;
   line-height: calc(var(--key) - 2px);
   text-align: center;
