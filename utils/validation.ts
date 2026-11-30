@@ -6,7 +6,11 @@ export type ValidationErrors = Record<string, string>;
 // eslint-disable-next-line no-useless-escape
 const emailPattern = /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
 
-const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{5,}$/;
+// server/auth.mts hands the same number to better-auth. the form asked for 5 while the server
+// asked for its default of 8, so a 5–7 character password passed one and failed the other
+export const PASSWORD_MIN_LENGTH = 8;
+
+const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/;
 
 export const validateField = (name: string, val: unknown): ValidationErrors => (
   val ? {} : { [name]: 'Please fill out this field' }
@@ -25,8 +29,8 @@ export const validatePassword = (name: string, val: string | undefined): Validat
     return validateField(name, val);
   }
 
-  if (val.length < 5) {
-    return { [name]: 'Must have 5 or more characters' };
+  if (val.length < PASSWORD_MIN_LENGTH) {
+    return { [name]: `Must have ${PASSWORD_MIN_LENGTH} or more characters` };
   }
 
   return passwordPattern.test(val)

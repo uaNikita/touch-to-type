@@ -14,6 +14,8 @@ import emailTemplates from './email-templates/index.mts';
 import { createSettings } from './queries/settings.mts';
 import sendMail from './utils/sendMail.mts';
 
+import { PASSWORD_MIN_LENGTH } from '../utils/validation.ts';
+
 const { from } = getConfig('mail');
 const { header: clientIpHeader, trustedProxies } = getConfig('clientIp');
 const google = getConfig('googleAuth');
@@ -38,6 +40,9 @@ export const auth = betterAuth({
   // which keeps it out of server/config/default.cjs — that file is committed
   emailAndPassword: {
     enabled: true,
+
+    // better-auth's default too, written out so the form's rule and this one are one number
+    minPasswordLength: PASSWORD_MIN_LENGTH,
 
     // what our `users.active` gate was: login is refused until the address is confirmed.
     // it only works alongside the sendVerificationEmail callback below, so the two belong

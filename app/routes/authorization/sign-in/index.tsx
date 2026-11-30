@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions, useAppActions } from 'store/react';
-import { validateEmail, validatePassword } from 'utils/validation';
+import { validateEmail, validateField } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
@@ -90,7 +90,9 @@ interface SignInResponse {
 
 const validate = (values: SignInValues): ValidationErrors => ({
   ...validateEmail('email', values.email),
-  ...validatePassword('password', values.password),
+  // only that it is there: whether it is right is the server's to say, and a password set under
+  // an older rule has to still be typeable here
+  ...validateField('password', values.password),
 });
 
 const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.ComponentProps) => {

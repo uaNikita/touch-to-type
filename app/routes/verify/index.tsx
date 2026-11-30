@@ -3,7 +3,7 @@ import { useLocation } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
-import { validatePassword } from 'utils/validation';
+import { PASSWORD_MIN_LENGTH, validatePassword } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
@@ -122,7 +122,7 @@ const VerifyPage = () => {
             />
 
             <span className="auth-page__field-note">
-              5+ with a capital and a number
+              {`${PASSWORD_MIN_LENGTH}+ with a capital and a number`}
             </span>
           </div>
 
