@@ -41,12 +41,12 @@ export const ADVICE: string[] = [
   'A new letter arrives only once every letter before it is steady. If one is taking its time, the row of letters above the line shows which.',
   'A letter’s score leans on your recent lessons more than old ones, so one bad lesson moves it only a little. Get it right for a while and the number follows.',
   'Keep the keyboard flat, with its little feet folded away. Raising the back bends your wrists up for every key you press.',
-  'Sit facing the middle of the letter keys, around G and H, rather than the middle of the whole keyboard. Both hands then reach their rows evenly.',
+  'Sit facing roughly the middle of the letter keys rather than the middle of the whole keyboard. Both hands then reach their rows evenly.',
   'Sit close enough that your elbows hang loosely at your sides rather than reaching forward to the keys.',
   'Now and then, notice your shoulders and your jaw. If they have crept up or tightened, let them go: tension slows the fingers it means to help.',
   'Breathe. It is easy to hold your breath through a hard word without noticing, and it shows up in your shoulders.',
   'Your little fingers are the weakest and have the most keys to cover, so they are usually the last to catch up. Give them the time.',
-  'The ring finger shares tendons with its neighbours and rarely moves on its own. If it is your slowest, that is anatomy, not effort.',
+  'The ring finger shares tendons with its neighbours and is hard to move on its own. If it is your slowest, that is anatomy, not effort.',
   'Words that change hands, like “the”, come quickest. Words typed with one hand, like “were” or “only”, are slow for everyone — that is the keyboard, not you.',
   'When two letters in a row need the same finger, as in “ed” or “ce”, there is no way around the pause between them. Don’t rush it.',
   'Hit each key with a short tap and let it go. A key held down is a finger that can’t start the next one.',
@@ -57,14 +57,14 @@ export const ADVICE: string[] = [
   'Some days you will be slower than the day before. That is normal, and it says very little about where you will be next week.',
   'A long stare at the line dries your eyes. Blink, and look at something far away now and then; it rests them.',
   'If your chair has armrests, keep them low enough that they don’t push your shoulders up.',
-  'Put the screen roughly at eye level and straight ahead, so reading the line doesn’t bend your neck.',
+  'Put the top of the screen at about eye level and straight ahead, so reading the line doesn’t bend your neck.',
   'Keep your nails short enough that the pad of the finger, not the nail, meets the key.',
   'Shake out your hands between lessons, and stretch your fingers gently. Stiff fingers miss more.',
   'Cold hands are slow hands. On a cold morning the first lesson is often the clumsiest, and that is the weather, not you.',
-  'A skill like this keeps settling after you stop, and sleep does a good part of it. Tomorrow’s first lesson often goes better than today’s last one did.',
+  'A skill like this keeps settling after you stop, and sleep helps to lock it in. Stopping for the night is part of the learning.',
   'A little every day teaches your fingers more than a long sitting once a week.',
   'Spread your practice over days rather than piling it into one. Your fingers remember better what they meet again after a pause.',
-  'Practise when you are fresh rather than at the end of a long day, when you can. Tired fingers rehearse mistakes.',
+  'Practise when you are fresh rather than at the end of a long day, when you can. A tired mind makes more mistakes, and your fingers learn those too.',
   'Keep the same time of day for practice if you can. A habit with its own place in the day is easier to keep.',
   'If the misses suddenly start piling up, that is tiredness talking. Stop for a while rather than pushing through.',
   'If you’re frustrated, stop for the day. Tomorrow starts fresh, and it usually goes better.',
@@ -151,7 +151,7 @@ export const QUOTES: Quote[] = [
     author: 'Augustus',
   },
   {
-    text: 'Great works are performed not by strength but by perseverance.',
+    text: 'Great works are performed not by strength, but perseverance.',
     author: 'Samuel Johnson',
   },
   {
@@ -187,7 +187,7 @@ export const QUOTES: Quote[] = [
     author: 'Ovid',
   },
   {
-    text: 'By writing quickly we are not brought to write well, but by writing well we are brought to write quickly.',
+    text: 'Write quickly and you will never write well, write well and you will soon write quickly.',
     author: 'Quintilian',
   },
   {
@@ -195,7 +195,7 @@ export const QUOTES: Quote[] = [
     author: 'William Shakespeare, Romeo and Juliet',
   },
   {
-    text: 'Men become builders by building and lyre players by playing the lyre.',
+    text: 'Men become builders by building and lyre-players by playing the lyre.',
     author: 'Aristotle',
   },
   {
@@ -215,7 +215,7 @@ export const QUOTES: Quote[] = [
     author: 'Zhuangzi',
   },
   {
-    text: 'True ease in writing comes from art, not chance, as those move easiest who have learned to dance.',
+    text: 'True ease in writing comes from art, not chance, as those move easiest who have learn’d to dance.',
     author: 'Alexander Pope',
   },
   {
@@ -235,11 +235,11 @@ export const QUOTES: Quote[] = [
     author: 'Epictetus',
   },
   {
-    text: 'Great things are not done by impulse, but by a series of small things brought together.',
+    text: 'The great doesn’t happen through impulse alone, and is a succession of little things that are brought together.',
     author: 'Vincent van Gogh',
   },
   {
-    text: 'Unless you pile up little steps, you can never journey a thousand li.',
+    text: 'Without the accumulation of half-steps, a thousand miles cannot be covered.',
     author: 'Xunzi',
   },
   {
@@ -263,8 +263,8 @@ export const QUOTES: Quote[] = [
     author: 'Jean de La Fontaine',
   },
   {
-    text: 'Every artist was first an amateur.',
-    author: 'Ralph Waldo Emerson',
+    text: 'Little strokes fell great oaks.',
+    author: 'Benjamin Franklin',
   },
   {
     text: 'It is not because things are difficult that we do not dare; it is because we do not dare that they are difficult.',
@@ -287,7 +287,7 @@ export const QUOTES: Quote[] = [
     author: 'William James',
   },
   {
-    text: 'Make haste slowly, and without losing heart, put your work back on the loom twenty times.',
+    text: 'Hasten slowly, and without losing heart, put your work twenty times upon the anvil.',
     author: 'Nicolas Boileau',
   },
   {
@@ -307,11 +307,11 @@ export const QUOTES: Quote[] = [
     author: 'Laozi',
   },
   {
-    text: 'If a thing is difficult for you to accomplish, do not think that it is impossible for man; but if anything is possible for man, think that it can be attained by you too.',
+    text: 'If a thing is difficult to be accomplished by thyself, do not think that it is impossible for man: but if anything is possible for man… think that this can be attained by thyself too.',
     author: 'Marcus Aurelius',
   },
   {
-    text: 'If you start carving and then give up, you cannot even cut through a piece of rotten wood; but if you persist without stopping, you can carve and inlay metal or stone.',
+    text: 'Making one cut and then giving up, not even a piece of rotten wood can be severed; if one keeps at it, even metal and stone can be engraved.',
     author: 'Xunzi',
   },
   {
@@ -339,7 +339,7 @@ export const QUOTES: Quote[] = [
     author: 'Jean de La Fontaine',
   },
   {
-    text: 'One must learn by doing the thing; for though you think you know it, you have no certainty until you try.',
+    text: 'Knowledge must come through action; thou canst have no test which is not fanciful, save by trial.',
     author: 'Sophocles',
   },
   {
@@ -356,10 +356,10 @@ export const QUOTES: Quote[] = [
   },
   {
     text: 'Never a day without a line.',
-    author: 'Apelles, as Pliny the Elder tells it',
+    author: 'a proverb Pliny the Elder traces to Apelles',
   },
   {
-    text: 'If you hear a voice within you say ‘you cannot paint,’ then by all means paint, and that voice will be silenced.',
+    text: 'If you hear a voice within you say ‘you are not a painter,’ then by all means paint, lad, and that voice will be silenced.',
     author: 'Vincent van Gogh',
   },
   {
@@ -403,7 +403,7 @@ export const QUOTES: Quote[] = [
     author: 'Thomas Edison',
   },
   {
-    text: 'I often tell young ladies that no excellence in music is to be acquired without constant practice.',
+    text: 'I often tell young ladies, that no excellence in music is to be acquired without constant practice.',
     author: 'Jane Austen, Pride and Prejudice',
   },
   {
@@ -415,7 +415,7 @@ export const QUOTES: Quote[] = [
     author: 'Robert Louis Stevenson',
   },
   {
-    text: 'To dig a well to a depth of seventy-two cubits, and stop without reaching the spring, is after all throwing away the well.',
+    text: 'To dig the well to a depth of seventy-two cubits, and stop without reaching the spring, is after all throwing away the well.',
     author: 'Mencius',
   },
   {
@@ -423,11 +423,11 @@ export const QUOTES: Quote[] = [
     author: 'John Wooden',
   },
   {
-    text: 'They can conquer who believe they can.',
+    text: 'They can because they think they can.',
     author: 'Virgil',
   },
   {
-    text: 'Genius means the transcendent capacity of taking trouble, first of all.',
+    text: 'Genius (which means transcendent capacity of taking trouble, first of all)',
     author: 'Thomas Carlyle',
   },
   {
@@ -436,7 +436,7 @@ export const QUOTES: Quote[] = [
   },
   {
     text: 'The best way out is always through.',
-    author: 'Robert Frost',
+    author: 'Robert Frost, A Servant to Servants',
   },
   {
     text: 'Seize the very first possible opportunity to act on every resolution you make.',
@@ -447,7 +447,7 @@ export const QUOTES: Quote[] = [
     author: 'William Shakespeare, The Two Gentlemen of Verona',
   },
   {
-    text: 'Learning should never cease.',
+    text: 'Learning must never stop.',
     author: 'Xunzi',
   },
   {
@@ -463,7 +463,7 @@ export const QUOTES: Quote[] = [
     author: 'Chuck Close',
   },
   {
-    text: 'It is not your duty to finish the work, but neither are you free to neglect it.',
+    text: 'It is not your duty to finish the work, but neither are you free to desist from it.',
     author: 'Rabbi Tarfon',
   },
   {
@@ -483,8 +483,8 @@ export const QUOTES: Quote[] = [
     author: 'Cicero',
   },
   {
-    text: 'They all possessed that seriousness of the efficient workman which first learns to construct the parts properly before it ventures to fashion a great whole.',
-    author: 'Friedrich Nietzsche',
+    text: 'Craftsmen do not hold their apprentices down to theories; they put them to work without delay so that they may learn to forge metal by forging, to carve by carving, to paint by painting.',
+    author: 'John Amos Comenius',
   },
   {
     text: 'Learning is not attained by chance, it must be sought for with ardour and attended to with diligence.',
@@ -495,7 +495,7 @@ export const QUOTES: Quote[] = [
     author: 'Zeami',
   },
   {
-    text: 'Do not disturb yourself by thinking of the whole of your life.',
+    text: 'Do not disturb thyself by thinking of the whole of thy life.',
     author: 'Marcus Aurelius',
   },
   {
@@ -519,8 +519,8 @@ export const QUOTES: Quote[] = [
     author: 'Robert Browning',
   },
   {
-    text: 'Each day is the pupil of the day before.',
-    author: 'Publilius Syrus',
+    text: 'There are more things likely to frighten us than there are to crush us; we suffer more often in imagination than in reality.',
+    author: 'Seneca',
   },
   {
     text: 'To strive, to seek, to find, and not to yield.',
