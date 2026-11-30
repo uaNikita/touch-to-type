@@ -75,7 +75,7 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
     setRefusal(undefined);
 
     // better-auth requires a name. the form does not ask for one — the address's local part
-    // stands in until the visitor sets a real one on /settings/account
+    // stands in until the visitor sets a real one on /settings/profile
     return fetchJSON<SignUpResponse>('/api/auth/sign-up/email', {
       body: { ...values, name: values.email.split('@')[0], callbackURL: confirmationLanding },
     })

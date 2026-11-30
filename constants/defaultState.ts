@@ -57,7 +57,7 @@ export interface Session {
   end: number;
   presses: Press[];
   confusions: Confusion[];
-  // which catalogue text was typed, when the session was a text-mode run
+  // which catalogue text was typed, when the session was a Practice passage or a race
   textId?: number | null;
 }
 
@@ -166,7 +166,7 @@ export interface FetchState {
 // moment the run ends, which is also when the session is written.
 //
 // `rest` rather than the old `last`, so both modes name the same thing the same way:
-// syllable.lesson has carried `typed`/`rest` all along
+// learn.lesson has carried `typed`/`rest` all along
 export interface PracticeState {
   id: number | null;
   typed: string;
@@ -293,7 +293,8 @@ export const defaults: DefaultState = {
   },
   learn: {
     // the first level, with nothing typed yet. a signed-in visitor's own progress replaces
-    // both the moment /api/user answers; an anonymous one's comes out of the temp cookie
+    // both the moment /api/user answers; an anonymous one's comes out of the
+    // tt_anonymous_state cookie
     level: 1,
 
     letters: [],

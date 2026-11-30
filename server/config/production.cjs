@@ -1,7 +1,7 @@
 const { env } = process;
 
 // the two ports arrive as strings, and server/config.mts declares both as numbers —
-// which is what http.Server.listen takes and what the connection string interpolates
+// which is what http.Server.listen takes and what pg's Pool is handed
 module.exports = {
   database: {
     host: env.dbhost,

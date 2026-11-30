@@ -3,7 +3,7 @@
 //
 // it is a thunk rather than the state itself because getLoadContext runs for every request,
 // including the data requests a client-side navigation makes, while only the root loader
-// wants this — and building it means a session lookup, the settings and texts of the account
+// wants this — and building it means a session lookup, the settings and progress of the account
 // behind it, and a generated lesson. too much to pay for a navigation that never asks.
 
 import { createContext } from 'react-router';

@@ -2,7 +2,7 @@
 // row rather than a self-contained token, so revoking a login is a delete and nothing
 // signed ever reaches the client bundle.
 //
-// mounting it is deliberately not done here — see server/index.mts, where the handler has
+// mounting it is deliberately not done here — see server/app.mts, where the handler has
 // to sit ahead of express.json() or the auth client stalls.
 
 import { betterAuth } from 'better-auth';
@@ -142,7 +142,8 @@ export const auth = betterAuth({
 
   user: {
     // off by default. /settings/account offers it, and the schema's cascades mean the row is
-    // the whole of what has to go — settings, texts, sessions and keystrokes follow it
+    // the whole of what has to go — settings, learn progress, sessions, keystrokes and race
+    // results follow it
     deleteUser: {
       enabled: true,
     },
