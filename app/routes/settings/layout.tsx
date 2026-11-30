@@ -4,7 +4,7 @@ import { copy, pageMeta } from 'constants/meta';
 
 import { getSessionUserFromRequest } from '../../../server/controllers/api/authenticate.mts';
 
-import type { Route } from './+types/index';
+import type { Route } from './+types/layout';
 
 const base = '/settings';
 

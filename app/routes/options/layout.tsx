@@ -4,7 +4,7 @@ import classNames from 'classnames';
 
 import { copy, pageMeta } from 'constants/meta';
 
-import type { Route } from './+types/index';
+import type { Route } from './+types/layout';
 
 const base = '/options';
 
