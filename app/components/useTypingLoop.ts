@@ -63,7 +63,7 @@ const editable = (target: EventTarget | null) => !(target instanceof Element)
 // the four fields a keystroke is read through, which a native event and a React one both have.
 // the loop reads keystrokes from its own element and, while the settings beside the line hold
 // the focus, from the document — so the reading has to be the same one in both places
-type Keystroke = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey'>;
+type Keystroke = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'repeat'>;
 
 // what a keystroke types, or nothing at all. `e.key` is the character the visitor's layout
 // produces, which is what a typing tutor is asking about — it replaced `e.which` on a
@@ -76,6 +76,12 @@ const characterOf = (e: Keystroke) => {
   // a shortcut is not typing. AltGr arrives as ctrl+alt on windows and does type, which is why
   // ctrl alone is what disqualifies a keystroke
   if (e.metaKey || (e.ctrlKey && !e.altKey)) {
+    return null;
+  }
+
+  // a held key repeats by itself, and none of those presses is one the visitor made: counted,
+  // a wrong key held down for a second was thirty typos
+  if (e.repeat) {
     return null;
   }
 
