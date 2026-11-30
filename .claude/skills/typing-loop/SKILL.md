@@ -140,7 +140,9 @@ for it. `e.key` is the character, `'Enter'` is turned into `'\n'` (a line break 
 stored that way, which is what `normalizeString` used to do), and a key that is not a character
 is what is left out: Shift, Tab, the arrows, and for now Backspace and Escape, which nothing has
 asked for yet. A shortcut is not typing either — `meta`, or `ctrl` without `alt`, since AltGr
-arrives as ctrl+alt on windows and does type.
+arrives as ctrl+alt on windows and does type — and nor is `e.repeat`: a held key repeats by
+itself, and counted, a wrong key held for a second was thirty typos. Tab is not swallowed: it
+leaves the surface like anywhere else, which is the veil, and Enter brings the visitor back.
 
 There is no base class a mode's typing area extends; all three are function components.
 

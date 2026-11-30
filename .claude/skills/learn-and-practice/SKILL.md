@@ -98,9 +98,9 @@ statistic cannot answer for one lesson: `main.sessionStatistic.start` spans the 
 purpose, since that is what one `typing_sessions` row is. `run` counts every keystroke including
 spaces, where the mastery tally is letters only.
 
-`components/TypingActions` takes an optional `statistic` node for this, defaulting to the
-hits/speed/typos trio the race reads out. Learn does not show those two counters: the accuracy
-above is what they were being read for. The drawing is `components/Metrics` and the three tiles
+`components/TypingActions` takes a `statistic` node for this, and it is required: the live
+hits/speed/typos trio it used to default to was Race's, and Race renders no bar at all. Learn
+does not show those two counters: the accuracy above is what they were being read for. The drawing is `components/Metrics` and the three tiles
 are `routes/home/Metrics`'s — practice passes its own to the same component.
 
 **The arithmetic is `constants/metrics.ts`**, not `constants/learn.ts`, and the split is what it

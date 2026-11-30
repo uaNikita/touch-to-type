@@ -245,7 +245,9 @@ it are decisions rather than markup:
   lane it is**, and that rule is written after the four so it wins on source order — the same
   "a state outranks a finger" shape the keypad uses. The index is a `data-lane` attribute and it
   is the racer's position in the server's order, not the row's: the rows re-sort at the flag, and
-  a lane changing colour there would read as a different racer.
+  a lane changing colour there would read as a different racer. **It is counted over the other
+  racers alone** — counted with you in, five racers wrapped round four colours and two of the
+  others came out the same.
 - **The animal is placed *inside* the track**, `calc(progress * (100% - var(--mark)))`, rather
   than centred on the progress point. Centred, a 36px drawing hangs half over each end — so the
   nose would claim a progress the fill under it does not show.

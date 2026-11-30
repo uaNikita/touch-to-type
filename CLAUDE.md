@@ -52,8 +52,8 @@ only `Race.test.mts` reaches server code. What each guards, and why that needs a
 - `server/controllers/modes/race/Race.test.mts` — the race lifecycle, where a failure is a race
   that hangs rather than a wrong value; the only one about *timers*. It also pins who a finished
   race is written down for, and the lobby's two clocks (the `race-mode` skill has the rules).
-- `utils/anonymousState.test.ts` — the four ways the anonymous cookie can be bad, which the
-  server and the browser both read and must answer alike.
+- `utils/anonymousState.test.ts` — the ways the anonymous cookie can be bad, down to a branch
+  of the wrong shape, which the server and the browser both read and must answer alike.
 
 Nothing else is covered: no component renders, no route, no live socket. Verification outside
 them is still manual — run the app, or at minimum `npm run lint`.
@@ -383,8 +383,8 @@ prefix off a rendered string any more.
 `constants/meta.ts` is the copy and the tag builder, not a route table any more: `copy` holds a
 title and a description per section, and `pageMeta(args, copy.x)` turns one into the seven or
 nine tags every page carries. **A route that exports no `meta` inherits its closest ancestor's**,
-which is what the old longest-prefix matching was for — `/race/laps` and
-`/authorization/sign-out` say nothing of their own and get their section's.
+which is what the old longest-prefix matching was for — `/authorization/sign-out` says nothing
+of its own and gets its section's.
 
 **`site` in that file is the app's name, and it is the only place it is written down for
 anything the browser draws** — the titles, and the wordmark in `components/Logo`, which renders
@@ -446,8 +446,10 @@ and the chain that gets it there has three links:
      mean one thing on both sides. The browser's read had no guard at all: LZString answers
      `null` for a string it did not write, `JSON.parse(null)` is `null` rather than a throw, and
      `_.set(null, …)` then does nothing — so one bad cookie stopped an anonymous visitor
-     keeping anything, silently and for good. `utils/anonymousState.test.ts` pins the four ways
-     it can be bad;
+     keeping anything, silently and for good. Below the top level, a value is kept only where it
+     has the type `defaults` has at the same path — `user: null` or a string where `letters`
+     should be was merged in whole and answered 500 on every page.
+     `utils/anonymousState.test.ts` pins each way it can be bad;
    - with a session → `setData(await hydrationPayload(authUser))`, the same payload
      `GET /api/user` answers with, built from the database rather than fetched. Otherwise mints
      an anonymous token and sets `tt_anonymous_id` — through `res.cookie`, which is exactly the
@@ -496,8 +498,10 @@ fork — use it for anything persisted.
 
 **`constants/cookies.ts` is the only place either cookie's name or attributes are written down**,
 because five call sites use them across both halves of the vite split — `hydrateStore.mts`
-through express, `store/slices/fetch.ts`, `store/bootstrap.ts` and `utils/anonymousState.ts`
-through js-cookie, and the race socket reads one of them. A name that disagreed between two of them would be a cookie
+through express, `store/slices/fetch.ts` and `utils/anonymousState.ts` through js-cookie,
+`store/bootstrap.ts` minting a fresh id on a sign-out, and the race socket reading one of them.
+**A sign-out mints an id rather than leaving none**: only a document request mints one
+otherwise, and until then the race socket refused the visitor and `/race` sat on its loader. A name that disagreed between two of them would be a cookie
 silently shadowing itself, and an attribute that did would be the same. Both carry a year's
 expiry, and that is not cosmetic: they were session cookies, so quitting the browser threw away
 an anonymous visitor's settings and every learn level they had earned. `secure` is decided per
@@ -600,8 +604,8 @@ than in `store/react.tsx` because react is not its only caller — `store/bootst
 a mode's clear action and has to get the same bag. Every domain that moves out is one line
 beside those two; `useActions()` keeps whatever has not moved yet.
 
-**Most components are functions; eight classes are left, and none has a container** — `Email`,
-`Footer`, `Key`, `RenderField`, `Slider`, `DeleteAccount`, `DayPickerField` and `Track`. `Track`,
+**Most components are functions; seven classes are left, and none has a container** — `Email`,
+`Footer`, `RenderField`, `Slider`, `DeleteAccount`, `DayPickerField` and `Track`. `Track`,
 in `routes/race`, is the one that should stay a class: it is imperative in a way hooks would only
 disguise — a socket that carries the whole race state, and
 handlers that must read it as it stands at the keystroke. The file therefore holds two
@@ -940,8 +944,8 @@ needs it only when the file actually references `React.something`. Importing it 
 a `no-unused-vars` error.
 
 `eslint-plugin-react-hooks` is on at v7, whose `recommended` is the whole React Compiler rule
-set (`purity`, `refs`, `immutability`, …). One place disables a rule from it, with a comment
-explaining why: the live speed readout in `components/TypingActions/Statistic`.
+set (`purity`, `refs`, `immutability`, …). Nothing disables a rule from it — the one place that
+did was Race's old live speed readout, which nothing rendered and which is gone.
 
 `npm run lint` is `eslint .` and covers the whole repo — `constants/`, `vite.config.mjs`,
 `app/routes.ts` and `server/config/` included, which the old `--ext .jsx --ext .js utils redux
@@ -1095,7 +1099,7 @@ back to the ids that must be pressed, adding the opposite-hand Shift when it req
   reckon with it moving.
 - **The loop reads `keydown` and `e.key`**, never `keypress`/`e.which`: `e.key` is the character
   the visitor's layout actually produced. `'Enter'` becomes `'\n'`; a key that is not a character
-  is left out, and a shortcut is not typing.
+  is left out, and neither a shortcut nor a held key's repeats is typing.
 
 ## Modes
 
@@ -1134,8 +1138,9 @@ pressed/wrong/next keys, in one of four treatments, with its own settings gear),
 (the two groups it and the options pages share), `Segmented` and `Setting` (+ `Setting/Grid`)
 (what a group is built out of), `TypingActions` (the readout, and a metronome that renders
 nothing and only keeps the beat — its two controls are a settings row now, and
-whatever reads out on the left — its `statistic` prop, defaulting to the live hits/speed/typos
-trio, which is Race's), `Metrics` (the stat block Learn and Practice pass instead: a label over
+whatever reads out on the left — its `statistic` prop, required; Race has no bar, since its
+readout is the lanes, and mounts the metronome by itself), `Metrics` (the stat block Learn and
+Practice pass as that prop: a label over
 a figure per tile with an arrow for the trend over the last runs, and the tiles are the caller's,
 since what a run is worth is the mode's own business — plus a card on hover with the sum the
 figure came from, in the visitor's own numbers, which `hints.tsx` beside it writes out from what

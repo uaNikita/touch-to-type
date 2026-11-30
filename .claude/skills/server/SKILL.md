@@ -116,7 +116,14 @@ are decisions:
   form would ask for an old password that never existed and better-auth would refuse in its own
   wording. Its loader reads `auth.api.listUserAccounts` — and asks for the session itself first,
   because the layout's loader and this one run in parallel and a redirect thrown up there is not
-  something this one can count on having happened yet.
+  something this one can count on having happened yet. The same answer decides what deleting
+  the account asks for: a password, or for a google account nothing — better-auth then wants a
+  session opened within the last day instead, and refuses an older one with `SESSION_EXPIRED`.
+- **Every form reading a better-auth answer goes through `showRefusal`**
+  (`components/Form/setServerErrors.ts`), because better-auth refuses with `{ code, message }`
+  rather than our `{ field: message }` map, and a form that looked only for `errors` stayed silent.
+  **`PASSWORD_MIN_LENGTH` in `utils/validation.ts` is handed to better-auth too**, so the form's
+  rule and the server's are one number.
 
 **better-auth requires an `Origin` header** and answers `403 MISSING_OR_NULL_ORIGIN` without one
 — its CSRF protection. A browser always sends it on a non-GET; `curl` and bare `fetch` do not, so
