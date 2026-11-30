@@ -39,7 +39,7 @@ const Account = ({ loaderData: { hasPassword } }: Route.ComponentProps) => (
       </section>
     )}
 
-    <DeleteAccount />
+    <DeleteAccount hasPassword={hasPassword} />
   </>
 );
 
