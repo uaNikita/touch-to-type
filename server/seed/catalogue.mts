@@ -129,14 +129,14 @@ const english: Groups = {
     'A day on Venus is longer than its year. The planet turns so slowly that it finishes a whole '
     + 'orbit of the sun before it completes a single rotation.',
 
-    'Sharks are older than trees. They had been swimming for a hundred million years before the '
-    + 'first thing any of us would call a tree stood up on land.',
+    'Sharks are older than trees. They had been swimming for tens of millions of years before '
+    + 'the first thing any of us would call a tree stood up on land.',
 
     'The Eiffel Tower grows in summer. Iron expands in the heat, so the top of it stands some '
     + 'fifteen centimetres higher in July than it does in January.',
 
-    'Lake Baikal holds a fifth of all the unfrozen fresh water on earth, and it is deep enough to '
-    + 'swallow the tallest building anybody has ever managed to build.',
+    'Lake Baikal holds a fifth of all the unfrozen fresh water on the surface of the earth, '
+    + 'and it is deep enough to swallow the tallest building anybody has ever managed to build.',
 
     'A cloud can weigh several hundred tonnes. It floats not because the water in it stopped '
     + 'being water, but because the air underneath it is heavier still.',
@@ -224,11 +224,12 @@ const russian: Groups = {
     'Сутки на Венере длиннее года. Планета вращается так медленно, что успевает обойти солнце '
     + 'раньше, чем завершает один поворот вокруг своей оси.',
 
-    'Акулы старше деревьев. Они плавали уже сотню миллионов лет, когда на суше встало первое '
+    'Акулы старше деревьев. Они плавали уже десятки миллионов лет, когда на суше встало первое '
     + 'растение, которое мы согласились бы назвать деревом.',
 
-    'Байкал держит пятую часть всей незамерзшей пресной воды на земле, и он достаточно глубок, '
-    + 'чтобы спрятать в себе самое высокое здание, какое сумели построить люди.',
+    'Байкал держит пятую часть всей незамерзшей пресной воды на поверхности земли, '
+    + 'и он достаточно глубок, чтобы спрятать в себе самое высокое здание, какое сумели построить '
+    + 'люди.',
 
     'Эйфелева башня летом выше. Железо расширяется в жару, и вершина стоит примерно на пятнадцать '
     + 'сантиметров выше в июле, чем в январе.',
