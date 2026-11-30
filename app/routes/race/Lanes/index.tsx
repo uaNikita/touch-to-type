@@ -64,8 +64,10 @@ const Lanes = ({
   // which of the four racer colours a lane wears. it is the position the server sent them in —
   // join order — rather than the row's position on screen, because the rows are re-sorted at
   // the flag and a lane changing colour there would be a different racer as far as the eye is
-  // concerned. yours is gold whatever this says; the stylesheet puts that rule after these
-  const lane = (id: string) => users.findIndex(racer => racer.id === id) % 4;
+  // concerned. yours is gold, so you are left out of the count: counted in, five racers wrapped
+  // round four colours and two of the others came out the same
+  const others = users.filter(racer => racer.id !== you);
+  const lane = (id: string) => others.findIndex(racer => racer.id === id) % 4;
 
   // one empty lane beside you reads as room for somebody; two read as nobody came. so the table
   // is drawn at `LANES` and grows from there — which means the seat is only waiting in advance
