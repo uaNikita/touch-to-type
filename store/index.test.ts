@@ -857,7 +857,9 @@ describe('the user slice', () => {
     expect(state.user.email).toBeNull();
     expect(state.user.line.whitespace).toBe(true);
     expect(state.main.sessionStatistic.presses).toStrictEqual([]);
-    expect(state.fetch.anonymousToken).toBeNull();
+    // a fresh id rather than none: the race socket refuses a visitor who carries neither one
+    // nor a session
+    expect(state.fetch.anonymousToken).toMatch(/^[0-9a-f]{16}$/);
     expect(state.practice, 'the run in progress goes with everything else')
       .toStrictEqual(defaults.practice);
   });
