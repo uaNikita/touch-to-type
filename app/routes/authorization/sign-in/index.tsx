@@ -163,16 +163,25 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
 
   const sendVerifyLink = () => {
     setSendingVerifyLink(true);
+    setRefusal(undefined);
 
-    // fetchJSON has already put any refusal on screen; giving the button back is all that is
-    // left to do, since the page stays where it is either way
+    // fetchJSON only speaks up when the request never arrived. a refusal — the rate limit, most
+    // likely — comes back as an answer, and "check your inbox" over it was a promise of a mail
+    // that was never sent
     return fetchJSON('/api/auth/send-verification-email', {
       body: {
         email,
         callbackURL: confirmationLanding,
       },
     })
-      .then(() => setSubmittedVerifyLink(true))
+      .then(res => {
+        if (res.ok) {
+          setSubmittedVerifyLink(true);
+        }
+        else {
+          setRefusal(res.data?.message ?? 'That did not go through. Try again in a moment.');
+        }
+      })
       .finally(() => setSendingVerifyLink(false));
   };
 
@@ -282,6 +291,8 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
         </div>
 
         <hr className="auth-page__hr" />
+
+        {refusal && <p className="auth-page__alert">{refusal}</p>}
 
         <div className="auth-page__actions">
           <Button onClick={sendVerifyLink} isLoader={sendingVerifyLink}>

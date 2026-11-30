@@ -1,11 +1,12 @@
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
-import { validatePassword } from 'utils/validation';
+import { validateField, validatePassword } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
-import setServerErrors from 'components/Form/setServerErrors';
+import { showRefusal } from 'components/Form/setServerErrors';
+import type { Refusal } from 'components/Form/setServerErrors';
 import Button from 'components/Button';
 import RenderField from 'components/RenderField';
 
@@ -18,8 +19,8 @@ interface ChangePasswordValues {
 }
 
 // nothing is read off a successful change — a refusal is the only body that matters
-interface ChangePasswordResponse {
-  errors?: ValidationErrors;
+interface ChangePasswordResponse extends Refusal {
+  code?: string;
 }
 
 const validate = (values: ChangePasswordValues): ValidationErrors => {
@@ -33,7 +34,8 @@ const validate = (values: ChangePasswordValues): ValidationErrors => {
 
   return {
     ...errors,
-    ...validatePassword('old_password', values.old_password),
+    // the old one only has to be there: it was set under whatever the rules were back then
+    ...validateField('old_password', values.old_password),
     ...validatePassword('new_password', values.new_password),
     ...validatePassword('confirmNewPassword', values.confirmNewPassword),
   };
@@ -69,8 +71,12 @@ const ChangePassword = () => {
 
           reset();
         }
-        else if (res.data.errors) {
-          setServerErrors(setError, res.data.errors);
+        else {
+          showRefusal(
+            setError,
+            res.data,
+            res.data?.code === 'INVALID_PASSWORD' ? 'old_password' : 'new_password',
+          );
         }
       });
   };
