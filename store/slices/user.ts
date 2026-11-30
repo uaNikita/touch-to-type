@@ -18,12 +18,24 @@ export interface UserActions {
 }
 
 export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActions> => {
-  const saveSettings = _.throttle(
-    (settings: DeepPartial<UserState>) => (
-      get().fetchJSON('/api/user', { method: 'PATCH', body: settings })
-    ),
-    1000,
-  );
+  // each change carries only what it touched, so what is sent is everything piled up since the
+  // last request. lodash hands a trailing call its newest arguments alone, and three settings
+  // changed inside a second used to lose the one in the middle
+  let pending: DeepPartial<UserState> = {};
+
+  const flush = _.throttle(() => {
+    const body = pending;
+
+    pending = {};
+
+    return get().fetchJSON('/api/user', { method: 'PATCH', body });
+  }, 1000);
+
+  const saveSettings = (settings: DeepPartial<UserState>) => {
+    pending = mergeState(pending, settings);
+
+    return flush();
+  };
 
   // no throttle in front of the statistic save any more, and its absence is the point. the
   // client used to post the run it was in over and over as it went — every keystroke past the

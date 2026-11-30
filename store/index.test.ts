@@ -1003,6 +1003,37 @@ describe('persisting an anonymous visitor', () => {
     expect(params.method).toBe('PATCH');
     expect(JSON.parse(params.body as string)).toStrictEqual({ keyboard: 'russian' });
   });
+
+  it('sends every setting changed inside the throttle, not just the last', () => {
+    vi.useFakeTimers();
+
+    try {
+      const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+
+      vi.stubGlobal('fetch', fetchMock);
+
+      const store = makeStore();
+
+      store.getState().setUserState({ email: 'someone@example.com' });
+
+      store.getState().processSetUserSettings({ theme: 'dark' });
+      store.getState().processSetUserSettings({ keypad: { sound: true } });
+      store.getState().processSetUserSettings({ line: { caret: 'block' } });
+
+      vi.advanceTimersByTime(1000);
+
+      const bodies = fetchMock.mock.calls
+        .map(call => JSON.parse((call as unknown as [string, RequestInit])[1].body as string));
+
+      expect(bodies).toStrictEqual([
+        { theme: 'dark' },
+        { keypad: { sound: true }, line: { caret: 'block' } },
+      ]);
+    }
+    finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 // JSON drops a key whose value is undefined rather than keeping it, so the round-trip is
