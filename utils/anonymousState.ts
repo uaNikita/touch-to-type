@@ -11,10 +11,65 @@ import LZString from 'lz-string';
 import _ from 'lodash';
 
 import { ANONYMOUS_STATE, browserAttributes } from 'constants/cookies';
+import { defaults } from 'constants/defaultState';
+import { isKeyboardName } from 'constants/languages/types';
 
 // a slice of the store, kept opaque here: this module only compresses whatever it is
 // handed, and the store is what knows the shape
 type TempState = Record<string, unknown>;
+
+// what the app writes into the cookie, and so all a cookie is allowed to bring back: the
+// settings, and the learn progress
+const WRITTEN = {
+  user: _.pick(defaults.user, ['keyboard', 'theme', 'metronome', 'line', 'keypad']),
+  learn: _.pick(defaults.learn, ['level', 'letters']),
+};
+
+// a value is kept only where it has the type `defaults` has at the same path. the top level
+// being an object was all that was checked, so `user: null` or `letters: "x"` was merged over
+// defaults whole — and a render reading a field of it is every page answering 500
+const fit = (value: unknown, shape: unknown): unknown => {
+  if (_.isPlainObject(shape)) {
+    if (!_.isPlainObject(value)) {
+      return undefined;
+    }
+
+    const fitted = _.mapValues(
+      _.pick(value as object, Object.keys(shape as object)),
+      (field, key) => fit(field, (shape as Record<string, unknown>)[key]),
+    );
+
+    return _.omitBy(fitted, _.isUndefined);
+  }
+
+  if (Array.isArray(shape)) {
+    return Array.isArray(value) ? value : undefined;
+  }
+
+  return typeof value === typeof shape ? value : undefined;
+};
+
+const isLetter = (letter: unknown) => _.isPlainObject(letter)
+  && typeof (letter as { character?: unknown }).character === 'string'
+  && ['typed', 'mistakes', 'accuracy', 'mastery']
+    .every(key => Number.isFinite((letter as Record<string, unknown>)[key]));
+
+// two that the types alone do not catch, and both would be a 500: a layout nobody ships is
+// resolved during the render, and a letter is read field by field above every lesson
+const sane = (state: TempState): TempState => {
+  const user = state.user as TempState | undefined;
+  const learn = state.learn as TempState | undefined;
+
+  if (user && !isKeyboardName(user.keyboard)) {
+    delete user.keyboard;
+  }
+
+  if (learn && !(learn.letters as unknown[] | undefined ?? []).every(isLetter)) {
+    delete learn.letters;
+  }
+
+  return state;
+};
 
 // what the cookie decompresses to, or null for anything that is not a json object. **a cookie
 // this module did not write is a visitor's own to send**, so nothing that reads one may throw:
@@ -23,6 +78,7 @@ type TempState = Record<string, unknown>;
 // an error — which is the quiet one, since `_.set(null, …)` then does nothing and the visitor
 // silently stops keeping their settings for good. JSON.parse throws on a string it did not
 // write. and a cookie holding a bare number or an array is not something a slice spreads out of.
+// past that, a branch of the wrong shape is dropped and the rest kept — see `fit`.
 //
 // exported because the server reads the same cookie during hydration, and two readers of one
 // value that disagreed about what a bad one means is exactly the bug this is
@@ -32,7 +88,7 @@ export const decode = (compressed: string): TempState | null => {
     const state: unknown = json && JSON.parse(json);
 
     return state && typeof state === 'object' && !Array.isArray(state)
-      ? state as TempState
+      ? sane(fit(state, WRITTEN) as TempState)
       : null;
   }
   catch {
