@@ -7,10 +7,11 @@ import type { Key } from 'constants/languages/types';
 
 import type { MainState, SessionStatistic, Slice, SliceApi } from '../types';
 
-// the longest a single keystroke may be charged with. past this nobody is reaching for a key
-// — they have stopped typing — and the whole of the pause would otherwise land on the one
-// character they stopped at, be summed with every past session and sit at the top of *Slowest
-// to reach* on /statistic for good.
+// the longest gap that still counts as reaching for a key. past this nobody is reaching — they
+// have stopped typing — and the whole of the pause would otherwise land on the one character
+// they stopped at, be summed with every past session and sit at the top of *Slowest to reach*
+// on /statistic for good. even five seconds of it would, which is why such a keystroke is
+// charged nothing rather than the ceiling.
 //
 // this is the other half of the focus rule in `useTypingLoop`, and the half that needs no
 // evidence from the browser: a visitor who walks away without touching the window blurs
@@ -142,8 +143,6 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     const now = Date.now();
     const { lastAt } = get().main.sessionStatistic;
 
-    // the first keystroke of a run has nothing to be timed against, so it carries no time
-    // rather than the whole gap since the page opened
     const gap = lastAt === undefined ? 0 : now - lastAt;
 
     // whatever of that gap is past the ceiling was nobody typing, so it comes off the clocks
@@ -157,22 +156,31 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
 
     get().discountAwayTime(discounted);
 
+    // a keystroke the clock cannot speak for: the first of a run, with nothing to be timed
+    // against, and one after a pause, which timed the pause rather than the reach. it is counted
+    // and charged nothing, and `sessionFrom` fills its time in from the key's other keystrokes —
+    // so it neither flatters a key with a zero nor sinks it with five seconds
+    const untimed = lastAt === undefined || gap > MAX_PRESS_MS;
+    const elapsed = untimed ? 0 : gap;
+
     patch(main => {
       const { presses, confusions } = main.sessionStatistic;
 
       const hit = expected === actual;
       const type = hit ? 'hits' : 'typos';
-      const elapsed = Math.min(gap, MAX_PRESS_MS);
 
       const index = presses.findIndex(press => press.character === expected);
 
       const nextPresses = index === -1
-        ? [...presses, { character: expected, [type]: 1, totalMs: elapsed }]
+        ? [...presses, {
+          character: expected, [type]: 1, totalMs: elapsed, ...(untimed && { untimed: 1 }),
+        }]
         : presses.map((press, i) => (i === index
           ? {
             ...press,
             [type]: (press[type] ?? 0) + 1,
             totalMs: (press.totalMs ?? 0) + elapsed,
+            ...(untimed && { untimed: (press.untimed ?? 0) + 1 }),
           }
           : press));
 

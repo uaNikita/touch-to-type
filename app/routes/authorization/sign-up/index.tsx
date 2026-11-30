@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
-import { validateEmail, validatePassword } from 'utils/validation';
+import { PASSWORD_MIN_LENGTH, validateEmail, validatePassword } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
@@ -75,7 +75,7 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
     setRefusal(undefined);
 
     // better-auth requires a name. the form does not ask for one — the address's local part
-    // stands in until the visitor sets a real one on /settings/account
+    // stands in until the visitor sets a real one on /settings/profile
     return fetchJSON<SignUpResponse>('/api/auth/sign-up/email', {
       body: { ...values, name: values.email.split('@')[0], callbackURL: confirmationLanding },
     })
@@ -147,7 +147,7 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
             {/* the rule, where somebody meets it rather than after they have tripped over
                 it. the three parts are validatePassword's own — see utils/validation */}
             <span className="auth-page__field-note">
-              5+ with a capital and a number
+              {`${PASSWORD_MIN_LENGTH}+ with a capital and a number`}
             </span>
           </div>
 

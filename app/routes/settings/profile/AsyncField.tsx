@@ -2,26 +2,20 @@ import { FormProvider } from 'react-hook-form';
 import _ from 'lodash';
 
 import { useActions, useSelector } from 'store/react';
-import type { FetchResponse } from 'utils/api';
 
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
-import setServerErrors from 'components/Form/setServerErrors';
+import { showRefusal } from 'components/Form/setServerErrors';
+import type { Refusal } from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 
 import { validateField } from 'utils/validation';
-import type { ValidationErrors } from 'utils/validation';
 
 // the fields of the user slice a profile field is allowed to stand for
 type AsyncFieldName = 'name' | 'bio';
 
 // one input per form, so the form only ever holds the field it was given
 type AsyncFieldValues = Record<AsyncFieldName, string>;
-
-// nothing is read off a successful save — a refusal is the only body that matters
-interface AsyncFieldResponse {
-  errors?: ValidationErrors;
-}
 
 export interface AsyncFieldProps {
   name: AsyncFieldName;
@@ -38,31 +32,33 @@ export interface AsyncFieldProps {
 const AsyncField = ({ name, ...rest }: AsyncFieldProps) => {
   const saved = useSelector(({ user }) => user[name]);
 
-  const { processSetUserSettings } = useActions();
+  const { fetchJSON, setUserState } = useActions();
 
+  // an account needs a name, and a bio is allowed to be emptied again
   const methods = useAppForm<AsyncFieldValues>(
-    values => ({ ...validateField(name, values[name]) }),
+    values => (name === 'name' ? validateField(name, values[name]) : {}),
     { defaultValues: { [name]: saved } },
   );
 
   const { handleSubmit, setError } = methods;
 
+  // both columns sit on better-auth's own user row, so they are saved through its endpoint.
+  // they used to go to PATCH /api/user with the settings, which never read them: the field
+  // looked saved until the next page load
   const submit = (values: AsyncFieldValues) => {
     const value = _.trim(values[name]);
 
-    if (value === saved) {
+    if (value === (saved ?? '')) {
       return false;
     }
 
-    return processSetUserSettings({ [name]: value })
-      .then(result => {
-        // the action is the fork between the two ways state is persisted, so it answers
-        // a response only on the api branch — the only one reachable from /settings,
-        // which only a signed-in visitor reaches
-        const res = result as FetchResponse<AsyncFieldResponse>;
-
-        if (res.data && res.data.errors) {
-          setServerErrors(setError, res.data.errors);
+    return fetchJSON<Refusal>('/api/auth/update-user', { body: { [name]: value } })
+      .then(res => {
+        if (res.ok) {
+          setUserState({ [name]: value });
+        }
+        else {
+          showRefusal(setError, res.data, name);
         }
       });
   };

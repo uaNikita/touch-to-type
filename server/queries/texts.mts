@@ -86,3 +86,11 @@ export const pickText = async (
 
   return any;
 };
+
+// whether a saved session may point at this row. the foreign key would refuse one that does not
+// exist anyway, but as a 500 — and a bad id is a bad request
+export const textExists = async (id: number) => {
+  const [found] = await db.select({ id: texts.id }).from(texts).where(eq(texts.id, id)).limit(1);
+
+  return Boolean(found);
+};

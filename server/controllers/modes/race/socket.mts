@@ -142,6 +142,14 @@ racesNamespace
             return;
           }
 
+          // the same visitor's second press — another tab, a double click — got past the check
+          // above while the first was waiting on the text, and would race against themselves
+          if (findByParticipant(socket.participant)) {
+            fn('You are already in a race');
+
+            return;
+          }
+
           // and again on this side of the await: two visitors pressing Start at the same
           // moment both find nothing above, and without this they end up in a room each
           race = findOpen('quick', RACE_LANGUAGE);

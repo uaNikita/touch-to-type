@@ -36,18 +36,21 @@ typed correctly twice cannot unlock the next level on the spot) and **`WEAKNESS_
 much more often a word carrying a weak letter is drawn). `constants/learn.ts` holds the values
 and says beside each what it buys; don't copy the numbers here, where they can only go stale.
 
+**A letter opening is marked by a card** — `routes/home/NewLetter`, a modal with the letter as a
+cap, where it sits on the board, the finger that reaches it and a few words it brings. It is a
+greeting card rather than a postcard on purpose: stamps and postmarks were tried and dropped. The
+board is drawn from `main.keys`, so it is whichever layout is active rather than a drawing. It
+**watches the level rather than being told by `processFinishLesson`**, in component state, and
+that is safe only because of where a level can move while `/` is mounted: a finished lesson is
+the one thing that raises it. Signing in and out happen on pages of their own, and the card
+mounts afresh at whatever level it finds; a fall (a 401 wiping the store) sends nothing. Put a
+second way of raising the level on this page and the card needs telling instead. The words on
+it are the card's own pick and nothing the lesson generator promises.
+
 **A level is never taken back.** Mastery moves in both directions, which is the point of
 weighting recent lessons; a letter slipping under the threshold should mean the next lessons
 drill it, not that the letter it unlocked disappears from under the visitor. `applyLesson` only
 ever raises the level.
-
-**An unlock is announced, not celebrated.** `learn.introduced` holds what the last finished
-lesson unlocked, worked out from the optimistic `applyLesson` and rewritten on every finish, so
-it lasts exactly the next lesson and is never persisted. It drives one line under the row of
-caps (the letter and its finger on the current layout), a gold ring on the new cap and on its
-key. **No dialog**: the keystroke that finishes a lesson is often followed straight away by the
-next one, and a dialog would take the focus from the line. The line is laid over the gap above
-the text rather than in the flow, so the line being typed never jumps.
 
 **A piece of advice sits to the right of the figures**, a different one every lesson, through
 `TypingActions`' `aside` — the room the bar's old controls left. It was under the letters
@@ -93,20 +96,30 @@ only ~15 words to draw on (`e t a o i` spells very little), and that is the floo
 rather than a gap in the list.
 
 **The metrics panel reports the last finished lesson, not a live reading** — speed in wpm,
-accuracy, and a score, each with the delta against the lesson before it. A lesson is the unit of
-work in this mode, so it is the unit worth comparing; a live score would climb through the lesson
-and its delta would say nothing until the end. Both readings are kept in the slice (`metrics` and
-`previous`) and neither is persisted: "how did that go compared to the last one" is a question
-about this sitting.
+accuracy, and a score, each with an arrow for the trend. A lesson is the unit of work in this
+mode, so it is the unit worth comparing; a live score would climb through the lesson and its
+arrow would say nothing until the end.
+
+**Finished runs are kept as `history`, oldest first and at most `HISTORY_RUNS` (20)**; the tiles
+read the last one and `trendOf` reads the arrow off the rest. **The arrow is a trend rather than
+a delta against the run before**, because one run against one is mostly noise — speed wobbles by
+a word between lessons for nothing. It sets the latest runs against as many before them, three a
+side at the least and ten at the most, and pools each stretch (every key over every second)
+rather than averaging runs, so a short run cannot count as much as a long one; the score has
+nothing to pool and is averaged. **A signed-in visitor's history arrives with the page**:
+`hydrationPayload` reads each mode's last 20 out of `typing_sessions` (`getRecentRuns` in
+`server/queries/statistic.mts`) as raw counts, and `metricsOf` turns them into figures in the
+browser, so the arithmetic is in one place. An anonymous visitor's starts with the sitting —
+twenty runs would not fit in the cookie.
 
 The mode's own `run` counter is what those figures come from, and it exists because the session
 statistic cannot answer for one lesson: `main.sessionStatistic.start` spans the whole sitting on
 purpose, since that is what one `typing_sessions` row is. `run` counts every keystroke including
 spaces, where the mastery tally is letters only.
 
-`components/TypingActions` takes an optional `statistic` node for this, defaulting to the
-hits/speed/typos trio the race reads out. Learn does not show those two counters: the accuracy
-above is what they were being read for. The drawing is `components/Metrics` and the three tiles
+`components/TypingActions` takes a `statistic` node for this, and it is required: the live
+hits/speed/typos trio it used to default to was Race's, and Race renders no bar at all. Learn
+does not show those two counters: the accuracy above is what they were being read for. The drawing is `components/Metrics` and the three tiles
 are `routes/home/Metrics`'s — practice passes its own to the same component.
 
 **The arithmetic is `constants/metrics.ts`**, not `constants/learn.ts`, and the split is what it
@@ -121,9 +134,15 @@ beside the speed is where it is charged. **`scoreOf`'s explicit `accuracy` facto
 cube spelled differently rather than a change of position** — `words` and `wpm` are both net of
 typos now, so accuracy reaches the product three times over and the score is the number it
 always was, to the character. `constants/metrics.test.ts` pins that ratio at 0.729 for exactly
-that reason: the two spellings are not obviously the same one. It also puts this figure and
-`/statistic`'s speed chart on one definition at last — that chart is `hits / minutes`, so the
-two now differ by the five and the window they cover and by nothing else.
+that reason: the two spellings are not obviously the same one.
+
+**And speed leaves out the first keystroke** — `wpmOf` divides `landed − 1`. The clock starts on
+the first key, so n keys are n − 1 gaps, and counting the first credits a key typed in no time
+(about 1% over a lesson). That is MacKenzie's convention in text-entry research, and `/help`
+says it in plain words with the 19.8-rather-than-20 example. **The race is the one place it does
+not apply**: its clock is the gun, so its first character took time like any other —
+`constants/race.ts`'s `wpm` has no `− 1`. `/statistic`'s speed chart is `wpmOf` over a session's
+hits and clock, and a row is one run, so that chart and these tiles are one figure.
 
 **The progress reaches the page through hydration, not a fetch.** `hydrationPayload` carries
 `learn` beside the settings, so the level and every letter's score are in hand before the render
@@ -165,7 +184,7 @@ is nothing to scroll.
 
 **The readout is the learn mode's stat block, not the live trio**, for the same reason it is
 there: a passage is the unit of work, so it is the unit worth a figure, and the panel reports
-the *last finished* one with the change against the one before it. `routes/practice/Metrics`
+the *last finished* one with the trend beside it. `routes/practice/Metrics`
 selects, `components/Metrics` draws, and `metricsOf` (`constants/metrics.ts`) is the same
 arithmetic Learn runs.
 

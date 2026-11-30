@@ -1,0 +1,236 @@
+// a greeting card lying open: the picture on the left, the fold, the message on the right.
+// everything is tokens, so it is the same card in both themes — and gold stays a line and a tint
+// here as everywhere, never the fill of anything large
+
+// the modal's own box, emptied so the card is the whole of it, and brought in like a card put
+// down on the table rather than popped up like a confirmation
+.modal :global(.modal__content) {
+  padding: 0;
+  animation: arrive .45s cubic-bezier(.2, .8, .2, 1);
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  width: min(42rem, calc(100vw - 2rem));
+  padding: var(--tt-space-5);
+}
+
+// ---------------------------------------------------------------- the picture
+
+.picture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tt-space-5);
+  padding-right: var(--tt-space-5);
+  overflow: hidden;
+}
+
+// the cap and the light round it. the rays are thin gold lines over a tint, faded out towards the
+// edge by a mask, which reads alpha alone — so the black in it is no colour of either theme
+.hero {
+  position: relative;
+  display: flex;
+  gap: var(--tt-space-3);
+  padding: var(--tt-space-4) 0;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 0;
+    width: 12rem;
+    aspect-ratio: 1;
+    background:
+      repeating-conic-gradient(color-mix(in srgb, var(--tt-gold) 45%, transparent) 0deg 1.5deg,
+        transparent 1.5deg 12deg),
+      radial-gradient(closest-side, var(--tt-gold-tint), transparent);
+    mask-image: radial-gradient(closest-side, black 30%, transparent);
+    transform: translate(-50%, -50%);
+    animation: shine .8s .15s ease-out both;
+  }
+}
+
+// the letter as a keycap: a gold rim with a deeper edge along the bottom, which is all a cap needs
+// to read as one. sized in em so the box follows the letter it holds
+.cap {
+  position: relative;
+  z-index: 1;
+  min-width: 1.6em;
+  padding: 0.18em 0.3em 0.24em;
+  border: 2px solid var(--tt-gold);
+  border-bottom-width: 6px;
+  border-radius: 10px;
+  background-color: var(--tt-surface);
+  font-family: var(--tt-font-display);
+  font-weight: 500;
+  font-size: var(--tt-text-4xl);
+  line-height: 1;
+  text-align: center;
+  color: var(--tt-gold-text);
+  animation: rise .5s .1s cubic-bezier(.3, 1.4, .5, 1) both;
+}
+
+// the three letter rows, drawn small. a drawing of a board, so its sizes are px like the keypad's
+// and do not follow the visitor's font setting
+.board {
+  --key: 22px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.row {
+  display: flex;
+  gap: 3px;
+}
+
+// locked, which is most of them early on: dashed, as a locked letter is in the row over the lesson
+.key {
+  width: var(--key);
+  height: var(--key);
+  border: 1px dashed var(--tt-rule);
+  border-radius: 3px;
+  // px like the keypad's own: this is a drawing of a board sized in `--key`, not a line of text
+  font-size: 10px;
+  line-height: calc(var(--key) - 2px);
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--tt-muted);
+}
+
+.key.open {
+  border-style: solid;
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--tt-gold) 30%, transparent);
+  color: var(--tt-ink);
+}
+
+// the one the card is about, ringed so it is the first thing found on the board
+.key.opened {
+  border: 1.5px solid var(--tt-gold);
+  background-color: var(--tt-gold-tint);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tt-gold) 25%, transparent);
+  font-weight: 600;
+  color: var(--tt-gold-text);
+}
+
+// ---------------------------------------------------------------- the message
+
+.message {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: var(--tt-space-5);
+  border-left: 1px solid var(--tt-rule);
+}
+
+.kicker {
+  margin: 0;
+  font-size: var(--tt-text-2xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tt-chrome);
+}
+
+.title {
+  margin: var(--tt-space-1) 0 var(--tt-space-2);
+  font-family: var(--tt-font-display);
+  font-weight: 500;
+  font-size: var(--tt-text-2xl);
+  line-height: 1.2;
+  color: var(--tt-ink);
+}
+
+.text {
+  margin: 0 0 var(--tt-space-2);
+  font-size: var(--tt-text-sm);
+  line-height: 1.55;
+  color: var(--tt-ink);
+}
+
+// the finger and the words, a label beside each. the top margin is half the gap over them, so it
+// is the same gap under the title whether the card has a paragraph or not
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--tt-space-2) var(--tt-space-3);
+  align-items: baseline;
+  margin: var(--tt-space-2) 0 0;
+
+  // a wrapper per pair for the markup's sake, and none for the grid's: its dt and dd are the cells
+  .fact {
+    display: contents;
+  }
+
+  dt {
+    font-size: var(--tt-text-2xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--tt-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--tt-text-sm);
+    color: var(--tt-ink);
+  }
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--tt-space-5);
+}
+
+// one column where two would crush the message: the picture above, the message under the fold
+@media (max-width: 40rem) {
+  .card {
+    grid-template-columns: 1fr;
+  }
+
+  .picture {
+    padding: 0 0 var(--tt-space-4);
+  }
+
+  .message {
+    padding: var(--tt-space-4) 0 0;
+    border-top: 1px solid var(--tt-rule);
+    border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal :global(.modal__content),
+  .hero::before,
+  .cap {
+    animation: none;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(24px) rotate(-2deg) scale(.97);
+  }
+}
+
+// the cap comes up from under the card with a little overshoot, the way a key springs back
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(.7);
+  }
+}
+
+// the light turns a little as it comes up, so it is seen arriving rather than simply being there
+@keyframes shine {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-25deg) scale(.6);
+  }
+}

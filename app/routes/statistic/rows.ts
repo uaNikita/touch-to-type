@@ -10,9 +10,8 @@
 
 import { format } from 'date-fns';
 
-import { accuracyOf } from 'constants/metrics';
-
 import type { UserMode } from 'constants/defaultState';
+import { accuracyOf, wpmOf } from 'constants/metrics';
 
 export interface CharacterRow {
   character: string;
@@ -168,7 +167,9 @@ export const toSessionRows = (totals: Totals[], dateFormat: string): SessionRow[
       row.accuracy = accuracyOf(hits, typos);
     }
 
-    row[speedKey(mode)] = hits / ((end - start) / (1000 * 60));
+    // words a minute, the same sum the typing screen does: a saved session's clock starts on
+    // its first keystroke whichever mode it was typed in
+    row[speedKey(mode)] = wpmOf(hits, (end - start) / 1000);
 
     return row;
   },

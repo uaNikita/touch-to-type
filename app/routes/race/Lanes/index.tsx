@@ -1,7 +1,7 @@
 import classnames from 'classnames';
 import { Trophy } from 'lucide-react';
 
-import { cpm, LANES, rank } from 'constants/race';
+import { LANES, rank, wpm } from 'constants/race';
 import Animal from 'components/Animal';
 
 import type { RaceUser } from '../types';
@@ -46,14 +46,14 @@ const Lanes = ({
 
   const speed = ({ time, progress }: RaceUser) => {
     if (time) {
-      return `${cpm(textLength, time)}`;
+      return `${wpm(textLength, time)}`;
     }
 
     // they are still going, so it is the race's clock against what they have typed of the text.
     // not past the flag: whoever is still short of it then stopped somewhere, and dividing what
     // they typed by a clock that ran on without them is a speed nobody ran at
     if (!finished && elapsed && elapsed > 0 && progress > 0) {
-      return `${cpm(progress * textLength, elapsed)}`;
+      return `${wpm(progress * textLength, elapsed)}`;
     }
 
     return null;
@@ -64,8 +64,10 @@ const Lanes = ({
   // which of the four racer colours a lane wears. it is the position the server sent them in —
   // join order — rather than the row's position on screen, because the rows are re-sorted at
   // the flag and a lane changing colour there would be a different racer as far as the eye is
-  // concerned. yours is gold whatever this says; the stylesheet puts that rule after these
-  const lane = (id: string) => users.findIndex(racer => racer.id === id) % 4;
+  // concerned. yours is gold, so you are left out of the count: counted in, five racers wrapped
+  // round four colours and two of the others came out the same
+  const others = users.filter(racer => racer.id !== you);
+  const lane = (id: string) => others.findIndex(racer => racer.id === id) % 4;
 
   // one empty lane beside you reads as room for somebody; two read as nobody came. so the table
   // is drawn at `LANES` and grows from there — which means the seat is only waiting in advance
@@ -82,7 +84,8 @@ const Lanes = ({
         <span className={styles.label}>Pos</span>
         <span className={styles.label}>Racer</span>
         <span className={styles.label}>Progress</span>
-        <span className={classnames(styles.label, styles.figure)}>Speed</span>
+        {/* the unit alone: the column is a number wide, and "Speed, wpm" wraps in it */}
+        <span className={classnames(styles.label, styles.figure)}>wpm</span>
         <span className={classnames(styles.label, styles.figure)}>Errors</span>
       </div>
 
@@ -92,7 +95,7 @@ const Lanes = ({
         } = racer;
 
         const at = place(id);
-        const cpmValue = speed(racer);
+        const wpmValue = speed(racer);
 
         return (
           <div
@@ -139,7 +142,7 @@ const Lanes = ({
                 they got is the whole of what there is to say. the per cent sign is what tells
                 the two apart in one column */}
             <span className={classnames(styles.figure, { [styles.quiet]: !time && finished })}>
-              {cpmValue ?? (finished ? `${Math.round(progress * 100)}%` : '—')}
+              {wpmValue ?? (finished ? `${Math.round(progress * 100)}%` : '—')}
             </span>
 
             <span className={styles.figure}>{started ? errors : '—'}</span>

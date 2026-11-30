@@ -20,6 +20,12 @@ export interface Run {
 }
 
 export interface RunMetrics {
+  // what the three figures below were worked out from, kept beside them so the tiles can show
+  // the sum with the visitor's own numbers in it rather than redo it
+  typed: number;
+  landed: number;
+  words: number;
+  seconds: number;
   // words per minute, a word being five characters that landed — the convention every typing
   // test uses, and why this is not the `cpm` the race reads out
   wpm: number;
@@ -52,21 +58,100 @@ export const accuracyOf = (landed: number, mistakes: number): number => {
   return typed > 0 ? (landed / typed) * 100 : 100;
 };
 
+// the clock starts on the first keystroke, so that one took no time of its own: what the clock
+// measured is the gaps between keystrokes, and n keys have n − 1 of them. counting the first
+// would credit a key typed in no time at all — about 1% over a lesson. this is how text-entry
+// research has measured speed since MacKenzie, and the race is the one place it does not apply:
+// its clock is the gun, so its first key did take time
+const timedKeys = (landed: number) => Math.max(0, landed - 1);
+
+export const wpmOf = (landed: number, seconds: number) => (
+  // a run with no elapsed time is not infinitely fast: it is a run nobody typed
+  seconds > 0 ? timedKeys(landed) / 5 / (seconds / 60) : 0
+);
+
 export const metricsOf = ({ typed, mistakes, ms }: Run): RunMetrics => {
   // a typo is not typing: the caret stays put and the character has to be pressed again, so
   // what a run got through is the keystrokes that landed. that is the numerator every other
   // tutor's headline speed uses, and it means a wrong key costs the time it took rather than
   // being charged twice — the accuracy beside the speed is where it is charged
   const landed = typed - mistakes;
+  // what the run got down, for the score. every key counts here: this is an amount of work
+  // rather than a rate, so the first key is as much of it as any other
   const words = landed / 5;
+  const seconds = ms / 1000;
 
-  // a run with no elapsed time is not infinitely fast: it is a run nobody typed
-  const wpm = ms > 0 ? words / (ms / 60_000) : 0;
+  const wpm = wpmOf(landed, seconds);
   const accuracy = accuracyOf(landed, mistakes);
 
   return {
+    typed,
+    landed,
+    words,
+    seconds,
     wpm,
     accuracy,
     score: scoreOf(words, wpm, accuracy),
+  };
+};
+
+// the arrow beside a figure, and how many runs it is read from. one run against the one before
+// is mostly noise — speed moves by a tenth between lessons for no reason at all — so the arrow
+// compares the latest runs with as many before them: ten and ten once there are twenty, fewer
+// while there are not, and nothing under three a side, where it would still be a coin toss
+export const TREND_RUNS = 10;
+export const TREND_MIN_RUNS = 3;
+
+// what a mode keeps of its past runs: both sides of the widest trend and nothing more
+export const HISTORY_RUNS = TREND_RUNS * 2;
+
+// a finished run joins the history, oldest first, and the oldest falls off past HISTORY_RUNS
+export const withRun = (history: RunMetrics[], run: RunMetrics): RunMetrics[] => (
+  [...history, run].slice(-HISTORY_RUNS)
+);
+
+export interface Trend {
+  // how many runs each side was read from
+  runs: number;
+  wpm: number;
+  accuracy: number;
+  score: number;
+}
+
+// a stretch of runs read as one. speed and accuracy are pooled — every key and every second of
+// the stretch — rather than averaged run by run, which would let a short run count as much as a
+// long one. the score is each run's own and has nothing to pool, so it is averaged
+const pooled = (runs: RunMetrics[]) => {
+  const sum = (pick: (run: RunMetrics) => number) => (
+    runs.reduce((total, run) => total + pick(run), 0)
+  );
+
+  const seconds = sum(run => run.seconds);
+  const timed = sum(run => timedKeys(run.landed));
+  const landed = sum(run => run.landed);
+
+  return {
+    wpm: seconds > 0 ? timed / 5 / (seconds / 60) : 0,
+    accuracy: accuracyOf(landed, sum(run => run.typed) - landed),
+    score: sum(run => run.score) / runs.length,
+  };
+};
+
+// the history oldest first, as a mode keeps it
+export const trendOf = (history: RunMetrics[]): Trend | null => {
+  const runs = Math.min(TREND_RUNS, Math.floor(history.length / 2));
+
+  if (runs < TREND_MIN_RUNS) {
+    return null;
+  }
+
+  const latest = pooled(history.slice(-runs));
+  const before = pooled(history.slice(-2 * runs, -runs));
+
+  return {
+    runs,
+    wpm: latest.wpm - before.wpm,
+    accuracy: latest.accuracy - before.accuracy,
+    score: latest.score - before.score,
   };
 };

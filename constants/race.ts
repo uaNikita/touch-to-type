@@ -132,7 +132,9 @@ export const racerIdentity = (taken: readonly string[] = []): RacerIdentity => {
   };
 };
 
-// characters per minute — the unit the whole mode reads out, so nobody's number changes units
-// at the flag. it is worked out from the race's own clock rather than from a count of
-// keystrokes, which is what makes it answerable for every lane and not only for this one
-export const cpm = (characters: number, ms: number) => Math.round((characters * 60000) / ms);
+// words per minute, five characters to a word — the unit Learn, Practice and /statistic read out
+// too, so nobody's number changes units between modes or at the flag. it is worked out from the
+// race's own clock rather than from a count of keystrokes, which is what makes it answerable for
+// every lane and not only for this one — and since that clock is the gun, the first character
+// took time like any other, so there is no `− 1` here the way there is in `wpmOf`
+export const wpm = (characters: number, ms: number) => Math.round(characters / 5 / (ms / 60_000));

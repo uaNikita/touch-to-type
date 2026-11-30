@@ -13,7 +13,7 @@ import animals from 'constants/animals.json';
 // it is inlined rather than fetched from public/images/ for what `currentColor` then buys: the
 // lane's own colour reaches the animal by plain inheritance, so which lane is yours and which
 // theme is on are both already answered, with no mask to maintain and nothing that silently
-// paints a solid square where `mask-image` is not supported. the cost is ~39 kB of path data in
+// paints a solid square where `mask-image` is not supported. the cost is ~45 kB of path data in
 // the chunk, which only a visitor who opens the Race section loads.
 //
 // the shapes carry react's own attribute spelling (`fillRule`), so they spread straight onto an

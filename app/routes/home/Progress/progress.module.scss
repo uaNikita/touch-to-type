@@ -7,60 +7,13 @@
 // apart by more than hue: the weakest letters carry the error tint, a locked one is dashed.
 // the three gold steps between them differ by fill alone, which is what the design specifies —
 // don't add a fourth without re-checking that they still separate
-.root {
-  position: relative;
-  width: var(--tt-col-width);
-  margin: 30px auto 0;
-}
-
 .letters {
+  width: var(--tt-col-width);
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-  margin: 0;
+  margin: 30px auto 0;
   list-style: none;
-}
-
-// laid over the gap above the line rather than in the flow: it arrives on the keystroke that
-// finishes a lesson, and a line that jumped down under the visitor's eyes would cost them the
-// next one
-.announcement {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  margin: 14px 0 0;
-  font-size: var(--tt-text-xs);
-  color: var(--tt-muted);
-}
-
-.newLetter {
-  font-weight: 600;
-  text-transform: uppercase;
-  color: var(--tt-gold-text);
-}
-
-// the cap the last lesson unlocked, ringed in gold a few times as it fills in
-.letter.arrived {
-  animation: arrived 1.2s ease-out 3;
-}
-
-@keyframes arrived {
-  from {
-    box-shadow: 0 0 0 0 var(--tt-gold);
-  }
-
-  to {
-    box-shadow: 0 0 0 6px transparent;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .letter.arrived {
-    animation: none;
-    outline: 1px solid var(--tt-gold);
-    outline-offset: 2px;
-  }
 }
 
 .letter {

@@ -2,9 +2,9 @@
 // renderToString, and every step of it is still the same one — what changed is that the result
 // travels down as the root route's loader data instead of a `window.PRELOADED_STATE` script.
 
-import crypto from 'node:crypto';
-
-import { ANONYMOUS_ID, ANONYMOUS_STATE, COOKIE_MAX_AGE_MS } from 'constants/cookies';
+import {
+  ANONYMOUS_ID, ANONYMOUS_STATE, COOKIE_MAX_AGE_MS, newAnonymousId,
+} from 'constants/cookies';
 import { defaults } from 'constants/defaultState';
 import { createAppStore, serialize } from 'store';
 import { init, setData } from 'store/bootstrap';
@@ -65,7 +65,7 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
     let token = anonymousId;
 
     if (!token) {
-      token = crypto.randomBytes(8).toString('hex');
+      token = newAnonymousId();
 
       // express rather than a Set-Cookie out of the loader: this is a value the server
       // side mints, which is exactly what getLoadContext exists to pass along

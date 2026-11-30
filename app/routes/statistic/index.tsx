@@ -89,10 +89,15 @@ const MODE_SERIES: Record<UserMode, { label: string; key: keyof ChartColours }> 
 // louder. a cap rather than a fixed width, so a crowded axis can still narrow them
 const BAR_WIDTH = 10;
 
-// the value is a duration in ms, read off the epoch as minutes and seconds
-const formatDuration = (value: number) => format(value, 'm:ss');
+// a duration in ms, as minutes and seconds. not date-fns' `format`, which reads its argument as
+// a moment in the local zone: that put half an hour on every bar in India and wrapped at the hour
+const formatDuration = (value: number) => {
+  const seconds = Math.round(value / 1000);
 
-const formatSpeed = (value: number) => `${Math.round(value)} chars/min`;
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
+
+const formatSpeed = (value: number) => `${value.toFixed(1)} wpm`;
 
 const formatAccuracy = (value: number) => `${Math.round(value)}%`;
 
@@ -310,7 +315,7 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
 
         {/* one series per mode, so a legend: three lines cannot tell themselves apart, and the
             heading can no longer name the series the way a single-series chart's does */}
-        <h3 className={styles.title}>Speed, session by session</h3>
+        <h3 className={styles.title}>Words per minute, session by session</h3>
         <Chart>
           <LineChart data={rows.sessions}>
             <CartesianGrid stroke={colours.grid} vertical={false} />

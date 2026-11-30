@@ -6,11 +6,15 @@ import DeleteAccountModal from './DeleteAccountModal';
 
 import styles from './delete-account.module.scss';
 
+interface DeleteAccountProps {
+  hasPassword: boolean;
+}
+
 interface DeleteAccountState {
   modal: boolean;
 }
 
-class DeleteAccount extends Component<object, DeleteAccountState> {
+class DeleteAccount extends Component<DeleteAccountProps, DeleteAccountState> {
   state = {
     modal: false,
   };
@@ -29,6 +33,9 @@ class DeleteAccount extends Component<object, DeleteAccountState> {
 
   render() {
     const {
+      props: {
+        hasPassword,
+      },
       state: {
         modal,
       },
@@ -46,7 +53,7 @@ class DeleteAccount extends Component<object, DeleteAccountState> {
 
         {modal && (
           <Modal onClose={this.handlerCloseModal} label="Delete account">
-            <DeleteAccountModal />
+            <DeleteAccountModal hasPassword={hasPassword} />
           </Modal>
         )}
       </div>

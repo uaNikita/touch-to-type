@@ -5,6 +5,8 @@ import { useSelector } from 'store/react';
 
 import styles from './personal-menu.module.scss';
 
+// the sign-out page signs out on arrival only when it is handed this, so the menu is the one way
+// a single click does it — a link from anywhere else gets a button to press first
 const personal = [
   {
     pathname: '/settings',
@@ -13,6 +15,7 @@ const personal = [
   {
     pathname: '/authorization/sign-out',
     text: 'Sign out',
+    state: { signOut: true },
   },
 ];
 
@@ -54,7 +57,7 @@ const PersonalMenu = () => {
   // both are nullable in the store, but UserMenu only mounts this once signed in
   const nickname = (name || email)!;
 
-  const links = personal.map(({ pathname, text }) => {
+  const links = personal.map(({ pathname, text, state }) => {
     const re = new RegExp(`^${pathname}`);
 
     const linkProps = {
@@ -68,7 +71,7 @@ const PersonalMenu = () => {
         </span>
       )
       : (
-        <Link key={pathname} {...linkProps} to={pathname}>
+        <Link key={pathname} {...linkProps} to={pathname} state={state}>
           {text}
         </Link>
       );

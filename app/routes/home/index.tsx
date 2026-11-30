@@ -9,6 +9,7 @@ import Keypad from 'components/Keypad';
 import ModeHead from 'components/ModeHead';
 import TypingText from 'components/TypingText';
 import Metrics from './Metrics';
+import NewLetter from './NewLetter';
 import Progress from './Progress';
 
 import type { Route } from './+types/index';
@@ -19,11 +20,10 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.home);
 // they are on, rather than a grid of tiles asking them to choose one
 const Learn = () => {
   const {
-    level, letters, introduced, tip, typed, rest, keyboard,
+    level, letters, tip, typed, rest, keyboard,
   } = useSelector(({ learn, user }) => ({
     level: learn.level,
     letters: learn.letters,
-    introduced: learn.introduced,
     tip: tipFor(learn),
     typed: learn.lesson.typed,
     rest: learn.lesson.rest,
@@ -68,7 +68,7 @@ const Learn = () => {
           went, which letters that leaves you working on, then the line those letters spell.
           the block used to sit under the keyboard, where the progress it reports was two
           screenfuls away from the lesson that had just moved it */}
-      <Progress level={level} letters={letters} introduced={introduced} keyboard={keyboard} />
+      <Progress level={level} letters={letters} />
 
       {/* only english ships a word list, so a russian layout has nothing real to type. saying
           so is better than drilling letters that spell nothing in the language being typed */}
@@ -82,7 +82,9 @@ const Learn = () => {
         The learn mode is English only for now — switch the layout in Options to use it.
       </TypingText>
 
-      <Keypad introduced={introduced} />
+      <Keypad />
+
+      <NewLetter />
     </>
   );
 };

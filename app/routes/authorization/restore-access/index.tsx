@@ -6,6 +6,8 @@ import { validateEmail } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
+import { showRefusal } from 'components/Form/setServerErrors';
+import type { Refusal } from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
 import AuthPage, { AuthNav } from 'components/AuthPage';
@@ -35,6 +37,7 @@ const RestoreAccess = () => {
 
   const {
     handleSubmit,
+    setError,
     formState: {
       isSubmitting,
       isValid,
@@ -47,12 +50,16 @@ const RestoreAccess = () => {
     // redirectTo is where better-auth sends the visitor after the emailed link is spent —
     // /verify is the form that asks for the new password. the old route generated one on the
     // server and mailed it instead
-    return fetchJSON<unknown>('/api/auth/request-password-reset', {
+    return fetchJSON<Refusal>('/api/auth/request-password-reset', {
       body: { ...values, redirectTo: '/verify' },
     })
       .then(res => {
-        if (res.ok) {
-          setSubmitted(true);
+        setSubmitted(res.ok);
+
+        // back to the form for a refusal, since that is where the address can be fixed — and
+        // "send it again" lands here too
+        if (!res.ok) {
+          showRefusal(setError, res.data, 'email');
         }
       });
   };

@@ -104,14 +104,21 @@ when it was split.
 
 Focus is the exact half of the question and not the whole of it: **a visitor who walks off
 without touching the window blurs nothing.** What catches them is `MAX_PRESS_MS` in
-`store/slices/main.ts` — the five seconds past which a single keystroke stops being charged,
-because a gap longer than that is somebody who has stopped typing. Without it the whole of a
-pause lands on the one character they stopped at, is summed with every past session, and holds
-the top of *Slowest to reach* on `/statistic` for good.
+`store/slices/main.ts` — the five seconds past which a gap stops being a reach, because a gap
+longer than that is somebody who has stopped typing. Without it the whole of a pause lands on
+the one character they stopped at, is summed with every past session, and holds the top of
+*Slowest to reach* on `/statistic` for good.
+
+**Such a keystroke is charged nothing rather than the ceiling, and so is the first of a run.**
+Five seconds on one key sinks it as surely as ten minutes did, and the first key has nothing to
+be timed against, so a zero would flatter it. Both are counted and marked `untimed` on the press;
+`sessionFrom` (`utils/session.ts`) then gives each the key's own average over its timed
+keystrokes — or the run's, if the key has none — and drops the count before the session is sent.
+That keeps the server's `totalMs / (hits + typos)` honest without a column for it.
 
 **The excess comes off the run and the session as well**, and it travels as a *return value*:
-`addTouch` measures the whole gap, charges the character the capped part, takes the rest off the
-session's clock itself and **answers with how much that was** — 0 for an ordinary keystroke. The
+`addTouch` measures the whole gap, takes everything past the ceiling off the session's clock
+itself and **answers with how much that was** — 0 for an ordinary keystroke. The
 mode adds it to its own `run.startedAt` in the same patch that counts the keystroke. Only
 `addTouch` can see a pause nobody blurred through, and only the mode may move its own run, so
 the number is what crosses between them. One sentence then covers both halves — time nobody was
@@ -136,7 +143,9 @@ for it. `e.key` is the character, `'Enter'` is turned into `'\n'` (a line break 
 stored that way, which is what `normalizeString` used to do), and a key that is not a character
 is what is left out: Shift, Tab, the arrows, and for now Backspace and Escape, which nothing has
 asked for yet. A shortcut is not typing either — `meta`, or `ctrl` without `alt`, since AltGr
-arrives as ctrl+alt on windows and does type.
+arrives as ctrl+alt on windows and does type — and nor is `e.repeat`: a held key repeats by
+itself, and counted, a wrong key held for a second was thirty typos. Tab is not swallowed: it
+leaves the surface like anywhere else, which is the veil, and Enter brings the visitor back.
 
 There is no base class a mode's typing area extends; all three are function components.
 

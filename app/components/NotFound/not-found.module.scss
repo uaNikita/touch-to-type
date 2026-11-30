@@ -1,11 +1,13 @@
+// both off the scales, multiplied: the status is the one figure on the page and is drawn well past
+// the largest step, but it should still grow with a visitor's own default size
 .root {
   display: flex;
-  margin: 200px 0;
+  margin: calc(var(--tt-space-6) * 4) 0;
 }
 
 .status {
   width: 50%;
-  font-size: 130px;
+  font-size: calc(var(--tt-text-4xl) * 2.25);
   text-align: center;
 }
 

@@ -12,6 +12,7 @@ import type {
   UserMode,
 } from 'constants/defaultState';
 import type { LearnProgress } from 'constants/learn';
+import type { Run } from 'constants/metrics';
 import type { Key, KeyboardName } from 'constants/languages/types';
 
 // every slice declares the actions it implements, beside the implementation. this file is
@@ -86,6 +87,9 @@ export interface UserResponse {
   // the learn mode's progress, which the server owns: the level it has reached and a score
   // per letter it has seen. a letter nobody has typed yet has no row and no entry here
   learn: LearnProgress;
+  // each mode's last finished runs, oldest first, as counted rather than as worked out: the
+  // arithmetic is `metricsOf`'s, and it runs where the figures are drawn
+  history: Record<'learn' | 'practice', Run[]>;
 }
 
 // ---------------------------------------------------------------- statistic

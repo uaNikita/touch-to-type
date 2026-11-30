@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react';
 
-import Statistic from './Statistic';
 import Metronome from './Metronome';
 
 import styles from './actions.module.scss';
 
 interface ActionsProps {
-  // what the left of the bar reads out. the live hits/speed/typos trio is the default, and Race
-  // is what is left taking it — Learn and Practice each pass their own, because both measure a
-  // finished run, and a run's accuracy is what those two counters were being read for
-  statistic?: ReactNode;
+  // what the left of the bar reads out: each mode's own, since what a run is worth is the
+  // mode's business. Race has no bar at all — its readout is the lanes, and it mounts the
+  // metronome by itself
+  statistic: ReactNode;
   // something to read on the right, where the controls used to be. Learn puts advice there
   aside?: ReactNode;
 }
@@ -21,7 +20,7 @@ interface ActionsProps {
 // keeps the beat
 const Actions = ({ statistic, aside }: ActionsProps) => (
   <div className={styles.root}>
-    {statistic ?? <Statistic />}
+    {statistic}
 
     {aside && <p className={styles.aside}>{aside}</p>}
 

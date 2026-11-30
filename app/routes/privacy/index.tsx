@@ -73,7 +73,8 @@ const Privacy = () => (
           <strong>Your email address</strong>, and — if you signed up with one — your password
           stored as a hash rather than as the password. The <em>name</em> on the account starts as
           the part of your address before the <code>@</code> until you set a real one
-          in <Link to="/settings/profile">your profile</Link>.
+          in <Link to="/settings/profile">your profile</Link> — and the <em>Bio</em> beside it is
+          kept too, if you write one.
         </li>
         <li>
           <strong>What you have set</strong>: the keyboard layout, the theme, how the line and the
@@ -141,9 +142,12 @@ const Privacy = () => (
       <p>
         There is a third, and only if you choose it. Press <b>Continue with Google</b> and Google
         is told you are signing in here; this app is told your email address, the name on that
-        Google account and whether the address is confirmed. Nothing else, nothing about your
-        typing goes back the other way, and the password stays Google’s — this app never sees it.
-        Signing in with an address and a password instead keeps Google out of it entirely.
+        Google account, the link to its profile picture and whether the address is confirmed. It
+        also keeps the tokens Google hands back with the sign-in, which is how the sign-in
+        machinery records that Google vouched for you — nothing here uses them to ask Google for
+        anything else, and nothing shows the picture. Nothing about your typing goes back the
+        other way, and the password stays Google’s — this app never sees it. Signing in with an
+        address and a password instead keeps Google out of it entirely.
       </p>
 
       <h2 id="cookies">Cookies</h2>

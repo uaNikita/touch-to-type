@@ -8,7 +8,7 @@ import { copy, pageMeta } from 'constants/meta';
 import { useRaceActions, useSelector } from 'store/react';
 import Loader from 'components/Loader';
 
-import type { Route } from './+types/index';
+import type { Route } from './+types/layout';
 
 import styles from './races.module.scss';
 

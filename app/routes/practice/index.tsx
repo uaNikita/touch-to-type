@@ -87,13 +87,19 @@ const Practice = () => {
     fetcher.load(`/practice/next?${params}`);
   }, [rest, id, language, fetcher]);
 
-  // the text has arrived, so the run begins. comparing ids is what stops this from restarting
-  // the run it has just started: fetcher.data stays as it is until the next request answers
+  // the answer the run in progress was started from. fetcher.data stays as it is until the next
+  // request answers, so this is compared by the answer rather than by id: after a layout change
+  // clears the run, the old passage's id no longer matched, and it was started again on the new
+  // board — for good, when the new language had nothing in the catalogue to replace it
+  const started = useRef<PracticeText | null>(null);
+
   useEffect(() => {
-    if (fetcher.data && fetcher.data.id !== id) {
+    if (fetcher.data && fetcher.data !== started.current) {
+      started.current = fetcher.data;
+
       startPassage(fetcher.data);
     }
-  }, [fetcher.data, id, startPassage]);
+  }, [fetcher.data, startPassage]);
 
   // the keypad has to light the character the text is waiting for — before the first keystroke,
   // and after every one that lands

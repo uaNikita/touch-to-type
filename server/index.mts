@@ -159,7 +159,7 @@ let shuttingDown = false;
 // and without this the default action kills it mid-request and leaves postgres holding the
 // connections. the order is the only part that matters: stop accepting, hang up the websockets
 // that would otherwise keep server.close() waiting forever, then let the pool drain
-const shutdown = async (signal: string) => {
+const shutdown = async (signal: string, code = 0) => {
   if (shuttingDown) {
     return;
   }
@@ -196,7 +196,7 @@ const shutdown = async (signal: string) => {
 
     log.info('shut down cleanly');
 
-    process.exit(0);
+    process.exit(code);
   }
   catch (error) {
     log.error('shutdown failed', errorFields(error));
@@ -222,7 +222,9 @@ process.on('unhandledRejection', reason => {
 process.on('uncaughtException', error => {
   log.error('uncaught exception', errorFields(error));
 
-  void shutdown('uncaughtException').finally(() => process.exit(1));
+  // the code is shutdown's to pass on: it exits from inside itself, so a `.finally` here never ran
+  // and a crash went down as a clean 0
+  void shutdown('uncaughtException', 1);
 });
 
 start().catch(error => {

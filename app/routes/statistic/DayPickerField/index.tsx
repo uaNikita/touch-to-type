@@ -1,7 +1,9 @@
 import { Component } from 'react';
 import Field from 'components/Form/Field';
 import { DayPicker } from 'react-day-picker';
-import { format, startOfDay } from 'date-fns';
+import {
+  format, isValid, parse, startOfDay,
+} from 'date-fns';
 import classNames from 'classnames';
 
 import RenderField from 'components/RenderField';
@@ -91,10 +93,13 @@ class DayPickerField extends Component<DayPickerFieldProps, DayPickerFieldState>
       },
     } = this;
 
-    // the field is normalized as it is typed, so it spends most of its life as a
-    // partial date that Date() cannot parse — pass undefined rather than NaN time
-    const parsed = new Date(value as string);
-    const day = Number.isNaN(parsed.getTime()) ? undefined : parsed;
+    // the field is normalized as it is typed, so it spends most of its life as a partial date —
+    // which `new Date` was happy to read as one anyway ("2026" is january the first). and a
+    // whole one it read as utc midnight, a day early west of greenwich, while a picked day is
+    // local. so only the full pattern, parsed in the visitor's own zone
+    const typed = String(value ?? '');
+    const parsed = parse(typed, 'yyyy-MM-dd', new Date());
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(typed) && isValid(parsed) ? parsed : undefined;
 
     onChange(day);
 

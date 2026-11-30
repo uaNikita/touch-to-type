@@ -30,6 +30,29 @@ interface Collected {
 // put the whole of such a pause inside the row, and it is time neither discount can reach —
 // `MAX_PRESS_MS` waits for the next keystroke and the focus rule waits for the focus to come
 // back, and this is a pause nobody came back from
+// an untimed keystroke is still in `hits + typos`, which is what /statistic divides by, so it is
+// given the key's own average over the keystrokes the clock did time — which leaves that
+// average exactly where it was. a key with no timed keystroke this run borrows the run's
+// average instead. the count is the browser's alone and does not travel
+const fillUntimed = (presses: Press[]): Press[] => {
+  const timedOf = (press: Press) => (press.hits ?? 0) + (press.typos ?? 0) - (press.untimed ?? 0);
+
+  const timed = presses.reduce((sum, press) => sum + timedOf(press), 0);
+  const ms = presses.reduce((sum, press) => sum + (press.totalMs ?? 0), 0);
+  const runAverage = timed > 0 ? ms / timed : 0;
+
+  return presses.map(({ untimed, ...press }) => {
+    if (!untimed) {
+      return press;
+    }
+
+    const own = timedOf(press) - untimed;
+    const average = own > 0 ? (press.totalMs ?? 0) / own : runAverage;
+
+    return { ...press, totalMs: Math.round((press.totalMs ?? 0) + untimed * average) };
+  });
+};
+
 export const sessionFrom = (
   { keyboard, mode, textId }: RunDetails,
   {
@@ -48,7 +71,7 @@ export const sessionFrom = (
     textId,
     start,
     end: lastAt,
-    presses,
+    presses: fillUntimed(presses),
     confusions,
   };
 };

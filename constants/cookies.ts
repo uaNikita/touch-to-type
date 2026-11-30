@@ -2,7 +2,7 @@
 // session cookie is better-auth's. a signed-in visitor has neither of these: the session
 // replaces the id and postgres replaces the state.
 //
-// one module for both because four call sites write them across both halves of the vite split,
+// one module for both because five call sites write them across both halves of the vite split,
 // and a name or an attribute that disagreed between two of them would be a cookie silently
 // shadowing itself. the race socket is on node's side and reaches this file relatively, so
 // nothing here may use an alias or read the dom at import time.
@@ -10,6 +10,13 @@
 // who the visitor is: hex the server mints, and the only thing a race has to call a spectator
 // without an account by. not a credential — anyone can write their own
 export const ANONYMOUS_ID = 'tt_anonymous_id';
+
+// the server mints one on a first visit and the browser on a sign-out, which is why it is
+// written with the `crypto` both of them have
+export const newAnonymousId = () => Array.from(
+  crypto.getRandomValues(new Uint8Array(8)),
+  byte => byte.toString(16).padStart(2, '0'),
+).join('');
 
 // what they have done: their settings and their learn progress, compressed. it was `tt_temp`,
 // which named how the value felt rather than what it held — and it is the least temporary

@@ -1,6 +1,6 @@
-// the text mode's catalogue vocabulary. a text is not the visitor's own any more — it is
-// content the app ships, so where it came from is a property of the row and something the
-// list can group by.
+// Practice's catalogue vocabulary, which Race draws its text from too. a text is not the
+// visitor's own any more — it is content the app ships, so where it came from is a property
+// of the row.
 //
 // plain esm and deliberately dependency-free: server/schema.mts reaches this from source,
 // and node loads that file itself.

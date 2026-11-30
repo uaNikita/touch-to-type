@@ -13,7 +13,8 @@ import type { StoreApi } from 'zustand/vanilla';
 
 import { defaults } from 'constants/defaultState';
 import type { PracticeState } from 'constants/defaultState';
-import { metricsOf } from 'constants/metrics';
+import { metricsOf, withRun } from 'constants/metrics';
+import type { Run } from 'constants/metrics';
 import type { CatalogueText } from 'constants/texts';
 
 import { sliceWriter } from '../../actions';
@@ -23,11 +24,13 @@ import type { Slice, Store } from '../../types';
 const initialState = (): PracticeState => _.cloneDeep(defaults.practice);
 
 // no set<Slice>State and no crud: the catalogue is not the store's to hold, and the run in
-// progress is only ever begun and advanced from inside the browser. nothing merges into this
-// slice from outside any more — /api/user stopped carrying `text` when the texts stopped
-// being anybody's
+// progress is only ever begun and advanced from inside the browser. the one thing /api/user
+// still hands this slice is the history of finished runs — it stopped carrying `text` when the
+// texts stopped being anybody's
 export interface PracticeActions {
   clearState: () => void;
+  // a signed-in visitor's last passages, from typing_sessions, which the arrow is read from
+  setHistory: (runs: Run[]) => void;
   // begins a run: the caret at the start of this text, and the session statistic zeroed
   startPassage: (text: Pick<CatalogueText, 'id' | 'content'>) => void;
   updateCharToType: () => void;
@@ -63,12 +66,14 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
   return ({
     clearState: () => reset(initialState()),
 
+    setHistory: runs => patch({ history: runs.map(metricsOf) }),
+
     // the caret at the start and the session statistic zeroed, so a run is always measured from
     // its own first keystroke rather than from whatever the previous one left behind.
     //
-    // a patch rather than a reset, and that is the whole of what `metrics`, `previous` and
-    // `passages` need to survive the next passage arriving: they are the reading the visitor is
-    // looking at while typing it
+    // a patch rather than a reset, and that is the whole of what `history` and `passages` need
+    // to survive the next passage arriving: they are the reading the visitor is looking at while
+    // typing it
     startPassage: ({ id, content }) => {
       core().clearSessionStatistic();
 
@@ -147,12 +152,13 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
       if (rest.length === 1) {
         const { startedAt, typed, mistakes } = core().practice.run;
 
-        // the reading rolls one along: what was current becomes what the next passage is measured
-        // against. a passage nobody typed leaves both alone — nothing happened to report
+        // the finished passage joins the history, which is what the tiles read out. a passage
+        // nobody typed leaves it alone — nothing happened to report
         if (startedAt !== null) {
+          const finished = metricsOf({ typed, mistakes, ms: Date.now() - startedAt });
+
           patch(practice => ({
-            previous: practice.metrics,
-            metrics: metricsOf({ typed, mistakes, ms: Date.now() - startedAt }),
+            history: withRun(practice.history, finished),
             passages: practice.passages + 1,
           }));
         }

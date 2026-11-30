@@ -365,31 +365,3 @@
 .unlabelled .key[data-key] {
   color: transparent;
 }
-
-// a key the last lesson unlocked, ringed a few times so the hand knows where to go. gold, the
-// progress colour, rather than the next-key blue, which already means "press this now". an
-// outline because no treatment draws one — a box-shadow would wipe the keycaps' own for as
-// long as it ran
-.key.introduced {
-  animation: introduced 1.2s ease-out 3;
-}
-
-@keyframes introduced {
-  from {
-    outline: 2px solid var(--tt-gold);
-    outline-offset: 0;
-  }
-
-  to {
-    outline: 2px solid transparent;
-    outline-offset: 8px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .key.introduced {
-    animation: none;
-    outline: 2px solid var(--tt-gold);
-    outline-offset: 2px;
-  }
-}

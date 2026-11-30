@@ -3,12 +3,13 @@
 // sum them in the browser on every filter change. these do the summing in postgres and answer
 // with the two row sets the page actually draws.
 
-import { and, eq, gt, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, lt, sql } from 'drizzle-orm';
 
 import db from '../database.mts';
 import { pressConfusions, presses, typingSessions } from '../schema.mts';
 
 import type { Session, UserMode } from '../../constants/defaultState.ts';
+import type { Run } from '../../constants/metrics.ts';
 
 // what the page's own filter panel offers. mode and keyboard are exact matches; the two
 // dates bound the session rather than the individual keystrokes
@@ -125,12 +126,38 @@ export const getConfusionRows = (
   .groupBy(pressConfusions.expected, pressConfusions.actual)
   .orderBy(sql`sum(${pressConfusions.count}) desc`);
 
+// a mode's last finished runs, oldest first, which is what the arrow beside each figure on the
+// typing screen is read from. a row is one run in both modes that have one — a lesson or a
+// passage — so a session's own clock and keystrokes are that run's
+export const getRecentRuns = async (
+  userId: string,
+  mode: Extract<UserMode, 'learn' | 'practice'>,
+  limit: number,
+): Promise<Run[]> => {
+  const rows = await db
+    .select({
+      ms: sql<number>`(extract(epoch from
+        ${typingSessions.endedAt} - ${typingSessions.startedAt}) * 1000)::int`,
+      ...summed,
+    })
+    .from(typingSessions)
+    .leftJoin(presses, eq(presses.sessionId, typingSessions.id))
+    .where(and(eq(typingSessions.userId, userId), eq(typingSessions.mode, mode)))
+    .groupBy(typingSessions.id, typingSessions.startedAt, typingSessions.endedAt)
+    .orderBy(desc(typingSessions.startedAt))
+    .limit(limit);
+
+  return rows.reverse().map(({ ms, hits, typos }) => ({
+    typed: hits + typos,
+    mistakes: typos,
+    ms,
+  }));
+};
+
 // the client identifies a session by its start, which is what the unique on
 // (user_id, started_at) is for. it used to save the run it was in over and over as it went and
 // the upsert was what kept that to one row; a session is written once, when the run ends, and
-// the same ON CONFLICT now makes a repeat submission idempotent instead of a duplicate — the
-// learn mode still leans on it deliberately, writing the sitting again at each finished
-// lesson.
+// the same ON CONFLICT now makes a repeat submission idempotent instead of a duplicate.
 //
 // one transaction, because a session and the keystrokes that made it must never land apart
 export const saveTypingSession = (userId: string, session: Session) => db.transaction(

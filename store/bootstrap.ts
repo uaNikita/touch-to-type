@@ -1,7 +1,6 @@
-import Cookies from 'js-cookie';
 import type { StoreApi } from 'zustand/vanilla';
 
-import { ANONYMOUS_ID } from 'constants/cookies';
+import { newAnonymousId } from 'constants/cookies';
 import { anonymousState } from 'utils';
 import type { KeyboardName } from 'constants/languages/types';
 
@@ -28,10 +27,12 @@ import type { Store, UserResponse } from './types';
 // what GET /api/user answers with, handed to whichever domain owns each branch. it answers in
 // slice shape, so there is nothing to reshape — the old /user returned a mongoose document with
 // the modes nested a level shallower, and this bridged the two by mutating the response
-export const setData = (store: StoreApi<Store>, { user, learn }: UserResponse) => {
+export const setData = (store: StoreApi<Store>, { user, learn, history }: UserResponse) => {
   store.getState().setUserState(user);
 
   actionsFor(store, createLearnActions).setProgress(learn);
+  actionsFor(store, createLearnActions).setHistory(history.learn);
+  actionsFor(store, createPracticeActions).setHistory(history.practice);
 };
 
 // the browser's own hydration, on a reload after signing in. the server does not come through
@@ -81,15 +82,19 @@ export const changeKeyboard = (store: StoreApi<Store>, keyboard: KeyboardName) =
 // every slice's state. `race` is deliberately absent, as it was when this was an action — a
 // live socket and the race behind it are not the sign-out's to end
 export const clearAppData = (store: StoreApi<Store>) => {
-  Cookies.remove(ANONYMOUS_ID);
-
   anonymousState.clear();
 
-  const { clearFetchState, clearMainState, clearUserState } = store.getState();
+  const {
+    clearFetchState, clearMainState, clearUserState, setFetchState,
+  } = store.getState();
 
   clearFetchState();
   clearMainState();
   clearUserState();
+
+  // a fresh id rather than none. only a full page load mints one otherwise, and until then the
+  // race socket refused the visitor — /race sat on its loader for good after a sign-out
+  setFetchState({ anonymousToken: newAnonymousId() });
 
   actionsFor(store, createLearnActions).clearState();
   actionsFor(store, createPracticeActions).clearState();

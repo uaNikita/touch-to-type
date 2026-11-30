@@ -42,4 +42,24 @@ describe('decode', () => {
   it('refuses a cookie that decompresses to something that is not json', () => {
     expect(decode(LZString.compressToEncodedURIComponent('{ half a'))).toBeNull();
   });
+
+  // the top level being an object is not enough: each of these was merged over defaults as it
+  // stood, and the render reading a field of it took every page down
+  it('drops a branch of the wrong shape and keeps the rest', () => {
+    const letter = {
+      character: 'e', typed: 3, mistakes: 0, accuracy: 1, mastery: 0.5,
+    };
+
+    expect(decode(written({
+      user: { theme: 'dark', line: null, keyboard: 'klingon', email: 'a@b.c' },
+      learn: { level: 3, letters: [letter] },
+      race: { active: 'abc' },
+    }))).toEqual({
+      user: { theme: 'dark' },
+      learn: { level: 3, letters: [letter] },
+    });
+
+    expect(decode(written({ user: null, learn: { level: '3', letters: ['e'] } })))
+      .toEqual({ learn: {} });
+  });
 });

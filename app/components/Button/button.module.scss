@@ -1,5 +1,11 @@
 .button {
   position: relative;
+  // hidden from under `.button` rather than by `.loader` alone: that and the Loader's own `.root`
+  // are one class each, so which won was the order the bundler emitted the two stylesheets in —
+  // and on a page whose chunk put the Loader's last, every button wore a spinner over its label
+  .loader {
+    display: none;
+  }
   &.loading {
     .content {
       opacity: 0;
@@ -17,7 +23,6 @@
 // the spinner used to be white, because the button was a filled blue block. it stands on the
 // ground now, so it takes the ink like the label it replaces
 .loader {
-  display: none;
   [class^="loader-module__loader"] {
     border-top-color: var(--tt-ink);
     border-bottom-color: var(--tt-ink);

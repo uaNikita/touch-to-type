@@ -6,11 +6,10 @@ import _ from 'lodash';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaults } from 'constants/defaultState';
-import {
-  MASTERY_SAMPLES, MASTERY_THRESHOLD, lettersForLevel, nextLetter,
-} from 'constants/learn';
+import { MASTERY_SAMPLES, MASTERY_THRESHOLD, lettersForLevel } from 'constants/learn';
 import { ANONYMOUS_STATE } from 'constants/cookies';
 import { anonymousState, mergeState } from 'utils';
+import { sessionFrom } from 'utils/session';
 
 import { actionsFor } from './actions';
 import { createAppStore, serialize } from './index';
@@ -154,9 +153,11 @@ describe('the keypad', () => {
 
       const { presses, confusions } = store.getState().main.sessionStatistic;
 
-      // the first keystroke has nothing to be timed against and carries no time
+      // the first keystroke has nothing to be timed against: counted, charged nothing
       expect(presses).toStrictEqual([
-        { character: 'a', hits: 2, typos: 1, totalMs: 250 },
+        {
+          character: 'a', hits: 2, typos: 1, totalMs: 250, untimed: 1,
+        },
         { character: 'b', typos: 1, totalMs: 50 },
       ]);
 
@@ -170,10 +171,10 @@ describe('the keypad', () => {
     }
   });
 
-  // a gap that long is somebody who has stopped typing rather than reached slowly, and the
-  // whole of it would otherwise land on the one character they stopped at — and stay there,
-  // summed with every past session, at the top of *Slowest to reach*
-  it('charges no single keystroke with more than five seconds', () => {
+  // a gap that long is somebody who has stopped typing rather than reached slowly, and any of
+  // it would otherwise land on the one character they stopped at — and stay there, summed with
+  // every past session, at the top of *Slowest to reach*
+  it('charges a keystroke after a pause nothing rather than the pause', () => {
     vi.useFakeTimers();
 
     try {
@@ -185,8 +186,44 @@ describe('the keypad', () => {
       addTouch('b', 'b');
 
       expect(store.getState().main.sessionStatistic.presses).toStrictEqual([
-        { character: 'a', hits: 1, totalMs: 0 },
-        { character: 'b', hits: 1, totalMs: 5_000 },
+        {
+          character: 'a', hits: 1, totalMs: 0, untimed: 1,
+        },
+        {
+          character: 'b', hits: 1, totalMs: 0, untimed: 1,
+        },
+      ]);
+    }
+    finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('files an untimed keystroke at its key’s own average, or the run’s', () => {
+    vi.useFakeTimers();
+
+    try {
+      const store = makeStore();
+      const { addTouch, setStartTypingTime } = store.getState();
+
+      // a is first and so untimed, then timed at 100 and 300; b only ever comes after a pause
+      setStartTypingTime(Date.now());
+      addTouch('a', 'a');
+      vi.advanceTimersByTime(100);
+      addTouch('a', 'a');
+      vi.advanceTimersByTime(300);
+      addTouch('a', 'a');
+      vi.advanceTimersByTime(60_000);
+      addTouch('b', 'b');
+
+      const { sessionStatistic } = store.getState().main;
+      const session = sessionFrom({ keyboard: 'english', mode: 'learn' }, sessionStatistic);
+
+      expect(session!.presses, 'the count stays in the browser').toStrictEqual([
+        // 400 over two timed keystrokes, and the third is given their 200
+        { character: 'a', hits: 3, totalMs: 600 },
+        // nothing of its own to go on, so the run's 200 a keystroke
+        { character: 'b', hits: 1, totalMs: 200 },
       ]);
     }
     finally {
@@ -266,7 +303,9 @@ describe('the learn mode', () => {
 
     expect(state.learn.lesson.typed).toBe(first);
     expect(state.main.sessionStatistic.presses).toStrictEqual([
-      { character: first, hits: 1, totalMs: 0 },
+      {
+        character: first, hits: 1, totalMs: 0, untimed: 1,
+      },
     ]);
     expect(state.learn.tally, 'the lesson counts the letter for itself too').toStrictEqual([
       { character: first, typed: 1, mistakes: 0 },
@@ -290,7 +329,9 @@ describe('the learn mode', () => {
 
     // charged to the character the lesson asked for, not to the one that was pressed
     expect(state.main.sessionStatistic.presses).toStrictEqual([
-      { character: rest[0], typos: 1, totalMs: 0 },
+      {
+        character: rest[0], typos: 1, totalMs: 0, untimed: 1,
+      },
     ]);
     expect(state.main.sessionStatistic.confusions).toStrictEqual([
       { expected: rest[0], actual: wrong, count: 1 },
@@ -322,7 +363,7 @@ describe('the learn mode', () => {
     expect(letters.some(letter => letter.character === ' ')).toBe(false);
   });
 
-  it('reports the finished lesson and keeps the one before it to compare against', () => {
+  it('keeps every finished lesson in the history the tiles read out', () => {
     vi.useFakeTimers();
 
     try {
@@ -344,9 +385,9 @@ describe('the learn mode', () => {
 
       const first = store.getState().learn;
 
-      expect(first.metrics!.accuracy, 'typed clean').toBe(100);
-      expect(first.metrics!.wpm).toBeGreaterThan(0);
-      expect(first.previous, 'nothing to compare a first lesson against').toBeNull();
+      expect(first.history).toHaveLength(1);
+      expect(first.history[0].accuracy, 'typed clean').toBe(100);
+      expect(first.history[0].wpm).toBeGreaterThan(0);
       expect(first.run, 'the next lesson counts from zero').toStrictEqual({
         startedAt: null, typed: 0, mistakes: 0,
       });
@@ -355,8 +396,8 @@ describe('the learn mode', () => {
 
       const second = store.getState().learn;
 
-      expect(second.previous, 'the reading rolls one along').toStrictEqual(first.metrics);
-      expect(second.metrics).not.toBeNull();
+      expect(second.history, 'the next lesson is added after it').toHaveLength(2);
+      expect(second.history[0]).toStrictEqual(first.history[0]);
     }
     finally {
       vi.useRealTimers();
@@ -381,26 +422,6 @@ describe('the learn mode', () => {
     expect(letters.every(letter => letter.mastery >= MASTERY_THRESHOLD)).toBe(true);
     expect(level, 'one letter further into the alphabet').toBe(2);
     expect(lettersForLevel(level).length).toBe(lettersForLevel(1).length + 1);
-  });
-
-  it('announces an unlocked letter for exactly the lesson after it', () => {
-    const store = makeStore();
-
-    init(store);
-
-    const mastered = lettersForLevel(1).map(character => ({
-      character,
-      typed: MASTERY_SAMPLES,
-      mistakes: 0,
-    }));
-
-    learnActions(store).processFinishLesson(mastered);
-
-    expect(store.getState().learn.introduced).toStrictEqual([nextLetter(1)]);
-
-    learnActions(store).processFinishLesson([]);
-
-    expect(store.getState().learn.introduced, 'gone once that lesson is finished').toStrictEqual([]);
   });
 
   it('moves the tip one along per lesson, and a later sitting picks up where it left off', () => {
@@ -627,12 +648,14 @@ describe('the practice mode', () => {
     const { presses, confusions } = store.getState().main.sessionStatistic;
 
     expect(presses, 'h was missed; j is not the one to blame').toStrictEqual([
-      { character: 'h', typos: 1, totalMs: 0 },
+      {
+        character: 'h', typos: 1, totalMs: 0, untimed: 1,
+      },
     ]);
     expect(confusions).toStrictEqual([{ expected: 'h', actual: 'j', count: 1 }]);
   });
 
-  it('reports the finished passage and keeps the one before it to compare against', () => {
+  it('keeps every finished passage in the history the tiles read out', () => {
     vi.useFakeTimers();
 
     try {
@@ -654,9 +677,9 @@ describe('the practice mode', () => {
 
       const first = store.getState().practice;
 
-      expect(first.metrics!.accuracy, 'typed clean').toBe(100);
-      expect(first.metrics!.wpm).toBeGreaterThan(0);
-      expect(first.previous, 'nothing to compare a first passage against').toBeNull();
+      expect(first.history).toHaveLength(1);
+      expect(first.history[0].accuracy, 'typed clean').toBe(100);
+      expect(first.history[0].wpm).toBeGreaterThan(0);
       expect(first.passages).toBe(1);
 
       // the next passage arriving is a patch rather than a reset, which is what leaves the
@@ -665,7 +688,8 @@ describe('the practice mode', () => {
 
       const second = store.getState().practice;
 
-      expect(second.previous, 'the reading rolls one along').toStrictEqual(first.metrics);
+      expect(second.history, 'the next passage is added after it').toHaveLength(2);
+      expect(second.history[0]).toStrictEqual(first.history[0]);
       expect(second.passages).toBe(2);
     }
     finally {
@@ -856,7 +880,9 @@ describe('the user slice', () => {
     expect(state.user.email).toBeNull();
     expect(state.user.line.whitespace).toBe(true);
     expect(state.main.sessionStatistic.presses).toStrictEqual([]);
-    expect(state.fetch.anonymousToken).toBeNull();
+    // a fresh id rather than none: the race socket refuses a visitor who carries neither one
+    // nor a session
+    expect(state.fetch.anonymousToken).toMatch(/^[0-9a-f]{16}$/);
     expect(state.practice, 'the run in progress goes with everything else')
       .toStrictEqual(defaults.practice);
   });
@@ -1001,6 +1027,37 @@ describe('persisting an anonymous visitor', () => {
     expect(url).toBe('/api/user');
     expect(params.method).toBe('PATCH');
     expect(JSON.parse(params.body as string)).toStrictEqual({ keyboard: 'russian' });
+  });
+
+  it('sends every setting changed inside the throttle, not just the last', () => {
+    vi.useFakeTimers();
+
+    try {
+      const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+
+      vi.stubGlobal('fetch', fetchMock);
+
+      const store = makeStore();
+
+      store.getState().setUserState({ email: 'someone@example.com' });
+
+      store.getState().processSetUserSettings({ theme: 'dark' });
+      store.getState().processSetUserSettings({ keypad: { sound: true } });
+      store.getState().processSetUserSettings({ line: { caret: 'block' } });
+
+      vi.advanceTimersByTime(1000);
+
+      const bodies = fetchMock.mock.calls
+        .map(call => JSON.parse((call as unknown as [string, RequestInit])[1].body as string));
+
+      expect(bodies).toStrictEqual([
+        { theme: 'dark' },
+        { keypad: { sound: true }, line: { caret: 'block' } },
+      ]);
+    }
+    finally {
+      vi.useRealTimers();
+    }
   });
 });
 

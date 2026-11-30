@@ -1,6 +1,6 @@
 // the whole of our api, and every route in it sits behind authenticate.mts.
 //
-// /api/auth is better-auth's and is not mounted here — it goes on in server/index.mts, ahead
+// /api/auth is better-auth's and is not mounted here — it goes on in server/app.mts, ahead
 // of express.json(), which is a constraint this router does not share.
 
 import express from 'express';
