@@ -219,7 +219,7 @@ export const QUOTES: Quote[] = [
     author: 'Alexander Pope',
   },
   {
-    text: 'He who has begun has half done.',
+    text: 'He has half the deed done, who has made a beginning.',
     author: 'Horace',
   },
   {
@@ -259,8 +259,8 @@ export const QUOTES: Quote[] = [
     author: 'Confucius',
   },
   {
-    text: 'Patience and length of time do more than strength or rage.',
-    author: 'Jean de La Fontaine',
+    text: 'Toil triumphed over every obstacle, unrelenting Toil.',
+    author: 'Virgil',
   },
   {
     text: 'Little strokes fell great oaks.',
@@ -319,7 +319,7 @@ export const QUOTES: Quote[] = [
     author: 'Leo Tolstoy, War and Peace',
   },
   {
-    text: 'Knowing is not enough; we must apply. Willing is not enough; we must do.',
+    text: 'It is not enough to know, we must also apply; it is not enough to will, we must also do.',
     author: 'Johann Wolfgang von Goethe',
   },
   {
@@ -335,7 +335,7 @@ export const QUOTES: Quote[] = [
     author: 'Epictetus',
   },
   {
-    text: 'Running is no use; you have to set out in time.',
+    text: 'To win a race, the swiftness of a dart availeth not without a timely start.',
     author: 'Jean de La Fontaine',
   },
   {
@@ -479,8 +479,8 @@ export const QUOTES: Quote[] = [
     author: 'Henry Wadsworth Longfellow',
   },
   {
-    text: 'Habit is, as it were, a second nature.',
-    author: 'Cicero',
+    text: 'Work is no disgrace: it is idleness which is a disgrace.',
+    author: 'Hesiod',
   },
   {
     text: 'Craftsmen do not hold their apprentices down to theories; they put them to work without delay so that they may learn to forge metal by forging, to carve by carving, to paint by painting.',
@@ -507,7 +507,7 @@ export const QUOTES: Quote[] = [
     author: 'Ursula K. Le Guin',
   },
   {
-    text: 'Practice, by taking thought, might little by little hammer out the various arts.',
+    text: '…so that experience, from taking thought, might little by little forge all manner of skills.',
     author: 'Virgil',
   },
   {
