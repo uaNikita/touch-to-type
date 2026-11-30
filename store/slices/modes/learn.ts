@@ -15,6 +15,7 @@ import _ from 'lodash';
 import type { StoreApi } from 'zustand/vanilla';
 
 import { anonymousState, generateLearnLesson } from 'utils';
+import { MAX_CHARS } from 'utils/generateLearnLesson';
 import { defaults } from 'constants/defaultState';
 import type { LearnState } from 'constants/defaultState';
 import { applyLesson, lettersForLevel } from 'constants/learn';
@@ -50,11 +51,22 @@ export const lessonFor = (keyboard: KeyboardName, { level, letters }: LearnState
   });
 };
 
-// where the learn mode's tips have got to. until a lesson is finished this sitting, the
-// letters typed so far stand in for a count, so a first visit opens on the first tip and a
-// returning one picks up further along. after that it moves one per lesson, so no tip comes
-// round again until every other one has
-export const tipFor = ({ tip, letters }: LearnState): number => tip ?? _.sumBy(letters, 'typed');
+// about how many letters a lesson holds. the rest of its characters are the spaces between
+// words, and shorter words mean more of them, so this is a guess rather than a count
+export const LESSON_LETTERS = MAX_CHARS * 0.8;
+
+// where the learn mode's tips have got to. until a lesson is finished this sitting, the letters
+// landed so far stand in for a count: divided by what a lesson holds, that is roughly how many
+// lessons there have been. so a first visit opens on the first tip, and a returning one picks up
+// about where it left off, now and then one either side. misses are left out because the line
+// waits for every letter, so a lesson lands the same letters whatever it cost. after that it
+// moves one per lesson, so no tip comes round again until every other one has.
+//
+// a stored count would be exact, and would cost a column, a cookie field and a line on /privacy.
+// one either side was not worth that
+export const tipFor = ({ tip, letters }: LearnState): number => tip ?? Math.floor(
+  _.sumBy(letters, ({ typed, mistakes }) => typed - mistakes) / LESSON_LETTERS,
+);
 
 const addToTally = (tally: LetterTally[], character: string, hit: boolean): LetterTally[] => {
   const index = tally.findIndex(entry => entry.character === character);

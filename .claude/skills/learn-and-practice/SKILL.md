@@ -53,10 +53,12 @@ the text rather than in the flow, so the line being typed never jumps.
 `TypingActions`' `aside` — the room the bar's old controls left. It was under the letters
 first, and moved because that line belongs to news about the letters. `constants/tips.ts`
 holds it, in the order a first visit meets it. `learn.tip` is the count, and it is not
-persisted and needs nothing that is: `tipFor` counts from the letters typed so far until a
-lesson is finished this sitting, then one per lesson, so a first visit opens on the first
-piece of advice, a returning one picks up further along, and nothing comes round again until
-everything else has. It is not a live region, because one that changes every lesson would be
+persisted: until a lesson is finished this sitting, `tipFor` takes the letters landed so far
+over about what a lesson holds, which is roughly the lessons finished, and then counts one per
+lesson. So a first visit opens on the first piece of advice, a returning one picks up about
+where it left off — now and then one either side — and nothing comes round again until
+everything else has. A stored count would be exact, and would cost a column, a cookie field
+and a line on `/privacy`; one either side was judged not worth that. It is not a live region, because one that changes every lesson would be
 read out every lesson.
 
 **A quote is on the veil, in Practice as well**, through `TypingText`'s `veilNote` — a visitor

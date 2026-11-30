@@ -17,7 +17,7 @@ import { createAppStore, serialize } from './index';
 import { changeKeyboard, clearAppData, init } from './bootstrap';
 import { createPracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
-import { createLearnActions, lessonFor, tipFor } from './slices/modes/learn';
+import { LESSON_LETTERS, createLearnActions, lessonFor, tipFor } from './slices/modes/learn';
 import type { AppStore, Store } from './types';
 import type { RequestParams } from 'utils/api';
 
@@ -403,14 +403,15 @@ describe('the learn mode', () => {
     expect(store.getState().learn.introduced, 'gone once that lesson is finished').toStrictEqual([]);
   });
 
-  it('moves the tip one along per lesson, starting from the letters typed so far', () => {
+  it('moves the tip one along per lesson, and a later sitting picks up where it left off', () => {
     const store = makeStore();
 
     init(store);
 
     expect(tipFor(store.getState().learn), 'a first visit opens on the first tip').toBe(0);
 
-    const tally = lettersForLevel(1).map(character => ({ character, typed: 7, mistakes: 0 }));
+    // a lesson's worth of letters, landed through a few misses
+    const tally = [{ character: lettersForLevel(1)[0], typed: LESSON_LETTERS + 3, mistakes: 3 }];
 
     learnActions(store).processFinishLesson(tally);
     learnActions(store).processFinishLesson(tally);
@@ -422,7 +423,7 @@ describe('the learn mode', () => {
 
     learnActions(later).setProgress(store.getState().learn);
 
-    expect(tipFor(later.getState().learn)).toBe(2 * 7 * lettersForLevel(1).length);
+    expect(tipFor(later.getState().learn), 'the misses are not lessons').toBe(2);
   });
 
   it('leans the next lesson towards the letter that is going badly', () => {

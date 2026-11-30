@@ -24,7 +24,7 @@ interface LessonOptions {
 // the floor of the practice catalogue's range, so a lesson is a comparable piece of work. an
 // early level has fewer words than that many characters, so the pool below refills and words
 // repeat — which is the drilling, not a flaw in it
-const MAX_CHARS = 100;
+export const MAX_CHARS = 100;
 
 // 0 for a letter at or past the threshold, 1 for one never typed. a letter that is done
 // weighs nothing extra — it still turns up inside the words the weak ones live in
