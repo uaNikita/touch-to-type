@@ -86,8 +86,13 @@ const MODE_SERIES: Record<UserMode, { label: string; key: keyof ChartColours }> 
 // rounded on the free end, square where it meets the baseline
 const radius: [number, number, number, number] = [4, 4, 0, 0];
 
-// the value is a duration in ms, read off the epoch as minutes and seconds
-const formatDuration = (value: number) => format(value, 'm:ss');
+// a duration in ms, as minutes and seconds. not date-fns' `format`, which reads its argument as
+// a moment in the local zone: that put half an hour on every bar in India and wrapped at the hour
+const formatDuration = (value: number) => {
+  const seconds = Math.round(value / 1000);
+
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
 
 const formatSpeed = (value: number) => `${value.toFixed(1)} wpm`;
 
