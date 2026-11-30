@@ -17,3 +17,21 @@
   color: var(--tt-ink);
   background: color-mix(in srgb, var(--tt-bg) 78%, transparent);
 }
+
+// the words on the veil get solid ground of their own. the veil is see-through so the line
+// stays recognisable, and text laid straight over it ran into the letters behind
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tt-space-2);
+  padding: var(--tt-space-2) var(--tt-space-4);
+  border-radius: var(--tt-radius);
+  background: var(--tt-bg);
+}
+
+// quieter than the way back, which is still what the veil is for
+.note {
+  max-width: 56ch;
+  color: var(--tt-muted);
+}

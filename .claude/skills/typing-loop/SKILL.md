@@ -46,6 +46,9 @@ clock and the thing that decides whether a run exists is why the latch belongs b
   thing a racer needs told: the focus can be anywhere and nothing is being typed. Late news
   beats none, so the opt-out is gone from `TypingSurface` and from `TypingText` with it.
   Recovering is unchanged and belongs to the loop rather than to the veil — a click, or Enter.
+- **`veilNote` is something to read on the veil, above the way back** — Learn and Practice
+  pass a quote from `constants/tips.ts`. It adds to the veil and never replaces it; the old
+  `veil` prop that switched it off is the one not to bring back.
 - **`'chrome'` is not only unveiled, it is typable, and it has to be both.** No veil while the
   focus is in the line's own settings panel is a promise that the line is still listening, and
   it was not: a click on the gear left the text looking active with nothing landing on it. So a

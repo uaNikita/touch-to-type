@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 
 import { copy, pageMeta } from 'constants/meta';
 import { useLearnActions, useSelector } from 'store/react';
+import { tipFor } from 'store/slices/modes/learn';
+import { adviceAt, quoteAt } from 'constants/tips';
 import Actions from 'components/TypingActions';
 import Keypad from 'components/Keypad';
 import ModeHead from 'components/ModeHead';
@@ -17,11 +19,12 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.home);
 // they are on, rather than a grid of tiles asking them to choose one
 const Learn = () => {
   const {
-    level, letters, introduced, typed, rest, keyboard,
+    level, letters, introduced, tip, typed, rest, keyboard,
   } = useSelector(({ learn, user }) => ({
     level: learn.level,
     letters: learn.letters,
     introduced: learn.introduced,
+    tip: tipFor(learn),
     typed: learn.lesson.typed,
     rest: learn.lesson.rest,
     keyboard: user.keyboard,
@@ -59,7 +62,7 @@ const Learn = () => {
           precisely — how much is open, how much is left, how each letter is going */}
       <ModeHead name="Learn" />
 
-      <Actions statistic={<Metrics />} />
+      <Actions statistic={<Metrics />} aside={adviceAt(tip)} />
 
       {/* the design's order, and it is the order the page is read in: how the last lesson
           went, which letters that leaves you working on, then the line those letters spell.
@@ -69,7 +72,13 @@ const Learn = () => {
 
       {/* only english ships a word list, so a russian layout has nothing real to type. saying
           so is better than drilling letters that spell nothing in the language being typed */}
-      <TypingText typed={typed} rest={rest} onType={typeCharacter} onAway={discountAway}>
+      <TypingText
+        typed={typed}
+        rest={rest}
+        onType={typeCharacter}
+        onAway={discountAway}
+        veilNote={quoteAt(tip)}
+      >
         The learn mode is English only for now — switch the layout in Options to use it.
       </TypingText>
 

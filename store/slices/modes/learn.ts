@@ -50,6 +50,12 @@ export const lessonFor = (keyboard: KeyboardName, { level, letters }: LearnState
   });
 };
 
+// where the learn mode's tips have got to. until a lesson is finished this sitting, the
+// letters typed so far stand in for a count, so a first visit opens on the first tip and a
+// returning one picks up further along. after that it moves one per lesson, so no tip comes
+// round again until every other one has
+export const tipFor = ({ tip, letters }: LearnState): number => tip ?? _.sumBy(letters, 'typed');
+
 const addToTally = (tally: LetterTally[], character: string, hit: boolean): LetterTally[] => {
   const index = tally.findIndex(entry => entry.character === character);
   const scored = { typed: 1, mistakes: hit ? 0 : 1 };
@@ -137,6 +143,9 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   const processFinishLesson: LearnActions['processFinishLesson'] = tally => {
     const { level, letters, metrics, run } = core().learn;
 
+    // read before the letters move, since until now the count may be standing in for it
+    const tip = tipFor(core().learn);
+
     // the reading rolls one along: what was current becomes what the next lesson is measured
     // against. a run nobody typed leaves both alone — nothing happened to report
     if (run.startedAt !== null && run.typed > 0) {
@@ -159,7 +168,10 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
     // worked out from the optimistic answer, since that is the one the visitor sees arrive.
     // every finish writes it, so the announcement lasts exactly one lesson
-    patch({ introduced: _.difference(lettersForLevel(progress.level), lettersForLevel(level)) });
+    patch({
+      introduced: _.difference(lettersForLevel(progress.level), lettersForLevel(level)),
+      tip: tip + 1,
+    });
 
     core().processAddStatistic({ mode: 'learn' });
 

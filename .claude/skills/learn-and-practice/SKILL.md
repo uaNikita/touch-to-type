@@ -49,6 +49,23 @@ key. **No dialog**: the keystroke that finishes a lesson is often followed strai
 next one, and a dialog would take the focus from the line. The line is laid over the gap above
 the text rather than in the flow, so the line being typed never jumps.
 
+**A piece of advice sits to the right of the figures**, a different one every lesson, through
+`TypingActions`' `aside` — the room the bar's old controls left. It was under the letters
+first, and moved because that line belongs to news about the letters. `constants/tips.ts`
+holds it, in the order a first visit meets it. `learn.tip` is the count, and it is not
+persisted and needs nothing that is: `tipFor` counts from the letters typed so far until a
+lesson is finished this sitting, then one per lesson, so a first visit opens on the first
+piece of advice, a returning one picks up further along, and nothing comes round again until
+everything else has. It is not a live region, because one that changes every lesson would be
+read out every lesson.
+
+**A quote is on the veil, in Practice as well**, through `TypingText`'s `veilNote` — a visitor
+who has stepped away from the line is the one with a moment to read. The quotes are a second
+list in the same file, walked by the same count, and only quotes whose authors are on record
+for them. The two were one list shown in both places at first, with the bar's copy hidden
+under the veil; a different thing in each place is what was asked for. Practice keeps no count
+of its own: it reads `tipFor(learn)` plus the passages finished this sitting.
+
 **Lessons are generated in the browser, and progress is decided on the server.** That split is
 the architecture: a lesson is a rendering decision and needs no round trip, while what a lesson
 was *worth* is a conclusion, and a conclusion the client draws is a conclusion the client can

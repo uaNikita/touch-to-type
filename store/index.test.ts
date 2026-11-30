@@ -17,7 +17,7 @@ import { createAppStore, serialize } from './index';
 import { changeKeyboard, clearAppData, init } from './bootstrap';
 import { createPracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
-import { createLearnActions, lessonFor } from './slices/modes/learn';
+import { createLearnActions, lessonFor, tipFor } from './slices/modes/learn';
 import type { AppStore, Store } from './types';
 import type { RequestParams } from 'utils/api';
 
@@ -401,6 +401,28 @@ describe('the learn mode', () => {
     learnActions(store).processFinishLesson([]);
 
     expect(store.getState().learn.introduced, 'gone once that lesson is finished').toStrictEqual([]);
+  });
+
+  it('moves the tip one along per lesson, starting from the letters typed so far', () => {
+    const store = makeStore();
+
+    init(store);
+
+    expect(tipFor(store.getState().learn), 'a first visit opens on the first tip').toBe(0);
+
+    const tally = lettersForLevel(1).map(character => ({ character, typed: 7, mistakes: 0 }));
+
+    learnActions(store).processFinishLesson(tally);
+    learnActions(store).processFinishLesson(tally);
+
+    expect(tipFor(store.getState().learn), 'one per lesson, not one per letter').toBe(2);
+
+    // a later sitting gets the progress back and nothing else, as it would from the cookie
+    const later = makeStore();
+
+    learnActions(later).setProgress(store.getState().learn);
+
+    expect(tipFor(later.getState().learn)).toBe(2 * 7 * lettersForLevel(1).length);
   });
 
   it('leans the next lesson towards the letter that is going badly', () => {

@@ -1134,7 +1134,7 @@ pressed/wrong/next keys, in one of four treatments, with its own settings gear),
 (what a group is built out of), `TypingActions` (the readout, and a metronome that renders
 nothing and only keeps the beat — its two controls are a settings row now, and
 whatever reads out on the left — its `statistic` prop, defaulting to the live hits/speed/typos
-trio, which is Race's), `Metrics` (the stat block Learn and Practice pass instead: a label over
+trio, which is Race's; and an `aside` on the right, where Learn puts a tip), `Metrics` (the stat block Learn and Practice pass instead: a label over
 a figure per tile with the change against the run before it, and the tiles are the caller's,
 since what a run is worth is the mode's own business), `ModeHead` (the mode's name at the top of its column, with the tagline rule below, plus an
 `aside` slot on the right of that row — Race is what it is for and its only caller),

@@ -16,6 +16,9 @@ interface TypingSurfaceProps {
   // what to do with time the box was not listening for. a mode with a run clock of its own
   // passes the handler that moves both it and the session's — see `useTypingLoop`
   onAway?: (ms: number) => void;
+  // something to read on the veil above how to come back. a visitor who has stepped away from
+  // the line is the one with time to read it
+  veilNote?: ReactNode;
   className?: string;
   children: ReactNode;
 }
@@ -29,7 +32,7 @@ interface TypingSurfaceProps {
 // the click that focuses it is the browser's own: a `tabIndex` element takes focus on
 // mousedown, so there is nothing here to keep in step with the Enter the loop listens for
 const TypingSurface = ({
-  onType, enabled = true, label = 'Typing area', onAway, className, children,
+  onType, enabled = true, label = 'Typing area', onAway, veilNote, className, children,
 }: TypingSurfaceProps) => {
   const { surfaceProps, veiled } = useTypingLoop(onType, { enabled, label, onAway });
 
@@ -45,7 +48,14 @@ const TypingSurface = ({
           the lanes above the line are still running and a panel over the text hides them — but
           the thing being hidden was a line that had quietly stopped taking keystrokes, which is
           worse than knowing about it late */}
-      {veiled && <span className={styles.veil}>Click or press Enter to activate…</span>}
+      {veiled && (
+        <span className={styles.veil}>
+          <span className={styles.panel}>
+            {veilNote && <span className={styles.note}>{veilNote}</span>}
+            <span>Click or press Enter to activate…</span>
+          </span>
+        </span>
+      )}
     </div>
   );
 };

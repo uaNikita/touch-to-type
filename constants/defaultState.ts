@@ -215,6 +215,10 @@ export interface LearnState {
   // the letters the last finished lesson unlocked, announced for the whole of the lesson after
   // it — the first one built to lean on them. not persisted either: it is news about this sitting
   introduced: string[];
+  // how far along the learn mode's tips are, counted rather than kept in range: the page
+  // takes it modulo however many there are. null until a lesson is finished this sitting — see
+  // `tipFor` beside the learn actions. not persisted, and nothing new needs to be
+  tip: number | null;
 }
 
 export interface RaceState {
@@ -319,6 +323,8 @@ export const defaults: DefaultState = {
     previous: null,
 
     introduced: [],
+
+    tip: null,
   },
   race: {
     active: undefined,

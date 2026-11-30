@@ -5,7 +5,9 @@ import _ from 'lodash';
 
 import { copy, pageMeta } from 'constants/meta';
 import { keyboards } from 'constants/languages';
+import { quoteAt } from 'constants/tips';
 import { usePracticeActions, useSelector } from 'store/react';
+import { tipFor } from 'store/slices/modes/learn';
 import Loader from 'components/Loader';
 import Actions from 'components/TypingActions';
 import Keypad from 'components/Keypad';
@@ -37,12 +39,15 @@ export const ErrorBoundary = () => (
 
 const Practice = () => {
   const {
-    id, typed, rest, keyboard,
-  } = useSelector(({ practice, user }) => ({
+    id, typed, rest, keyboard, tip,
+  } = useSelector(({ practice, user, learn }) => ({
     id: practice.id,
     typed: practice.typed,
     rest: practice.rest,
     keyboard: user.keyboard,
+    // practice keeps no count of its own: the learn mode's stands in, moved along by the
+    // passages finished this sitting so the veil does not say the same thing all evening
+    tip: tipFor(learn) + practice.passages,
   }));
 
   const {
@@ -113,6 +118,7 @@ const Practice = () => {
         rest={rest}
         onType={typeCharacter}
         onAway={discountAway}
+        veilNote={quoteAt(tip)}
       >
         {waiting}
       </TypingText>
