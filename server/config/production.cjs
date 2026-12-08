@@ -12,6 +12,7 @@ module.exports = {
   port: Number(env.PORT),
   allowIndexing: env.ALLOW_INDEXING === '1',
   publicUrl: env.PUBLIC_URL || '',
+  analyticsToken: env.CLOUDFLARE_ANALYTICS_TOKEN || '',
 
   // which of the two to set is a fact about what the app is deployed behind, so both are read
   // from the environment rather than written down here. CLIENT_IP_HEADER is a header the

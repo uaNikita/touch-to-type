@@ -17,10 +17,16 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.privacy);
 // CONTROLLER_NAME and CONTROLLER_ADDRESS, so somebody's postal address never lands in a
 // committed file, and whoever deploys the site names themselves. both or nothing — a name
 // without an address is not what GDPR asks for
+//
+// the analytics paragraph is the same kind of fact: it is true only where app/root.tsx renders
+// the beacon, so it is drawn on the same condition
 export const loader = () => {
   const { name, address } = getConfig('controller');
 
-  return { controller: name && address ? { name, address } : null };
+  return {
+    controller: name && address ? { name, address } : null,
+    analytics: Boolean(getConfig('analyticsToken')),
+  };
 };
 
 // the rail's map of this page, at module level so its identity is stable — see the same list
@@ -51,16 +57,16 @@ const SECTIONS_UNNAMED = SECTIONS.filter(({ id }) => id !== 'who');
 // the list of what an account carries is server/schema.mts and server/authSchema.mts read out
 // loud, the cookies are constants/cookies.ts, and the race paragraph is what RacerView actually
 // carries. add a column that holds something about a person and this page is part of the change
-const Privacy = ({ loaderData: { controller } }: Route.ComponentProps) => (
+const Privacy = ({ loaderData: { controller, analytics } }: Route.ComponentProps) => (
   <div className="prose-page">
     <section className={`prose ${styles.page}`}>
       <h1 id="top">What this app knows about you</h1>
 
       <p className="prose-lead">
         An email address, if you make an account, and a record of your typing — which keys you
-        miss and how long you take to reach them. Nothing else, nobody else, no advertising and no
-        tracking. Below is the whole of it in detail, because the short version is the part nobody
-        believes.
+        miss and how long you take to reach them. Nothing else, no advertising, and nothing that
+        follows you onto other sites. Below is the whole of it in detail, because the short
+        version is the part nobody believes.
       </p>
 
       <h2 id="without">Without an account</h2>
@@ -143,20 +149,32 @@ const Privacy = ({ loaderData: { controller } }: Route.ComponentProps) => (
       <h2 id="third-parties">Who else gets it</h2>
 
       <p>
-        Nobody. There is no analytics, no advertising, no tracking pixel, no social button and no
-        third-party script on any page of this site. Nothing here is sold, and there is nobody to
-        sell it to.
+        Nobody buys it. There is no advertising, no tracking pixel and no social button on any page
+        of this site. Nothing here is sold, and there is nobody to sell it to.
       </p>
 
       <p>
-        Two services are involved because they have to be: the site and its PostgreSQL database
-        run on a server rented from Hetzner, in the EU, and the two emails it ever sends —
-        confirm your address, reset your password — go out through Gmail. Neither is handed
-        anything beyond what it needs for that.
+        Three services are involved because they have to be: the site and its PostgreSQL database
+        run on a server rented from Hetzner, in the EU; the two emails it ever sends — confirm
+        your address, reset your password — go out through Gmail; and a letter you write to{' '}
+        <Email /> passes through Cloudflare on its way to that same Gmail inbox. None of them is
+        handed anything beyond what it needs for that.
       </p>
 
+      {analytics && (
+        <p>
+          Cloudflare also counts visits, and that one is a choice rather than a need: it is how
+          this site finds out whether anybody comes, and from where. Each page you open tells
+          Cloudflare its address, the page you came from, your browser and how quickly the page
+          loaded, and Cloudflare works out a country from your IP address. It sets no cookie and
+          keeps nothing in your browser, so it cannot tell today’s visit from tomorrow’s, and what
+          comes back here is totals — so many visits, to these pages, from these countries —
+          never a list of who. Block it if you like; the site works exactly the same without it.
+        </p>
+      )}
+
       <p>
-        There is a third, and only if you choose it. Press <b>Continue with Google</b> and Google
+        There is one more, and only if you choose it. Press <b>Continue with Google</b> and Google
         is told you are signing in here; this app is told your email address, the name on that
         Google account, the link to its profile picture and whether the address is confirmed. It
         also keeps the tokens Google hands back with the sign-in, which is how the sign-in
@@ -226,7 +244,7 @@ const Privacy = ({ loaderData: { controller } }: Route.ComponentProps) => (
       {/* the date is the honest half of a changelog nobody keeps. move it whenever a paragraph
           above stops being true */}
       <p className={styles.foot}>
-        Last changed on 7 December 2026. If any of this changes, this page changes with it and
+        Last changed on 8 December 2026. If any of this changes, this page changes with it and
         that date moves. There is more about how the app works
         on <Link to="/help">the help page</Link>.
       </p>

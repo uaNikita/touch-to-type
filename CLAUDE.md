@@ -381,8 +381,10 @@ more, so moving is a `git clone` somewhere else.
   app sees cannot be spoofed.
 - **Mail goes out on 587.** Cloud hosts block outgoing 25 and 465 against spam, Hetzner among
   them; `server/utils/transporter.mts` says so beside the port.
-- **`/privacy` names the host**, as one of the two services that see a visitor's data. Moving
-  is a sentence to change there.
+- **`/privacy` names the host**, beside Gmail and Cloudflare — the mail to the contact address
+  passes through Cloudflare's Email Routing, and with `CLOUDFLARE_ANALYTICS_TOKEN` set its Web
+  Analytics beacon is on every page, which `/privacy` then describes. Moving is a sentence to
+  change there.
 
 ## Head metadata and the app's name
 

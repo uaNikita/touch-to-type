@@ -217,6 +217,10 @@ It is closed to crawlers until `ALLOW_INDEXING=1` is in `.env`. Set `CONTROLLER_
 responsible for the data, and the page says nothing about it while either is empty. Then
 `docker compose up -d` again picks all three up.
 
+Visits are counted by Cloudflare Web Analytics once `CLOUDFLARE_ANALYTICS_TOKEN` is in `.env` —
+the token from *Add a site* there, choosing the JS snippet since Caddy, not Cloudflare, sits in
+front. Every page then carries the beacon, and `/privacy` gains the paragraph that says so.
+
 ### A small server
 
 The site itself runs in well under 1 GB — the app, postgres and Caddy together take about 125 MB

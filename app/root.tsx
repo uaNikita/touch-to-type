@@ -26,6 +26,9 @@ export const loader = async ({ context }: Route.LoaderArgs) => ({
 
   // canonical and og:url are absolute, and constants/meta.ts builds them out of this
   publicUrl: getConfig('publicUrl'),
+
+  // set on the live site alone, and /privacy says what it sends wherever it is
+  analyticsToken: getConfig('analyticsToken'),
 });
 
 // the store is created once per page and seeded from this loader, so re-running it on a
@@ -55,6 +58,15 @@ export const Layout = ({ children }: { children: ReactNode }) => {
         </div>
         <ScrollRestoration />
         <Scripts />
+        {/* counts visits without a cookie, so it needs no banner; it follows client-side
+            navigation by itself, which is why it is rendered once here rather than per route */}
+        {data?.analyticsToken && (
+          <script
+            defer
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={JSON.stringify({ token: data.analyticsToken })}
+          />
+        )}
       </body>
     </html>
   );

@@ -88,6 +88,7 @@ export interface AppConfig {
   port: number;
   allowIndexing: boolean;
   publicUrl: string;
+  analyticsToken: string;
   controller: ControllerConfig;
   clientIp: ClientIpConfig;
 }

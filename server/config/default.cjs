@@ -13,6 +13,9 @@ module.exports = {
   // the origin canonical and og:url are built from. empty means both are omitted
   // rather than emitted wrong, which is what an unset PUBLIC_URL gives in production
   publicUrl: 'http://localhost:5550',
+  // Cloudflare Web Analytics' site token. empty here so a local server never counts its own
+  // visits; production.cjs reads it from the environment, and empty there means no beacon
+  analyticsToken: '',
 
   // who runs the site, which /privacy has to say before it is opened — GDPR wants the
   // controller named, with a postal address. read from the environment in every mode rather

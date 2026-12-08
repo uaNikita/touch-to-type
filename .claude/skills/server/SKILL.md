@@ -335,10 +335,11 @@ Config: the `config` package, reached only through `server/config.mts` — which
 `NODE_CONFIG_DIR` to `server/config`, declares `AppConfig`, and exports the typed `get` every
 call site uses. `default.cjs` holds dev values; `production.cjs` reads `env.dbhost`,
 `env.dbport`, `env.dbuser`, `env.dbpassword`, `env.PORT`, `env.ALLOW_INDEXING`,
-`env.PUBLIC_URL` and the `clientIp` pair (`env.CLIENT_IP_HEADER`, `env.TRUSTED_PROXIES`). Both are CommonJS because the `config` package `require`s them by name, and
+`env.PUBLIC_URL`, `env.CLOUDFLARE_ANALYTICS_TOKEN` (the beacon `app/root.tsx` renders, which
+stays off in development on purpose) and the `clientIp` pair (`env.CLIENT_IP_HEADER`, `env.TRUSTED_PROXIES`). Both are CommonJS because the `config` package `require`s them by name, and
 both ports go through `Number()` there since `AppConfig` declares them as numbers. **`AppConfig`
 declares no secret at all** — `database`, `mail`, `googleAuth`, `port`, `allowIndexing`,
-`publicUrl`, `controller`, `clientIp` and nothing else, with `mail`'s OAuth trio, `googleAuth`'s
+`publicUrl`, `analyticsToken`, `controller`, `clientIp` and nothing else, with `mail`'s OAuth trio, `googleAuth`'s
 pair and `controller`'s (`CONTROLLER_NAME`, `CONTROLLER_ADDRESS` — who `/privacy` names as
 responsible for the data) read out of the environment inside `default.cjs` the way the database
 credentials are;
