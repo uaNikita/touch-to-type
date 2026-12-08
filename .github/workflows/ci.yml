@@ -4,6 +4,11 @@
 # instead, and it is deliberately host-agnostic: no deploy step, no credentials, nothing that
 # knows where the app ends up.
 #
+# One thing it hands on: on master, once the checks pass, the `image` job builds the production
+# image and publishes it to ghcr.io, which is where compose.yaml takes it from. The server only
+# pulls — building needs ~0.8 GB on top of the running site, more than a 1 GB box has to spare —
+# and an image only exists for a commit the checks passed on.
+#
 # No database either. Both test projects are pure — the store's actions and the chart
 # arithmetic — and neither the typecheck nor either vite build evaluates a module that connects
 # to postgres, so there is nothing to provision.
@@ -15,7 +20,8 @@ on:
     branches: [master]
   pull_request:
 
-# read-only: nothing here comments, pushes or publishes
+# read-only by default: nothing here comments or pushes. the image job is the one exception,
+# and it asks for the right to publish a package on its own
 permissions:
   contents: read
 
@@ -81,3 +87,42 @@ jobs:
             exit 1
           fi
           echo "build/client is clean"
+
+  # the image the server runs. `latest` is what a deploy pulls, and the commit's sha is a tag as
+  # well, so a bad release is rolled back with IMAGE_TAG=<sha> — see readme.md. the Dockerfile
+  # does its own install and build, so nothing from the job above is carried over; the gha cache
+  # is what keeps an unchanged node_modules layer from being rebuilt every time
+  image:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # a ghcr name has to be lowercase, and the owner's is not
+      - run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          # what ties the package to this repository on GitHub
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

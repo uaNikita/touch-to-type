@@ -1,4 +1,5 @@
-# the production image: compose.yaml builds it on the server and runs it behind Caddy.
+# the production image: CI builds it on every green master and publishes it to ghcr.io
+# (.github/workflows/ci.yml), and compose.yaml pulls it onto the server and runs it behind Caddy.
 # three stages, so that neither the devDependencies nor the build toolchain reach the image
 # that runs — vite is only imported by the development branch of server/index.mts.
 

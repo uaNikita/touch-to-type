@@ -153,27 +153,40 @@ the first — `production.cjs` expects the deployment's variables and crashes wi
 
 ## Deploying
 
-`compose.yaml` is the whole deployment on one server: postgres, a one-off migration, the app, and
-Caddy in front for TLS. On a box with Docker, clone the repo, write a `.env` beside it (the
-*docker compose* section of `.env.example` says which names), point the domain's A record at the
-server, and:
+`compose.yaml` is the whole deployment on one server: postgres, a one-off migration, the app, a
+daily backup, and Caddy in front for TLS. The server builds nothing: CI builds the image on every
+push to master whose checks pass, and publishes it as `ghcr.io/uanikita/touch-to-type`. The
+package has to be public for the server to pull it without logging in — set that once under the
+package's settings on GitHub after the first publish.
+
+On a box with Docker, clone the repo, write a `.env` beside it (the *docker compose* section of
+`.env.example` says which names), point the domain's A record at the server, and:
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 docker compose run --rm app node server/seed/catalogue.mts
 ```
 
-The second line is once, to fill the catalogue. After that every deploy is:
+The second line is once, to fill the catalogue. After that, once CI's `image` job is green, every
+deploy is:
 
 ```bash
 git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 docker image prune -f
 ```
 
-It rebuilds the image, applies pending migrations through `server/migrate.mts` and replaces the
+It fetches the new image, applies pending migrations through `server/migrate.mts` and replaces the
 app. A race in progress does not survive it. The prune drops the image it replaced, which
-otherwise stays on the disk for good.
+otherwise stays on the disk for good. `git pull` is still there for `compose.yaml` and the
+`Caddyfile`, which live in the clone rather than in the image.
+
+To go back to an earlier release, name its commit:
+
+```bash
+IMAGE_TAG=<commit sha> docker compose up -d
+```
 
 Mail goes out on port 587. Cloud hosts block 465 by default, Hetzner among them.
 
@@ -202,6 +215,17 @@ It is closed to crawlers until `ALLOW_INDEXING=1` is in `.env`. Set `CONTROLLER_
 `CONTROLLER_ADDRESS` first: they are the name and postal address `/privacy` gives as the person
 responsible for the data, and the page says nothing about it while either is empty. Then
 `docker compose up -d` again picks all three up.
+
+### A small server
+
+The site itself runs in well under 1 GB — the app, postgres and Caddy together take about 125 MB
+idle, and the system and Docker the rest. Give a 1 GB box a swap file all the same, so that a
+deploy, which briefly runs the migrations beside the app, slows down rather than gets killed:
+
+```bash
+fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+```
 
 ## Gotchas
 

@@ -73,7 +73,9 @@ no honest way to hold. A new project must spread the shared `...aliases`, which 
 a path alias can silently go missing.
 
 **CI is `.github/workflows/ci.yml`**, on every push to master and every pull request: install
-with `--immutable`, then lint, typecheck, test and `react-router build`. Two things it does that
+with `--immutable`, then lint, typecheck, test and `react-router build` — and on master, once
+those pass, it builds the production image and publishes it to ghcr.io, which is the only place
+the server gets it from (see [Deployment](#deployment)). Two things it does that
 `npm run build` does not, and both are deliberate:
 
 - **`yarn lint --max-warnings=0`**, only there — a `console.log` while debugging should not stop
@@ -365,6 +367,15 @@ more, so moving is a `git clone` somewhere else.
   is copied before the source so a code-only deploy reuses that layer.
 - **The image runs `react-router build` alone**, not `npm run build` — see
   [ESLint](#eslint) for what guards a deploy instead.
+- **CI builds the image and the server only pulls it.** The `image` job in
+  `.github/workflows/ci.yml` runs on master after the checks pass and publishes
+  `ghcr.io/uanikita/touch-to-type`, tagged `latest` and with the commit's sha; `compose.yaml`
+  names that image and has no `build:` at all. The reason is memory, measured: the build peaks
+  around 0.8 GB, the running site — app, postgres, Caddy — is about 125 MB idle, and the server
+  is sized for the second. Building in place needed a box twice the size for a few minutes a
+  week. The package is public, so the server pulls without a login; `IMAGE_TAG=<sha>` in front
+  of `docker compose up -d` is the rollback. Every service's log is capped in `compose.yaml`,
+  since docker's default keeps all of it on a 20 GB disk.
 - **`TRUSTED_PROXIES` names Caddy by a fixed subnet**, which is the only reason `compose.yaml`
   declares its network. Caddy discards an `X-Forwarded-For` a client sends, so the chain the
   app sees cannot be spoofed.
@@ -965,8 +976,9 @@ to fail `npm run build`, which runs the lint.
 
 `npm run build` runs `npm run lint`, `npm run typecheck` and `npm test`, stopping on any. The
 image does not — it runs `react-router build` alone, since a deploy should not fail on what CI
-already passed — so what keeps a broken build off the server is deploying a master CI is green
-on. `npm start` does **not** run them either — do it yourself while working.
+already passed — and what keeps a broken build off the server is that CI only publishes an image
+after the checks on that commit pass: `latest` cannot point at a red master. `npm start` does
+**not** run them either — do it yourself while working.
 
 ### TypeScript
 

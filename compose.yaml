@@ -1,12 +1,22 @@
 # the whole deployment on one server: postgres, the migrations, the app and Caddy in front.
-# `docker compose up -d --build` is a deploy — it rebuilds the image, applies any pending
-# migration, then replaces the app. the values come from .env beside this file; see the
-# docker compose section of .env.example.
+# `docker compose pull && docker compose up -d` is a deploy — it fetches the image CI built from
+# master (.github/workflows/ci.yml), applies any pending migration, then replaces the app. nothing
+# is built here: the build needs more memory than the server has to spare. the values come from
+# .env beside this file; see the docker compose section of .env.example.
+
+# docker keeps every line a container prints, forever, unless told otherwise — and the disk is
+# 20 GB. three files of 10 MB per service is days of this app's log, which is what is ever read
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
 
 services:
   db:
     image: postgres:18
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: ttt
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -29,6 +39,7 @@ services:
   backup:
     image: postgres:18
     restart: unless-stopped
+    logging: *logging
     environment:
       PGHOST: db
       PGUSER: postgres
@@ -50,9 +61,12 @@ services:
         condition: service_healthy
 
   # the same image with a different command, run to completion before the app is started
+  #
+  # the image is CI's, tagged `latest` on every green master and with the commit's sha as well.
+  # IMAGE_TAG=<sha> in front of `docker compose up -d` runs an older one, which is the rollback
   migrate:
-    build: .
-    image: touch-to-type
+    image: ghcr.io/uanikita/touch-to-type:${IMAGE_TAG:-latest}
+    logging: *logging
     env_file: .env
     environment: &database
       dbhost: db
@@ -65,8 +79,9 @@ services:
         condition: service_healthy
 
   app:
-    image: touch-to-type
+    image: ghcr.io/uanikita/touch-to-type:${IMAGE_TAG:-latest}
     restart: unless-stopped
+    logging: *logging
     env_file: .env
     environment:
       <<: *database
@@ -82,6 +97,7 @@ services:
   caddy:
     image: caddy:2
     restart: unless-stopped
+    logging: *logging
     ports:
       - "80:80"
       - "443:443"
