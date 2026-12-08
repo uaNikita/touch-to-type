@@ -1319,9 +1319,9 @@ guarantee in the same one place for free.
   `250 OK`. What the callbacks do with mail *can* be checked without sending — stub
   `transporter.sendMail` in-process — but only in the same process, which a test driving a
   separate server over HTTP is not.
-- **The site is closed to crawlers, deliberately**, and `allowIndexing` is `false` everywhere.
-  Don't flip it without asking. Nothing in the code is missing any more — per-route titles,
-  descriptions, canonical and OG tags, `og:image`, `/sitemap.xml` and `/privacy` all exist.
+- **The live site is open to crawlers and every other deployment is closed** — `allowIndexing`
+  is `false` unless the environment says otherwise, and only the production server's `.env`
+  does. Don't flip the default, and don't open anything else without asking.
   What opening takes is three variables on the server, and they are `readme.md`'s *Opening the
   site*: `ALLOW_INDEXING=1`, and before it **`CONTROLLER_NAME` and `CONTROLLER_ADDRESS`** — GDPR
   wants the controller identified on `/privacy` with a postal address, and an email address is
