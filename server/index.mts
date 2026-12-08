@@ -61,6 +61,14 @@ const start = async () => {
     if (!header && !trustedProxies.length) {
       log.warn('no client ip configured: sign-ins are rate-limited in one bucket for everybody. set CLIENT_IP_HEADER or TRUSTED_PROXIES');
     }
+
+    // GDPR wants whoever is responsible for the data named on /privacy, and the page leaves
+    // the section out rather than inventing one — so an open site with neither set says so
+    const { name, address } = getConfig('controller');
+
+    if (getConfig('allowIndexing') && !(name && address)) {
+      log.warn('the site is open to crawlers but /privacy names nobody. set CONTROLLER_NAME and CONTROLLER_ADDRESS');
+    }
   }
 
   app.use(favicon(path.join(import.meta.dirname, '../public/favicon.png')));

@@ -11,6 +11,9 @@ design
 .env
 .env.*
 !.env.example
+
+# the daily database dumps compose.yaml writes beside itself on the server
+backups
 .DS_Store
 __pycache__
 package-lock.json

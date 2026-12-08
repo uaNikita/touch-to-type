@@ -19,6 +19,36 @@ services:
       interval: 5s
       retries: 10
 
+  # a pg_dump of the database once a day into ./backups beside this file, kept for two weeks. the
+  # same image as db, so pg_dump always matches the server it reads. that directory is on this
+  # server's own disk: it is the undo for a bad migration or a deleted row, not for losing the
+  # server — readme.md says how to get a copy off it, and how to restore one.
+  # a dump is taken when the container starts and every 24 hours after; a deploy leaves it
+  # running, since nothing about it is built. the .partial name keeps a dump that failed halfway
+  # from looking like one that finished
+  backup:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: ttt
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        while true; do
+          file=/backups/ttt-$$(date -u +%Y-%m-%dT%H%M).dump
+          pg_dump --format=custom --file="$$file.partial" && mv "$$file.partial" "$$file"
+          find /backups -name 'ttt-*' -mtime +13 -delete
+          sleep 86400
+        done
+    depends_on:
+      db:
+        condition: service_healthy
+
   # the same image with a different command, run to completion before the app is started
   migrate:
     build: .

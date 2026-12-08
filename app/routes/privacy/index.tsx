@@ -7,9 +7,21 @@ import Email from 'components/Email';
 import type { Section } from 'components/Contents';
 import type { Route } from './+types/index';
 
+import getConfig from '../../../server/config.mts';
+
 import styles from './privacy.module.scss';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.privacy);
+
+// who answers for the data is a deployment fact rather than copy: it comes out of
+// CONTROLLER_NAME and CONTROLLER_ADDRESS, so somebody's postal address never lands in a
+// committed file, and whoever deploys the site names themselves. both or nothing — a name
+// without an address is not what GDPR asks for
+export const loader = () => {
+  const { name, address } = getConfig('controller');
+
+  return { controller: name && address ? { name, address } : null };
+};
 
 // the rail's map of this page, at module level so its identity is stable — see the same list
 // on /help. this page is a list of answers, so the rail is also the list of questions: an
@@ -22,9 +34,13 @@ const SECTIONS: Section[] = [
   { id: 'third-parties', label: 'Who else gets it' },
   { id: 'cookies', label: 'Cookies' },
   { id: 'deleting', label: 'Copies and deletion' },
+  { id: 'who', label: 'Who is behind it' },
   { id: 'rights', label: 'Where you stand' },
   { id: 'terms', label: 'Using the site' },
 ];
+
+// the same list for a deployment that names nobody, whose page has no such section to point at
+const SECTIONS_UNNAMED = SECTIONS.filter(({ id }) => id !== 'who');
 
 // what is kept, by whom, and how to be rid of it. it is written in /help's voice rather than a
 // lawyer's for the same reason that page is: somebody reading this wants an answer, and a page
@@ -35,7 +51,7 @@ const SECTIONS: Section[] = [
 // the list of what an account carries is server/schema.mts and server/authSchema.mts read out
 // loud, the cookies are constants/cookies.ts, and the race paragraph is what RacerView actually
 // carries. add a column that holds something about a person and this page is part of the change
-const Privacy = () => (
+const Privacy = ({ loaderData: { controller } }: Route.ComponentProps) => (
   <div className="prose-page">
     <section className={`prose ${styles.page}`}>
       <h1 id="top">What this app knows about you</h1>
@@ -173,6 +189,18 @@ const Privacy = () => (
         person reads that address, and it is the same person who would run the query.
       </p>
 
+      {controller && (
+        <>
+          <h2 id="who">Who is behind it</h2>
+
+          <p>
+            That one person is {controller.name}, and the postal address is {controller.address}.
+            In the GDPR’s words that is the controller — whoever answers for everything on this
+            page. A letter sent there does arrive, but <Email /> is quicker.
+          </p>
+        </>
+      )}
+
       <h2 id="rights">Where you stand</h2>
 
       <p>
@@ -198,13 +226,15 @@ const Privacy = () => (
       {/* the date is the honest half of a changelog nobody keeps. move it whenever a paragraph
           above stops being true */}
       <p className={styles.foot}>
-        Last changed on 6 September 2026. If any of this changes, this page changes with it and
+        Last changed on 7 December 2026. If any of this changes, this page changes with it and
         that date moves. There is more about how the app works
         on <Link to="/help">the help page</Link>.
       </p>
     </section>
 
-    <div className="prose-rail"><Contents sections={SECTIONS} /></div>
+    <div className="prose-rail">
+      <Contents sections={controller ? SECTIONS : SECTIONS_UNNAMED} />
+    </div>
   </div>
 );
 

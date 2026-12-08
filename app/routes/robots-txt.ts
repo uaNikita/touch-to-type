@@ -5,10 +5,15 @@ import getConfig from '../../server/config.mts';
 // it is a route rather than express middleware because the route tree is what answers a url now;
 // express would have to sit ahead of vite's middleware to win, and vite serves public/, which
 // has no robots.txt in it to lose to
-export const loader = () => new Response(
-  getConfig('allowIndexing')
-    ? 'User-agent: *\nAllow: /\n'
-    : 'User-agent: *\nDisallow: /\n',
+//
+// the sitemap is named only when the site is open, and only when there is an origin to name it
+// by — the line has to be an absolute url
+export const loader = () => {
+  const publicUrl = getConfig('publicUrl');
 
-  { headers: { 'Content-Type': 'text/plain' } },
-);
+  const body = getConfig('allowIndexing')
+    ? `User-agent: *\nAllow: /\n${publicUrl ? `\nSitemap: ${publicUrl}/sitemap.xml\n` : ''}`
+    : 'User-agent: *\nDisallow: /\n';
+
+  return new Response(body, { headers: { 'Content-Type': 'text/plain' } });
+};

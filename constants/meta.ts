@@ -126,9 +126,12 @@ export const pageMeta = (
 ): MetaDescriptor[] => {
   // the public origin is a deployment fact, so it comes down from the root loader rather than
   // being built into the bundle. it is empty when PUBLIC_URL is unset in production, and then
-  // canonical and og:url are left out rather than emitted with an undefined origin
+  // canonical and og:url are left out rather than emitted with an undefined origin.
+  //
+  // og:image has to be absolute as well, so it rides on the same condition — and the large
+  // card with it, since without a picture `summary_large_image` draws an empty frame. the
+  // picture is public/og.png, one for every page; scripts/og-image.html is what it is drawn from
   const { publicUrl } = (matches[0]?.loaderData ?? {}) as { publicUrl?: string };
-  const href = publicUrl && publicUrl + location.pathname;
 
   return [
     { title },
@@ -137,11 +140,15 @@ export const pageMeta = (
     { property: 'og:description', content: description },
     { property: 'og:site_name', content: site },
     { property: 'og:type', content: 'website' },
-    { name: 'twitter:card', content: 'summary' },
-    ...(href
+    { name: 'twitter:card', content: publicUrl ? 'summary_large_image' : 'summary' },
+    ...(publicUrl
       ? [
-        { tagName: 'link' as const, rel: 'canonical', href },
-        { property: 'og:url', content: href },
+        { tagName: 'link' as const, rel: 'canonical', href: publicUrl + location.pathname },
+        { property: 'og:url', content: publicUrl + location.pathname },
+        { property: 'og:image', content: `${publicUrl}/og.png` },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        { property: 'og:image:alt', content: `${site} — learn the keyboard by touch` },
       ]
       : []),
   ];

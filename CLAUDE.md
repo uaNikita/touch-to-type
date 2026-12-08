@@ -348,8 +348,8 @@ or three route modules whose loader reaches the server, and it would be a trap e
 
 ## Deployment
 
-**`compose.yaml` is the whole deployment, on one server**: postgres, a one-off `migrate`, the app
-and Caddy in front. `readme.md` has the commands; what follows is why it is shaped that way. It is
+**`compose.yaml` is the whole deployment, on one server**: postgres, a one-off `migrate`, the app,
+a daily `pg_dump` and Caddy in front. `readme.md` has the commands; what follows is why it is shaped that way. It is
 on Hetzner today, and nothing in those files knows it — the host is a VPS with Docker and nothing
 more, so moving is a `git clone` somewhere else.
 
@@ -382,7 +382,7 @@ prefix off a rendered string any more.
 
 `constants/meta.ts` is the copy and the tag builder, not a route table any more: `copy` holds a
 title and a description per section, and `pageMeta(args, copy.x)` turns one into the seven or
-nine tags every page carries. **A route that exports no `meta` inherits its closest ancestor's**,
+thirteen tags every page carries. **A route that exports no `meta` inherits its closest ancestor's**,
 which is what the old longest-prefix matching was for — `/authorization/sign-out` says nothing
 of its own and gets its section's.
 
@@ -413,7 +413,11 @@ Two kinds of head content, and the split is what it always was:
 out of the **root loader's data** through `matches[0]` — `publicUrl` is a deployment fact, and
 that is how it reaches a function that also runs in the browser. It is empty when `PUBLIC_URL`
 is unset in production, and then both tags are left out rather than emitted with an `undefined`
-origin. There is no `og:image` yet — nothing in `public/` is a suitable 1200×630 card.
+origin. **`og:image` rides on the same condition**, since it has to be absolute too, and so does
+`twitter:card`'s `summary_large_image`, which without a picture draws an empty frame. The picture
+is `public/og.png`, one for every page, and **it is drawn from `scripts/og-image.html`** — a page
+in the site's own face and light-theme tokens, rendered to png by a headless browser with the
+command written at its top. Change the card there and re-render; never edit the png.
 
 **A route-by-route check is the only thing that catches an SSR regression**, since nothing
 renders in the test suite. Worth scripting each time: walk every url and record its status, its
@@ -533,8 +537,9 @@ app/            The app directory react-router is pointed at.
   root.tsx        The document, the root loader that builds the store, StoreContext.
   routes.ts       The url surface, flat.
   routes/         One directory per url, named after it. A page is index.tsx with the
-                  framework exports beside it; layout.tsx is the frame. robots-txt.ts
-                  and practice/next.ts are resource routes — loader, no component.
+                  framework exports beside it; layout.tsx is the frame. robots-txt.ts,
+                  sitemap-xml.ts and practice/next.ts are resource routes — loader, no
+                  component.
                   A route's own parts stay nested under it in PascalCase.
   components/     Everything reused across routes, one directory per component holding
                   index.tsx, so a component is imported by its directory. Form/ is the
@@ -554,11 +559,12 @@ constants/      defaultState.ts, meta.ts (page copy + the meta tag builder), lea
 utils/          Shared helpers, all isomorphic and none holding state: api.ts is the
                 http client, session.ts builds the row a finished run is filed as.
 static/         SCSS sources, and fonts/ — the seven woff2 files, and nothing else.
-public/         Copied to build/client/ verbatim: the favicon and the metronome sample,
-                and deliberately no images/.
+public/         Copied to build/client/ verbatim: the favicon, the metronome sample and
+                og.png (the link card), and deliberately no images/.
 types/          Ambient declarations: stylesheets, vite's client types, jsx-a11y.
-scripts/        `npm run fonts` (downloads the faces, writes _fonts.scss) and
-                `npm run mail-token` (mints the gmail refresh token).
+scripts/        `npm run fonts` (downloads the faces, writes _fonts.scss),
+                `npm run mail-token` (mints the gmail refresh token), and og-image.html
+                (what public/og.png is rendered from).
 ```
 
 There is no `client/`: react-router's default `entry.client.tsx` does the hydrating, and the css
@@ -1155,7 +1161,7 @@ boolean `marks` that labels every step, since Radix has no marks of its own). A 
 slider gets no height from `static/styles/components/_slider.scss`; the consumer must set one.
 
 Other routes: `/authorization`, `/verify`, `/options`, `/statistic`, `/help`, `/privacy`,
-`/settings` (behind its layout's session loader), `/404`, and `/robots.txt`. There is no home
+`/settings` (behind its layout's session loader), `/404`, `/robots.txt` and `/sitemap.xml`. There is no home
 page besides the learn mode — `constants/meta.ts` keeps a `copy.home` and no `copy.learn`,
 because the title `/` carries is the site's own even when the page under it is a lesson.
 **`/help` and `/privacy` are written to be read, and the `help-copy` skill carries both** — the
@@ -1301,13 +1307,16 @@ guarantee in the same one place for free.
   `250 OK`. What the callbacks do with mail *can* be checked without sending — stub
   `transporter.sendMail` in-process — but only in the same process, which a test driving a
   separate server over HTTP is not.
-- **The site is closed to crawlers, deliberately** — it isn't finished, and `allowIndexing`
-  is `false` everywhere. Don't flip it without asking. The metadata behind it is ready:
-  per-route titles, descriptions, canonical and OG tags all exist, and so does `/privacy`.
-  What is still missing before opening is a `sitemap.xml`, an `og:image`, and **a name and a
-  postal address on `/privacy`** — GDPR wants the controller identified, and an email address
-  is not that. It is deliberately not invented in the markup; whoever opens the site puts
-  their own there.
+- **The site is closed to crawlers, deliberately**, and `allowIndexing` is `false` everywhere.
+  Don't flip it without asking. Nothing in the code is missing any more — per-route titles,
+  descriptions, canonical and OG tags, `og:image`, `/sitemap.xml` and `/privacy` all exist.
+  What opening takes is three variables on the server, and they are `readme.md`'s *Opening the
+  site*: `ALLOW_INDEXING=1`, and before it **`CONTROLLER_NAME` and `CONTROLLER_ADDRESS`** — GDPR
+  wants the controller identified on `/privacy` with a postal address, and an email address is
+  not that. It is deliberately not written into the markup: the address is somebody's own and
+  has no business in git history, so it comes out of the environment through the page's loader, and
+  the section is left out while either is empty. A production server that is open with neither
+  set says so on start-up, beside the client-ip warning.
 - `components/NavLink.tsx`, `components/sections.tsx` and `components/useTypingLoop.ts` sit
   directly in `app/components/` rather than in a directory of their own — the
   one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.

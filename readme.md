@@ -173,10 +173,35 @@ docker image prune -f
 
 It rebuilds the image, applies pending migrations through `server/migrate.mts` and replaces the
 app. A race in progress does not survive it. The prune drops the image it replaced, which
-otherwise stays on the disk for good. Backups are not part of it: set up a nightly `pg_dump` off
-the server, or the host's own disk backups.
+otherwise stays on the disk for good.
 
 Mail goes out on port 587. Cloud hosts block 465 by default, Hetzner among them.
+
+### Backups
+
+The `backup` service writes a `pg_dump` into `backups/` beside `compose.yaml` once a day and keeps
+two weeks of them. That covers a bad migration or a deleted row, but not losing the server, since
+the dumps sit on its own disk. For that, turn on the server's *Backups* in the Hetzner console, or
+pull the directory down now and then:
+
+```bash
+scp -r <server>:<path-to-the-clone>/backups .
+```
+
+To restore one, stop the app so nothing writes in the middle, then:
+
+```bash
+docker compose stop app
+docker compose exec backup pg_restore --clean --if-exists -d ttt /backups/ttt-<date>.dump
+docker compose start app
+```
+
+### Opening the site
+
+It is closed to crawlers until `ALLOW_INDEXING=1` is in `.env`. Set `CONTROLLER_NAME` and
+`CONTROLLER_ADDRESS` first: they are the name and postal address `/privacy` gives as the person
+responsible for the data, and the page says nothing about it while either is empty. Then
+`docker compose up -d` again picks all three up.
 
 ## Gotchas
 

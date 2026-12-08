@@ -69,6 +69,13 @@ export interface MailConfig {
   from: string;
 }
 
+// the person /privacy names as responsible for the data, out of CONTROLLER_NAME and
+// CONTROLLER_ADDRESS. the page draws the section only when both are set
+export interface ControllerConfig {
+  name: string;
+  address: string;
+}
+
 // what server/config/*.cjs must between them provide. default.cjs holds all of it, and
 // production.cjs overrides the deployment-specific half out of the environment.
 // no secret is declared here: the database credentials come from PGUSER/PGPASSWORD, the
@@ -81,6 +88,7 @@ export interface AppConfig {
   port: number;
   allowIndexing: boolean;
   publicUrl: string;
+  controller: ControllerConfig;
   clientIp: ClientIpConfig;
 }
 

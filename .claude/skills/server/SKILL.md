@@ -53,6 +53,9 @@ ours left and no html shell in a template literal.
 `/robots.txt` is a **resource route** — `app/routes/robots-txt.ts`, a loader and no component —
 driven by the `allowIndexing` config key. Its header says why it is a route rather than express
 middleware, and why closed is the default in both config files. Nothing in `public/` shadows it.
+`/sitemap.xml` is its sibling, `app/routes/sitemap-xml.ts`: five paths out of `PATHS` there,
+made absolute with `publicUrl` and a 404 without one. It is served open or closed, and
+`robots.txt` names it only once the site is open.
 
 `X-Robots-Tag: noindex, nofollow` is set by one middleware in `app.mts`, whenever `allowIndexing`
 is off or the path matches the `neverIndexed` pattern there, which is the only place that list is
@@ -335,8 +338,10 @@ call site uses. `default.cjs` holds dev values; `production.cjs` reads `env.dbho
 `env.PUBLIC_URL` and the `clientIp` pair (`env.CLIENT_IP_HEADER`, `env.TRUSTED_PROXIES`). Both are CommonJS because the `config` package `require`s them by name, and
 both ports go through `Number()` there since `AppConfig` declares them as numbers. **`AppConfig`
 declares no secret at all** — `database`, `mail`, `googleAuth`, `port`, `allowIndexing`,
-`publicUrl`, `clientIp` and nothing else, with `mail`'s OAuth trio and `googleAuth`'s pair read
-out of the environment inside `default.cjs` the way the database credentials are;
+`publicUrl`, `controller`, `clientIp` and nothing else, with `mail`'s OAuth trio, `googleAuth`'s
+pair and `controller`'s (`CONTROLLER_NAME`, `CONTROLLER_ADDRESS` — who `/privacy` names as
+responsible for the data) read out of the environment inside `default.cjs` the way the database
+credentials are;
 the two real secrets (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never enter the config
 layer at all. What deploys it is `compose.yaml` on one server, which sets every one of
 those names but the secrets — CLAUDE.md's `## Deployment` says why it is one server.

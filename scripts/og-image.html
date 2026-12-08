@@ -1,0 +1,131 @@
+<!doctype html>
+<!--
+  the source of public/og.png, the card a link to the site unfurls into. it is a page rather than
+  a design file so that it is drawn in the site's own face and its own tokens, and redrawn with
+  one command from the repository root:
+
+    msedge --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630
+      --virtual-time-budget=3000 --screenshot=public/og.png scripts/og-image.html
+
+  (chrome takes the same flags; the path to the html has to be absolute, as a file:// url. with
+  the browser already open, add --user-data-dir=<an empty folder> as well — otherwise the
+  command hands itself to the running browser and writes nothing.)
+
+  the colours are the light theme's, copied from static/styles/_tokens.scss — a card is one
+  picture and cannot follow a theme. the five caps are the letters Learn opens with
+  (LETTER_ORDER's first INITIAL_LETTERS in constants/learn.ts), each in its finger's ink.
+  1200×630 is what every unfurler crops to, and constants/meta.ts declares that size
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>og image</title>
+<style>
+  @font-face {
+    font-family: 'Inter';
+    font-weight: 400 600;
+    src: url('../static/fonts/inter-latin.woff2') format('woff2');
+  }
+
+  :root {
+    --bg: #f3f2f2;
+    --ink: #201f1d;
+    --muted: #7d7979;
+    --gold: #b68235;
+    --rule: rgba(32, 31, 29, 0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+
+  html, body {
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 76px 88px 80px;
+    font-family: 'Inter', sans-serif;
+    color: var(--ink);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  h1 {
+    max-width: 940px;
+    font-size: 74px;
+    font-weight: 600;
+    line-height: 1.07;
+    letter-spacing: -0.03em;
+  }
+
+  .foot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .caps {
+    display: flex;
+    gap: 14px;
+  }
+
+  .cap {
+    display: grid;
+    place-items: center;
+    width: 84px;
+    height: 84px;
+    padding-bottom: 8px;
+    border-radius: 14px;
+    background: var(--top);
+    box-shadow: inset 0 -8px 0 var(--bottom), 0 10px 18px rgba(32, 31, 29, 0.12);
+    font-size: 38px;
+    font-weight: 500;
+  }
+
+  .middle { --top: oklch(0.861 0.078 130); --bottom: oklch(0.754 0.078 130); }
+  .left-index { --top: oklch(0.861 0.078 48); --bottom: oklch(0.754 0.078 48); }
+  .ring { --top: oklch(0.861 0.078 175); --bottom: oklch(0.754 0.078 175); }
+  .pinky { --top: oklch(0.861 0.078 222); --bottom: oklch(0.754 0.078 222); }
+
+  .note {
+    font-size: 26px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+  <div class="logo">
+    <svg viewBox="0 0 100 100" width="46" height="46" aria-hidden="true">
+      <rect x="18" y="18" width="64" height="64" rx="14" fill="none" stroke="#b68235" stroke-width="8" />
+      <rect x="46" y="34" width="8" height="32" rx="4" fill="#201f1d" />
+    </svg>
+    Touch to Type
+  </div>
+
+  <h1>Learn the keyboard by touch, one letter at a time.</h1>
+
+  <div class="foot">
+    <div class="caps">
+      <span class="cap middle">e</span>
+      <span class="cap left-index">t</span>
+      <span class="cap pinky">a</span>
+      <span class="cap ring">o</span>
+      <span class="cap middle">i</span>
+    </div>
+
+    <p class="note">Free. No ads, no tracking.</p>
+  </div>
+</body>
+</html>

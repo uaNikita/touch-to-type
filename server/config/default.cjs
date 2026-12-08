@@ -14,6 +14,15 @@ module.exports = {
   // rather than emitted wrong, which is what an unset PUBLIC_URL gives in production
   publicUrl: 'http://localhost:5550',
 
+  // who runs the site, which /privacy has to say before it is opened — GDPR wants the
+  // controller named, with a postal address. read from the environment in every mode rather
+  // than written here, because this file is committed and the address is somebody's own.
+  // either one empty and the page leaves the section out
+  controller: {
+    name: env.CONTROLLER_NAME || '',
+    address: env.CONTROLLER_ADDRESS || '',
+  },
+
   // how better-auth is to work out which address a request came from — server/auth.mts is the
   // only reader, and the comment there says what turns on it. both are empty here because
   // nothing sits in front of a local server, and because better-auth answers localhost for

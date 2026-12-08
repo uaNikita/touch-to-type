@@ -16,6 +16,7 @@ import {
 // spoken for by the socket — and it went with the submenu it drew.
 export default [
   route('robots.txt', 'routes/robots-txt.ts'),
+  route('sitemap.xml', 'routes/sitemap-xml.ts'),
 
   route('verify', 'routes/verify/index.tsx'),
 
