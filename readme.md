@@ -160,7 +160,8 @@ package has to be public for the server to pull it without logging in — set th
 package's settings on GitHub after the first publish.
 
 On a box with Docker, clone the repo, write a `.env` beside it (the *docker compose* section of
-`.env.example` says which names), point the domain's A record at the server, and:
+`.env.example` says which names), point the domain's A record at the server and a `www` CNAME at
+the domain (Caddy redirects it to the domain, with a certificate of its own), and:
 
 ```bash
 docker compose up -d

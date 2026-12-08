@@ -5,3 +5,8 @@
 	encode zstd gzip
 	reverse_proxy app:5550
 }
+
+# www is a name people type, not a second site: one permanent redirect to the domain itself
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}
