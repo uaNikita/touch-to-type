@@ -8,7 +8,7 @@ interface EmailProps {
 }
 
 class Email extends PureComponent<EmailProps> {
-  name = 'info';
+  name = 'hello';
 
   domain = 'touchtotype';
 
@@ -23,9 +23,9 @@ class Email extends PureComponent<EmailProps> {
       <button
         type="button"
         className={classNames('link', styles.email, className)}
-        data-name="info"
-        data-domain="touchtotype"
-        data-tld="com"
+        data-name={this.name}
+        data-domain={this.domain}
+        data-tld={this.tld}
         onClick={this.handleClick}
         aria-label="Write email"
       />
