@@ -246,6 +246,25 @@ the module keeps those selectors readable next to the states beside them. And **
 dropped**, since a key with no text in it is a key of a different width and the whole board
 would move when the setting changed.
 
+**The hands drawn over the board while the line is veiled (`components/Keypad/Hands`) are in the
+board's pixels too**, and `outline.ts` beside them is their whole geometry: one left hand,
+described as fingertips on the home keys and knuckles they hang from, and the right one its
+reflection about x 387, where f and j meet. It is one path of cubics so the glass is one shape
+with one contour, and the hands are deliberately nobody's in particular — a middling palm, a
+moderate taper, smooth joints, no nails. **It is one `<svg>` and nothing else.** Its box is the
+board and the wrists run past its bottom as overflow; clipped to that path, the box itself is the
+glass, through a `backdrop-filter` on the svg — blurring what lies under a drawing is the one
+thing svg cannot do inside itself. The blur stops at the box's edge, the board's bottom, and
+the wrists fade below it through a mask inside the svg, since chromium ignores a css `mask-image`
+on an element with a backdrop-filter. **The arrival fades the svg itself and never an ancestor**:
+an ancestor below full opacity is where a backdrop-filter stops looking, and the glass then blurs
+nothing until the fade is over. **Nothing is written on the glass**: while it is up the board
+takes `.handsOn`, which lifts the labels of the eight keys under the fingertips (`data-home`)
+above it, so the letter on a fingertip is the key's own label in every layout and goes with the
+labels setting. Those keys are found by their place after Caps, as `homeIds` in `outline.ts` —
+not by `row`, which english leaves off `;`. The lift is isolated to the board, so it never
+climbs over an overlay above the page.
+
 **The theme is `user.theme`, a stored preference like the keyboard.** That is what lets
 `app/root.tsx` put `data-theme` on `<html>` as it renders — no flash, and no blocking script in
 the head. The write goes through `processSetUserSettings`, so it lands in `tt_anonymous_state` for an

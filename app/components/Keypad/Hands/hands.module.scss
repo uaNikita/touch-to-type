@@ -1,0 +1,79 @@
+// the hands are in the board's own pixels, like the board: they rest on its keys, and a font
+// setting that moved a fingertip off its key would be drawing the wrong thing.
+//
+// one element is the whole of it. the svg's box is the board, and the hands run on past its
+// bottom as overflow, where the wrists fade out, so they come from somewhere. clipped to the
+// hands' path, the box is the glass: the backdrop-filter blurs the keys inside it and stops at the
+// board's edge, where there is nothing left to blur anyway
+.hands {
+  // frosted glass: a breath of ink over the ground, so it reads on both themes
+  --glass: color-mix(in srgb, color-mix(in srgb, var(--tt-ink) 10%, var(--tt-bg)) 40%, transparent);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 840px;
+  height: 290px;
+  overflow: visible;
+  pointer-events: none;
+  backdrop-filter: blur(3px) saturate(.7);
+  // its own opacity, not an ancestor's: one below full is where a backdrop-filter stops looking,
+  // so fading a wrapper would leave the glass blurring nothing until the fade was over
+  animation: arrive .35s cubic-bezier(.2, .8, .2, 1);
+}
+
+// the gradient is read for its opacity alone, so it carries no colour of either theme
+.fade {
+  mask-type: alpha;
+}
+
+.glass {
+  fill: var(--glass);
+}
+
+// the element's clip takes the outer half of a stroke on the outline, which leaves the inner
+// half: for the rim that is the light catching the edge of the glass, and the contour is drawn at
+// twice the width it shows at
+
+.rim {
+  fill: none;
+  stroke: var(--tt-bg);
+  stroke-width: 5px;
+  opacity: .55;
+}
+
+.knuckles {
+  fill: none;
+  stroke: var(--tt-ink);
+  stroke-width: 1px;
+  stroke-linecap: round;
+  opacity: .18;
+}
+
+// lucide's hairline, a touch finer: this is a drawing over the board, not a control
+.contour {
+  fill: none;
+  stroke: var(--tt-ink);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  opacity: .72;
+}
+
+.ridge {
+  stroke: var(--tt-ink);
+  stroke-width: 2px;
+  stroke-linecap: round;
+}
+
+// lowered onto the board rather than switched on
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hands {
+    animation: none;
+  }
+}

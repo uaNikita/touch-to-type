@@ -1,3 +1,6 @@
+import { useEffect } from 'react';
+
+import { useActions } from 'store/react';
 import useTypingLoop from 'components/useTypingLoop';
 
 import type { ReactNode } from 'react';
@@ -35,6 +38,20 @@ const TypingSurface = ({
   onType, enabled = true, label = 'Typing area', onAway, veilNote, className, children,
 }: TypingSurfaceProps) => {
   const { surfaceProps, veiled } = useTypingLoop(onType, { enabled, label, onAway });
+  const { setVeiled } = useActions();
+
+  // the keypad puts the hands on the home row while the veil is up, and it is a sibling of this
+  // box rather than inside it. the cleanup is what takes them away again, on unveiling or on
+  // leaving the page
+  useEffect(() => {
+    if (!veiled) {
+      return undefined;
+    }
+
+    setVeiled(true);
+
+    return () => setVeiled(false);
+  }, [veiled, setVeiled]);
 
   return (
     <div {...surfaceProps} className={className}>

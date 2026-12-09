@@ -39,6 +39,8 @@ const initialState = (): MainState => ({
   idCharsToType: [],
 
   globalMessage: false,
+
+  veiled: false,
 });
 
 export interface MainActions {
@@ -69,6 +71,7 @@ export interface MainActions {
   addTouch: (expected: string, actual: string) => number;
   clearSessionStatistic: () => void;
   setGlobalMessage: (message: string | false) => void;
+  setVeiled: (veiled: boolean) => void;
   getKeysFromKeyboard: () => void;
   // the fork between the two ways state is persisted, and it always answers a promise
   processAction: (
@@ -217,6 +220,8 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
   clearSessionStatistic: () => patch({ sessionStatistic: emptySessionStatistic() }),
 
   setGlobalMessage: message => patch({ globalMessage: message }),
+
+  setVeiled: veiled => patch({ veiled }),
 
   // the fallback is not defensive dressing: this runs inside init(), which runs during the
   // render, so a stored name no layout answers for would take every page down rather than

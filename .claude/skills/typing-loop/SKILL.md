@@ -49,6 +49,12 @@ clock and the thing that decides whether a run exists is why the latch belongs b
 - **`veilNote` is something to read on the veil, above the way back** — Learn and Practice
   pass a quote from `constants/tips.ts`. It adds to the veil and never replaces it; the old
   `veil` prop that switched it off is the one not to bring back.
+- **The veil also puts the hands on the keyboard.** `TypingSurface` sets `main.veiled` while
+  it is up and clears it on the way down or out, and `components/Keypad` draws `Keypad/Hands` —
+  the resting position on the home row — while it is set. The keypad is the surface's sibling
+  rather than its child, which is the whole of why this goes through the store. Not while the
+  keyboard's own settings panel is open: that veils the line too, and the hands would sit over
+  the keys being restyled, so `ContextualSettings` reports `onToggle` and the keypad listens.
 - **`'chrome'` is not only unveiled, it is typable, and it has to be both.** No veil while the
   focus is in the line's own settings panel is a promise that the line is still listening, and
   it was not: a click on the gear left the text looking active with nothing landing on it. So a

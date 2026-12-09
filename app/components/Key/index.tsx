@@ -7,6 +7,8 @@ interface KeyProps extends ComponentPropsWithoutRef<'span'> {
   char: string;
   shiftChar?: string;
   classNameShift?: string;
+  // the label is an element of its own so it can be lifted apart from the cap it is printed on
+  classNameLabel?: string;
 }
 
 const Key = (props: KeyProps) => {
@@ -15,30 +17,22 @@ const Key = (props: KeyProps) => {
     char,
     shiftChar,
     classNameShift,
+    classNameLabel,
     ...rest
   } = props;
 
-  if (type === 'number' || type === 'non-alphanumeric') {
-    return (
-      <span {...rest}>
-        <span className={classNameShift}>
-          {shiftChar}
-        </span>
-        {char}
-      </span>
-    );
-  }
-  if (type === 'letter') {
-    return (
-      <span {...rest}>
-        {char.toUpperCase()}
-      </span>
-    );
-  }
+  const shifted = type === 'number' || type === 'non-alphanumeric';
 
   return (
     <span {...rest}>
-      {char}
+      <span className={classNameLabel}>
+        {shifted && (
+          <span className={classNameShift}>
+            {shiftChar}
+          </span>
+        )}
+        {type === 'letter' ? char.toUpperCase() : char}
+      </span>
     </span>
   );
 };

@@ -11,6 +11,9 @@ interface ContextualSettingsProps {
   title: string;
   // whether this panel is the typing line's own furniture. see the attribute below
   typingChrome?: boolean;
+  // told when the panel opens or closes. the keypad listens, so its hands are not drawn over the
+  // very board the panel is changing
+  onToggle?: (open: boolean) => void;
   children: ReactNode;
 }
 
@@ -21,8 +24,15 @@ interface ContextualSettingsProps {
 //
 // the panel is open or closed for as long as the page lasts and no longer. it is not a
 // preference: what it holds is, and each of those saves itself
-const ContextualSettings = ({ title, typingChrome = false, children }: ContextualSettingsProps) => {
+const ContextualSettings = ({
+  title, typingChrome = false, onToggle, children,
+}: ContextualSettingsProps) => {
   const [open, setOpen] = useState(false);
+
+  const toggle = (next: boolean) => {
+    setOpen(next);
+    onToggle?.(next);
+  };
 
   // Escape closes it, which is what a panel opened over something is expected to do — and here
   // it is the one thing a visitor cannot do with the keyboard otherwise: the gear reopens on
@@ -39,13 +49,14 @@ const ContextualSettings = ({ title, typingChrome = false, children }: Contextua
     const close = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setOpen(false);
+        onToggle?.(false);
       }
     };
 
     document.addEventListener('keydown', close);
 
     return () => document.removeEventListener('keydown', close);
-  }, [open]);
+  }, [open, onToggle]);
 
   // the typing loop reads this off `relatedTarget` when the surface is blurred, and it is what
   // holds the veil down: a visitor reaching for the settings of the very line they are typing
@@ -63,7 +74,7 @@ const ContextualSettings = ({ title, typingChrome = false, children }: Contextua
         type="button"
         {...chrome}
         className={classNames(styles.gear, { [styles.open]: open })}
-        onClick={() => setOpen(!open)}
+        onClick={() => toggle(!open)}
         aria-expanded={open}
         aria-label={title}
         title={title}

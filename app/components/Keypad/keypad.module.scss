@@ -24,7 +24,9 @@
   margin: 0 auto;
 }
 
+// relative for the hands, which are drawn against the board's own corner — see ./Hands
 .root {
+  position: relative;
   width: 840px;
   display: flex;
   flex-wrap: wrap;
@@ -72,6 +74,23 @@
   margin-bottom: -13px;
   font-size: 12px;
   line-height: 16px;
+}
+
+// a block, so that a key's shifted character inside it stays the block it always was
+.label {
+  display: block;
+}
+
+// the hands are frosted glass with nothing written on them: what reads on a fingertip is the
+// key's own label under it, lifted above the glass, so it is the right letter in every layout
+// and goes with the labels setting. isolated, so the lift stays inside the board rather than
+// climbing over whatever overlay is open above the page
+.handsOn {
+  isolation: isolate;
+  .key[data-home] .label {
+    position: relative;
+    z-index: 1;
+  }
 }
 
 // ---------------------------------------------------------------- classic

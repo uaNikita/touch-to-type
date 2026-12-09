@@ -57,6 +57,9 @@ export interface MainState {
   // the ids the next character needs — one, or two when it takes a shift
   idCharsToType: string[];
   globalMessage: string | false;
+  // whether the typing surface is veiled. the surface knows and the keypad draws from it — the
+  // hands on the home row — and the two are siblings, so this is the way across
+  veiled: boolean;
 }
 
 // ---------------------------------------------------------------- fetch

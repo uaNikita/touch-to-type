@@ -1153,7 +1153,8 @@ which [the `race-mode` skill](.claude/skills/race-mode/SKILL.md) spells out.
   did not use to be — the label sat on the flying-words game while this url went unlinked.
 
 Shared UI, all under `app/components/`: `Keypad` (on-screen keyboard highlighting
-pressed/wrong/next keys, in one of four treatments, with its own settings gear),
+pressed/wrong/next keys, in one of four treatments, with its own settings gear, and the hands on
+the home row while the line is veiled),
 `ContextualSettings` (that gear and the panel it opens), `LineSettings` / `KeypadSettings`
 (the two groups it and the options pages share), `Segmented` and `Setting` (+ `Setting/Grid`)
 (what a group is built out of), `TypingActions` (the readout, and a metronome that renders
