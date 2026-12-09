@@ -18,16 +18,32 @@
   background: color-mix(in srgb, var(--tt-bg) 78%, transparent);
 }
 
-// the words on the veil get solid ground of their own. the veil is see-through so the line
-// stays recognisable, and text laid straight over it ran into the letters behind
+// the words on the veil get ground of their own. the veil is see-through so the line stays
+// recognisable, and text laid straight over it ran into the letters behind. the ground blurs
+// those letters rather than covering them, and its sides fade out rather than cutting a word in
+// half — the padding is the feather plus the room the text had, so no word sits in the fade.
+//
+// it is at least as tall as the line, so there is no top or bottom edge to cut anything, and the
+// fade is one gradient: chromium lets a single mask layer reach a backdrop-filter, but drops it
+// from the blur once two are composited. the mask reads alpha alone, so the black in it is no
+// colour of either theme
 .panel {
+  min-height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: var(--tt-space-2);
-  padding: var(--tt-space-2) var(--tt-space-4);
-  border-radius: var(--tt-radius);
-  background: var(--tt-bg);
+  padding: var(--tt-space-2) var(--tt-space-6);
+  background: color-mix(in srgb, var(--tt-bg) 72%, transparent);
+  backdrop-filter: blur(4px);
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--tt-space-5),
+    #000 calc(100% - var(--tt-space-5)),
+    transparent
+  );
 }
 
 // quieter than the way back, which is still what the veil is for
