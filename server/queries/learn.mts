@@ -12,7 +12,7 @@ import { eq, sql } from 'drizzle-orm';
 import db from '../database.mts';
 import { learnLetters, learnProgress } from '../schema.mts';
 
-import { applyLesson } from '../../constants/learn.ts';
+import { applyLesson, rescore } from '../../constants/learn.ts';
 import type { LearnProgress, LetterMastery, LetterTally } from '../../constants/learn.ts';
 
 const letterRow = {
@@ -43,7 +43,8 @@ export const getLearnProgress = async (
     .from(learnLetters)
     .where(eq(learnLetters.userId, userId));
 
-  return { level: progress?.level ?? 1, letters };
+  // the stored column catches up at the next lesson, which upserts the whole set
+  return { level: progress?.level ?? 1, letters: rescore(letters) };
 };
 
 // one lesson's touches, folded in and written back. the whole letter set is upserted rather

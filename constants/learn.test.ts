@@ -21,6 +21,7 @@ import {
   levelProgress,
   masteryOf,
   nextLetter,
+  rescore,
 } from './learn';
 import type { LearnProgress, LetterTally } from './learn';
 
@@ -106,6 +107,17 @@ describe('mastery', () => {
     const second = applyLesson(first, [{ character: 'e', typed: 4, mistakes: 0 }]);
 
     expect(second.letters[0]).toMatchObject({ character: 'e', typed: 14, mistakes: 3 });
+  });
+
+  // a score is stored, and only worked out again when a lesson carries the letter — so one
+  // saved under older rules has to be re-derived as it is read, or it stands until then
+  it('works a saved score out again under the rules in force', () => {
+    const saved = {
+      character: 'h', typed: 40, mistakes: 0, accuracy: 1, mastery: 100,
+    };
+
+    expect(rescore([saved]))
+      .toEqual([{ ...saved, mastery: Math.round(100 * 40 / MASTERY_SAMPLES) }]);
   });
 });
 

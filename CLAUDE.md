@@ -1195,7 +1195,7 @@ there is nothing to submit and nothing is a form.
 **Both single-player modes are the `learn-and-practice` skill.** Five of its rules are here:
 
 - **`constants/learn.ts` is the whole of the progression, and both halves of the app run it** —
-  the letter order, the thresholds and the four pure functions over them. The server persists
+  the letter order, the thresholds and the pure functions over them. The server persists
   what `applyLesson` returns and the browser applies the same call optimistically, so the letter
   caps recolour with the keystroke that finished the lesson and an anonymous visitor gets the
   same arithmetic against their cookie. Two implementations would be two to keep in step, which

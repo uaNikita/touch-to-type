@@ -1,6 +1,6 @@
 ---
 name: learn-and-practice
-description: The two single-player modes — Learn's letter-at-a-time progression (constants/learn.ts, the four pure functions, mastery and the weakness boost, how a lesson is generated in the browser while progress is decided on the server) and Practice's shipped catalogue (the texts table's three check constraints, pickText, the next.ts resource route), plus the metrics both read out and why the score does not travel. Use whenever you touch app/routes/home/, app/routes/practice/, constants/learn.ts, constants/metrics.ts, constants/texts.ts, utils/generateLearnLesson.ts, learnWords.json, server/queries/learn.mts, server/queries/texts.mts, server/seed/, or the learn_progress / learn_letters / texts tables.
+description: The two single-player modes — Learn's letter-at-a-time progression (constants/learn.ts, its pure functions, mastery and the weakness boost, how a lesson is generated in the browser while progress is decided on the server) and Practice's shipped catalogue (the texts table's three check constraints, pickText, the next.ts resource route), plus the metrics both read out and why the score does not travel. Use whenever you touch app/routes/home/, app/routes/practice/, constants/learn.ts, constants/metrics.ts, constants/texts.ts, utils/generateLearnLesson.ts, learnWords.json, server/queries/learn.mts, server/queries/texts.mts, server/seed/, or the learn_progress / learn_letters / texts tables.
 ---
 
 # Learn and Practice
@@ -14,8 +14,9 @@ the two is stale.
 
 **`constants/learn.ts` is the whole of the progression, and both halves of the app run it.** The
 letter order, the initial group, the threshold, the recency weight, the confidence samples, the
-weakness boost — and the four pure functions over them: `lettersForLevel`, `levelProgress`,
-`masteryOf` and `applyLesson`. Nothing else decides what a level unlocks or what a score means.
+weakness boost — and the five pure functions over them: `lettersForLevel`, `levelProgress`,
+`masteryOf`, `applyLesson` and `rescore`. Nothing else decides what a level unlocks or what a
+score means.
 (`levelProgress` currently has no call site but its test: the row of coloured caps replaced the
 percentage it computed. It is kept because it is the rule, not the drawing.)
 That is deliberate: the server persists what `applyLesson` returns and the browser applies the
@@ -24,6 +25,14 @@ lesson, and an anonymous visitor — who has no server to ask — gets the same 
 their cookie.
 Two implementations of these rules would be two implementations to keep in step. It is also why
 `constants/learn.test.ts` exists: the rules are the one thing here worth pinning.
+
+**A saved score is worked out again as it is read.** `mastery` is stored — in `learn_letters`
+and in the cookie — and a lesson only recomputes the letters it carries, so a change to
+`MASTERY_SAMPLES` or the threshold used to stand letter by letter until each came round again:
+40 clean touches stayed a full score after 100 became the bar. `rescore` runs at both doors a
+saved progress comes in by, `getLearnProgress` and the cookie's `decode`, so new rules are in
+force from the next page. The column itself catches up at the next lesson, which upserts the
+whole set.
 
 **A level is complete when every letter it has unlocked reaches `MASTERY_THRESHOLD`, and that is
 all.** No keystroke quota, and nothing keyed off speed — a visitor types at the speed they type,

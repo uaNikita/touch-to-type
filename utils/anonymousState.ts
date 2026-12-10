@@ -13,6 +13,8 @@ import _ from 'lodash';
 import { ANONYMOUS_STATE, browserAttributes } from 'constants/cookies';
 import { defaults } from 'constants/defaultState';
 import { isKeyboardName } from 'constants/languages/types';
+import { rescore } from 'constants/learn';
+import type { LetterMastery } from 'constants/learn';
 
 // a slice of the store, kept opaque here: this module only compresses whatever it is
 // handed, and the store is what knows the shape
@@ -71,6 +73,17 @@ const sane = (state: TempState): TempState => {
   return state;
 };
 
+// a score the cookie kept may have been worked out under older rules — see `rescore`
+const current = (state: TempState): TempState => {
+  const learn = state.learn as TempState | undefined;
+
+  if (learn?.letters) {
+    learn.letters = rescore(learn.letters as LetterMastery[]);
+  }
+
+  return state;
+};
+
 // what the cookie decompresses to, or null for anything that is not a json object. **a cookie
 // this module did not write is a visitor's own to send**, so nothing that reads one may throw:
 // it arrives on every request and with every save, and three things can go wrong. LZString
@@ -88,7 +101,7 @@ export const decode = (compressed: string): TempState | null => {
     const state: unknown = json && JSON.parse(json);
 
     return state && typeof state === 'object' && !Array.isArray(state)
-      ? sane(fit(state, WRITTEN) as TempState)
+      ? current(sane(fit(state, WRITTEN) as TempState))
       : null;
   }
   catch {

@@ -82,6 +82,15 @@ const scoreFor = (accuracy: number, typed: number) => Math.round(
   100 * accuracy * Math.min(1, typed / MASTERY_SAMPLES),
 );
 
+// a saved score is worked out again only when a lesson carries its letter, so one saved under
+// older rules would stay as it was until then. this re-derives every score from what it is
+// computed from, and both doors a saved progress comes in by — the database and the cookie —
+// call it, so a change to the rules is in force from the next page rather than letter by letter
+export const rescore = (letters: LetterMastery[]): LetterMastery[] => letters.map(letter => ({
+  ...letter,
+  mastery: scoreFor(letter.accuracy, letter.typed),
+}));
+
 export const masteryOf = (letters: LetterMastery[], character: string): number => (
   letters.find(letter => letter.character === character)?.mastery ?? 0
 );

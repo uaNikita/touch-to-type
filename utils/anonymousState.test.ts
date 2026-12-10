@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import LZString from 'lz-string';
 
+import { MASTERY_SAMPLES } from 'constants/learn';
 import { decode } from './anonymousState';
 
 const written = (value: unknown) => (
@@ -47,7 +48,7 @@ describe('decode', () => {
   // stood, and the render reading a field of it took every page down
   it('drops a branch of the wrong shape and keeps the rest', () => {
     const letter = {
-      character: 'e', typed: 3, mistakes: 0, accuracy: 1, mastery: 0.5,
+      character: 'e', typed: 3, mistakes: 0, accuracy: 1, mastery: 3,
     };
 
     expect(decode(written({
@@ -61,5 +62,18 @@ describe('decode', () => {
 
     expect(decode(written({ user: null, learn: { level: '3', letters: ['e'] } })))
       .toEqual({ learn: {} });
+  });
+
+  // the cookie keeps a score as it was worked out, and the rules can change under it: 40
+  // clean touches were a full score when 20 were enough
+  it('works a saved score out again under the rules in force', () => {
+    const letter = {
+      character: 'h', typed: 40, mistakes: 0, accuracy: 1, mastery: 100,
+    };
+
+    const rescored = { ...letter, mastery: Math.round(100 * 40 / MASTERY_SAMPLES) };
+
+    expect(decode(written({ learn: { level: 4, letters: [letter] } })))
+      .toEqual({ learn: { level: 4, letters: [rescored] } });
   });
 });
