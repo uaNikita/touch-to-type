@@ -44,7 +44,7 @@ export const LESSON_KINDS = {
     minLevel: 1,
     recorded: false,
     notes: [
-      'The joins English leans on most, five times each. Nothing here is a word, on purpose.',
+      'The joins English leans on most, ten times each. Nothing here is a word, on purpose.',
       'It stays out of your speed and the arrow, so there is no clock worth racing. '
       + 'Take the joins slowly and cleanly.',
       'th and he together are one join in every fifteen you will ever type in English.',

@@ -13,7 +13,9 @@ import { pickLessonKind } from 'constants/lessonKinds';
 import { keyboards } from 'constants/languages';
 import { ANONYMOUS_STATE } from 'constants/cookies';
 import { anonymousState, generateLearnLesson, mergeState } from 'utils';
-import { COMBINATION_REPEATS, MAX_CHARS } from 'utils/generateLearnLesson';
+import {
+  COMBINATION_REPEATS, LESSON_LINES, LINE_CHARS, MAX_CHARS,
+} from 'utils/generateLearnLesson';
 import { sessionFrom } from 'utils/session';
 
 import { actionsFor } from './actions';
@@ -516,7 +518,7 @@ describe('the learn mode’s two kinds of lesson', () => {
     });
   });
 
-  it('builds combinations out of unlocked letters, each join typed five times running', () => {
+  it('builds combinations out of unlocked letters, each join typed ten times running', () => {
     _.range(1, MAX_LEVEL + 1).forEach(level => {
       const letters = lettersForLevel(level);
       const allowed = new Set([...letters, ' ']);
@@ -526,8 +528,7 @@ describe('the learn mode’s two kinds of lesson', () => {
           kind: 'combinations', language: 'english', keys: englishKeys, letters, mastery: [],
         });
 
-        expect(text.length, `level ${level} has joins to drill`).toBeGreaterThan(50);
-        expect(text.length).toBeLessThanOrEqual(MAX_CHARS);
+        expect(text.length, `level ${level} has joins to drill`).toBeGreaterThan(LINE_CHARS);
         expect([...text].filter(character => !allowed.has(character)), `level ${level}`)
           .toStrictEqual([]);
 
@@ -535,6 +536,29 @@ describe('the learn mode’s two kinds of lesson', () => {
           expect(new Set(group).size, `one join to a group: ${group.join(' ')}`).toBe(1);
         });
       });
+    });
+  });
+
+  // the line wraps at a space and keeps the space at the end of the line it closes, so this is
+  // the number of lines a lesson takes at LINE_CHARS to a line
+  const linesOf = (text: string) => text.split(' ').reduce(({ line, used }, token) => (
+    used + token.length + 1 > LINE_CHARS
+      ? { line: line + 1, used: token.length + 1 }
+      : { line, used: used + token.length + 1 }
+  ), { line: 1, used: 0 }).line;
+
+  it('fills two lines and never spills onto a third, whichever the kind', () => {
+    _.range(1, MAX_LEVEL + 1).forEach(level => {
+      const letters = lettersForLevel(level);
+
+      (['words', 'combinations'] as const).forEach(kind => _.times(10, () => {
+        const text = generateLearnLesson({
+          kind, language: 'english', keys: englishKeys, letters, mastery: [],
+        });
+
+        expect(linesOf(text), `${kind} at level ${level}: ${text}`).toBe(LESSON_LINES);
+        expect(text.length).toBeLessThanOrEqual(MAX_CHARS);
+      }));
     });
   });
 

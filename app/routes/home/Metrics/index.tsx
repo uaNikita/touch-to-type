@@ -11,7 +11,7 @@ import type { LessonKind } from 'constants/lessonKinds';
 // the accuracy here is what they were being read for.
 //
 // the score is a lesson's own figure and is honest here because every lesson is the same
-// hundred characters; practice reports the same run without it, for exactly that reason
+// two lines; practice reports the same run without it, for exactly that reason
 const TILES = [
   {
     key: 'wpm',

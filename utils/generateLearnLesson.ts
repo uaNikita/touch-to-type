@@ -31,15 +31,23 @@ interface LessonOptions {
 
 type Generator = (options: Required<Omit<LessonOptions, 'kind'>>) => string;
 
-// the floor of the practice catalogue's range, so a lesson is a comparable piece of work. an
-// early level has fewer words than that many characters, so the pool below refills and words
+// a lesson fills two lines of the typing line, and a line is taken to hold 63 characters: what
+// it holds in the mono face at a desktop window. a fixed number rather than one measured off the
+// page, so every lesson is the same size and the score stays comparable from one to the next —
+// at another width, or in a narrower face, two lines of this are anything from one and a half
+// to two and a half. 126 is still inside the practice catalogue's 100–200, so a lesson and a
+// passage remain comparable pieces of work.
+//
+// an early level has fewer words than that many characters, so the pool below refills and words
 // repeat — which is the drilling, not a flaw in it
-export const MAX_CHARS = 100;
+export const LINE_CHARS = 63;
+export const LESSON_LINES = 2;
+export const MAX_CHARS = LINE_CHARS * LESSON_LINES;
 
 // how many times running a combination is typed. once is a fragment of a word; the drill is the
-// same join made again before the fingers have forgotten it. three proved too few in use; five
-// leaves a lesson five or six different joins, which still varies
-export const COMBINATION_REPEATS = 5;
+// same join made again before the fingers have forgotten it. three proved too few in use, and
+// ten is what was asked for next: it leaves a lesson three or four different joins
+export const COMBINATION_REPEATS = 10;
 
 // how many different joins the lesson after a letter opens is built from. every one carries the
 // new letter, so a few is all there is — d turns up in five of the frequency list's hundred
@@ -72,40 +80,107 @@ const pickWeighted = (weights: number[]): number => {
   return weights.length - 1;
 };
 
-// pieces drawn in proportion to their weights until the next one would not fit. a piece is not
+// where the text has got to on the page: which line, and how much of it is taken
+interface Layout {
+  line: number;
+  used: number;
+}
+
+// the layout after `piece`, wrapped the way the typing line wraps it — at a space, with the space
+// kept at the end of the line it closes — or null if it would spill past the last line
+const place = (layout: Layout, piece: string, lineChars: number, lines: number): Layout | null => {
+  let { line, used } = layout;
+
+  for (const token of piece.split(' ')) {
+    const width = token.length + 1;
+
+    if (used + width > lineChars) {
+      line += 1;
+      used = 0;
+    }
+
+    if (line > lines || width > lineChars) {
+      return null;
+    }
+
+    used += width;
+  }
+
+  return { line, used };
+};
+
+// pieces drawn in proportion to their weights until no more fit on the lines. a piece is not
 // drawn twice while anything else is left, which is what keeps a level with fifteen words in it
 // from reading as the same three over and over. an early level runs the pool dry inside one
-// lesson and starts it over, so the repeats are spread rather than clumped
-const fill = (pool: string[], weights: number[], maxChars: number): string => {
+// lesson and starts it over, so the repeats are spread rather than clumped.
+//
+// a piece that no longer fits is set aside rather than ending the lesson, so a shorter one can
+// take the room left on the last line: the room only ever shrinks, so it will not fit later
+// either. a piece is never cut — a lesson cut mid-word asks for something that is not a word.
+//
+// `filler`, given the last piece, names a word to repeat into whatever room is left at the end,
+// as many times as it fits
+const fill = (
+  pool: string[],
+  weights: number[],
+  maxChars: number,
+  filler?: (last: string) => string,
+): string => {
+  const lineChars = Math.min(LINE_CHARS, maxChars);
+  const lines = Math.ceil(maxChars / lineChars);
+
   const unused = new Set(pool.keys());
+  const tooLong = new Set<number>();
 
   const pieces: string[] = [];
-  let length = 0;
+  let layout: Layout = { line: 1, used: 0 };
 
-  while (length < maxChars) {
-    if (!unused.size) {
+  for (;;) {
+    if (![...unused].some(i => !tooLong.has(i))) {
       pool.forEach((_piece, index) => unused.add(index));
     }
 
-    const available = [...unused];
-    const index = available[pickWeighted(available.map(i => weights[i]))];
+    const available = [...unused].filter(i => !tooLong.has(i));
 
-    unused.delete(index);
-
-    const piece = pool[index];
-
-    // the last piece only goes in if it fits: a lesson cut mid-word asks the visitor to type
-    // something that is not a word
-    if (length + piece.length + (pieces.length ? 1 : 0) > maxChars) {
+    if (!available.length) {
       break;
     }
 
-    pieces.push(piece);
-    length += piece.length + (pieces.length > 1 ? 1 : 0);
+    const index = available[pickWeighted(available.map(i => weights[i]))];
+    const next = place(layout, pool[index], lineChars, lines);
+
+    if (!next) {
+      tooLong.add(index);
+
+      continue;
+    }
+
+    unused.delete(index);
+    pieces.push(pool[index]);
+    layout = next;
   }
 
   // a maxChars smaller than the shortest piece in the pool would otherwise answer with nothing
-  return pieces.length ? pieces.join(' ') : pool[0];
+  if (!pieces.length) {
+    return pool[0];
+  }
+
+  if (filler) {
+    const word = filler(pieces[pieces.length - 1]);
+    const extra: string[] = [];
+
+    for (let next = place(layout, word, lineChars, lines); next;
+      next = place(layout, word, lineChars, lines)) {
+      extra.push(word);
+      layout = next;
+    }
+
+    if (extra.length) {
+      pieces.push(extra.join(' '));
+    }
+  }
+
+  return pieces.join(' ');
 };
 
 // the words this language ships for the mode, kept whole per language so the filter below is
@@ -216,8 +291,18 @@ const combinationsLesson: Generator = ({
   }
 
   const pool = joins.map(join => _.times(COMBINATION_REPEATS, () => join).join(' '));
+  const weightOf = (join: string) => (opened.length ? 1 : weigh(join, mastery));
 
-  return fill(pool, joins.map(join => (opened.length ? 1 : weigh(join, mastery))), maxChars);
+  // ten of a join seldom land on the edge of the second line, and the next ten will not fit, so
+  // the room left takes a shorter run of another join and the line ends full
+  const filler = (last: string) => {
+    const others = joins.filter(join => join !== last.split(' ')[0]);
+    const from = others.length ? others : joins;
+
+    return from[pickWeighted(from.map(weightOf))];
+  };
+
+  return fill(pool, joins.map(weightOf), maxChars, filler);
 };
 
 // typed over every kind, so a kind added to constants/lessonKinds.ts without a generator here is

@@ -86,7 +86,7 @@ say why each of those is the rule rather than the obvious alternative.
 combinations.** Each lesson draws its kind at random by `share`, so from level one (`minLevel`)
 about one lesson in three is combinations, in no fixed order — random rather than a rhythm was
 a decision, not an oversight. The lesson after a letter opens is always `OPENING_KIND`, built only out of joins
-that carry the new letter. A combination lesson is each join typed `COMBINATION_REPEATS` (5) times
+that carry the new letter. A combination lesson is each join typed `COMBINATION_REPEATS` (10) times
 running, drawn from two sources, both cut to the unlocked letters: the language's
 `learnCombinations` (Norvig's fifty commonest bigrams and trigrams, a list because the word list
 has no counts) and the layout's one-finger pairs, which are worked out from `finger`/`hand` and
@@ -104,10 +104,16 @@ message bar. The note is picked when the lesson is built, so the render and the 
 The page says it rather than the store, because every document request builds a lesson and only
 `/` should speak for it.
 
-**A lesson is `MAX_CHARS` (100) characters**, and that number is the practice catalogue's
-`TEXT_MIN_LENGTH` on purpose: a lesson and a practice run are then comparable pieces of work,
-which is what makes one `typing_sessions` row mean the same thing in both modes. An early level
-runs its pool dry well inside one lesson, which is what the refill exists for.
+**A lesson fills two lines of `LINE_CHARS` (63), at most `MAX_CHARS` (126) characters.** 63 is
+what a line holds in the mono face at a desktop window. The number is fixed rather than measured
+off the page — a decision: lessons stay one size, so the score compares, at the price of
+anything from one and a half to two and a half lines at another width or in another face.
+`fill` wraps the way the line does (at a space, the space kept at the end of the line), so no
+lesson spills onto a third line, and a piece that no longer fits is set aside so a shorter one
+can take the room left. 126 sits inside the practice catalogue's 100–200 on purpose: a lesson
+and a practice run are then comparable pieces of work, which is what makes one
+`typing_sessions` row mean the same thing in both modes. An early level runs its pool dry well
+inside one lesson, which is what the refill exists for.
 
 **The vocabulary is `constants/languages/english/learnWords.json`**, ~630 common words, letters
 only. It hangs off the language, and **only english has one** — which is what makes the mode
