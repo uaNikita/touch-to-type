@@ -115,9 +115,10 @@ other does not compile.
 not written to `typing_sessions`. The reason is that a drill flatters speed — `ed ed ed` comes
 quicker than words — so, mixed in at random, it would move the arrow and `/statistic` with no
 change in the typing. The tiles read the lesson out of `learn.offRecord` with no arrow, until a
-recorded one finishes. A kind's `notes` are what the page says as one opens, through the global
-message bar. The note is picked when the lesson is built, so the render and the browser agree.
-The page says it rather than the store, because every document request builds a lesson and only
+recorded one finishes. A kind's `note` is what the page says as one opens, through the global
+message toast — one line naming the lesson, since a toast is glanced at. The lesson right after a
+letter opens says nothing: the `NewLetter` card is up then, and a toast under it was one
+announcement too many. The page says it rather than the store, because every document request builds a lesson and only
 `/` should speak for it.
 
 **A lesson fills two lines of `LINE_CHARS` (63), at most `MAX_CHARS` (126) characters.** 63 is

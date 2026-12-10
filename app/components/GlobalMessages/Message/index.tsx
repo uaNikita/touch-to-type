@@ -32,10 +32,10 @@ const GlobalMessage = ({ message }: { message: string }) => {
     // a screen reader is never told, and the one channel the app has for saying "that failed"
     // says nothing at all. `status` rather than `alert`: it is announced at the next pause instead
     // of interrupting, which is right for something that also carries successes
-    <div className={styles.root} role="status">
-      <div className={classNames(styles.content, { [styles.entered]: entered })}>
+    <div className={classNames(styles.root, { [styles.entered]: entered })} role="status">
+      <div className={styles.content}>
         <Megaphone className={styles.icon} />
-        {message}
+        <span className={styles.text}>{message}</span>
         <button
           type="button"
           onClick={close}
@@ -45,7 +45,7 @@ const GlobalMessage = ({ message }: { message: string }) => {
           <X />
         </button>
       </div>
-      <div className={classNames(styles.progress, { [styles.entered]: entered })} />
+      <div className={styles.progress} />
     </div>
   );
 };

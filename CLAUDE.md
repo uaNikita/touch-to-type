@@ -708,17 +708,12 @@ drawing inside says its own size beside itself, as every other icon here does.
   only approximate for a box that also carries `.lucide`'s `vertical-align` nudge.
 - **`.icon-button_boxed` is the two in the header** — 36px and a `--tt-radius` fill on hover.
   They stand on the ground, so a box is what says they are a target at all; the other three sit
-  in a card, a bar or a field, where a second box reads as a panel inside a panel. Those two
+  in a card or a field, where a second box reads as a panel inside a panel. Those two
   were already the same rule written twice, each stylesheet's comment claiming to match the
   other.
 - **`components/ContextualSettings`'s gear deliberately takes neither**, and its stylesheet says
   so. It is drawn at opacity 0.28 because it shares the screen with the line being read; a
   shared class whose job is to look like a control is the one thing it may not have.
-- **The message's close overrides the colour and the hover**, because that bar is set in the
-  inverse of the page — the ink `.icon-button` hovers to is the ground it stands on. It comes up
-  to full strength instead. Its rule is written under `.content` rather than on its own, so what
-  it overrides is decided by specificity: a module class and a global one are otherwise a tie
-  broken by whichever stylesheet the bundler happens to emit last.
 
 ### Icons
 

@@ -127,7 +127,8 @@ const Help = () => (
           ten times running. Nothing in them is a word, and that is on purpose: fast typing is
           made of joins like these, and words only meet them in passing. Which kind comes next is
           left to chance, except right after a letter opens — then the next lesson is always its
-          combinations, before it goes into words. A message at the top says so as one starts.
+          combinations, before it goes into words. A note at the bottom says so as one starts,
+          except right after a letter opens, when the letter’s own card is in front of you.
           Any other combinations lesson gives half its joins to your weakest letter, the way a
           lesson of words does.
         </p>

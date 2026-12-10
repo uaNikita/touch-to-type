@@ -37,7 +37,7 @@ const Learn = () => {
 
   const { setGlobalMessage } = useActions();
 
-  // a lesson that is not words says so as it opens, in the bar that takes itself away — so a
+  // a lesson that is not words says so as it opens, in the toast that takes itself away — so a
   // line of `ed ed ed` is never a surprise. said here rather than when the lesson is built,
   // because every page's render builds one and only this page should speak for it
   const fresh = typed === '';

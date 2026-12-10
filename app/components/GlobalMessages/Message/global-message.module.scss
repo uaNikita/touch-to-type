@@ -1,63 +1,56 @@
-// one message carries one meaning — it announces, it does not report a failure — so it is set
-// in the inverse of the page rather than in a green that only ever meant "a banner". the ink
-// ground reads in both themes, which `green` with white text did not
+// a toast at the bottom, in the middle: a card on the page's own ground, lifted off a page of the
+// same colour by the hairline and the shadow. it was an ink bar across the top, which sat over
+// the header for five seconds, while a lesson's note is read with the line already in front of you
 .root {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  background-color: var(--tt-ink);
+  left: 50%;
+  bottom: var(--tt-space-5);
   z-index: 10;
+  width: max-content;
+  max-width: min(40rem, calc(100vw - 2 * var(--tt-space-4)));
+  overflow: hidden;
+  background-color: var(--tt-bg);
+  color: var(--tt-ink);
+  border: 1px solid var(--tt-rule);
+  border-radius: var(--tt-radius);
+  box-shadow: var(--tt-shadow);
+  opacity: 0;
+  transform: translate(-50%, var(--tt-space-3));
+  transition: opacity .3s linear, transform .3s ease-out;
 }
 
 .content {
-  max-width: 1440px;
-  min-width: 770px;
   display: flex;
   align-items: center;
-  position: relative;
-  margin-left: auto;
-  margin-right: auto;
-  padding: 14px 24px;
+  gap: var(--tt-space-3);
+  padding: var(--tt-space-3) var(--tt-space-3) var(--tt-space-3) var(--tt-space-4);
   font-size: var(--tt-text-sm);
-  color: var(--tt-bg);
-  opacity: 0;
-  transition: opacity .3s linear;
+  line-height: 1.45;
+}
+
+.text {
+  flex: 1;
 }
 
 .icon {
+  flex: none;
   width: 22px;
   font-size: 18px;
-  line-height: 22px;
-  margin-right: 14px;
+  color: var(--tt-gold-text);
   transform: scale(0);
   transition: transform .3s linear;
 }
 
-// the one control here that is not drawn in --tt-chrome: the bar is set in the inverse of the
-// page, so the ink `.icon-button` hovers to would be the ground it stands on. it comes up to
-// full strength instead, which is the same "this is a target" the others say with a box.
-// written under .content rather than on its own, so what it overrides is settled by
-// specificity — a module class and a global one are otherwise a tie broken by source order
-.content .close {
-  position: absolute;
-  top: 14px;
-  right: 24px;
-  color: var(--tt-bg);
-  opacity: 0.7;
-  transition: opacity .15s linear;
+.close {
+  flex: none;
   svg {
     width: 18px;
     height: 18px;
   }
-  &:hover, &:focus-visible {
-    color: var(--tt-bg);
-    opacity: 1;
-  }
 }
 
 // the countdown to its own dismissal. gold, like every other progress in this design, and it
-// is the one thing on the bar that is neither text nor a control
+// is the one thing on the toast that is neither text nor a control
 .progress {
   width: 0;
   height: 3px;
@@ -66,14 +59,15 @@
   left: 0;
   background: var(--tt-gold);
   transition: width 5s linear .1s;
-  &.entered {
-    width: 100%;
-  }
 }
 
 .entered {
   opacity: 1;
+  transform: translate(-50%, 0);
   .icon {
     transform: scale(1);
+  }
+  .progress {
+    width: 100%;
   }
 }

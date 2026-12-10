@@ -620,7 +620,7 @@ describe('the learn mode’s two kinds of lesson', () => {
       const { lesson } = store.getState().learn;
 
       expect(lesson.kind, 'the next lesson is built around the new letter').toBe('combinations');
-      expect(lesson.note, 'and says which letter it is for').toContain(opened);
+      expect(lesson.note, 'and says nothing, since the new letter’s card is up').toBeNull();
       expect(lesson.rest.split(' ').every(join => join.includes(opened))).toBe(true);
 
       lesson.rest.split('').forEach(character => {

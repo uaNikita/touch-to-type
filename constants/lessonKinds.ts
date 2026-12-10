@@ -24,8 +24,8 @@ export interface LessonKindSpec {
   // flatters — `ed ed ed` comes quicker than words do, and the arrow and /statistic would read
   // a lucky run of drills as progress
   recorded: boolean;
-  // one of these is said as the lesson opens. a kind with none opens without a word
-  notes: readonly string[];
+  // what is said as the lesson opens, or null for nothing
+  note: string | null;
 }
 
 export const LESSON_KINDS = {
@@ -34,7 +34,7 @@ export const LESSON_KINDS = {
     share: 2,
     minLevel: 1,
     recorded: true,
-    notes: [],
+    note: null,
   },
   // from level one, like the manuals' first `fjf jfj`: four of level one's eleven joins are words
   // already (at, it, to, ate), but ti, te, io and ea are not, and turn up only inside one
@@ -43,18 +43,9 @@ export const LESSON_KINDS = {
     share: 1,
     minLevel: 1,
     recorded: false,
-    notes: [
-      'The joins English leans on most, ten times each. Nothing here is a word, on purpose.',
-      'It stays out of your speed and the arrow, so there is no clock worth racing. '
-      + 'Take the joins slowly and cleanly.',
-      'th and he together are one join in every fifteen you will ever type in English.',
-      'Some of these are one finger moving twice, like ed or un — the slowest kind of join '
-      + 'there is, and the one most worth drilling.',
-      'Fast typists don’t type t, h, e. They type the, as one movement — and this is where '
-      + 'those movements get made.',
-      'Your letters score here like in any lesson. Only the speed is left out, because drills '
-      + 'flatter it.',
-    ],
+    // a toast is glanced at, so it says what the lesson is and nothing more
+    note: 'Combinations lesson. The letter combinations you type most, '
+      + 'and the ones that trip you up.',
   },
 } as const satisfies Record<string, LessonKindSpec>;
 
@@ -91,22 +82,8 @@ export const pickLessonKind = (level: number, random = Math.random()): LessonKin
 };
 
 // what is said as a lesson opens, or null for nothing. the first lesson after a letter opens says
-// which letter it is for; any other picks one of its kind's notes
-export const lessonNote = (
-  kind: LessonKind,
-  opened: string[] = [],
-  random = Math.random(),
-): string | null => {
-  const { name, notes } = LESSON_KINDS[kind];
-
-  if (opened.length) {
-    const [has, it, turns] = opened.length > 1 ? ['have', 'they', 'turn'] : ['has', 'it', 'turns'];
-
-    return `${name} lesson. ${opened.join(' and ')} ${has} just opened, so first come the `
-      + `joins ${it} ${turns} up in most — then ${it} go${opened.length > 1 ? '' : 'es'} into words.`;
-  }
-
-  return notes.length
-    ? `${name} lesson. ${notes[Math.floor(random * notes.length)]}`
-    : null;
-};
+// nothing: the card for the new letter is up at that moment, and a toast under it would be one
+// announcement too many
+export const lessonNote = (kind: LessonKind, opened: string[] = []): string | null => (
+  opened.length ? null : LESSON_KINDS[kind].note
+);
