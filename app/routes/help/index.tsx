@@ -123,7 +123,7 @@ const Help = () => (
           {' '}
           These are the joins English leans on most — <b>er</b>, <b>th</b>, <b>ing</b> — and the
           ones where a single finger has to move twice, like <b>ed</b> or <b>un</b>, each typed
-          three times running. Nothing in them is a word, and that is on purpose: fast typing is
+          five times running. Nothing in them is a word, and that is on purpose: fast typing is
           made of joins like these, and words only meet them in passing. Which kind comes next is
           left to chance, except right after a letter opens — then the next lesson is always its
           combinations, before it goes into words. A message at the top says so as one starts.

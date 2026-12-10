@@ -86,7 +86,7 @@ say why each of those is the rule rather than the obvious alternative.
 combinations.** Each lesson draws its kind at random by `share`, so from level two (`minLevel`)
 about one lesson in three is combinations, in no fixed order — random rather than a rhythm was
 a decision, not an oversight. The lesson after a letter opens is always `OPENING_KIND`, built only out of joins
-that carry the new letter. A combination lesson is each join typed `COMBINATION_REPEATS` (3) times
+that carry the new letter. A combination lesson is each join typed `COMBINATION_REPEATS` (5) times
 running, drawn from two sources, both cut to the unlocked letters: the language's
 `learnCombinations` (Norvig's fifty commonest bigrams and trigrams, a list because the word list
 has no counts) and the layout's one-finger pairs, which are worked out from `finger`/`hand` and

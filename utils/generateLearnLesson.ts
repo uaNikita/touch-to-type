@@ -37,9 +37,9 @@ type Generator = (options: Required<Omit<LessonOptions, 'kind'>>) => string;
 export const MAX_CHARS = 100;
 
 // how many times running a combination is typed. once is a fragment of a word; the drill is the
-// same join made again before the fingers have forgotten it. three keeps a lesson to about ten
-// different joins, which is enough to vary and few enough to repeat
-export const COMBINATION_REPEATS = 3;
+// same join made again before the fingers have forgotten it. three proved too few in use; five
+// leaves a lesson five or six different joins, which still varies
+export const COMBINATION_REPEATS = 5;
 
 // how many different joins the lesson after a letter opens is built from. every one carries the
 // new letter, so a few is all there is — d turns up in five of the frequency list's hundred
