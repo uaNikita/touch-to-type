@@ -113,9 +113,10 @@ const Help = () => (
 
         <p>
           Most lessons are made of real words, spelled only out of letters you have already met —
-          and half of every lesson belongs to the letter you are worst at. Half the words carry
-          it, however rare it is, so <b>q</b> gets as much of your time as <b>n</b> does, and the
-          other half still leans towards your next weak spots. You don’t have to notice this. It
+          and while any of them is still under 85, half of every lesson belongs to the one you
+          are worst at. Half the words carry it, however rare it is, so <b>q</b> gets as much of
+          your time as <b>n</b> does, and the other half still leans towards your next weak
+          spots. You don’t have to notice this. It
           just quietly follows you around.
         </p>
 
