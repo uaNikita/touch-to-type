@@ -79,8 +79,30 @@ often it was asked for and how often it was missed — and answers with the prog
 produced. It will not accept a level or a score.
 
 **`utils/generateLearnLesson.ts` weights whole words by their weakest letter**, and draws
-without replacement while anything is left in the pool — the comments beside `weigh` and the
-`unused` set say why each of those is the rule rather than the obvious alternative.
+without replacement while anything is left in the pool — the comments beside `weigh` and `fill`
+say why each of those is the rule rather than the obvious alternative.
+
+**A lesson is one of the kinds in `constants/lessonKinds.ts`, and there are two: words and
+combinations.** Each lesson draws its kind at random by `share`, so from level two (`minLevel`)
+about one lesson in three is combinations, in no fixed order — random rather than a rhythm was
+a decision, not an oversight. The lesson after a letter opens is always `OPENING_KIND`, built only out of joins
+that carry the new letter. A combination lesson is each join typed `COMBINATION_REPEATS` (3) times
+running, drawn from two sources, both cut to the unlocked letters: the language's
+`learnCombinations` (Norvig's fifty commonest bigrams and trigrams, a list because the word list
+has no counts) and the layout's one-finger pairs, which are worked out from `finger`/`hand` and
+kept only where real words contain them. Adding a kind is an entry in `LESSON_KINDS` and a
+generator in the `GENERATORS` table, which is typed over the kind names, so one without the
+other does not compile.
+
+**A kind that is not `recorded` scores its letters and nothing else.** Its tally goes to
+`POST /api/learn` like any lesson. It does not join `history`, so the arrow ignores it, and it is
+not written to `typing_sessions`. The reason is that a drill flatters speed — `ed ed ed` comes
+quicker than words — so, mixed in at random, it would move the arrow and `/statistic` with no
+change in the typing. The tiles read the lesson out of `learn.offRecord` with no arrow, until a
+recorded one finishes. A kind's `notes` are what the page says as one opens, through the global
+message bar. The note is picked when the lesson is built, so the render and the browser agree.
+The page says it rather than the store, because every document request builds a lesson and only
+`/` should speak for it.
 
 **A lesson is `MAX_CHARS` (100) characters**, and that number is the practice catalogue's
 `TEXT_MIN_LENGTH` on purpose: a lesson and a practice run are then comparable pieces of work,

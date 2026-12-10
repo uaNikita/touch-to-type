@@ -13,6 +13,8 @@ export interface HintContext {
   // the run the tile reads out, or nothing before the first one
   run: RunMetrics | null;
   trend: Trend | null;
+  // said in place of the arrow's sentence, when the run read out is one the arrow leaves out
+  note?: string;
   // what one run is called in the mode reading it out
   unit: 'lesson' | 'passage';
 }
@@ -45,16 +47,24 @@ const equals = (exact: boolean) => (exact ? '=' : '≈');
 const percent = (value: number) => `${value.toFixed(2)}%`;
 
 // the same sentence under all three sums, since one arrow rule covers them
-const ArrowNote = ({ trend, unit }: Pick<HintContext, 'trend' | 'unit'>) => (
-  <p className={styles.note}>
-    {trend
-      ? `The arrow compares your last ${trend.runs} ${unit}s with the ${trend.runs} before them.`
-      : `After ${TREND_MIN_RUNS * 2} ${unit}s an arrow turns up: your latest ${TREND_MIN_RUNS} `
-        + `against the ${TREND_MIN_RUNS} before them.`}
-  </p>
-);
+const ArrowNote = ({ trend, note, unit }: Pick<HintContext, 'trend' | 'note' | 'unit'>) => {
+  if (note) {
+    return <p className={styles.note}>{note}</p>;
+  }
 
-export const speedHint = ({ run, trend, unit }: HintContext) => {
+  return (
+    <p className={styles.note}>
+      {trend
+        ? `The arrow compares your last ${trend.runs} ${unit}s with the ${trend.runs} before them.`
+        : `After ${TREND_MIN_RUNS * 2} ${unit}s an arrow turns up: your latest ${TREND_MIN_RUNS} `
+          + `against the ${TREND_MIN_RUNS} before them.`}
+    </p>
+  );
+};
+
+export const speedHint = ({
+  run, trend, note, unit,
+}: HintContext) => {
   // the key that started the clock took no time of its own — see `wpmOf`
   const timed = run && Math.max(0, run.landed - 1);
   // two places, because one is coarse enough to move the wpm it is meant to explain
@@ -82,12 +92,14 @@ export const speedHint = ({ run, trend, unit }: HintContext) => {
         took no time and is left out. Time away from the line, and anything past five seconds of
         a pause, doesn’t count either.
       </p>
-      <ArrowNote trend={trend} unit={unit} />
+      <ArrowNote trend={trend} note={note} unit={unit} />
     </>
   );
 };
 
-export const accuracyHint = ({ run, trend, unit }: HintContext) => (
+export const accuracyHint = ({
+  run, trend, note, unit,
+}: HintContext) => (
   <>
     <Formula
       parts={[
@@ -101,11 +113,13 @@ export const accuracyHint = ({ run, trend, unit }: HintContext) => (
     <p className={styles.note}>
       Every key counts, spaces too, and every wrong one counts against you.
     </p>
-    <ArrowNote trend={trend} unit={unit} />
+    <ArrowNote trend={trend} note={note} unit={unit} />
   </>
 );
 
-export const scoreHint = ({ run, trend, unit }: HintContext) => {
+export const scoreHint = ({
+  run, trend, note, unit,
+}: HintContext) => {
   const wpm = run?.wpm.toFixed(2);
   const accuracy = run?.accuracy.toFixed(2);
   const product = run && (run.words * Number(wpm) * Number(accuracy)) / 100;
@@ -129,7 +143,7 @@ export const scoreHint = ({ run, trend, unit }: HintContext) => {
         Accuracy counts three times, since the first two only count keys you got right: 90%
         accurate earns about three quarters of the points, 80% barely half.
       </p>
-      <ArrowNote trend={trend} unit={unit} />
+      <ArrowNote trend={trend} note={note} unit={unit} />
     </>
   );
 };

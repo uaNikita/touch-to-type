@@ -6,9 +6,14 @@ import _ from 'lodash';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaults } from 'constants/defaultState';
-import { MASTERY_SAMPLES, MASTERY_THRESHOLD, lettersForLevel } from 'constants/learn';
+import {
+  MASTERY_SAMPLES, MASTERY_THRESHOLD, MAX_LEVEL, lettersForLevel, masteryOf, nextLetter,
+} from 'constants/learn';
+import { pickLessonKind } from 'constants/lessonKinds';
+import { keyboards } from 'constants/languages';
 import { ANONYMOUS_STATE } from 'constants/cookies';
-import { anonymousState, mergeState } from 'utils';
+import { anonymousState, generateLearnLesson, mergeState } from 'utils';
+import { COMBINATION_REPEATS, MAX_CHARS } from 'utils/generateLearnLesson';
 import { sessionFrom } from 'utils/session';
 
 import { actionsFor } from './actions';
@@ -461,7 +466,9 @@ describe('the learn mode', () => {
     // one lesson is a sample, so both figures are the average of several: the weighting is a
     // preference between words, not a guarantee about any single draw
     const averageShare = () => _.mean(
-      _.times(40, () => share(lessonFor(store.getState().user.keyboard, store.getState().learn))),
+      _.times(40, () => share(
+        lessonFor(store.getState().user.keyboard, store.getState().learn).text,
+      )),
     );
 
     // the letters are not evenly spread through english, so the comparison is against this
@@ -476,6 +483,88 @@ describe('the learn mode', () => {
 
     expect(averageShare(), 'the weak letter turns up more often than it did')
       .toBeGreaterThan(flat);
+  });
+});
+
+// the kinds of lesson Learn deals: words twice as often as combinations, combinations built out of
+// unlocked letters alone, and a drill that scores the letters without writing down its speed
+describe('the learn mode’s two kinds of lesson', () => {
+  const englishKeys = _.find(keyboards, { name: 'english' })!.keys;
+
+  it('deals words alone at level one, and combinations one time in three after it', () => {
+    expect([0, 0.5, 0.99].map(random => pickLessonKind(1, random)), 'nothing to combine yet')
+      .toStrictEqual(['words', 'words', 'words']);
+
+    // the shares are two to one, so the draw tips over two thirds of the way along
+    expect(pickLessonKind(2, 0.6)).toBe('words');
+    expect(pickLessonKind(2, 0.7)).toBe('combinations');
+    expect(pickLessonKind(MAX_LEVEL, 0.99)).toBe('combinations');
+  });
+
+  it('builds combinations out of unlocked letters, each join typed three times running', () => {
+    _.range(2, MAX_LEVEL + 1).forEach(level => {
+      const letters = lettersForLevel(level);
+      const allowed = new Set([...letters, ' ']);
+
+      _.times(10, () => {
+        const text = generateLearnLesson({
+          kind: 'combinations', language: 'english', keys: englishKeys, letters, mastery: [],
+        });
+
+        expect(text.length, `level ${level} has joins to drill`).toBeGreaterThan(50);
+        expect(text.length).toBeLessThanOrEqual(MAX_CHARS);
+        expect([...text].filter(character => !allowed.has(character)), `level ${level}`)
+          .toStrictEqual([]);
+
+        _.chunk(text.split(' '), COMBINATION_REPEATS).forEach(group => {
+          expect(new Set(group).size, `one join to a group: ${group.join(' ')}`).toBe(1);
+        });
+      });
+    });
+  });
+
+  it('drills a letter the moment it opens, scores it, and keeps the drill off the record', () => {
+    vi.useFakeTimers();
+
+    try {
+      const store = makeStore();
+      const bodies = postedBodies(store);
+
+      store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
+      init(store);
+
+      learnActions(store).processFinishLesson(lettersForLevel(1).map(character => ({
+        character, typed: MASTERY_SAMPLES, mistakes: 0,
+      })));
+
+      const opened = nextLetter(1)!;
+      const { lesson } = store.getState().learn;
+
+      expect(lesson.kind, 'the next lesson is built around the new letter').toBe('combinations');
+      expect(lesson.note, 'and says which letter it is for').toContain(opened);
+      expect(lesson.rest.split(' ').every(join => join.includes(opened))).toBe(true);
+
+      lesson.rest.split('').forEach(character => {
+        vi.advanceTimersByTime(200);
+
+        learnActions(store).typeCharacter(character);
+      });
+
+      const { learn } = store.getState();
+
+      expect(masteryOf(learn.letters, opened), 'its letters score like any lesson’s')
+        .toBeGreaterThan(0);
+      expect(learn.history, 'but it is not a run the arrow reads').toStrictEqual([]);
+      expect(learn.offRecord?.kind, 'the tiles read it out instead').toBe('combinations');
+      expect(learn.offRecord?.run.accuracy).toBe(100);
+      expect(bodies.some(body => _.isMatch(body as object, { mode: 'learn' })), 'nor written')
+        .toBe(false);
+      expect(store.getState().main.sessionStatistic.presses, 'and nothing rides into the next')
+        .toStrictEqual([]);
+    }
+    finally {
+      vi.useRealTimers();
+    }
   });
 });
 

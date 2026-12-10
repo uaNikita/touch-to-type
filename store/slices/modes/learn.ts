@@ -20,6 +20,8 @@ import { defaults } from 'constants/defaultState';
 import type { LearnState } from 'constants/defaultState';
 import { applyLesson, lettersForLevel } from 'constants/learn';
 import type { LearnProgress, LetterTally } from 'constants/learn';
+import { LESSON_KINDS, OPENING_KIND, lessonNote, pickLessonKind } from 'constants/lessonKinds';
+import type { LessonKind } from 'constants/lessonKinds';
 import { metricsOf, withRun } from 'constants/metrics';
 import type { Run } from 'constants/metrics';
 import type { KeyboardName } from 'constants/languages/types';
@@ -31,25 +33,50 @@ import type { Slice, Store } from '../../types';
 // cloned so that live state and constants/defaultState never share a nested object
 const initialState = (): LearnState => _.cloneDeep(defaults.learn);
 
+// a lesson as it is dealt: what kind it is, what the page says as it opens, and the text
+export interface Lesson {
+  kind: LessonKind;
+  note: string | null;
+  text: string;
+}
+
 // what the level and the scores spell on the layout currently chosen. a derivation rather
 // than an action: it reads state and writes none, so it has no business in the action bag —
 // `startNewLesson` is what puts the answer in the store.
 //
+// the kind is drawn here, unless letters have just opened: then it is the opening kind, built
+// around them. a kind with nothing to draw on is dealt as words instead.
+//
 // the keyboard's language rather than its name, the same way practice asks for a text:
 // russian's two layouts type the same russian. a layout with no word list answers with an
 // empty lesson, and the page says so rather than drilling letters that spell nothing
-export const lessonFor = (keyboard: KeyboardName, { level, letters }: LearnState): string => {
-  const language = _.find(keyboards, { name: keyboard })?.language;
+export const lessonFor = (
+  keyboard: KeyboardName,
+  { level, letters }: LearnState,
+  opened: string[] = [],
+): Lesson => {
+  const layout = _.find(keyboards, { name: keyboard });
 
-  if (!language) {
-    return '';
+  if (!layout) {
+    return { kind: 'words', note: null, text: '' };
   }
 
-  return generateLearnLesson({
-    language,
+  const options = {
+    language: layout.language,
+    keys: layout.keys,
     letters: lettersForLevel(level),
     mastery: letters,
-  });
+    opened,
+  };
+
+  const kind = opened.length ? OPENING_KIND : pickLessonKind(level);
+  const text = generateLearnLesson({ ...options, kind });
+
+  if (!text && kind !== 'words') {
+    return { kind: 'words', note: null, text: generateLearnLesson(options) };
+  }
+
+  return { kind, note: lessonNote(kind, opened), text };
 };
 
 // about how many letters a lesson holds. the rest of its characters are the spaces between
@@ -98,7 +125,7 @@ export interface LearnActions {
   setProgress: (progress: LearnProgress) => void;
   // a signed-in visitor's last lessons, from typing_sessions, which the arrow is read from
   setHistory: (runs: Run[]) => void;
-  setCurrentLesson: (lesson: string) => void;
+  setCurrentLesson: (lesson: Lesson) => void;
   // pushes this lesson's clock forward past time the surface was not listening
   discountRun: (ms: number) => void;
   // the surface was away for `ms`. the session's clock is the core's and this lesson's is
@@ -134,15 +161,21 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
   const setHistory: LearnActions['setHistory'] = runs => patch({ history: runs.map(metricsOf) });
 
-  // a new lesson zeroes what the last one counted, but not `history`: that is the reading the
-  // visitor is looking at while typing this one
-  const setCurrentLesson: LearnActions['setCurrentLesson'] = lesson => patch({
-    lesson: { typed: '', rest: lesson },
+  // a new lesson zeroes what the last one counted, but not `history` or `offRecord`: those are
+  // the reading the visitor is looking at while typing this one
+  const setCurrentLesson: LearnActions['setCurrentLesson'] = ({ kind, note, text }) => patch({
+    lesson: {
+      kind, note, typed: '', rest: text,
+    },
     tally: [],
     run: { startedAt: null, typed: 0, mistakes: 0 },
   });
 
-  const startNewLesson = () => setCurrentLesson(lessonFor(core().user.keyboard, core().learn));
+  const dealLesson = (opened: string[] = []) => setCurrentLesson(
+    lessonFor(core().user.keyboard, core().learn, opened),
+  );
+
+  const startNewLesson = () => dealLesson();
 
   // a lesson nobody has started typing has no clock to move
   const discountRun = (ms: number) => patch(
@@ -151,28 +184,35 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     }),
   );
 
-  const typeOnLesson = () => patch(({ lesson: { typed, rest } }) => ({
-    lesson: { typed: typed + rest[0], rest: rest.substring(1) },
+  const typeOnLesson = () => patch(({ lesson }) => ({
+    lesson: { ...lesson, typed: lesson.typed + lesson.rest[0], rest: lesson.rest.substring(1) },
   }));
 
   // the whole loop's turning point: the scores move, the level may unlock, the session is
   // written, and the next lesson is built from what that leaves
   const processFinishLesson: LearnActions['processFinishLesson'] = tally => {
-    const { level, letters, history, run } = core().learn;
+    const {
+      level, letters, history, run, lesson: { kind },
+    } = core().learn;
+
+    const { recorded } = LESSON_KINDS[kind];
 
     // read before the letters move, since until now the count may be standing in for it
     const tip = tipFor(core().learn);
 
-    // the finished lesson joins the history, which is what the tiles read out. a run nobody
-    // typed leaves it alone — nothing happened to report
+    // the finished lesson joins the history, which is what the tiles read out — or, for a kind
+    // that is not recorded, stands beside it for the tiles to read until a recorded one lands.
+    // a run nobody typed leaves both alone: nothing happened to report
     if (run.startedAt !== null && run.typed > 0) {
-      patch({
-        history: withRun(history, metricsOf({
-          typed: run.typed,
-          mistakes: run.mistakes,
-          ms: Date.now() - run.startedAt,
-        })),
+      const metrics = metricsOf({
+        typed: run.typed,
+        mistakes: run.mistakes,
+        ms: Date.now() - run.startedAt,
       });
+
+      patch(recorded
+        ? { history: withRun(history, metrics), offRecord: null }
+        : { offRecord: { kind, run: metrics } });
     }
 
     // applied here as well as on the server so the bar moves with the keystroke that finished
@@ -184,10 +224,13 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
     patch({ tip: tip + 1 });
 
-    core().processAddStatistic({ mode: 'learn' });
+    if (recorded) {
+      core().processAddStatistic({ mode: 'learn' });
+    }
 
     // and the statistic starts again, so the next lesson is its own row — which is what makes a
-    // row mean the same thing here as in practice, where one is a passage.
+    // row mean the same thing here as in practice, where one is a passage. a lesson that was not
+    // written is zeroed all the same, or its keystrokes would ride into the next one's row.
     //
     // **anything keyed on `sessionStatistic.start` has to reckon with it moving.** leaving this
     // out on the grounds that a sitting is one session the upsert keeps up to date holds only
@@ -214,8 +257,9 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
     // the next lesson is built from the progress in hand rather than from what the server is
     // about to confirm: waiting on a request would leave the visitor with nothing to type,
-    // and the two answers differ only if something else wrote in between
-    startNewLesson();
+    // and the two answers differ only if something else wrote in between. letters this lesson
+    // opened get the next one built around them
+    dealLesson(_.difference(lettersForLevel(progress.level), lettersForLevel(level)));
 
     return saved;
   };

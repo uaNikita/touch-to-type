@@ -27,10 +27,10 @@ const GlobalMessage = ({ message }: { message: string }) => {
   }, [close]);
 
   return (
-    // every message here arrives from a request rather than from anything the visitor just
-    // did, and it takes itself away after five seconds — so without a live region a screen
-    // reader is never told, and the one channel the app has for saying "that failed" says
-    // nothing at all. `status` rather than `alert`: it is announced at the next pause instead
+    // a message here arrives from a request or with a new lesson rather than from anything the
+    // visitor just did, and it takes itself away after five seconds — so without a live region
+    // a screen reader is never told, and the one channel the app has for saying "that failed"
+    // says nothing at all. `status` rather than `alert`: it is announced at the next pause instead
     // of interrupting, which is right for something that also carries successes
     <div className={styles.root} role="status">
       <div className={classNames(styles.content, { [styles.entered]: entered })}>

@@ -187,7 +187,9 @@ turned up instead.
 `processAddStatistic({ mode, textId })`. Practice writes at the last character of its text and
 Learn at the end of each lesson, and **both zero the statistic immediately after**, so a row is
 one run in either mode — which is what makes a lesson and a passage comparable, the thing the
-hundred-character bound exists for.
+hundred-character bound exists for. **A Learn lesson whose kind is not `recorded`
+(`constants/lessonKinds.ts` — combinations, today) is not written, and is zeroed all the
+same**, or its keystrokes would ride into the next lesson's row.
 
 Learn used to be left un-zeroed, on the grounds that a sitting was one session the upsert on
 `(user_id, started_at)` kept bringing up to date. That held only while `start` stood still, and

@@ -565,7 +565,8 @@ store/          index.ts (factory), react.tsx (StoreContext, useSelector, useAct
                 a hook per domain that has moved out), actions.ts (where those bags are
                 kept), bootstrap.ts (init and clearAppData), slices/.
 constants/      defaultState.ts, meta.ts (page copy + the meta tag builder), learn.ts
-                (the progression), metrics.ts (what a finished run is reported as),
+                (the progression), lessonKinds.ts (what kinds of lesson Learn deals, and
+                how often), metrics.ts (what a finished run is reported as),
                 texts.ts (the catalogue's bounds), race.ts + animals.json (the forty
                 drawings, which only components/Animal reads), and the per-language
                 keyboard data.
@@ -1115,7 +1116,8 @@ back to the ids that must be pressed, adding the opposite-hand Shift when it req
   where Race takes the core's alone — its clock is `Race.startedAt` on the server.
 - **A session is written when a run ends, and only then** — `processAddStatistic({ mode, textId })`
   — and both Learn and Practice zero the statistic immediately after, so a row is one run.
-  **Written only for a signed-in visitor.** Anything keyed on `sessionStatistic.start` has to
+  **Written only for a signed-in visitor**, and not for a Learn lesson whose kind is off the
+  record (`constants/lessonKinds.ts`). Anything keyed on `sessionStatistic.start` has to
   reckon with it moving.
 - **The loop reads `keydown` and `e.key`**, never `keypress`/`e.which`: `e.key` is the character
   the visitor's layout actually produced. `'Enter'` becomes `'\n'`; a key that is not a character

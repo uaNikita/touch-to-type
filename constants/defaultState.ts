@@ -2,6 +2,7 @@ import type { Socket } from 'socket.io-client';
 
 import type { KeyboardName } from './languages/types';
 import type { LetterMastery, LetterTally } from './learn';
+import type { LessonKind, OffRecordRun } from './lessonKinds';
 import type { RunMetrics } from './metrics';
 
 // the five slices seeded from here. `main` is the sixth and is not in this file: nothing
@@ -197,6 +198,12 @@ export interface LearnState {
   level: number;
   letters: LetterMastery[];
   lesson: {
+    // which of constants/lessonKinds.ts this one was dealt as, which decides whether it is
+    // recorded when it ends
+    kind: LessonKind;
+    // what the page says as it opens, picked when the lesson was built so the server's render
+    // and the browser's agree on it
+    note: string | null;
     typed: string;
     rest: string;
   };
@@ -214,6 +221,9 @@ export interface LearnState {
   // typing_sessions; an anonymous one's start with the sitting, since twenty runs would not fit
   // in the cookie
   history: RunMetrics[];
+  // the last finished lesson when its kind keeps it out of `history`, and null once a recorded
+  // one finishes after it. not persisted: it is the reading of one lesson, nothing more
+  offRecord: OffRecordRun | null;
   // how far along the learn mode's tips are, counted rather than kept in range: the page
   // takes it modulo however many there are. null until a lesson is finished this sitting — see
   // `tipFor` beside the learn actions. not persisted, and nothing new needs to be
@@ -304,6 +314,8 @@ export const defaults: DefaultState = {
     letters: [],
 
     lesson: {
+      kind: 'words',
+      note: null,
       typed: '',
       rest: '',
     },
@@ -317,6 +329,8 @@ export const defaults: DefaultState = {
     },
 
     history: [],
+
+    offRecord: null,
 
     tip: null,
   },

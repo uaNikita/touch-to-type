@@ -112,10 +112,27 @@ const Help = () => (
         </p>
 
         <p>
-          Lessons are made of real words rather than nonsense, spelled only out of letters you
-          have already met — and they lean towards your weak spots. The letter you are worst at
-          drags words containing it into the lesson up to five times as often as a letter you have
-          already nailed. You don’t have to notice this. It just quietly follows you around.
+          Most lessons are made of real words, spelled only out of letters you have already met —
+          and they lean towards your weak spots. The letter you are worst at drags words
+          containing it into the lesson up to five times as often as a letter you have already
+          nailed. You don’t have to notice this. It just quietly follows you around.
+        </p>
+
+        <p>
+          <strong>From level two, about one lesson in three is combinations instead.</strong>
+          {' '}
+          These are the joins English leans on most — <b>er</b>, <b>th</b>, <b>ing</b> — and the
+          ones where a single finger has to move twice, like <b>ed</b> or <b>un</b>, each typed
+          three times running. Nothing in them is a word, and that is on purpose: fast typing is
+          made of joins like these, and words only meet them in passing. Which kind comes next is
+          left to chance, except right after a letter opens — then the next lesson is always its
+          combinations, before it goes into words. A message at the top says so as one starts.
+        </p>
+
+        <p>
+          A combinations lesson moves your letter scores like any other. It stays out of the
+          speed arrow and your statistics, though: <b>ed ed ed</b> comes quicker than words do,
+          and it would flatter you.
         </p>
 
         <p>

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { copy, pageMeta } from 'constants/meta';
-import { useLearnActions, useSelector } from 'store/react';
+import { useActions, useLearnActions, useSelector } from 'store/react';
 import { tipFor } from 'store/slices/modes/learn';
 import { adviceAt, quoteAt } from 'constants/tips';
 import Actions from 'components/TypingActions';
@@ -20,11 +20,12 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.home);
 // they are on, rather than a grid of tiles asking them to choose one
 const Learn = () => {
   const {
-    level, letters, tip, typed, rest, keyboard,
+    level, letters, tip, note, typed, rest, keyboard,
   } = useSelector(({ learn, user }) => ({
     level: learn.level,
     letters: learn.letters,
     tip: tipFor(learn),
+    note: learn.lesson.note,
     typed: learn.lesson.typed,
     rest: learn.lesson.rest,
     keyboard: user.keyboard,
@@ -33,6 +34,19 @@ const Learn = () => {
   const {
     typeCharacter, updateCharToType, startNewLesson, discountAway,
   } = useLearnActions();
+
+  const { setGlobalMessage } = useActions();
+
+  // a lesson that is not words says so as it opens, in the bar that takes itself away — so a
+  // line of `ed ed ed` is never a surprise. said here rather than when the lesson is built,
+  // because every page's render builds one and only this page should speak for it
+  const fresh = typed === '';
+
+  useEffect(() => {
+    if (fresh && note) {
+      setGlobalMessage(note);
+    }
+  }, [fresh, note, setGlobalMessage]);
 
   // the lesson in hand was built for the layout that was active when it was built, and its
   // letters are that language's. changing the layout is the one thing that invalidates it —
