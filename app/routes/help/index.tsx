@@ -119,7 +119,7 @@ const Help = () => (
         </p>
 
         <p>
-          <strong>From level two, about one lesson in three is combinations instead.</strong>
+          <strong>About one lesson in three is combinations instead.</strong>
           {' '}
           These are the joins English leans on most — <b>er</b>, <b>th</b>, <b>ing</b> — and the
           ones where a single finger has to move twice, like <b>ed</b> or <b>un</b>, each typed

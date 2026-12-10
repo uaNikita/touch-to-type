@@ -83,7 +83,7 @@ without replacement while anything is left in the pool — the comments beside `
 say why each of those is the rule rather than the obvious alternative.
 
 **A lesson is one of the kinds in `constants/lessonKinds.ts`, and there are two: words and
-combinations.** Each lesson draws its kind at random by `share`, so from level two (`minLevel`)
+combinations.** Each lesson draws its kind at random by `share`, so from level one (`minLevel`)
 about one lesson in three is combinations, in no fixed order — random rather than a rhythm was
 a decision, not an oversight. The lesson after a letter opens is always `OPENING_KIND`, built only out of joins
 that carry the new letter. A combination lesson is each join typed `COMBINATION_REPEATS` (5) times

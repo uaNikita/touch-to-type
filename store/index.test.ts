@@ -33,6 +33,22 @@ const makeStore = (): AppStore => createAppStore(mergeState({}, defaults));
 const practiceActions = (store: AppStore) => actionsFor(store, createPracticeActions);
 const learnActions = (store: AppStore) => actionsFor(store, createLearnActions);
 
+const englishKeys = _.find(keyboards, { name: 'english' })!.keys;
+
+// a lesson's kind is drawn at random, and only words are recorded — so a test about what a
+// recorded lesson leaves behind deals itself one rather than taking the draw
+const dealWords = (store: AppStore) => {
+  const { level, letters } = store.getState().learn;
+
+  learnActions(store).setCurrentLesson({
+    kind: 'words',
+    note: null,
+    text: generateLearnLesson({
+      kind: 'words', language: 'english', keys: englishKeys, letters: lettersForLevel(level), mastery: letters,
+    }),
+  });
+};
+
 // collects what the store would have sent. the action is swapped out in place rather than
 // `fetch` being stubbed, because every action reaches the others through `get()`, which reads
 // the live state — and the request shape is fetch.ts's business rather than a caller's
@@ -377,6 +393,8 @@ describe('the learn mode', () => {
       init(store);
 
       const typeWholeLesson = () => {
+        dealWords(store);
+
         const { rest } = store.getState().learn.lesson;
 
         rest.split('').forEach(character => {
@@ -464,7 +482,8 @@ describe('the learn mode', () => {
     );
 
     // one lesson is a sample, so both figures are the average of several: the weighting is a
-    // preference between words, not a guarantee about any single draw
+    // preference between words or joins, not a guarantee about any single draw — and it holds
+    // whichever kind the lesson is dealt as
     const averageShare = () => _.mean(
       _.times(40, () => share(
         lessonFor(store.getState().user.keyboard, store.getState().learn).text,
@@ -489,20 +508,16 @@ describe('the learn mode', () => {
 // the kinds of lesson Learn deals: words twice as often as combinations, combinations built out of
 // unlocked letters alone, and a drill that scores the letters without writing down its speed
 describe('the learn mode’s two kinds of lesson', () => {
-  const englishKeys = _.find(keyboards, { name: 'english' })!.keys;
-
-  it('deals words alone at level one, and combinations one time in three after it', () => {
-    expect([0, 0.5, 0.99].map(random => pickLessonKind(1, random)), 'nothing to combine yet')
-      .toStrictEqual(['words', 'words', 'words']);
-
+  it('deals combinations one time in three, from the first level on', () => {
     // the shares are two to one, so the draw tips over two thirds of the way along
-    expect(pickLessonKind(2, 0.6)).toBe('words');
-    expect(pickLessonKind(2, 0.7)).toBe('combinations');
-    expect(pickLessonKind(MAX_LEVEL, 0.99)).toBe('combinations');
+    _.range(1, MAX_LEVEL + 1).forEach(level => {
+      expect(pickLessonKind(level, 0.6), `level ${level}`).toBe('words');
+      expect(pickLessonKind(level, 0.7), `level ${level}`).toBe('combinations');
+    });
   });
 
-  it('builds combinations out of unlocked letters, each join typed three times running', () => {
-    _.range(2, MAX_LEVEL + 1).forEach(level => {
+  it('builds combinations out of unlocked letters, each join typed five times running', () => {
+    _.range(1, MAX_LEVEL + 1).forEach(level => {
       const letters = lettersForLevel(level);
       const allowed = new Set([...letters, ' ']);
 
@@ -637,6 +652,7 @@ describe('the session clock', () => {
 
     store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
     init(store);
+    dealWords(store);
 
     store.getState().setStartTypingTime(1_000);
     store.getState().addTouch('e', 'e');

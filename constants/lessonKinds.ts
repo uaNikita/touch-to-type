@@ -36,12 +36,12 @@ export const LESSON_KINDS = {
     recorded: true,
     notes: [],
   },
-  // level one's five letters spell words that are combinations already — at, it, to, tea — so
-  // a lesson of them would add nothing there
+  // from level one, like the manuals' first `fjf jfj`: four of level one's eleven joins are words
+  // already (at, it, to, ate), but ti, te, io and ea are not, and turn up only inside one
   combinations: {
     name: 'Combinations',
     share: 1,
-    minLevel: 2,
+    minLevel: 1,
     recorded: false,
     notes: [
       'The joins English leans on most, five times each. Nothing here is a word, on purpose.',
