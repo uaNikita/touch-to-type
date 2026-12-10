@@ -1,5 +1,23 @@
 import { defineConfig } from 'vitest/config';
 
+// **a current directory spelled `c:\` rather than `C:\` cannot run a single test, so it stops
+// here in words that say why.** windows ignores the case of a drive letter and node does not: it
+// keys a module by its url, so the runner vitest's worker starts through `file:///c:/…` and the
+// one a test file's `import 'vitest'` reaches through `file:///C:/…` are two copies, and the
+// test's was never started. vitest's own words for that are `Cannot read properties of undefined
+// (reading 'config')` at the first `describe` of every file, which points nowhere near it. vs
+// code spells the workspace `c:\`, so a shell it opens can start there. `root` does not help in
+// either case — the worker's own path already carries the small letter (vitest-dev/vitest#5251)
+const cwd = process.cwd();
+
+if (/^[a-z]:/.test(cwd)) {
+  throw new Error(
+    `vitest cannot start from ${cwd}: with a lowercase drive letter it loads itself twice and `
+    + `every test fails. Re-enter the directory as ${cwd[0].toUpperCase()}${cwd.slice(1)} — in `
+    + 'git bash, cd / and then back — and run it again.',
+  );
+}
+
 // its own file rather than a `test` key in vite.config.mjs, because that config is now built
 // around react-router's plugin — which transforms route modules and has no business running
 // here. all either project needs from it is the path aliases.

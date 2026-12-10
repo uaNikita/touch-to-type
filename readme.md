@@ -250,6 +250,7 @@ echo '/swapfile none swap sw 0 0' >> /etc/fstab
 | page renders but typing does nothing | likely a hydration mismatch — check the browser console |
 | the browser says the site can't be reached, and the log has said `listening` at some point | the process was restarted after that line, and a restart closes the port for as long as it takes Vite to come back up. Check the log for `Restarting` — nothing in `npm start` should be doing that any more |
 | the first request takes a minute, and the log fills with `[react-router] Config saved` | react-router's watcher is pointed at too much — check that `appDirectory` in `react-router.config.ts` still says `app` |
+| `vitest cannot start from c:\…`, or every test file failing at its first `describe` with `Cannot read properties of undefined (reading 'config')` | the current directory is spelled with a lowercase drive letter. Windows ignores the case and node does not, so vitest loads itself twice. Re-enter the directory as `C:\…` — in Git Bash, `cd /` and back |
 | `EPERM: rmdir '.react-router/types/…'` | typegen could not clear its old tree, usually right after a route was renamed or removed and something still had the old `.d.ts` open. Stop the server, delete `.react-router`, start again |
 
 ## Vocabulary
