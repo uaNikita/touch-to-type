@@ -17,6 +17,8 @@
   opacity: 0;
   transform: translate(-50%, var(--tt-space-3));
   transition: opacity .3s linear, transform .3s ease-out;
+  // it stands over the keyboard and its gear, so until it has come in it is not there to a click
+  pointer-events: none;
 }
 
 .content {
@@ -64,6 +66,7 @@
 .entered {
   opacity: 1;
   transform: translate(-50%, 0);
+  pointer-events: auto;
   .icon {
     transform: scale(1);
   }
