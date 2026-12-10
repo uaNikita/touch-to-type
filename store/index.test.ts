@@ -7,14 +7,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaults } from 'constants/defaultState';
 import {
-  MASTERY_SAMPLES, MASTERY_THRESHOLD, MAX_LEVEL, lettersForLevel, masteryOf, nextLetter,
+  LESSON_EVIDENCE, MASTERY_SAMPLES, MASTERY_THRESHOLD, MAX_LEVEL, lettersForLevel, masteryOf,
+  nextLetter,
 } from 'constants/learn';
 import { pickLessonKind } from 'constants/lessonKinds';
 import { keyboards } from 'constants/languages';
 import { ANONYMOUS_STATE } from 'constants/cookies';
 import { anonymousState, generateLearnLesson, mergeState } from 'utils';
 import {
-  COMBINATION_REPEATS, LESSON_LINES, LINE_CHARS, MAX_CHARS,
+  COMBINATION_REPEATS, FOCUS_SHARE, LESSON_LINES, LINE_CHARS, MAX_CHARS, focusOf,
 } from 'utils/generateLearnLesson';
 import { sessionFrom } from 'utils/session';
 
@@ -493,7 +494,7 @@ describe('the learn mode', () => {
     );
 
     // the letters are not evenly spread through english, so the comparison is against this
-    // same letter's share when nothing is weighted rather than against 1/n
+    // same letter's share before it went badly rather than against 1/n
     const flat = averageShare();
 
     // everything mastered but one, which has been missed every time it was asked for
@@ -504,6 +505,45 @@ describe('the learn mode', () => {
 
     expect(averageShare(), 'the weak letter turns up more often than it did')
       .toBeGreaterThan(flat);
+  });
+
+  it('gives half of every lesson to the weakest letter, however rare it is', () => {
+    // level 21 has just opened q, which seventeen words carry against n's two hundred, and
+    // everything before it is done
+    const letters = lettersForLevel(21);
+    const rare = letters.at(-1)!;
+    const mastery = letters.filter(letter => letter !== rare).map(character => ({
+      character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, mastery: 100,
+    }));
+
+    expect(focusOf(letters, mastery)).toBe(rare);
+
+    const words = _.times(20, () => generateLearnLesson({
+      kind: 'words', language: 'english', keys: englishKeys, letters, mastery,
+    }).split(' ')).flat();
+
+    const share = words.filter(word => word.includes(rare)).length / words.length;
+
+    expect(share, 'about half the words carry it').toBeGreaterThan(FOCUS_SHARE - 0.15);
+    expect(share).toBeLessThan(FOCUS_SHARE + 0.15);
+
+    // the frequency list has no join with q in it, so these are the ones taken from the words
+    const drills = _.times(20, () => generateLearnLesson({
+      kind: 'combinations', language: 'english', keys: englishKeys, letters, mastery,
+    }));
+
+    expect(_.mean(drills.map(text => text.split(rare).length - 1)), 'and so do the joins')
+      .toBeGreaterThan(LESSON_EVIDENCE);
+  });
+
+  it('leans on the newest of the letters tied at the bottom, and on none once all are done', () => {
+    const letters = lettersForLevel(1);
+
+    expect(focusOf(letters, [])).toBe(letters.at(-1));
+
+    expect(focusOf(letters, letters.map(character => ({
+      character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, mastery: MASTERY_THRESHOLD,
+    })))).toBeNull();
   });
 });
 

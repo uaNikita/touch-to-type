@@ -121,7 +121,7 @@ draws whatever list the page hands it — `SECTIONS` at the top of the route mod
 markup it describes, and only kept in step with it by hand: a section added to one and not the
 other is invisible in the rail. It is also the one
 page written to be *read*: friendly rather than
-terse, and every number in it (five letters at level one, 22 levels, mastery at 80, 100–200
+terse, and every number in it (five letters at level one, 22 levels, mastery at 85, a hundred touches a letter, 100–200
 characters a passage, 90% accuracy worth ~three quarters of the score) is the number
 `constants/learn.ts`,
 `constants/texts.ts` and `constants/metrics.ts` actually use, so a threshold changed there is a

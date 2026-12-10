@@ -113,9 +113,10 @@ const Help = () => (
 
         <p>
           Most lessons are made of real words, spelled only out of letters you have already met —
-          and they lean towards your weak spots. The letter you are worst at drags words
-          containing it into the lesson up to five times as often as a letter you have already
-          nailed. You don’t have to notice this. It just quietly follows you around.
+          and half of every lesson belongs to the letter you are worst at. Half the words carry
+          it, however rare it is, so <b>q</b> gets as much of your time as <b>n</b> does, and the
+          other half still leans towards your next weak spots. You don’t have to notice this. It
+          just quietly follows you around.
         </p>
 
         <p>
@@ -127,6 +128,8 @@ const Help = () => (
           made of joins like these, and words only meet them in passing. Which kind comes next is
           left to chance, except right after a letter opens — then the next lesson is always its
           combinations, before it goes into words. A message at the top says so as one starts.
+          Any other combinations lesson gives half its joins to your weakest letter, the way a
+          lesson of words does.
         </p>
 
         <p>
@@ -138,22 +141,29 @@ const Help = () => (
         <p>
           <strong>Every letter carries a score out of 100.</strong> After each lesson it moves
           towards how you have just typed that letter — roughly 40% what you did now, 60% what you
-          did before — so a single bad lesson bends the number without deciding it, and a good run
-          counts for something. New letters need mileage: the score is held down until you have
-          typed the letter around twenty times, so two lucky hits can’t promote you.
+          did before, and less when the lesson only had a few of it. So a single bad lesson bends
+          the number without deciding it, one slip on a rare letter barely moves it, and a good
+          run counts for something.
         </p>
 
         <p>
-          <strong>Reach 80 on every letter you have unlocked, and the next letter opens.</strong>
+          New letters need mileage: the score is held down until you have typed the letter a
+          hundred times. That is about five lessons for each new one, and it is meant to be — a
+          letter you have typed a hundred times is one your fingers know, not one you got lucky
+          with.
+        </p>
+
+        <p>
+          <strong>Reach 85 on every letter you have unlocked, and the next letter opens.</strong>
           {' '}
-          That is the entire condition. No keystroke quota, nothing keyed off speed — type at
-          whatever pace is honest for you today. Accuracy is what is being measured, and speed
-          turns up on its own afterwards. It always does.
+          That is the entire condition, and nothing in it is keyed off speed — type at whatever
+          pace is honest for you today. Accuracy is what is being measured, and speed turns up on
+          its own afterwards. It always does.
         </p>
 
         <p>
           <strong>And a level is never taken back.</strong> Scores go down as well as up, which is
-          the point of weighting recent lessons — but a letter slipping under 80 only means the
+          the point of weighting recent lessons — but a letter slipping under 85 only means the
           next lessons will drill it, not that you lose what you earned. A really good lesson can
           even open more than one letter at once. Either way, a card shows you what opened: the
           letter, the finger that reaches it, and a few of the words it brings.

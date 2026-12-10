@@ -17,21 +17,31 @@ export const INITIAL_LETTERS = 5;
 // the last level, where every letter is unlocked
 export const MAX_LEVEL = LETTER_ORDER.length - INITIAL_LETTERS + 1;
 
-// what a letter has to reach, out of 100, before it stops holding the level back
-export const MASTERY_THRESHOLD = 80;
+// what a letter has to reach, out of 100, before it stops holding the level back. it was 80, and
+// a letter missed one time in five is not one a visitor knows yet
+export const MASTERY_THRESHOLD = 85;
 
 // how much of the new lesson's accuracy replaces what came before it. high enough that a bad
 // run shows immediately, low enough that one shaky lesson does not undo a week — and it is
 // what lets a visitor recover from old mistakes rather than carrying them forever
 export const RECENCY_WEIGHT = 0.4;
 
+// how many touches of a letter one lesson needs to move its accuracy by the whole of
+// RECENCY_WEIGHT; fewer move it by that share. a lesson with a single x in it is one keystroke of
+// evidence, and when it moved the score as far as forty did, one slip there sank x under the
+// threshold and held the level for no reason the visitor could see
+export const LESSON_EVIDENCE = 10;
+
 // how many touches a letter needs before its accuracy counts in full. without this a letter
 // typed correctly twice would sit at 100 and unlock the next level on the spot; with it, the
-// score eases in. it is a confidence factor, not a quota — 20 touches is a lesson or two
-export const MASTERY_SAMPLES = 20;
+// score eases in. it was 20, which the lesson that opens a letter — forty-odd touches of it —
+// passed in one go, so an accurate visitor went from level 2 to 22 in twenty-one lessons. a
+// hundred is about five lessons of real practice per letter, rare or common, because every lesson
+// gives half its room to the weakest letter (utils/generateLearnLesson.ts)
+export const MASTERY_SAMPLES = 100;
 
-// how much more often a word carrying a weak letter is drawn. the weakest letter in the set
-// ends up roughly WEAKNESS_BOOST+1 times as likely to appear as a mastered one
+// how much more often a word carrying a weak letter is drawn, inside each half of the lesson: the
+// focus letter's half and the rest. it is what spreads the rest towards the second-weakest
 export const WEAKNESS_BOOST = 4;
 
 // what the mode knows about one letter. `accuracy` is the recency-weighted share of touches
@@ -123,8 +133,10 @@ const foldTally = (previous: LetterMastery | undefined, tally: LetterTally): Let
 
   // a letter met for the first time takes the lesson's own accuracy rather than easing
   // towards it from a number nobody earned
+  const weight = RECENCY_WEIGHT * Math.min(1, tally.typed / LESSON_EVIDENCE);
+
   const accuracy = previous
-    ? previous.accuracy * (1 - RECENCY_WEIGHT) + lessonAccuracy * RECENCY_WEIGHT
+    ? previous.accuracy * (1 - weight) + lessonAccuracy * weight
     : lessonAccuracy;
 
   return {

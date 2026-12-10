@@ -53,6 +53,21 @@ export const COMBINATION_REPEATS = 10;
 // new letter, so a few is all there is — d turns up in five of the frequency list's hundred
 const OPENING_JOINS = 6;
 
+// the share of a lesson's pieces that carry its focus letter — the unlocked letter going worst.
+// weighting alone was not enough: a word with q in it was drawn five times as often as one
+// without, and with seventeen q words against six hundred others that still left a lesson about
+// three of them, where n, in two hundred words, got twenty. a fixed share gives a rare letter
+// the same practice as a common one
+export const FOCUS_SHARE = 0.5;
+
+// the unlocked letter with the lowest score, while any is under the threshold. a tie goes to the
+// later letter in the curriculum, which is the newer and the rarer
+export const focusOf = (letters: string[], mastery: LetterMastery[]): string | null => {
+  const weakest = _.minBy([...letters].reverse(), letter => masteryOf(mastery, letter));
+
+  return weakest !== undefined && masteryOf(mastery, weakest) < MASTERY_THRESHOLD ? weakest : null;
+};
+
 // 0 for a letter at or past the threshold, 1 for one never typed. a letter that is done
 // weighs nothing extra — it still turns up inside the words the weak ones live in
 const weaknessOf = (mastery: LetterMastery[], character: string) => (
@@ -110,42 +125,58 @@ const place = (layout: Layout, piece: string, lineChars: number, lines: number):
 };
 
 // pieces drawn in proportion to their weights until no more fit on the lines. a piece is not
-// drawn twice while anything else is left, which is what keeps a level with fifteen words in it
-// from reading as the same three over and over. an early level runs the pool dry inside one
-// lesson and starts it over, so the repeats are spread rather than clumped.
+// drawn twice while anything else in its pool is left, which is what keeps a level with fifteen
+// words in it from reading as the same three over and over. an early level runs the pool dry
+// inside one lesson and starts it over, so the repeats are spread rather than clumped.
 //
 // a piece that no longer fits is set aside rather than ending the lesson, so a shorter one can
 // take the room left on the last line: the room only ever shrinks, so it will not fit later
 // either. a piece is never cut — a lesson cut mid-word asks for something that is not a word.
 //
-// `filler`, given the last piece, names a word to repeat into whatever room is left at the end,
-// as many times as it fits
+// with a `focus`, the pieces that carry the focus letter and the rest are two pools, and each
+// draw takes from the focus letter's with FOCUS_SHARE. each starts over on its own when drawn dry,
+// so a rare letter's few words come round again inside one lesson while the rest are still
+// unread — the repeats there are the practice.
+interface FillOptions {
+  // given the last piece, names a word to repeat into whatever room is left at the end, as many
+  // times as it fits
+  filler?: (last: string) => string;
+  focus?: (piece: string) => boolean;
+}
+
 const fill = (
   pool: string[],
   weights: number[],
   maxChars: number,
-  filler?: (last: string) => string,
+  { filler, focus }: FillOptions = {},
 ): string => {
   const lineChars = Math.min(LINE_CHARS, maxChars);
   const lines = Math.ceil(maxChars / lineChars);
 
   const unused = new Set(pool.keys());
   const tooLong = new Set<number>();
+  const fits = (index: number) => !tooLong.has(index);
+
+  // without a focus the first is empty, and the rest is the whole pool
+  const [focused, others] = _.partition([...pool.keys()], index => focus?.(pool[index]) ?? false);
 
   const pieces: string[] = [];
   let layout: Layout = { line: 1, used: 0 };
 
   for (;;) {
-    if (![...unused].some(i => !tooLong.has(i))) {
-      pool.forEach((_piece, index) => unused.add(index));
-    }
+    const open = [focused, others].filter(stratum => stratum.some(fits));
 
-    const available = [...unused].filter(i => !tooLong.has(i));
-
-    if (!available.length) {
+    if (!open.length) {
       break;
     }
 
+    const stratum = open.length > 1 && Math.random() >= FOCUS_SHARE ? open[1] : open[0];
+
+    if (!stratum.some(index => unused.has(index) && fits(index))) {
+      stratum.forEach(index => unused.add(index));
+    }
+
+    const available = stratum.filter(index => unused.has(index) && fits(index));
     const index = available[pickWeighted(available.map(i => weights[i]))];
     const next = place(layout, pool[index], lineChars, lines);
 
@@ -274,17 +305,28 @@ const wordsLesson: Generator = ({
     return '';
   }
 
+  const focus = focusOf(letters, mastery);
+
   // recomputed per lesson rather than cached, because the whole point is that it moves with
   // the scores — and the pool is a few hundred words at most
-  return fill(pool, pool.map(word => weigh(word, mastery)), maxChars);
+  return fill(pool, pool.map(word => weigh(word, mastery)), maxChars, {
+    focus: focus ? word => word.includes(focus) : undefined,
+  });
 };
 
 // each join typed COMBINATION_REPEATS times running — `ed ed ed de de de` — and weighted like
-// words are. a lesson for letters just opened is not weighted: every join in it carries them
+// words are. a lesson for letters just opened is not weighted: every join in it carries them.
+// any other gives half its room to the focus letter, as words do — and since the frequency list
+// has nothing for x or q, its joins are taken from the words, the way the opening lesson's are
 const combinationsLesson: Generator = ({
   language, keys, letters, mastery, opened, maxChars,
 }) => {
-  const joins = combinationsForLetters(language, keys, letters, opened);
+  const focus = opened.length ? null : focusOf(letters, mastery);
+
+  const joins = _.uniq([
+    ...combinationsForLetters(language, keys, letters, opened),
+    ...(focus ? combinationsForLetters(language, keys, letters, [focus]) : []),
+  ]);
 
   if (!joins.length) {
     return '';
@@ -302,7 +344,10 @@ const combinationsLesson: Generator = ({
     return from[pickWeighted(from.map(weightOf))];
   };
 
-  return fill(pool, joins.map(weightOf), maxChars, filler);
+  return fill(pool, joins.map(weightOf), maxChars, {
+    filler,
+    focus: focus ? piece => piece.includes(focus) : undefined,
+  });
 };
 
 // typed over every kind, so a kind added to constants/lessonKinds.ts without a generator here is

@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   INITIAL_LETTERS,
+  LESSON_EVIDENCE,
   LETTER_ORDER,
   MASTERY_SAMPLES,
   MASTERY_THRESHOLD,
@@ -67,7 +68,9 @@ describe('mastery', () => {
   });
 
   it('follows recent lessons, so an old mistake fades', () => {
-    const bad = applyLesson(start, [{ character: 'e', typed: MASTERY_SAMPLES, mistakes: 10 }]);
+    const bad = applyLesson(start, [
+      { character: 'e', typed: MASTERY_SAMPLES, mistakes: MASTERY_SAMPLES / 2 },
+    ]);
 
     expect(masteryOf(bad.letters, 'e')).toBe(50);
 
@@ -80,6 +83,22 @@ describe('mastery', () => {
 
     expect(masteryOf(recovered.letters, 'e'), 'and a few of them undo it')
       .toBeGreaterThanOrEqual(MASTERY_THRESHOLD);
+  });
+
+  it('moves a score by as much as the lesson says about the letter', () => {
+    const solid = applyLesson(start, clean(['e']));
+
+    const once = applyLesson(solid, [{ character: 'e', typed: 1, mistakes: 1 }]);
+
+    expect(masteryOf(once.letters, 'e'), 'one slip is one keystroke of evidence')
+      .toBeGreaterThanOrEqual(MASTERY_THRESHOLD);
+
+    const often = applyLesson(solid, [
+      { character: 'e', typed: LESSON_EVIDENCE, mistakes: LESSON_EVIDENCE },
+    ]);
+
+    expect(masteryOf(often.letters, 'e'), 'a lesson of slips is a lesson of them')
+      .toBeLessThan(MASTERY_THRESHOLD);
   });
 
   it('keeps the totals whatever the score does', () => {

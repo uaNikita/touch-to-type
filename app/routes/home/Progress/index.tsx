@@ -54,7 +54,8 @@ const seededMastery = (letters: LetterMastery[]) => {
 };
 
 // only what the bar cannot show: that the score is capped by mileage rather than by accuracy —
-// and only while that cap is what keeps it under 80. how far it is from 80 is the bar's own job
+// and only while that cap is what keeps it under the threshold. how far it is from the threshold
+// is the bar's own job
 const noteFor = ({ mastery, typed }: LetterMastery) => {
   if (mastery >= MASTERY_THRESHOLD || typed >= MASTERY_SAMPLES) {
     return null;

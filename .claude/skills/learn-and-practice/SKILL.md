@@ -30,11 +30,21 @@ all.** No keystroke quota, and nothing keyed off speed — a visitor types at th
 and the same words per minute mean different things at level 3 and level 20. Accuracy and recent
 consistency are what mastery is.
 
-Three numbers shape how a score behaves — **`RECENCY_WEIGHT`** (how much of a new lesson's
-accuracy replaces what came before), **`MASTERY_SAMPLES`** (the confidence factor, so a letter
-typed correctly twice cannot unlock the next level on the spot) and **`WEAKNESS_BOOST`** (how
-much more often a word carrying a weak letter is drawn). `constants/learn.ts` holds the values
-and says beside each what it buys; don't copy the numbers here, where they can only go stale.
+Four numbers shape how a score behaves — **`RECENCY_WEIGHT`** (how much of a new lesson's
+accuracy replaces what came before), **`LESSON_EVIDENCE`** (how many touches a lesson needs to
+move a letter by all of that, so one slip on a rare letter is one keystroke's worth),
+**`MASTERY_SAMPLES`** (the confidence factor, so a letter typed correctly twice cannot unlock the
+next level on the spot) and **`WEAKNESS_BOOST`** (how much more often a word carrying a weak
+letter is drawn). `constants/learn.ts` holds the values and says beside each what it buys; don't
+copy the numbers here, where they can only go stale.
+
+**A level is meant to take work, and that was a decision.** With the confidence factor small
+enough for one lesson to pass, the lesson that opens a letter — forty-odd touches of it — passed
+it every time, so the next lesson opened another letter, and an accurate visitor went from level
+2 to 22 in twenty-one lessons of nothing but combinations. The numbers in `learn.ts` are set,
+by simulating the climb, so that each letter takes about five lessons, rare or common, and the
+alphabet about a hundred and ten at perfect accuracy. A learner missing one key in ten takes
+about twice that, and one near the threshold stalls — which is the threshold doing its job.
 
 **A letter opening is marked by a card** — `routes/home/NewLetter`, a modal with the letter as a
 cap, where it sits on the board, the finger that reaches it and a few words it brings. It is a
@@ -80,7 +90,13 @@ produced. It will not accept a level or a score.
 
 **`utils/generateLearnLesson.ts` weights whole words by their weakest letter**, and draws
 without replacement while anything is left in the pool — the comments beside `weigh` and `fill`
-say why each of those is the rule rather than the obvious alternative.
+say why each of those is the rule rather than the obvious alternative. **On top of the weights,
+half of every lesson carries the focus letter** — `focusOf`, the unlocked letter going worst —
+through `FOCUS_SHARE`: the focus letter's pieces and the rest are two pools, drawn from by that
+share. Weighting alone gave q about three words a lesson against n's twenty, since seventeen
+words carry q and two hundred carry n; with the share, every letter gets about the same
+practice, and the same number of lessons. A combinations lesson does it too, taking a rare
+letter's joins from the words the way the opening lesson does.
 
 **A lesson is one of the kinds in `constants/lessonKinds.ts`, and there are two: words and
 combinations.** Each lesson draws its kind at random by `share`, so from level one (`minLevel`)
