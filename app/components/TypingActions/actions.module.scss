@@ -11,4 +11,12 @@
   gap: var(--tt-space-3);
   z-index: 2;
   margin: 30px auto 0;
+  // the row is full-width and sits over Learn's advice, which hangs into its empty right half on a
+  // wide window — so the empty part lets the pointer through to the advice's link. raising the
+  // advice instead would put it over the hover cards, which open upwards into the same room
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
 }
