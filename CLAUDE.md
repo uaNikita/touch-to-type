@@ -735,7 +735,7 @@ those icons sit in a row of their own rather than in a line of text.
 
 **Don't introduce an icon font.** Every url a stylesheet names is a file the bundler emits, so
 one here meant 2.6 MB of webfonts shipped to draw twelve icons. Lucide is tree-shaken: what ships
-is the seventeen drawings and nothing else.
+is the drawings the tree imports and nothing else.
 
 ### Styling and the design system
 
@@ -1183,8 +1183,9 @@ page besides the learn mode — `constants/meta.ts` keeps a `copy.home` and no `
 because the title `/` carries is the site's own even when the page under it is a lesson.
 **`/guide`, `/help` and `/privacy` are written to be read, and the `help-copy` skill carries all
 three** — the voice, and how each is built. `/guide` is how to practise, and every claim on it
-is a study's, named where it is made; its section ids live in `constants/guide.ts` because the
-Learn advice links into them. Two rules from the skill reach further than the pages: `/help`'s section
+is a study's — named in a comment in the route module rather than on the page, which is advice
+and not a paper; its card ids live in `constants/guide.ts` because the Learn advice links into
+them. Two rules from the skill reach further than the pages: `/help`'s section
 ids are a contract with the mode names, because `ModeHead` builds the only link to it as
 `/help#<name lowercased>`; and **a column that holds something about a person is a paragraph on
 `/privacy`**, which is why adding one without touching that page is how it comes to be untrue.

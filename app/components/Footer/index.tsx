@@ -5,7 +5,7 @@ import Email from '../Email';
 
 import styles from './footer.module.scss';
 
-// four things separated by dots, centred, with no rule above them. it had a hairline and a
+// five things separated by dots, centred, with no rule above them. it had a hairline and a
 // left-to-right row before this, and before that three centred lines led by the copyright —
 // a footer that announced itself before it offered anything.
 //

@@ -1,7 +1,7 @@
 import getConfig from '../../server/config.mts';
 
-// the pages worth arriving at from a search: the three modes, and the two pages written to be
-// read. the rest is behind an account, a form or a redirect, and the options are reached from
+// the pages worth arriving at from a search: the three modes, and the three pages written to
+// be read. the rest is behind an account, a form or a redirect, and the options are reached from
 // the gear beside the line far more than from anywhere else. a page added to the header belongs
 // here too
 const PATHS = ['/', '/practice', '/race', '/guide', '/help', '/privacy'];
