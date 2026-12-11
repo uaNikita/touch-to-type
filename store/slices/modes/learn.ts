@@ -15,7 +15,7 @@ import _ from 'lodash';
 import type { StoreApi } from 'zustand/vanilla';
 
 import { anonymousState, generateLearnLesson } from 'utils';
-import { MAX_CHARS } from 'utils/generateLearnLesson';
+import { FIRST_CHARS, LINE_CHARS, linesFor } from 'utils/generateLearnLesson';
 import { defaults } from 'constants/defaultState';
 import type { LearnState } from 'constants/defaultState';
 import {
@@ -24,8 +24,8 @@ import {
 import type { LearnProgress, LetterTally } from 'constants/learn';
 import { LESSON_KINDS, OPENING_KIND, lessonNote, pickLessonKind } from 'constants/lessonKinds';
 import type { LessonKind } from 'constants/lessonKinds';
-import { metricsOf, withRun } from 'constants/metrics';
-import type { Run } from 'constants/metrics';
+import { metricsOf, scoreOf, withRun } from 'constants/metrics';
+import type { Run, RunMetrics } from 'constants/metrics';
 import type { KeyboardName } from 'constants/languages/types';
 import { keyboards } from 'constants/languages';
 
@@ -70,6 +70,7 @@ export const lessonFor = (
     letters: lettersForLevel(level),
     mastery: letters,
     opened,
+    maxChars: LINE_CHARS * linesFor(level),
   };
 
   const kind = opened.length ? OPENING_KIND : pickLessonKind(level);
@@ -82,9 +83,20 @@ export const lessonFor = (
   return { kind, note: lessonNote(kind, opened), text };
 };
 
+// what a lesson is reported as. its score counts two lines' worth of words at most, so a lesson
+// grown longer later on is worth no more than the first ones were for the same typing, and the
+// score and its arrow compare from level one to the last. speed and accuracy are rates already
+export const lessonMetrics = (run: Run): RunMetrics => {
+  const metrics = metricsOf(run);
+  const words = Math.min(metrics.words, FIRST_CHARS / 5);
+
+  return { ...metrics, words, score: scoreOf(words, metrics.wpm, metrics.accuracy) };
+};
+
 // about how many letters a lesson holds. the rest of its characters are the spaces between
-// words, and shorter words mean more of them, so this is a guess rather than a count
-export const LESSON_LETTERS = MAX_CHARS * 0.8;
+// words, and shorter words mean more of them, so this is a guess rather than a count — and the
+// first lessons' guess, so a visitor whose lessons have grown longer is taken to be further on
+export const LESSON_LETTERS = FIRST_CHARS * 0.8;
 
 // where the learn mode's tips have got to. until a lesson is finished this sitting, the letters
 // landed so far stand in for a count: divided by what a lesson holds, that is roughly how many
@@ -210,7 +222,9 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     { level, letters },
   ) => patch({ level, letters });
 
-  const setHistory: LearnActions['setHistory'] = runs => patch({ history: runs.map(metricsOf) });
+  const setHistory: LearnActions['setHistory'] = runs => patch({
+    history: runs.map(lessonMetrics),
+  });
 
   // a new lesson zeroes what the last one counted, but not `history` or `offRecord`: those are
   // the reading the visitor is looking at while typing this one
@@ -255,7 +269,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     // that is not recorded, stands beside it for the tiles to read until a recorded one lands.
     // a run nobody typed leaves both alone: nothing happened to report
     if (run.startedAt !== null && run.typed > 0) {
-      const metrics = metricsOf({
+      const metrics = lessonMetrics({
         typed: run.typed,
         mistakes: run.mistakes,
         ms: Date.now() - run.startedAt,

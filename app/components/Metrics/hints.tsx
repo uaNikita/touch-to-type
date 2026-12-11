@@ -129,7 +129,7 @@ export const scoreHint = ({
     <>
       <Formula
         parts={[
-          { figure: run?.words.toFixed(1), caption: 'right keys ÷ 5' },
+          { figure: run?.words.toFixed(1), caption: 'right keys ÷ 5, two lines at most' },
           '×',
           { figure: wpm, caption: 'wpm' },
           '×',
@@ -141,7 +141,8 @@ export const scoreHint = ({
       {/* scoreOf in constants/metrics.ts: 0.9 cubed is 0.73 and 0.8 cubed is 0.51 */}
       <p className={styles.note}>
         Accuracy counts three times, since the first two only count keys you got right: 90%
-        accurate earns about three quarters of the points, 80% barely half.
+        accurate earns about three quarters of the points, 80% barely half. A longer lesson
+        counts as two lines here, so the score compares from the first level to the last.
       </p>
       <ArrowNote trend={trend} note={note} unit={unit} />
     </>

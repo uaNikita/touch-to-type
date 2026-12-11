@@ -2,7 +2,7 @@ import _ from 'lodash';
 
 import { languages } from 'constants/languages';
 import {
-  CAPITALS, MASTERY_THRESHOLD, WEAKNESS_BOOST, masteryOf, unitsOf,
+  ALPHABET_LEVEL, CAPITALS, MASTERY_THRESHOLD, WEAKNESS_BOOST, masteryOf, unitsOf,
 } from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
 import type { LessonKind } from 'constants/lessonKinds';
@@ -33,18 +33,31 @@ interface LessonOptions {
 
 type Generator = (options: Required<Omit<LessonOptions, 'kind'>>) => string;
 
-// a lesson fills two lines of the typing line, and a line is taken to hold 63 characters: what
-// it holds in the mono face at a desktop window. a fixed number rather than one measured off the
-// page, so every lesson is the same size and the score stays comparable from one to the next —
-// at another width, or in a narrower face, two lines of this are anything from one and a half
-// to two and a half. 126 is still inside the practice catalogue's 100–200, so a lesson and a
-// passage remain comparable pieces of work.
+// a lesson is measured in lines of the typing line, and a line is taken to hold 63 characters:
+// what it holds in the mono face at a desktop window. a fixed number rather than one measured off
+// the page, so a lesson is the same size at every width — at another one, or in a narrower face,
+// two lines of this are anything from one and a half to two and a half.
 //
 // an early level has fewer words than that many characters, so the pool below refills and words
 // repeat — which is the drilling, not a flaw in it
 export const LINE_CHARS = 63;
-export const LESSON_LINES = 2;
-export const MAX_CHARS = LINE_CHARS * LESSON_LINES;
+
+// how many lines a lesson fills: two at first, one more for each third of the alphabet, and five
+// once the marks open — about two minutes at the pace a visitor has by then. a lesson that stayed
+// two lines got shorter as the typing got faster, which is the wrong way round: practice runs
+// should lengthen from about half a minute to two or three, or the stamina a real page asks for is
+// never built (L. J. West, Implications of Research for Teaching Typewriting, 1974)
+export const FIRST_LINES = 2;
+export const LAST_LINES = 5;
+
+export const linesFor = (level: number): number => Math.min(
+  LAST_LINES,
+  FIRST_LINES + Math.floor(((LAST_LINES - FIRST_LINES) * (level - 1)) / ALPHABET_LEVEL),
+);
+
+// what the first lessons hold, and what every lesson's score is reckoned over — see
+// `lessonMetrics` in store/slices/modes/learn.ts. 126 is inside the practice catalogue's 100–200
+export const FIRST_CHARS = LINE_CHARS * FIRST_LINES;
 
 // how many times running a combination is typed. once is a fragment of a word; the drill is the
 // same join made again before the fingers have forgotten it. three proved too few in use, and
@@ -475,7 +488,7 @@ const GENERATORS: Record<LessonKind, Generator> = {
 };
 
 const generateLearnLesson = ({
-  kind = 'words', opened = [], maxChars = MAX_CHARS, ...rest
+  kind = 'words', opened = [], maxChars = FIRST_CHARS, ...rest
 }: LessonOptions): string => GENERATORS[kind]({ ...rest, opened, maxChars });
 
 export default generateLearnLesson;

@@ -15,7 +15,7 @@ import { keyboards } from 'constants/languages';
 import { ANONYMOUS_STATE } from 'constants/cookies';
 import { anonymousState, generateLearnLesson, mergeState } from 'utils';
 import {
-  COMBINATION_REPEATS, FOCUS_SHARE, LESSON_LINES, LINE_CHARS, MAX_CHARS, focusOf,
+  COMBINATION_REPEATS, FIRST_LINES, FOCUS_SHARE, LAST_LINES, LINE_CHARS, focusOf, linesFor,
 } from 'utils/generateLearnLesson';
 import { sessionFrom } from 'utils/session';
 
@@ -24,7 +24,9 @@ import { createAppStore, serialize } from './index';
 import { changeKeyboard, clearAppData, init } from './bootstrap';
 import { createPracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
-import { LESSON_LETTERS, createLearnActions, lessonFor, tipFor } from './slices/modes/learn';
+import {
+  LESSON_LETTERS, createLearnActions, lessonFor, lessonMetrics, tipFor,
+} from './slices/modes/learn';
 import type { AppStore, Store } from './types';
 import type { RequestParams } from 'utils/api';
 
@@ -726,20 +728,51 @@ describe('the learn mode’s two kinds of lesson', () => {
 
   // a sweep of 560 lessons, a few milliseconds each, so it gets more than vitest's 5 s default:
   // alone it takes under two, and under a full parallel run it once ran past five
-  it('fills two lines and never spills onto a third, whichever the kind', () => {
+  it('fills the level’s lines and never spills past them, whichever the kind', () => {
     _.range(1, MAX_LEVEL + 1).forEach(level => {
       const letters = lettersForLevel(level);
+      const maxChars = LINE_CHARS * linesFor(level);
 
       (['words', 'combinations'] as const).forEach(kind => _.times(10, () => {
         const text = generateLearnLesson({
-          kind, language: 'english', keys: englishKeys, letters, mastery: [],
+          kind, language: 'english', keys: englishKeys, letters, mastery: [], maxChars,
         });
 
-        expect(linesOf(text), `${kind} at level ${level}: ${text}`).toBe(LESSON_LINES);
-        expect(text.length).toBeLessThanOrEqual(MAX_CHARS);
+        expect(linesOf(text), `${kind} at level ${level}: ${text}`).toBe(linesFor(level));
+        expect(text.length).toBeLessThanOrEqual(maxChars);
       }));
     });
   }, 20_000);
+
+  it('grows from two lines to five by the time the marks open, and deals what it says', () => {
+    const lines = _.range(1, MAX_LEVEL + 1).map(linesFor);
+
+    expect(lines[0]).toBe(FIRST_LINES);
+    expect(lines[ALPHABET_LEVEL]).toBe(LAST_LINES);
+    expect(lines.at(-1)).toBe(LAST_LINES);
+    expect(lines.every((count, index) => index === 0 || count >= lines[index - 1])).toBe(true);
+
+    const store = makeStore();
+
+    init(store);
+
+    const level = ALPHABET_LEVEL + 1;
+    const lesson = lessonFor('english', { ...store.getState().learn, level });
+
+    expect(linesOf(lesson.text), lesson.text).toBe(LAST_LINES);
+  });
+
+  // a lesson grown to five lines is not worth two and a half of the first ones for the same typing
+  it('scores a lesson over two lines at most, so a longer one is worth no more', () => {
+    // the same pace and the same share of misses, over two lines and over five
+    const pace = (typed: number) => ({ typed, mistakes: typed / 20, ms: typed * 300 });
+    const short = lessonMetrics(pace(140));
+    const long = lessonMetrics(pace(320));
+
+    expect(long.wpm).toBeCloseTo(short.wpm, 0);
+    expect(long.score / short.score).toBeCloseTo(1, 1);
+    expect(long.words).toBeCloseTo((LINE_CHARS * FIRST_LINES) / 5, 5);
+  });
 
   it('dresses words in the marks the level has opened, and in no others', () => {
     _.range(ALPHABET_LEVEL, MAX_LEVEL + 1).forEach(level => {

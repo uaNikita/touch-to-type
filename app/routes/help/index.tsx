@@ -144,6 +144,13 @@ const Help = () => (
         </p>
 
         <p>
+          <strong>Lessons grow as you go.</strong> They start at two lines, take a line more for
+          each third of the alphabet behind you, and are five lines once the marks open — about
+          two minutes at the pace you will have by then. A real page asks you to keep going for
+          longer than a minute, and that only comes from doing it.
+        </p>
+
+        <p>
           <strong>Every letter carries a score out of 100</strong>, and it is made of two things:
           how often you hit the letter, and how long your finger takes to get there from the
           letter before it. After each lesson both move towards how you have just typed it —
@@ -376,9 +383,10 @@ const Help = () => (
           is inside all three of those, which is what makes it the whole opinion in the number —
           90% accurate is worth about three quarters of the points, 80% barely half. Typing fast
           and wrong is not an achievement here, and this is where the app says so out loud. A
-          lesson is about twenty words, so the score is roughly twenty times your speed, trimmed
-          by accuracy — the scale below is the two above multiplied together. The arrow beside
-          it is the part worth watching.
+          lesson counts as two lines at most, about twenty-five words, however long it has grown,
+          so the score is roughly twenty-five times your speed, trimmed by accuracy — the scale
+          below is the two above multiplied together. The arrow beside it is the part worth
+          watching.
           <Bands low="750" high="1,550" />
         </li>
         <li>

@@ -186,8 +186,8 @@ turned up instead.
 **A session is written when a run ends, and only then.** Each mode says which mode it is:
 `processAddStatistic({ mode, textId })`. Practice writes at the last character of its text and
 Learn at the end of each lesson, and **both zero the statistic immediately after**, so a row is
-one run in either mode — which is what makes a lesson and a passage comparable, the thing a
-lesson's fixed size and the catalogue's 100–200 bound exist for. **A Learn lesson whose kind is not `recorded`
+one run in either mode — which is what makes a lesson and a passage comparable as rates, even now
+that a lesson grows past a passage's 100–200 in the later levels. **A Learn lesson whose kind is not `recorded`
 (`constants/lessonKinds.ts` — combinations, today) is not written, and is zeroed all the
 same**, or its keystrokes would ride into the next lesson's row.
 

@@ -4,8 +4,9 @@
 // keystrokes and a clock, which is the same question whatever produced the characters.
 //
 // what a run *is worth* is still each mode's own business — the score below reads as a lesson's
-// achievement because a lesson is a fixed two lines, and practice deliberately does
-// not show it, since a longer passage would score higher for the same typing.
+// achievement because learn caps the words it counts at two lines (`lessonMetrics`), and
+// practice deliberately does not show it, since a longer passage would score higher for the
+// same typing.
 //
 // `accuracyOf` is the one piece of this the race reads as well, and on its own: a race has no run
 // to report — its speed is the field's clock and it has no score — but the flag says how much of

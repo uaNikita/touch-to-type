@@ -160,16 +160,23 @@ letter opens says nothing: the `NewLetter` card is up then, and a toast under it
 announcement too many. The page says it rather than the store, because every document request builds a lesson and only
 `/` should speak for it.
 
-**A lesson fills two lines of `LINE_CHARS` (63), at most `MAX_CHARS` (126) characters.** 63 is
-what a line holds in the mono face at a desktop window. The number is fixed rather than measured
-off the page — a decision: lessons stay one size, so the score compares, at the price of
-anything from one and a half to two and a half lines at another width or in another face.
-`fill` wraps the way the line does (at a space, the space kept at the end of the line), so no
-lesson spills onto a third line, and a piece that no longer fits is set aside so a shorter one
-can take the room left. 126 sits inside the practice catalogue's 100–200 on purpose: a lesson
-and a practice run are then comparable pieces of work, which is what makes one
-`typing_sessions` row mean the same thing in both modes. An early level runs its pool dry well
-inside one lesson, which is what the refill exists for.
+**A lesson fills `linesFor(level)` lines of `LINE_CHARS` (63): two at first, one more for each
+third of the alphabet, and five once the marks open.** 63 is what a line holds in the mono face
+at a desktop window. The number is counted rather than measured off the page — a decision:
+a lesson is one size at every width, at the price of anything from one and a half to two and a
+half lines per two at another width or in another face. `fill` wraps the way the line does (at
+a space, the space kept at the end of the line), so no lesson spills past its last line, and a
+piece that no longer fits is set aside so a shorter one can take the room left. An early level
+runs its pool dry well inside one lesson, which is what the refill exists for.
+
+**It grows because a lesson of two lines got shorter as the typing got faster** — two and a half
+minutes at level one, under one by the marks — which is the wrong way round: stamina is built by
+runs that lengthen (West, 1974). Five lines is about two minutes at the pace a visitor has by
+then. What that costs is the score: `scoreOf` multiplies by the words, so **`lessonMetrics`
+counts two lines' worth at most**, and the score and its arrow still compare from level one to
+the last. A lesson's row in `typing_sessions` is no longer the size of a practice passage, which
+it was on purpose; speed and accuracy are rates and do not mind, and the duration chart is
+about stamina, which is the point.
 
 **The vocabulary is `constants/languages/english/learnWords.json`**, ~630 common words, letters
 only. It hangs off the language, and **only english has one** — which is what makes the mode

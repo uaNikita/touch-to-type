@@ -10,8 +10,9 @@ import type { LessonKind } from 'constants/lessonKinds';
 // replaces the hits/typos pair the race reads out: those two numbers are the same fact twice —
 // the accuracy here is what they were being read for.
 //
-// the score is a lesson's own figure and is honest here because every lesson is the same
-// two lines; practice reports the same run without it, for exactly that reason
+// the score is a lesson's own figure and is honest here because every lesson is scored over two
+// lines at most, however long it has grown (`lessonMetrics`); practice reports the same run
+// without it, since a passage is anything from 100 to 200 characters and nothing caps it
 const TILES = [
   {
     key: 'wpm',

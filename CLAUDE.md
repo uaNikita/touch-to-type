@@ -1206,10 +1206,11 @@ there is nothing to submit and nothing is a form.
   conclusion the client draws is one the client can invent. `POST /api/learn` accepts only the
   per-letter tally and will not accept a level or a score. The progress rides down with the
   hydration payload rather than being fetched.
-- **A lesson is two lines of `LINE_CHARS` (63), at most `MAX_CHARS` (126) characters**, and
-  fixed rather than measured off the page, so the score compares from lesson to lesson. It sits
-  inside the catalogue's 100–200 on purpose: a lesson and a passage are then comparable pieces of
-  work, which is what makes one `typing_sessions` row mean the same thing in either mode.
+- **A lesson is `linesFor(level)` lines of `LINE_CHARS` (63)** — two at first, five once the
+  marks open — counted rather than measured off the page, so a lesson is one size at every width.
+  It grows because a two-line lesson got shorter as the typing got faster, and stamina is built
+  by runs that lengthen. **The score counts two lines' worth of words at most**
+  (`lessonMetrics`), which is what keeps it and its arrow comparable from level one to the last.
 - **The arithmetic is `constants/metrics.ts`** — `metricsOf` is about keystrokes and a clock,
   which is the same question whatever produced the characters, where everything in `learn.ts` is
   about what a lesson *unlocked*. Speed counts only the keystrokes that landed, less the one that
