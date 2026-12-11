@@ -1,0 +1,19 @@
+.root {
+  max-width: 42ch;
+  font-size: var(--tt-text-xs);
+  text-align: right;
+  color: var(--tt-muted);
+}
+
+// pinned to the top of the name's row and out of the flow. a piece of advice is two lines one
+// lesson and four the next, and in the flow every extra line pushed the line being typed down
+// with it. from here a longer one hangs down into the room on the right of the figures, which
+// nothing else uses. a narrow window has no such room — the figures reach it — so there the
+// advice stays in the row beside the name, and the row grows with it
+@media (min-width: 64rem) {
+  .root {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}

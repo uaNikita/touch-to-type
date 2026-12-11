@@ -8,6 +8,7 @@ import Actions from 'components/TypingActions';
 import Keypad from 'components/Keypad';
 import ModeHead from 'components/ModeHead';
 import TypingText from 'components/TypingText';
+import Advice from './Advice';
 import Metrics from './Metrics';
 import NewLetter from './NewLetter';
 import Progress from './Progress';
@@ -74,9 +75,9 @@ const Learn = () => {
       {/* no tagline: anything about starting out ("five letters, then one at a time") stops
           being true at level three, and the row of caps below says the same thing more
           precisely — how much is open, how much is left, how each letter is going */}
-      <ModeHead name="Learn" />
+      <ModeHead name="Learn" aside={<Advice>{adviceAt(tip)}</Advice>} />
 
-      <Actions statistic={<Metrics />} aside={adviceAt(tip)} />
+      <Actions statistic={<Metrics />} />
 
       {/* the design's order, and it is the order the page is read in: how the last lesson
           went, which letters that leaves you working on, then the line those letters spell.

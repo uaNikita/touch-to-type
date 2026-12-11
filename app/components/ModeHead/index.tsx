@@ -11,9 +11,10 @@ interface ModeHeadProps {
   // session — anything about starting out is a lie by the third level, and the mode's own
   // screen says it better by then. without one the name takes the link on its line instead
   children?: ReactNode;
-  // the one thing a mode may put beside its name, on the right of the same row. Race is what
-  // it is for: a race has a state the lanes below it cannot say — what is being waited for —
-  // and it belongs level with the name rather than down among the thing it is about
+  // the one thing a mode may put beside its name, on the right of the same row. Race puts its
+  // state there: a race has a state the lanes below it cannot say — what is being waited for —
+  // and it belongs level with the name rather than down among the thing it is about. Learn
+  // puts a piece of advice there, out of the flow so the row never grows with it
   aside?: ReactNode;
 }
 

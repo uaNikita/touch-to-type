@@ -71,9 +71,13 @@ weighting recent lessons; a letter slipping under the threshold should mean the 
 drill it, not that the letter it unlocked disappears from under the visitor. `applyLesson` only
 ever raises the level.
 
-**A piece of advice sits to the right of the figures**, a different one every lesson, through
-`TypingActions`' `aside` — the room the bar's old controls left. It was under the letters
-first, and moved because that line belongs to news about the letters. `constants/tips.ts`
+**A piece of advice sits level with the mode's name**, a different one every lesson, as
+`ModeHead`'s `aside` (`routes/home/Advice`). It was under the letters first, and moved because
+that line belongs to news about the letters; then beside the figures, and moved again because it
+was in the flow there — the advice runs from two lines to four, and every extra line pushed the
+line being typed down. **It is out of the flow now, and that is the point of it**: pinned to the
+top of the name's row, a longer one hangs into the empty room on the right of the figures and
+nothing moves. Below 64rem the figures reach that room, so there it goes back into the row. `constants/tips.ts`
 holds it, in the order a first visit meets it. `learn.tip` is the count, and it is not
 persisted: until a lesson is finished this sitting, `tipFor` takes the letters landed so far
 over about what a lesson holds, which is roughly the lessons finished, and then counts one per

@@ -1156,15 +1156,15 @@ the home row while the line is veiled),
 (the two groups it and the options pages share), `Segmented` and `Setting` (+ `Setting/Grid`)
 (what a group is built out of), `TypingActions` (the readout, and a metronome that renders
 nothing and only keeps the beat — its two controls are a settings row now, and
-whatever reads out on the left — its `statistic` prop, required, and an optional `aside` on the
-right, where Learn puts a piece of advice; Race has no bar, since its readout is the lanes, and
+whatever reads out on the left — its `statistic` prop, required; Race has no bar, since its readout is the lanes, and
 mounts the metronome by itself), `Metrics` (the stat block Learn and Practice pass as that prop:
 a label over
 a figure per tile with an arrow for the trend over the last runs, and the tiles are the caller's,
 since what a run is worth is the mode's own business — plus a card on hover with the sum the
 figure came from, in the visitor's own numbers, which `hints.tsx` beside it writes out from what
 `metricsOf` returns), `ModeHead` (the mode's name at the top of its column, with the tagline rule below, plus an
-`aside` slot on the right of that row — Race is what it is for and its only caller),
+`aside` slot on the right of that row — Race puts its state there, and Learn a piece of advice,
+drawn out of the flow so the row never grows with it),
 `TypingText` (the line itself), `TypingSurface` (the focusable box it is drawn in — see
 [the `typing-loop` skill](.claude/skills/typing-loop/SKILL.md)), `Animal` (one of the forty racer drawings, by name — the one
 component that turns data into elements, and the Race mode is its only caller) and `Slider` (a Radix Slider behind an

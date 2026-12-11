@@ -8,17 +8,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  // a narrow window puts the aside under the figures rather than squeezing either
-  flex-wrap: wrap;
   gap: var(--tt-space-3);
   z-index: 2;
   margin: 30px auto 0;
-}
-
-.aside {
-  max-width: 42ch;
-  margin: 0 0 0 auto;
-  font-size: var(--tt-text-xs);
-  text-align: right;
-  color: var(--tt-muted);
 }

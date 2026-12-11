@@ -6,6 +6,8 @@
 .intro {
   width: var(--tt-col-width);
   margin: 40px auto 0;
+  // what an aside out of the flow is placed against — Learn's advice is one
+  position: relative;
   display: flex;
   gap: var(--tt-space-4);
   align-items: flex-start;
