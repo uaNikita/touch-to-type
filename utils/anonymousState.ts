@@ -52,17 +52,21 @@ const fit = (value: unknown, shape: unknown): unknown => {
 };
 
 // the reach's pair came later, so a cookie written before it has neither — which `reachOf` reads
-// as not timed yet. present, it has to be a number like the rest
+// as not timed yet. present, it is both halves, and neither below zero: half a pair or a negative
+// time scores NaN or less than nothing, and a NaN written back is a null that would throw every
+// letter away on the next read
 const isLetter = (letter: unknown) => {
   if (!_.isPlainObject(letter)) {
     return false;
   }
 
   const fields = letter as Record<string, unknown>;
+  const reach = [fields.timed, fields.ms];
 
   return typeof fields.character === 'string'
     && ['typed', 'mistakes', 'accuracy', 'mastery'].every(key => Number.isFinite(fields[key]))
-    && ['timed', 'ms'].every(key => fields[key] === undefined || Number.isFinite(fields[key]));
+    && (reach.every(value => value === undefined)
+      || reach.every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0));
 };
 
 // two that the types alone do not catch, and both would be a 500: a layout nobody ships is
