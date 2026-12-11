@@ -187,10 +187,11 @@ export const learnProgress = pgTable('learn_progress', {
   check('learn_progress_level', sql`${table.level} >= 1`),
 ]);
 
-// one row per letter the account has met. `typed` and `mistakes` are the running totals and
-// `accuracy` is the recency-weighted share of touches that landed — the three of them are
-// what `mastery` is computed from, and it is stored rather than derived on read so a chart
-// or a query can order by it without knowing the arithmetic.
+// one row per letter the account has met. `typed` and `mistakes` are the running totals,
+// `accuracy` is the recency-weighted share of touches that landed, and `timed` and `ms` are the
+// same pair for how long the letter takes to reach — those five are what `mastery` is computed
+// from, and it is stored rather than derived on read so a chart or a query can order by it
+// without knowing the arithmetic.
 //
 // constants/learn.ts owns that arithmetic and both halves of the app run it: the server
 // applies it here, the browser applies it optimistically. this table is the truth
@@ -203,6 +204,10 @@ export const learnLetters = pgTable('learn_letters', {
   mistakes: integer('mistakes').notNull().default(0),
 
   accuracy: real('accuracy').notNull().default(1),
+
+  timed: integer('timed').notNull().default(0),
+  ms: integer('ms').notNull().default(0),
+
   mastery: integer('mastery').notNull().default(0),
 }, table => [
   primaryKey({ columns: [table.userId, table.character] }),

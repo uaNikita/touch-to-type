@@ -1,6 +1,7 @@
 // what a finished lesson is worth. the client sends only what it counted — one entry per
-// letter, how many times it was asked for and how many of those were missed — and the server
-// answers with the progress that produced, which is what the page then shows.
+// letter, how many times it was asked for, how many of those were missed, and how long the
+// timed ones took — and the server answers with the progress that produced, which is what the
+// page then shows.
 //
 // it deliberately does not accept a mastery score or a level. those are conclusions, and the
 // whole reason progression lives on this side is that a conclusion the client draws is a
@@ -20,10 +21,14 @@ import rateLimit from './rateLimit.mts';
 import type { SessionHandler } from '../../types.mts';
 import type { LetterTally } from '../../../constants/learn.ts';
 
-// a single character, asked for at least once, and missed no more often than that. a body that
-// fails any of it is a bad request rather than something to store and puzzle over later
+// a single character, asked for at least once, missed no more often than that, and timed no
+// more often than it landed. a body that fails any of it is a bad request rather than something
+// to store and puzzle over later. the timings may be absent, which a drill sends — and so does a
+// tab opened before they existed
 const isTally = (entry: unknown): entry is LetterTally => {
-  const { character, typed, mistakes } = (entry ?? {}) as Partial<LetterTally>;
+  const {
+    character, typed, mistakes, timed = 0, totalMs = 0,
+  } = (entry ?? {}) as Partial<LetterTally>;
 
   return typeof character === 'string'
     && [...character].length === 1
@@ -31,7 +36,12 @@ const isTally = (entry: unknown): entry is LetterTally => {
     && Number.isInteger(mistakes)
     && typed! > 0
     && mistakes! >= 0
-    && mistakes! <= typed!;
+    && mistakes! <= typed!
+    && Number.isInteger(timed)
+    && timed >= 0
+    && timed <= typed! - mistakes!
+    && Number.isFinite(totalMs)
+    && totalMs >= 0;
 };
 
 const save: SessionHandler = (req, res, next) => {
@@ -39,8 +49,8 @@ const save: SessionHandler = (req, res, next) => {
 
   if (!Array.isArray(letters) || !letters.every(isTally)) {
     next(new APIError({
-      message: 'A lesson is a list of letters, each with how often it was asked for and how '
-        + 'often it was missed',
+      message: 'A lesson is a list of letters, each with how often it was asked for, how often '
+        + 'it was missed, and how long the timed ones took',
       status: httpStatus.BAD_REQUEST,
     }));
 

@@ -7,6 +7,7 @@
 // whole history, and a level that goes up when every letter is over the line and never comes
 // back down.
 
+import _ from 'lodash';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -16,6 +17,7 @@ import {
   MASTERY_SAMPLES,
   MASTERY_THRESHOLD,
   MAX_LEVEL,
+  REACH_TARGET_MS,
   applyLesson,
   lettersForLevel,
   levelProgress,
@@ -23,7 +25,7 @@ import {
   nextLetter,
   rescore,
 } from './learn';
-import type { LearnProgress, LetterTally } from './learn';
+import type { LearnProgress, LetterMastery, LetterTally } from './learn';
 
 const start: LearnProgress = { level: 1, letters: [] };
 
@@ -113,11 +115,56 @@ describe('mastery', () => {
   // saved under older rules has to be re-derived as it is read, or it stands until then
   it('works a saved score out again under the rules in force', () => {
     const saved = {
-      character: 'h', typed: 40, mistakes: 0, accuracy: 1, mastery: 100,
+      character: 'h', typed: 40, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 100,
     };
 
     expect(rescore([saved]))
       .toEqual([{ ...saved, mastery: Math.round(100 * 40 / MASTERY_SAMPLES) }]);
+  });
+});
+
+// a lesson's worth of `character`, every touch clean and timed at `ms`
+const timedAt = (character: string, ms: number, typed = LESSON_EVIDENCE * 2): LetterTally[] => [{
+  character, typed, mistakes: 0, timed: typed, totalMs: typed * ms,
+}];
+
+describe('the reach', () => {
+  // accuracy alone let through a visitor who looks for every key, which is the reason the time
+  // is in the score at all
+  it('holds a letter typed clean but slowly under the line', () => {
+    const slow = drill(start, timedAt('e', 2 * REACH_TARGET_MS), 10);
+
+    expect(slow.letters[0].accuracy, 'not one miss').toBe(1);
+    expect(masteryOf(slow.letters, 'e')).toBeLessThan(MASTERY_THRESHOLD);
+
+    const sure = drill(start, timedAt('e', REACH_TARGET_MS - 100), 10);
+
+    expect(masteryOf(sure.letters, 'e'), 'under the target the time costs nothing').toBe(100);
+  });
+
+  it('eases a first timing in rather than letting it decide', () => {
+    const solid = applyLesson(start, clean(['e']));
+
+    const once = applyLesson(solid, timedAt('e', 2 * REACH_TARGET_MS, 1));
+
+    expect(masteryOf(once.letters, 'e'), 'one slow reach is one reach of evidence')
+      .toBeGreaterThanOrEqual(MASTERY_THRESHOLD);
+  });
+
+  it('leaves the reach alone when a lesson times nothing', () => {
+    const timed = applyLesson(start, timedAt('e', 2 * REACH_TARGET_MS));
+    const drilled = applyLesson(timed, clean(['e'], 20));
+
+    expect(drilled.letters[0]).toMatchObject(_.pick(timed.letters[0], ['timed', 'ms']));
+  });
+
+  // a letter saved before the reach was measured, in the database or in an old cookie
+  it('keeps a score saved before speed counted until its letter comes round', () => {
+    const saved = {
+      character: 'h', typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, mastery: 100,
+    } as LetterMastery;
+
+    expect(rescore([saved])[0].mastery).toBe(100);
   });
 });
 

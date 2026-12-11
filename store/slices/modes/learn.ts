@@ -29,6 +29,7 @@ import { keyboards } from 'constants/languages';
 
 import { sliceWriter } from '../../actions';
 import type { Slice, Store } from '../../types';
+import { MAX_PRESS_MS } from '../main';
 
 // cloned so that live state and constants/defaultState never share a nested object
 const initialState = (): LearnState => _.cloneDeep(defaults.learn);
@@ -96,9 +97,37 @@ export const tipFor = ({ tip, letters }: LearnState): number => tip ?? Math.floo
   _.sumBy(letters, ({ typed, mistakes }) => typed - mistakes) / LESSON_LETTERS,
 );
 
-const addToTally = (tally: LetterTally[], character: string, hit: boolean): LetterTally[] => {
+// how long this keystroke took to reach its letter, or null when it cannot speak for that. only a
+// letter landed at the first try, after another letter of the same word, with no pause between,
+// times the reach alone: a word's first letter times reading the word as well (what Logan & Crump
+// call the outer loop, as against the keystrokes inside it), a retry times the recovery from a
+// miss, and a drill is left out because it flatters speed, which is also why it stays out of the
+// arrow (constants/lessonKinds.ts)
+const reachTime = (
+  { kind, typed, missed }: LearnState['lesson'],
+  hit: boolean,
+  gap: number | null,
+): number | null => {
+  const clean = hit && !missed && gap !== null && gap <= MAX_PRESS_MS;
+  const inWord = typed !== '' && !typed.endsWith(' ');
+
+  return clean && inWord && LESSON_KINDS[kind].recorded ? gap : null;
+};
+
+const addToTally = (
+  tally: LetterTally[],
+  character: string,
+  hit: boolean,
+  reach: number | null,
+): LetterTally[] => {
   const index = tally.findIndex(entry => entry.character === character);
-  const scored = { typed: 1, mistakes: hit ? 0 : 1 };
+
+  const scored = {
+    typed: 1,
+    mistakes: hit ? 0 : 1,
+    timed: reach === null ? 0 : 1,
+    totalMs: reach ?? 0,
+  };
 
   if (index === -1) {
     return [...tally, { character, ...scored }];
@@ -109,6 +138,8 @@ const addToTally = (tally: LetterTally[], character: string, hit: boolean): Lett
       ...entry,
       typed: entry.typed + scored.typed,
       mistakes: entry.mistakes + scored.mistakes,
+      timed: (entry.timed ?? 0) + scored.timed,
+      totalMs: (entry.totalMs ?? 0) + scored.totalMs,
     }
     : entry));
 };
@@ -165,7 +196,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   // the reading the visitor is looking at while typing this one
   const setCurrentLesson: LearnActions['setCurrentLesson'] = ({ kind, note, text }) => patch({
     lesson: {
-      kind, note, typed: '', rest: text,
+      kind, note, typed: '', rest: text, missed: false,
     },
     tally: [],
     run: { startedAt: null, typed: 0, mistakes: 0 },
@@ -296,7 +327,8 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     processFinishLesson,
 
     typeCharacter: character => {
-      const { lesson: { rest }, tally } = core().learn;
+      const { lesson, tally } = core().learn;
+      const { rest } = lesson;
 
       const charToType = rest[0];
 
@@ -317,11 +349,18 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
       //
       // whatever it found was a pause rather than a keystroke has come off the session's clock
       // already; this lesson's is ours to move by the same amount
+      const { lastAt } = core().main.sessionStatistic;
       const discounted = core().addTouch(charToType, character);
+
+      // the gap the core has just measured, read off the clock it moved rather than measured
+      // again: a pause past the ceiling is still in it, which is what `reachTime` checks for
+      const gap = lastAt === undefined ? null : core().main.sessionStatistic.lastAt! - lastAt;
 
       // a space is a separator between words rather than a letter with a score, so it is typed
       // and counted in the session statistic but never carries mastery of its own
-      const next = charToType === ' ' ? tally : addToTally(tally, charToType, hit);
+      const next = charToType === ' '
+        ? tally
+        : addToTally(tally, charToType, hit, reachTime(lesson, hit, gap));
 
       // the metrics count every keystroke, spaces included, and the clock starts on the first
       // one of *this lesson* — the session's own clock spans the whole sitting.
@@ -330,6 +369,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
       // why the two branches are not one expression
       patch(learn => ({
         tally: next,
+        lesson: { ...learn.lesson, missed: !hit },
         run: {
           startedAt: learn.run.startedAt === null
             ? Date.now()

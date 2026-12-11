@@ -20,6 +20,8 @@ const letterRow = {
   typed: learnLetters.typed,
   mistakes: learnLetters.mistakes,
   accuracy: learnLetters.accuracy,
+  timed: learnLetters.timed,
+  ms: learnLetters.ms,
   mastery: learnLetters.mastery,
 };
 
@@ -99,6 +101,8 @@ export const saveLearnLesson = async (
           typed: sql`excluded.typed`,
           mistakes: sql`excluded.mistakes`,
           accuracy: sql`excluded.accuracy`,
+          timed: sql`excluded.timed`,
+          ms: sql`excluded.ms`,
           mastery: sql`excluded.mastery`,
         },
       });

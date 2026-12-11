@@ -16,7 +16,7 @@ import type { MainState, SessionStatistic, Slice, SliceApi } from '../types';
 // this is the other half of the focus rule in `useTypingLoop`, and the half that needs no
 // evidence from the browser: a visitor who walks away without touching the window blurs
 // nothing, so the gap between two keystrokes is all there is to go on
-const MAX_PRESS_MS = 5_000;
+export const MAX_PRESS_MS = 5_000;
 
 const emptySessionStatistic = (): SessionStatistic => ({
   presses: [],

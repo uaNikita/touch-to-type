@@ -35,17 +35,31 @@ force from the next page. The column itself catches up at the next lesson, which
 whole set.
 
 **A level is complete when every letter it has unlocked reaches `MASTERY_THRESHOLD`, and that is
-all.** No keystroke quota, and nothing keyed off speed — a visitor types at the speed they type,
-and the same words per minute mean different things at level 3 and level 20. Accuracy and recent
-consistency are what mastery is.
+all.** No keystroke quota. **A letter's score is its accuracy times how readily it is reached** —
+the time a timed reach takes against `REACH_TARGET_MS`, costing nothing under it and the score in
+proportion over it. Speed is in it on purpose and was not always: a visitor who looks for every
+key can type a lesson without one miss, so accuracy alone could not tell touch typing from
+hunting, and the mode's goal is that finishing it means the former. Speed and accuracy are
+separate skills, and of the two only speed is measured reliably (L. J. West, *Implications of
+Research for Teaching Typewriting*, 1974). The target is a reach rather than a words-per-minute
+figure because the same wpm means different things at level 3 and level 20.
 
-Four numbers shape how a score behaves — **`RECENCY_WEIGHT`** (how much of a new lesson's
-accuracy replaces what came before), **`LESSON_EVIDENCE`** (how many touches a lesson needs to
-move a letter by all of that, so one slip on a rare letter is one keystroke's worth),
+**Only a clean reach inside a word is timed** — `reachTime` in `store/slices/modes/learn.ts`: a
+letter landed at the first try, after another letter of the same word, with no pause past
+`MAX_PRESS_MS`. A word's first letter also times reading the word (Logan & Crump's outer loop), a
+retry after a miss times the recovery — which is what `lesson.missed` exists to say — and a kind
+that is not `recorded` times nothing, since a drill flatters speed. A letter with no timed reach
+yet is taken to be at the target (`reachOf`), so the first timings ease in, and a score saved
+before speed counted keeps its value until its letter comes round.
+
+Five numbers shape how a score behaves — **`RECENCY_WEIGHT`** (how much of a new lesson's
+accuracy and reach replaces what came before), **`LESSON_EVIDENCE`** (how many touches a lesson
+needs to move a letter by all of that, so one slip on a rare letter is one keystroke's worth),
 **`MASTERY_SAMPLES`** (the confidence factor, so a letter typed correctly twice cannot unlock the
-next level on the spot) and **`WEAKNESS_BOOST`** (how much more often a word carrying a weak
-letter is drawn). `constants/learn.ts` holds the values and says beside each what it buys; don't
-copy the numbers here, where they can only go stale.
+next level on the spot), **`REACH_TARGET_MS`** (the reach that costs nothing) and
+**`WEAKNESS_BOOST`** (how much more often a word carrying a weak letter is drawn).
+`constants/learn.ts` holds the values and says beside each what it buys; don't copy the numbers
+here, where they can only go stale.
 
 **A level is meant to take work, and that was a decision.** With the confidence factor small
 enough for one lesson to pass, the lesson that opens a letter — forty-odd touches of it — passed
@@ -53,7 +67,9 @@ it every time, so the next lesson opened another letter, and an accurate visitor
 2 to 22 in twenty-one lessons of nothing but combinations. The numbers in `learn.ts` are set,
 by simulating the climb, so that each letter takes about five lessons, rare or common, and the
 alphabet about a hundred and ten at perfect accuracy. A learner missing one key in ten takes
-about twice that, and one near the threshold stalls — which is the threshold doing its job.
+about twice that, and one near the threshold stalls — which is the threshold doing its job. That
+simulation predates the reach, which adds nothing for a visitor already under the target and holds
+back one who is not until they are.
 
 **A letter opening is marked by a card** — `routes/home/NewLetter`, a modal with the letter as a
 cap, where it sits on the board, the finger that reaches it and a few words it brings. It is a
@@ -98,8 +114,8 @@ of its own: it reads `tipFor(learn)` plus the passages finished this sitting.
 the architecture: a lesson is a rendering decision and needs no round trip, while what a lesson
 was *worth* is a conclusion, and a conclusion the client draws is a conclusion the client can
 invent. So `POST /api/learn` accepts only what the browser counted — one entry per letter, how
-often it was asked for and how often it was missed — and answers with the progress that
-produced. It will not accept a level or a score.
+often it was asked for, how often it was missed and how long the timed reaches took — and
+answers with the progress that produced. It will not accept a level or a score.
 
 **`utils/generateLearnLesson.ts` weights whole words by their weakest letter**, and draws
 without replacement while anything is left in the pool — the comments beside `weigh` and `fill`

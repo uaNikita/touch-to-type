@@ -141,11 +141,27 @@ const Help = () => (
         </p>
 
         <p>
-          <strong>Every letter carries a score out of 100.</strong> After each lesson it moves
-          towards how you have just typed that letter — roughly 40% what you did now, 60% what you
-          did before, and less when the lesson only had a few of it. So a single bad lesson bends
-          the number without deciding it, one slip on a rare letter barely moves it, and a good
-          run counts for something.
+          <strong>Every letter carries a score out of 100</strong>, and it is made of two things:
+          how often you hit the letter, and how long your finger takes to get there from the
+          letter before it. After each lesson both move towards how you have just typed it —
+          roughly 40% what you did now, 60% what you did before, and less when the lesson only
+          had a few of it. So a single bad lesson bends the number without deciding it, one slip
+          on a rare letter barely moves it, and a good run counts for something.
+        </p>
+
+        <p>
+          <strong>Half a second is the line for speed.</strong> Reach a letter in under 500
+          milliseconds and its time costs nothing; slower, and the score comes down in
+          proportion, so a letter that takes a whole second keeps half. That is not fast — it is
+          about 24 words a minute. It is the pace of a finger that knows where it is going rather
+          than eyes that went looking for the key, and that difference is the one accuracy alone
+          could not see: you can type a whole lesson without a miss while looking for every key.
+        </p>
+
+        <p>
+          Only the letters inside a word are timed. The first letter of a word also includes
+          reading the word, and the letter after a miss times finding your way back, so neither
+          says how well you know the key. Combinations lessons aren’t timed at all.
         </p>
 
         <p>
@@ -158,9 +174,10 @@ const Help = () => (
         <p>
           <strong>Reach 85 on every letter you have unlocked, and the next letter opens.</strong>
           {' '}
-          That is the entire condition, and nothing in it is keyed off speed — type at whatever
-          pace is honest for you today. Accuracy is what is being measured, and speed turns up on
-          its own afterwards. It always does.
+          That is the entire condition. Clean typing does most of the work, and the time only
+          asks that no letter still needs looking for: typed without a miss, a letter passes at
+          up to about 590 milliseconds, and a little less for every miss. If one is holding you
+          up for its time, hover it — its card says so.
         </p>
 
         <p>

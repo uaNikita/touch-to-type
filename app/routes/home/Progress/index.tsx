@@ -1,7 +1,9 @@
 import classNames from 'classnames';
 import type { ReactNode } from 'react';
 
-import { LETTER_ORDER, MASTERY_SAMPLES, MASTERY_THRESHOLD, lettersForLevel, nextLetter } from 'constants/learn';
+import {
+  LETTER_ORDER, MASTERY_SAMPLES, MASTERY_THRESHOLD, REACH_TARGET_MS, lettersForLevel, nextLetter,
+} from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
 
 import styles from './progress.module.scss';
@@ -53,15 +55,25 @@ const seededMastery = (letters: LetterMastery[]) => {
   return Math.max(LV2, Math.round(average));
 };
 
-// only what the bar cannot show: that the score is capped by mileage rather than by accuracy —
-// and only while that cap is what keeps it under the threshold. how far it is from the threshold
-// is the bar's own job
-const noteFor = ({ mastery, typed }: LetterMastery) => {
-  if (mastery >= MASTERY_THRESHOLD || typed >= MASTERY_SAMPLES) {
+// only what the bar cannot show: that something other than accuracy is keeping the score under
+// the threshold — the mileage while it is short, and after that the time. how far it is from the
+// threshold is the bar's own job
+const noteFor = ({
+  mastery, typed, timed, ms,
+}: LetterMastery) => {
+  if (mastery >= MASTERY_THRESHOLD) {
     return null;
   }
 
-  return `Held down until you have typed it ${MASTERY_SAMPLES} times — ${MASTERY_SAMPLES - typed} to go.`;
+  if (typed < MASTERY_SAMPLES) {
+    return `Held down until you have typed it ${MASTERY_SAMPLES} times — ${MASTERY_SAMPLES - typed} to go.`;
+  }
+
+  if (timed && ms > REACH_TARGET_MS) {
+    return `Held down by its time: about ${ms} ms to reach, where under ${REACH_TARGET_MS} counts in full.`;
+  }
+
+  return null;
 };
 
 interface CardProps {
@@ -89,6 +101,8 @@ const Card = ({ character, aside, record, children }: CardProps) => (
         <dl className={styles.facts}>
           <dt>Recent accuracy</dt>
           <dd>{Math.round(record.accuracy * 100)}%</dd>
+          <dt>Time to reach</dt>
+          <dd>{record.timed ? `${record.ms} ms` : 'not timed yet'}</dd>
           <dt>Typed</dt>
           <dd>{record.typed}</dd>
           <dt>Missed</dt>

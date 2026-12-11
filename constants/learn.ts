@@ -4,8 +4,9 @@
 // rather than two implementations that drift.
 //
 // this is deliberately small. a level is complete when every letter it has unlocked reaches
-// MASTERY_THRESHOLD, and that is the whole progression rule — no keystroke quotas, and nothing
-// keyed off typing speed, which says more about the visitor than about what they have learned.
+// MASTERY_THRESHOLD, and that is the whole progression rule — no keystroke quotas. a letter's
+// score is how reliably it is hit and how readily it is reached: accuracy alone cannot tell a
+// finger that knows the way from eyes that went looking for the key.
 
 // english letter frequency, most common first. the order *is* the curriculum: the first
 // INITIAL_LETTERS of it are level 1, and every level after that unlocks exactly one more
@@ -26,11 +27,21 @@ export const MASTERY_THRESHOLD = 85;
 // what lets a visitor recover from old mistakes rather than carrying them forever
 export const RECENCY_WEIGHT = 0.4;
 
-// how many touches of a letter one lesson needs to move its accuracy by the whole of
-// RECENCY_WEIGHT; fewer move it by that share. a lesson with a single x in it is one keystroke of
-// evidence, and when it moved the score as far as forty did, one slip there sank x under the
-// threshold and held the level for no reason the visitor could see
+// how many touches of a letter one lesson needs to move its accuracy — or timings, its reach — by
+// the whole of RECENCY_WEIGHT; fewer move it by that share. a lesson with a single x in it is one
+// keystroke of evidence, and when it moved the score as far as forty did, one slip there sank x
+// under the threshold and held the level for no reason the visitor could see
 export const LESSON_EVIDENCE = 10;
+
+// how long reaching a letter may take before the time starts to cost its score: under it the
+// reach counts in full, over it the score falls in proportion — a letter reached in a second keeps
+// half. a visitor who looks for every key can type a lesson without one miss, so accuracy alone
+// let them through; speed and accuracy are separate skills, and of the two only speed is measured
+// reliably (L. J. West, Implications of Research for Teaching Typewriting, 1974).
+//
+// 500 ms is about 24 words a minute, and with the threshold above a letter passes at up to about
+// 590 ms typed clean, or 560 at 95% — the pace of a finger that knows where it is going, not a race
+export const REACH_TARGET_MS = 500;
 
 // how many touches a letter needs before its accuracy counts in full. without this a letter
 // typed correctly twice would sit at 100 and unlock the next level on the spot; with it, the
@@ -45,22 +56,30 @@ export const MASTERY_SAMPLES = 100;
 export const WEAKNESS_BOOST = 4;
 
 // what the mode knows about one letter. `accuracy` is the recency-weighted share of touches
-// that landed, 0..1, and `mastery` is that scaled by confidence and rounded to the 0..100 the
-// interface shows. both are kept: the score is what the visitor reads, the accuracy is what
-// the next lesson is folded into
+// that landed, 0..1; `ms` is the recency-weighted time a timed reach took, over `timed` of them,
+// and 0 until there is one; `mastery` is the two scaled by confidence and rounded to the 0..100
+// the interface shows. all are kept: the score is what the visitor reads, the rest is what the
+// next lesson is folded into
 export interface LetterMastery {
   character: string;
   typed: number;
   mistakes: number;
   accuracy: number;
+  timed: number;
+  ms: number;
   mastery: number;
 }
 
-// one lesson's worth of touches on a letter, which is all the client ever sends
+// one lesson's worth of touches on a letter, which is all the client ever sends. `timed` is how
+// many of them timed the reach and `totalMs` what those took together — see `reachTime` in
+// store/slices/modes/learn.ts for which touches can. both are optional because a lesson that
+// times nothing, a drill, has nothing to say about them
 export interface LetterTally {
   character: string;
   typed: number;
   mistakes: number;
+  timed?: number;
+  totalMs?: number;
 }
 
 export interface LearnProgress {
@@ -78,8 +97,16 @@ export const nextLetter = (level: number): string | null => (
   LETTER_ORDER[INITIAL_LETTERS + level - 1] ?? null
 );
 
-const scoreFor = (accuracy: number, typed: number) => Math.round(
-  100 * accuracy * Math.min(1, typed / MASTERY_SAMPLES),
+// a letter not timed yet is taken to be at the target until it is shown otherwise: so the first
+// couple of timings of a rare letter move it only as far as a lesson's evidence allows, and a
+// score saved before speed counted keeps its value until its letter comes round. `timed` is
+// missing altogether from a cookie written before then, which reads the same
+export const reachOf = ({ timed, ms }: Pick<LetterMastery, 'timed' | 'ms'>): number => (
+  timed ? ms : REACH_TARGET_MS
+);
+
+const scoreFor = (accuracy: number, typed: number, reach: number) => Math.round(
+  100 * accuracy * Math.min(1, typed / MASTERY_SAMPLES) * Math.min(1, REACH_TARGET_MS / reach),
 );
 
 // a saved score is worked out again only when a lesson carries its letter, so one saved under
@@ -88,7 +115,7 @@ const scoreFor = (accuracy: number, typed: number) => Math.round(
 // call it, so a change to the rules is in force from the next page rather than letter by letter
 export const rescore = (letters: LetterMastery[]): LetterMastery[] => letters.map(letter => ({
   ...letter,
-  mastery: scoreFor(letter.accuracy, letter.typed),
+  mastery: scoreFor(letter.accuracy, letter.typed, reachOf(letter)),
 }));
 
 export const masteryOf = (letters: LetterMastery[], character: string): number => (
@@ -148,12 +175,26 @@ const foldTally = (previous: LetterMastery | undefined, tally: LetterTally): Let
     ? previous.accuracy * (1 - weight) + lessonAccuracy * weight
     : lessonAccuracy;
 
+  // the reach moves the same way, except that a first timing eases in from the target rather
+  // than standing alone — see `reachOf`. rounded, since nobody reads a fraction of a millisecond
+  // and the cookie has to carry it
+  const lessonTimed = tally.timed ?? 0;
+  const timed = (previous?.timed ?? 0) + lessonTimed;
+  const reachWeight = RECENCY_WEIGHT * Math.min(1, lessonTimed / LESSON_EVIDENCE);
+
+  const ms = lessonTimed
+    ? Math.round(reachOf(previous ?? { timed: 0, ms: 0 }) * (1 - reachWeight)
+      + ((tally.totalMs ?? 0) / lessonTimed) * reachWeight)
+    : previous?.ms ?? 0;
+
   return {
     character: tally.character,
     typed,
     mistakes,
     accuracy,
-    mastery: scoreFor(accuracy, typed),
+    timed,
+    ms,
+    mastery: scoreFor(accuracy, typed, reachOf({ timed, ms })),
   };
 };
 

@@ -206,6 +206,9 @@ export interface LearnState {
     note: string | null;
     typed: string;
     rest: string;
+    // whether the character in hand has been missed already, which keeps the keystroke that
+    // finally lands it from being timed as a reach: it times the recovery instead
+    missed: boolean;
   };
   tally: LetterTally[];
   // every keystroke of the lesson in progress, spaces included, and when the first of them
@@ -318,6 +321,7 @@ export const defaults: DefaultState = {
       note: null,
       typed: '',
       rest: '',
+      missed: false,
     },
 
     tally: [],

@@ -104,7 +104,8 @@ const Privacy = ({ loaderData: { controller, analytics } }: Route.ComponentProps
         </li>
         <li>
           <strong>Your progress through Learn</strong>: the level you have reached, and for each
-          letter how often it has been asked for, how often you missed it, and what that comes to.
+          letter how often it has been asked for, how often you missed it, how long it usually
+          takes you to reach, and what that comes to.
         </li>
         <li>
           <strong>One row per finished run</strong> — a lesson, a passage, a race: which mode,

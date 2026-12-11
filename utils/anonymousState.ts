@@ -51,10 +51,19 @@ const fit = (value: unknown, shape: unknown): unknown => {
   return typeof value === typeof shape ? value : undefined;
 };
 
-const isLetter = (letter: unknown) => _.isPlainObject(letter)
-  && typeof (letter as { character?: unknown }).character === 'string'
-  && ['typed', 'mistakes', 'accuracy', 'mastery']
-    .every(key => Number.isFinite((letter as Record<string, unknown>)[key]));
+// the reach's pair came later, so a cookie written before it has neither — which `reachOf` reads
+// as not timed yet. present, it has to be a number like the rest
+const isLetter = (letter: unknown) => {
+  if (!_.isPlainObject(letter)) {
+    return false;
+  }
+
+  const fields = letter as Record<string, unknown>;
+
+  return typeof fields.character === 'string'
+    && ['typed', 'mistakes', 'accuracy', 'mastery'].every(key => Number.isFinite(fields[key]))
+    && ['timed', 'ms'].every(key => fields[key] === undefined || Number.isFinite(fields[key]));
+};
 
 // two that the types alone do not catch, and both would be a 500: a layout nobody ships is
 // resolved during the render, and a letter is read field by field above every lesson

@@ -62,6 +62,11 @@ describe('decode', () => {
 
     expect(decode(written({ user: null, learn: { level: '3', letters: ['e'] } })))
       .toEqual({ learn: {} });
+
+    // the reach came later, so a letter without it is an old cookie rather than a bad one — but
+    // a reach that is not a number would score every letter NaN
+    expect(decode(written({ learn: { letters: [{ ...letter, timed: 1, ms: 'slow' }] } })))
+      .toEqual({ learn: {} });
   });
 
   // the cookie keeps a score as it was worked out, and the rules can change under it: 40

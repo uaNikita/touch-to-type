@@ -332,8 +332,56 @@ describe('the learn mode', () => {
       },
     ]);
     expect(state.learn.tally, 'the lesson counts the letter for itself too').toStrictEqual([
-      { character: first, typed: 1, mistakes: 0 },
+      {
+        character: first, typed: 1, mistakes: 0, timed: 0, totalMs: 0,
+      },
     ]);
+  });
+
+  // a reach is timed only where it says how well the key is known: not a word's first letter,
+  // which also times reading the word, and not the keystroke that finally lands a missed one
+  it('times a reach only inside a word, and only at the first try', () => {
+    vi.useFakeTimers();
+
+    try {
+      const store = makeStore();
+
+      init(store);
+
+      const type = (characters: string) => [...characters].forEach(character => {
+        vi.advanceTimersByTime(300);
+
+        learnActions(store).typeCharacter(character);
+      });
+
+      learnActions(store).setCurrentLesson({ kind: 'words', note: null, text: 'ate tea' });
+
+      // a, t; a miss on e and the e that lands it; the space; t, e — and the last a is left, so
+      // the lesson does not end and file the tally away
+      type('atxe te');
+
+      expect(_.sortBy(store.getState().learn.tally, 'character')).toStrictEqual([
+        {
+          character: 'a', typed: 1, mistakes: 0, timed: 0, totalMs: 0,
+        },
+        {
+          character: 'e', typed: 3, mistakes: 1, timed: 1, totalMs: 300,
+        },
+        {
+          character: 't', typed: 2, mistakes: 0, timed: 1, totalMs: 300,
+        },
+      ]);
+
+      // a drill flatters speed, so it times nothing at all
+      learnActions(store).setCurrentLesson({ kind: 'combinations', note: null, text: 'at at' });
+
+      type('at');
+
+      expect(store.getState().learn.tally.every(({ timed }) => timed === 0)).toBe(true);
+    }
+    finally {
+      vi.useRealTimers();
+    }
   });
 
   it('scores a typo without advancing the lesson', () => {
@@ -361,7 +409,9 @@ describe('the learn mode', () => {
       { expected: rest[0], actual: wrong, count: 1 },
     ]);
     expect(state.learn.tally).toStrictEqual([
-      { character: rest[0], typed: 1, mistakes: 1 },
+      {
+        character: rest[0], typed: 1, mistakes: 1, timed: 0, totalMs: 0,
+      },
     ]);
   });
 
@@ -513,7 +563,7 @@ describe('the learn mode', () => {
     const letters = lettersForLevel(21);
     const rare = letters.at(-1)!;
     const mastery = letters.filter(letter => letter !== rare).map(character => ({
-      character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, mastery: 100,
+      character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 100,
     }));
 
     expect(focusOf(letters, mastery)).toBe(rare);
@@ -542,7 +592,13 @@ describe('the learn mode', () => {
     expect(focusOf(letters, [])).toBe(letters.at(-1));
 
     expect(focusOf(letters, letters.map(character => ({
-      character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, mastery: MASTERY_THRESHOLD,
+      character,
+      typed: MASTERY_SAMPLES,
+      mistakes: 0,
+      accuracy: 1,
+      timed: 0,
+      ms: 0,
+      mastery: MASTERY_THRESHOLD,
     })))).toBeNull();
   });
 });
