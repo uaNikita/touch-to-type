@@ -15,7 +15,6 @@ export const GUIDE_SECTIONS = [
   { id: 'body', label: 'Your hands and wrists' },
   { id: 'plateaus', label: 'When it stops moving' },
   { id: 'keeping', label: 'Keeping it' },
-  { id: 'sources', label: 'Sources' },
 ] as const;
 
 export type GuideSection = typeof GUIDE_SECTIONS[number]['id'];

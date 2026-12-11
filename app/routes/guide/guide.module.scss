@@ -14,13 +14,3 @@
   }
 }
 
-// a reference list is scanned for a name rather than read, so it is a step down the scale and
-// without the bullets a list of claims would have
-.sources {
-  font-size: var(--tt-text-sm);
-  li {
-    margin-left: 0;
-    list-style-type: none;
-  }
-}
-
