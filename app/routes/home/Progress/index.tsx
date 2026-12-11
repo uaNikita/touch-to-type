@@ -2,10 +2,11 @@ import classNames from 'classnames';
 import type { ReactNode } from 'react';
 
 import {
-  LETTER_ORDER, MARK_NAMES, MASTERY_SAMPLES, MASTERY_THRESHOLD, REACH_TARGET_MS, lettersForLevel,
-  nextLetter,
+  CAPITALS, LETTER_ORDER, MARK_NAMES, MASTERY_SAMPLES, MASTERY_THRESHOLD, REACH_TARGET_MS,
+  lettersForLevel, nextLetter, takesShift,
 } from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
+import { useSelector } from 'store/react';
 
 import styles from './progress.module.scss';
 
@@ -57,10 +58,12 @@ const seededMastery = (letters: LetterMastery[]) => {
 };
 
 // only what the bar cannot show: that something other than accuracy is keeping the score under
-// the threshold — the mileage while it is short, and after that the time. how far it is from the
-// threshold is the bar's own job
+// the threshold — the mileage while it is short, and after that the time, but only once the
+// accuracy would pass by itself. a letter missed too often is held by that first, and blaming
+// the time would have the visitor slow down for misses. how far it is from the threshold is the
+// bar's own job
 const noteFor = ({
-  mastery, typed, timed, ms,
+  mastery, typed, accuracy, timed, ms,
 }: LetterMastery) => {
   if (mastery >= MASTERY_THRESHOLD) {
     return null;
@@ -70,27 +73,46 @@ const noteFor = ({
     return `Held down until you have typed it ${MASTERY_SAMPLES} times — ${MASTERY_SAMPLES - typed} to go.`;
   }
 
-  if (timed && ms > REACH_TARGET_MS) {
+  if (timed && ms > REACH_TARGET_MS && Math.round(100 * accuracy) >= MASTERY_THRESHOLD) {
     return `Held down by its time: about ${ms} ms to reach, where under ${REACH_TARGET_MS} counts in full.`;
   }
 
   return null;
 };
 
+// what the cap itself says. a letter is read out as it is; a mark's glyph would be read as a glyph
+// — `⇧` as an arrow — so it is hidden from a screen reader, and the card under it names the mark
+const face = (character: string) => (
+  MARK_NAMES[character] ? <span aria-hidden="true">{character}</span> : character
+);
+
+const timeOf = ({ timed, ms }: LetterMastery, shifted: boolean) => {
+  if (timed) {
+    return `${ms} ms`;
+  }
+
+  return shifted ? 'never timed — it takes Shift' : 'not timed yet';
+};
+
 interface CardProps {
   character: string;
   aside: ReactNode;
   record?: LetterMastery;
+  // a unit typed with Shift held is never timed, so it has no time coming either
+  shifted?: boolean;
   children?: string | null;
 }
 
-const Card = ({ character, aside, record, children }: CardProps) => (
+const Card = ({
+  character, aside, record, shifted = false, children,
+}: CardProps) => (
   <div className={styles.card}>
     <div className={styles.head}>
-      {/* the cap already says the letter to a screen reader. a mark is named, since `⇧` alone
-          could be the key rather than the capitals it stands for */}
-      <span aria-hidden="true">
-        {character.toUpperCase()}
+      {/* the cap has already said a letter, so the card's copy of it is not read again. a mark's
+          name is, since the cap leaves it out, and `⇧` alone could be the key rather than the
+          capitals it stands for */}
+      <span>
+        <span aria-hidden="true">{character.toUpperCase()}</span>
         {MARK_NAMES[character] && <span className={styles.label}>{` ${MARK_NAMES[character]}`}</span>}
       </span>
       {aside}
@@ -107,7 +129,7 @@ const Card = ({ character, aside, record, children }: CardProps) => (
           <dt>Recent accuracy</dt>
           <dd>{Math.round(record.accuracy * 100)}%</dd>
           <dt>Time to reach</dt>
-          <dd>{record.timed ? `${record.ms} ms` : 'not timed yet'}</dd>
+          <dd>{timeOf(record, shifted)}</dd>
           <dt>Typed</dt>
           <dd>{record.typed}</dd>
           <dt>Missed</dt>
@@ -127,20 +149,22 @@ const Card = ({ character, aside, record, children }: CardProps) => (
 // the locked letters stay, dashed and in order, because seeing what is coming is half of what
 // makes a progression feel like one. the numbers behind a cap are on a card under the pointer
 const Progress = ({ level, letters }: ProgressProps) => {
+  const keys = useSelector(({ main }) => main.keys);
   const unlocked = lettersForLevel(level);
   const next = nextLetter(level);
   const seeded = seededMastery(letters);
 
   const letterNodes = LETTER_ORDER.map(character => {
     if (!unlocked.includes(character)) {
+      // the next one opens with the level after this, and each one after it a level later
       const ahead = LETTER_ORDER.indexOf(character) - LETTER_ORDER.indexOf(next ?? character);
 
       return (
         <li key={character} className={classNames(styles.letter, styles.locked)}>
-          {character}
+          {face(character)}
           {ahead ? (
             <Card character={character} aside={<span className={styles.label}>locked</span>}>
-              {`Opens after ${ahead} more ${ahead === 1 ? 'level' : 'levels'}.`}
+              {`Opens at level ${level + 1 + ahead}.`}
             </Card>
           ) : (
             <Card character={character} aside={<span className={styles.label}>next</span>}>
@@ -156,7 +180,7 @@ const Progress = ({ level, letters }: ProgressProps) => {
     if (!record?.typed) {
       return (
         <li key={character} className={classNames(styles.letter, step(seeded))}>
-          {character}
+          {face(character)}
           <Card character={character} aside={<span className={styles.label}>new</span>}>
             {`Not typed yet. Your lessons lean on it until it reaches ${MASTERY_THRESHOLD}.`}
           </Card>
@@ -166,8 +190,13 @@ const Progress = ({ level, letters }: ProgressProps) => {
 
     return (
       <li key={character} className={classNames(styles.letter, step(record.mastery))}>
-        {character}
-        <Card character={character} aside={record.mastery} record={record}>
+        {face(character)}
+        <Card
+          character={character}
+          aside={record.mastery}
+          record={record}
+          shifted={character === CAPITALS || takesShift(keys, character)}
+        >
           {noteFor(record)}
         </Card>
       </li>
