@@ -19,21 +19,23 @@ import authenticate from './authenticate.mts';
 import rateLimit from './rateLimit.mts';
 
 import type { SessionHandler } from '../../types.mts';
-import { REACH_CEILING_MS } from '../../../constants/learn.ts';
+import { COURSES, REACH_CEILING_MS } from '../../../constants/learn.ts';
 import type { LetterTally } from '../../../constants/learn.ts';
+import { LANGUAGE_NAMES } from '../../../constants/languages/types.ts';
+import type { LanguageName } from '../../../constants/languages/types.ts';
 
-// a single character, asked for at least once, missed no more often than that, timed no more
-// often than it landed, and each timing no longer than the browser will count one. a body that
-// fails any of it is a bad request rather than something to store and puzzle over later — an
+// a unit the course teaches, asked for at least once, missed no more often than that, timed no
+// more often than it landed, and each timing no longer than the browser will count one. a body
+// that fails any of it is a bad request rather than something to store and puzzle over later — an
 // unbounded time sank its letter for dozens of lessons, or overflowed the column and answered 500.
 // the timings may be absent, which a drill sends — and so does a tab opened before they existed
-const isTally = (entry: unknown): entry is LetterTally => {
+const isTally = (language: LanguageName) => (entry: unknown): entry is LetterTally => {
   const {
     character, typed, mistakes, timed = 0, totalMs = 0,
   } = (entry ?? {}) as Partial<LetterTally>;
 
   return typeof character === 'string'
-    && [...character].length === 1
+    && COURSES[language].order.includes(character)
     && Number.isInteger(typed)
     && Number.isInteger(mistakes)
     && typed! > 0
@@ -47,20 +49,24 @@ const isTally = (entry: unknown): entry is LetterTally => {
     && totalMs <= timed * REACH_CEILING_MS;
 };
 
+// a tab opened before there was a course per language sends no language, and the only course
+// there was then is english's
 const save: SessionHandler = (req, res, next) => {
-  const { letters } = req.body ?? {};
+  const { language = 'english', letters } = req.body ?? {};
 
-  if (!Array.isArray(letters) || !letters.every(isTally)) {
+  if (!LANGUAGE_NAMES.includes(language)
+    || !Array.isArray(letters)
+    || !letters.every(isTally(language))) {
     next(new APIError({
-      message: 'A lesson is a list of letters, each with how often it was asked for, how often '
-        + 'it was missed, and how long the timed ones took',
+      message: 'A lesson is a language and a list of its letters, each with how often it was '
+        + 'asked for, how often it was missed, and how long the timed ones took',
       status: httpStatus.BAD_REQUEST,
     }));
 
     return;
   }
 
-  saveLearnLesson(req.authUser!.id, letters)
+  saveLearnLesson(req.authUser!.id, language, letters)
     .then(progress => res.json(progress))
     .catch(next);
 };

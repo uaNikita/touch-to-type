@@ -8,28 +8,61 @@
 // score is how reliably it is hit and how readily it is reached: accuracy alone cannot tell a
 // finger that knows the way from eyes that went looking for the key.
 
-import type { Key } from './languages/types';
-
-// english letter frequency, most common first
-export const ALPHABET = 'etaoinsrhdlucmfywgpbvkxjqz'.split('');
+import type { Key, LanguageName } from './languages/types';
 
 // what stands for every capital in the curriculum. a capital is its letter and Shift at once, and
 // the letter half is already scored — what is left to learn is Shift, which is one skill whatever
 // the letter: the little finger of the other hand, down before the key and up after it
 export const CAPITALS = '⇧';
 
-// what comes after the alphabet: capitals, then the marks english prose uses most, most common
-// first — the full stop and the comma by far, then the apostrophe, the hyphen and the question
-// mark. a visitor who can only type lowercase letters cannot type a sentence, and the practice
-// catalogue is sentences
-export const MARKS = [CAPITALS, '.', ',', '\'', '-', '?'];
+// how many letters the first level starts with. one letter is not a lesson
+export const INITIAL_LETTERS = 5;
 
-// the curriculum, and the order *is* it: the first INITIAL_LETTERS are level 1, and every level
-// after that unlocks exactly one more. past z, a "letter" in this module is one of the marks —
-// they are scored, saved and unlocked exactly the way letters are, so nothing here tells them apart
-export const LETTER_ORDER = [...ALPHABET, ...MARKS];
+// one language's curriculum, and the order *is* it: the first INITIAL_LETTERS are level 1, and
+// every level after that unlocks exactly one more. past the alphabet, a "letter" in this module is
+// one of the marks — they are scored, saved and unlocked exactly the way letters are, so nothing
+// here tells them apart
+export interface Course {
+  // the letters, most common first
+  alphabet: string[];
+  // what comes after them: capitals, then the marks the language's prose uses most
+  marks: string[];
+  order: string[];
+  // the last level, where everything is unlocked
+  maxLevel: number;
+  // the level that opens the alphabet's last letter, where the marks begin
+  alphabetLevel: number;
+}
 
-// what a visitor reads for a mark, wherever the character alone would not say enough
+const course = (alphabet: string, marks: string[]): Course => {
+  const letters = [...alphabet];
+  const order = [...letters, ...marks];
+
+  return {
+    alphabet: letters,
+    marks,
+    order,
+    maxLevel: order.length - INITIAL_LETTERS + 1,
+    alphabetLevel: letters.length - INITIAL_LETTERS + 1,
+  };
+};
+
+// a visitor who can only type lowercase letters cannot type a sentence, and the practice catalogue
+// is sentences, so both courses end on capitals and marks. each language's progress is its own: a
+// russian letter says nothing about an english one, and the marks sit on other keys in each layout
+export const COURSES: Record<LanguageName, Course> = {
+  // letter frequency, most common first. then the full stop and the comma, by far the commonest
+  // marks, then the apostrophe, the hyphen and the question mark
+  english: course('etaoinsrhdlucmfywgpbvkxjqz', [CAPITALS, '.', ',', '\'', '-', '?']),
+  // the same measure. ё comes last because it is the rarest letter in print: most printed russian
+  // writes е in its place, though the letter has a key of its own. the comma comes before the full
+  // stop, since russian sets about two for every one (DRESSING, utils/generateLearnLesson.ts), and
+  // there is no apostrophe: russian has no use for one, and neither layout has a key for it
+  russian: course('оеаинтсрвлкмдпуяыьгзбчйхжшюцщэфъё', [CAPITALS, ',', '.', '-', '?']),
+};
+
+// what a visitor reads for a mark either course teaches, wherever the character alone would not
+// say enough
 export const MARK_NAMES: Record<string, string> = {
   [CAPITALS]: 'capitals',
   '.': 'full stop',
@@ -46,15 +79,6 @@ export const unitsOf = (character: string): string[] => {
 
   return lower === character ? [character] : [lower, CAPITALS];
 };
-
-// how many letters the first level starts with. one letter is not a lesson
-export const INITIAL_LETTERS = 5;
-
-// the last level, where everything is unlocked
-export const MAX_LEVEL = LETTER_ORDER.length - INITIAL_LETTERS + 1;
-
-// the level that opens z, where the alphabet is whole and the marks begin
-export const ALPHABET_LEVEL = ALPHABET.length - INITIAL_LETTERS + 1;
 
 // what a letter has to reach, out of 100, before it stops holding the level back. it was 80, and
 // a letter missed one time in five is not one a visitor knows yet
@@ -133,14 +157,20 @@ export interface LearnProgress {
   letters: LetterMastery[];
 }
 
+// a visitor's progress in every course, which is how it is kept: switching layouts is switching
+// courses, and the one left behind waits where it was
+export type ProgressByLanguage = Record<LanguageName, LearnProgress>;
+
 // the letters a level has unlocked, in curriculum order
-export const lettersForLevel = (level: number): string[] => (
-  LETTER_ORDER.slice(0, INITIAL_LETTERS + Math.max(0, Math.min(level, MAX_LEVEL) - 1))
-);
+export const lettersForLevel = (level: number, language: LanguageName): string[] => {
+  const { order, maxLevel } = COURSES[language];
+
+  return order.slice(0, INITIAL_LETTERS + Math.max(0, Math.min(level, maxLevel) - 1));
+};
 
 // the one the level about to be reached would add, or null at the end of the curriculum
-export const nextLetter = (level: number): string | null => (
-  LETTER_ORDER[INITIAL_LETTERS + level - 1] ?? null
+export const nextLetter = (level: number, language: LanguageName): string | null => (
+  COURSES[language].order[INITIAL_LETTERS + level - 1] ?? null
 );
 
 // a letter not timed yet is taken to be at the target until it is shown otherwise: so the first
@@ -155,14 +185,20 @@ const scoreFor = (accuracy: number, typed: number, reach: number) => Math.round(
   100 * accuracy * Math.min(1, typed / MASTERY_SAMPLES) * Math.min(1, REACH_TARGET_MS / reach),
 );
 
+// a share kept to four places, which moves a score by less than a hundredth of a point
+const toFourPlaces = (share: number) => Math.round(share * 10_000) / 10_000;
+
 // a saved score is worked out again only when a lesson carries its letter, so one saved under
 // older rules would stay as it was until then. this re-derives every score from what it is
 // computed from, and both doors a saved progress comes in by — the database and the cookie —
-// call it, so a change to the rules is in force from the next page rather than letter by letter
-export const rescore = (letters: LetterMastery[]): LetterMastery[] => letters.map(letter => ({
-  ...letter,
-  mastery: scoreFor(letter.accuracy, letter.typed, reachOf(letter)),
-}));
+// call it, so a change to the rules is in force from the next page rather than letter by letter.
+// an accuracy saved before it was rounded is rounded here, so the cookie shrinks the next time
+// it is written rather than letter by letter
+export const rescore = (letters: LetterMastery[]): LetterMastery[] => letters.map(letter => {
+  const accuracy = toFourPlaces(letter.accuracy);
+
+  return { ...letter, accuracy, mastery: scoreFor(accuracy, letter.typed, reachOf(letter)) };
+});
 
 // whether a character takes Shift on this layout: no key types it alone and one types it shifted —
 // a capital, or a mark like ? that sits over another key. such a keystroke takes both hands, so it
@@ -188,8 +224,11 @@ export const isKnown = (letters: LetterMastery[], character: string): boolean =>
 // how far the current level has come, 0..100. every unlocked letter counts equally and a
 // letter past the threshold counts as done rather than as extra credit — otherwise one
 // letter at 100 would paper over another at 20
-export const levelProgress = ({ level, letters }: LearnProgress): number => {
-  const unlocked = lettersForLevel(level);
+export const levelProgress = (
+  { level, letters }: LearnProgress,
+  language: LanguageName,
+): number => {
+  const unlocked = lettersForLevel(level, language);
 
   if (!unlocked.length) {
     return 0;
@@ -203,8 +242,8 @@ export const levelProgress = ({ level, letters }: LearnProgress): number => {
   return Math.round((total / (unlocked.length * MASTERY_THRESHOLD)) * 100);
 };
 
-const isComplete = (progress: LearnProgress) => (
-  lettersForLevel(progress.level).every(
+const isComplete = (progress: LearnProgress, language: LanguageName) => (
+  lettersForLevel(progress.level, language).every(
     character => masteryOf(progress.letters, character) >= MASTERY_THRESHOLD,
   )
 );
@@ -212,10 +251,10 @@ const isComplete = (progress: LearnProgress) => (
 // a level is never taken back. mastery moves in both directions — that is the point of
 // weighting recent lessons — and a letter slipping under the threshold should mean the next
 // lessons drill it, not that the letter it unlocked disappears from under the visitor
-const levelAfter = (progress: LearnProgress): number => {
+const levelAfter = (progress: LearnProgress, language: LanguageName): number => {
   let { level } = progress;
 
-  while (level < MAX_LEVEL && isComplete({ ...progress, level })) {
+  while (level < COURSES[language].maxLevel && isComplete({ ...progress, level }, language)) {
     level += 1;
   }
 
@@ -234,9 +273,11 @@ const foldTally = (previous: LetterMastery | undefined, tally: LetterTally): Let
   // towards it from a number nobody earned
   const weight = RECENCY_WEIGHT * Math.min(1, tally.typed / LESSON_EVIDENCE);
 
-  const accuracy = previous
+  // rounded, since the cookie carries every letter of two courses: sixteen digits of it on each
+  // took the cookie to within a few hundred bytes of the 4 kB a browser keeps
+  const accuracy = toFourPlaces(previous
     ? previous.accuracy * (1 - weight) + lessonAccuracy * weight
-    : lessonAccuracy;
+    : lessonAccuracy);
 
   // the reach moves the same way, except that a first timing eases in from the target rather
   // than standing alone — see `reachOf`. rounded, since nobody reads a fraction of a millisecond
@@ -267,6 +308,7 @@ const foldTally = (previous: LetterMastery | undefined, tally: LetterTally): Let
 export const applyLesson = (
   progress: LearnProgress,
   tallies: LetterTally[],
+  language: LanguageName,
 ): LearnProgress => {
   const letters = [...progress.letters];
 
@@ -284,5 +326,5 @@ export const applyLesson = (
 
   const next = { level: progress.level, letters };
 
-  return { ...next, level: levelAfter(next) };
+  return { ...next, level: levelAfter(next, language) };
 };

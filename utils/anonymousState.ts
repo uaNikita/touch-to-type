@@ -3,8 +3,9 @@
 // tempLocalStorage held whatever was too big for that, and what it held was the statistic;
 // the page that drew it is behind an account now, so nothing is left on the other side
 //
-// compressed rather than plain, because it does not otherwise fit: at level 28, the last, the
-// state is ~3.8 kB of json, and uri-encoding json inflates it far past the 4 kB a browser stores
+// compressed rather than plain, because it does not otherwise fit: with both learn courses
+// finished the state is ~7.3 kB of json, and uri-encoding json inflates it far past the 4 kB a
+// browser stores. compressed it is ~3.2 kB, and only because accuracy is kept to four places
 
 import Cookies from 'js-cookie';
 import LZString from 'lz-string';
@@ -21,11 +22,31 @@ import type { LetterMastery } from 'constants/learn';
 type TempState = Record<string, unknown>;
 
 // what the app writes into the cookie, and so all a cookie is allowed to bring back: the
-// settings, and the learn progress
+// settings, and the learn progress in every course
 const WRITTEN = {
   user: _.pick(defaults.user, ['keyboard', 'theme', 'metronome', 'line', 'keypad']),
-  learn: _.pick(defaults.learn, ['level', 'letters']),
+  learn: _.pick(defaults.learn, ['progress']),
 };
+
+// learn had one course before it had one per language, and a cookie written then holds that
+// course's level and letters straight under `learn`. they were english's, so that is where they
+// go — the next lesson writes the new shape back
+const upgraded = (state: TempState): TempState => {
+  if (!_.isPlainObject(state.learn)) {
+    return state;
+  }
+
+  const learn = state.learn as TempState;
+
+  return 'progress' in learn || !('level' in learn || 'letters' in learn)
+    ? state
+    : { ...state, learn: { progress: { english: _.pick(learn, ['level', 'letters']) } } };
+};
+
+// each course the cookie holds, as `fit` has left it: an object per language
+const coursesIn = (state: TempState) => Object.values(
+  ((state.learn as TempState | undefined)?.progress ?? {}) as Record<string, TempState>,
+);
 
 // a value is kept only where it has the type `defaults` has at the same path. the top level
 // being an object was all that was checked, so `user: null` or `letters: "x"` was merged over
@@ -73,26 +94,27 @@ const isLetter = (letter: unknown) => {
 // resolved during the render, and a letter is read field by field above every lesson
 const sane = (state: TempState): TempState => {
   const user = state.user as TempState | undefined;
-  const learn = state.learn as TempState | undefined;
 
   if (user && !isKeyboardName(user.keyboard)) {
     delete user.keyboard;
   }
 
-  if (learn && !(learn.letters as unknown[] | undefined ?? []).every(isLetter)) {
-    delete learn.letters;
-  }
+  coursesIn(state).forEach(course => {
+    if (!(course.letters as unknown[] | undefined ?? []).every(isLetter)) {
+      delete course.letters;
+    }
+  });
 
   return state;
 };
 
 // a score the cookie kept may have been worked out under older rules — see `rescore`
 const current = (state: TempState): TempState => {
-  const learn = state.learn as TempState | undefined;
-
-  if (learn?.letters) {
-    learn.letters = rescore(learn.letters as LetterMastery[]);
-  }
+  coursesIn(state).forEach(course => {
+    if (course.letters) {
+      course.letters = rescore(course.letters as LetterMastery[]);
+    }
+  });
 
   return state;
 };
@@ -114,7 +136,7 @@ export const decode = (compressed: string): TempState | null => {
     const state: unknown = json && JSON.parse(json);
 
     return state && typeof state === 'object' && !Array.isArray(state)
-      ? current(sane(fit(state, WRITTEN) as TempState))
+      ? current(sane(fit(upgraded(state as TempState), WRITTEN) as TempState))
       : null;
   }
   catch {

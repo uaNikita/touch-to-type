@@ -32,7 +32,7 @@ import {
 } from '../../../constants/defaultState.ts';
 
 import type { SessionHandler, SessionUser } from '../../types.mts';
-import type { LearnProgress } from '../../../constants/learn.ts';
+import type { ProgressByLanguage } from '../../../constants/learn.ts';
 import { HISTORY_RUNS } from '../../../constants/metrics.ts';
 import type { Run } from '../../../constants/metrics.ts';
 
@@ -47,7 +47,7 @@ const settingsFor = async (userId: string) => (
 const payload = (
   authUser: SessionUser,
   settings: NonNullable<Settings>,
-  learn: LearnProgress,
+  learn: ProgressByLanguage,
   history: Record<'learn' | 'practice', Run[]>,
 ) => ({
   user: {

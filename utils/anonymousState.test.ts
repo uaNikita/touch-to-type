@@ -1,4 +1,4 @@
-// reading the cookie an anonymous visitor carries their settings and their level in.
+// reading the cookie an anonymous visitor carries their settings and their levels in.
 //
 // it is the one value in the app that arrives from outside and is written by nobody in
 // particular: a visitor can edit it, another app on the domain can truncate it, and an old
@@ -51,34 +51,52 @@ describe('decode', () => {
       character: 'e', typed: 3, mistakes: 0, accuracy: 1, mastery: 3,
     };
 
+    const course = (english: unknown) => written({ learn: { progress: { english } } });
+
     expect(decode(written({
       user: { theme: 'dark', line: null, keyboard: 'klingon', email: 'a@b.c' },
-      learn: { level: 3, letters: [letter] },
+      learn: { progress: { english: { level: 3, letters: [letter] }, klingon: { level: 2 } } },
       race: { active: 'abc' },
     }))).toEqual({
       user: { theme: 'dark' },
-      learn: { level: 3, letters: [letter] },
+      learn: { progress: { english: { level: 3, letters: [letter] } } },
     });
 
-    expect(decode(written({ user: null, learn: { level: '3', letters: ['e'] } })))
-      .toEqual({ learn: {} });
+    expect(decode(written({ user: null, learn: { progress: { russian: { level: '3', letters: ['e'] } } } })))
+      .toEqual({ learn: { progress: { russian: {} } } });
+
+    expect(decode(written({ learn: { progress: { english: null } } })))
+      .toEqual({ learn: { progress: {} } });
 
     // the reach came later, so a letter without it is an old cookie rather than a bad one — but
     // a reach that is not a number would score every letter NaN
-    expect(decode(written({ learn: { letters: [{ ...letter, timed: 1, ms: 'slow' }] } })))
-      .toEqual({ learn: {} });
+    expect(decode(course({ letters: [{ ...letter, timed: 1, ms: 'slow' }] })))
+      .toEqual({ learn: { progress: { english: {} } } });
 
     // and so would half of the pair, or a time below zero
-    expect(decode(written({ learn: { letters: [{ ...letter, timed: 1 }] } })))
-      .toEqual({ learn: {} });
+    expect(decode(course({ letters: [{ ...letter, timed: 1 }] })))
+      .toEqual({ learn: { progress: { english: {} } } });
 
-    expect(decode(written({ learn: { letters: [{ ...letter, timed: 1, ms: -100 }] } })))
-      .toEqual({ learn: {} });
+    expect(decode(course({ letters: [{ ...letter, timed: 1, ms: -100 }] })))
+      .toEqual({ learn: { progress: { english: {} } } });
   });
 
   // the cookie keeps a score as it was worked out, and the rules can change under it: 40
   // clean touches were a full score when 20 were enough
   it('works a saved score out again under the rules in force', () => {
+    const letter = {
+      character: 'о', typed: 40, mistakes: 0, accuracy: 1, mastery: 100,
+    };
+
+    const rescored = { ...letter, mastery: Math.round(100 * 40 / MASTERY_SAMPLES) };
+
+    expect(decode(written({ learn: { progress: { russian: { level: 4, letters: [letter] } } } })))
+      .toEqual({ learn: { progress: { russian: { level: 4, letters: [rescored] } } } });
+  });
+
+  // a cookie from before there was a course per language held the one course there was, and that
+  // was english's. a bad old one is dropped the way a bad new one is
+  it('reads a cookie written before there was a course per language as english’s', () => {
     const letter = {
       character: 'h', typed: 40, mistakes: 0, accuracy: 1, mastery: 100,
     };
@@ -86,6 +104,9 @@ describe('decode', () => {
     const rescored = { ...letter, mastery: Math.round(100 * 40 / MASTERY_SAMPLES) };
 
     expect(decode(written({ learn: { level: 4, letters: [letter] } })))
-      .toEqual({ learn: { level: 4, letters: [rescored] } });
+      .toEqual({ learn: { progress: { english: { level: 4, letters: [rescored] } } } });
+
+    expect(decode(written({ user: null, learn: { level: '3', letters: ['e'] } })))
+      .toEqual({ learn: { progress: { english: {} } } });
   });
 });

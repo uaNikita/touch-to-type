@@ -7,15 +7,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaults } from 'constants/defaultState';
 import {
-  ALPHABET_LEVEL, CAPITALS, LESSON_EVIDENCE, MASTERY_SAMPLES, MASTERY_THRESHOLD, MAX_LEVEL,
-  REACH_CEILING_MS, lettersForLevel, masteryOf, nextLetter, unitsOf,
+  CAPITALS, COURSES, INITIAL_LETTERS, LESSON_EVIDENCE, MASTERY_SAMPLES, MASTERY_THRESHOLD,
+  REACH_CEILING_MS,
+  lettersForLevel, masteryOf, nextLetter, unitsOf,
 } from 'constants/learn';
 import { pickLessonKind } from 'constants/lessonKinds';
 import { keyboards } from 'constants/languages';
+import { LANGUAGE_NAMES } from 'constants/languages/types';
+import type { LanguageName } from 'constants/languages/types';
 import { ANONYMOUS_STATE } from 'constants/cookies';
 import { anonymousState, generateLearnLesson, mergeState } from 'utils';
 import {
   COMBINATION_REPEATS, FIRST_LINES, FOCUS_SHARE, LAST_LINES, LINE_CHARS, focusOf, linesFor,
+  wordsForLetters,
 } from 'utils/generateLearnLesson';
 import { sessionFrom } from 'utils/session';
 
@@ -28,6 +32,7 @@ import {
   LESSON_LETTERS, createLearnActions, lessonFor, lessonMetrics, tipFor,
 } from './slices/modes/learn';
 import type { AppStore, Store } from './types';
+import type { LearnProgress } from 'constants/learn';
 import type { RequestParams } from 'utils/api';
 
 // the same seed a first-time visitor gets
@@ -40,16 +45,24 @@ const learnActions = (store: AppStore) => actionsFor(store, createLearnActions);
 
 const englishKeys = _.find(keyboards, { name: 'english' })!.keys;
 
+// a layout of each language, for the lessons a course deals on it
+const keysOf = (language: LanguageName) => _.find(keyboards, { language })!.keys;
+
+// the english course, which every store here types in unless it switches layouts
+const EN = COURSES.english;
+const unlockedAt = (level: number) => lettersForLevel(level, 'english');
+const englishOf = (store: AppStore) => store.getState().learn.progress.english;
+
 // a lesson's kind is drawn at random, and only words are recorded — so a test about what a
 // recorded lesson leaves behind deals itself one rather than taking the draw
 const dealWords = (store: AppStore) => {
-  const { level, letters } = store.getState().learn;
+  const { level, letters } = englishOf(store);
 
   learnActions(store).setCurrentLesson({
     kind: 'words',
     note: null,
     text: generateLearnLesson({
-      kind: 'words', language: 'english', keys: englishKeys, letters: lettersForLevel(level), mastery: letters,
+      kind: 'words', language: 'english', keys: englishKeys, letters: unlockedAt(level), mastery: letters,
     }),
   });
 };
@@ -81,7 +94,7 @@ describe('store construction', () => {
     );
 
     expect(state.user.keyboard).toBe('english');
-    expect(state.learn.level).toBe(1);
+    expect(state.learn.progress.english.level).toBe(1);
     expect(state.practice.id, 'no run until one is begun').toBeNull();
     expect(state.fetch.anonymousToken).toBeNull();
     expect(state.main.keys.length).toBeGreaterThan(20);
@@ -104,7 +117,7 @@ describe('store construction', () => {
       .toStrictEqual(withoutUndefined(payload));
 
     expect(Array.isArray(payload.main.pressedKeys)).toBe(true);
-    expect(Array.isArray(payload.learn.letters)).toBe(true);
+    expect(Array.isArray(payload.learn.progress.english.letters)).toBe(true);
     expect(Array.isArray(payload.main.sessionStatistic.confusions)).toBe(true);
   });
 
@@ -302,7 +315,7 @@ describe('the learn mode', () => {
     expect(state.main.keys.length, 'keys loaded').toBeGreaterThan(20);
     expect(state.learn.lesson.rest.length, 'lesson generated').toBeGreaterThan(10);
     expect(state.learn.lesson.typed).toBe('');
-    expect(state.learn.level, 'a first-time visitor starts at the beginning').toBe(1);
+    expect(state.learn.progress.english.level, 'a first-time visitor starts at the beginning').toBe(1);
   });
 
   it('only ever asks for letters the level has unlocked', () => {
@@ -310,7 +323,7 @@ describe('the learn mode', () => {
 
     init(store);
 
-    const allowed = new Set([...lettersForLevel(1), ' ']);
+    const allowed = new Set([...unlockedAt(1), ' ']);
     const asked = [...store.getState().learn.lesson.rest];
 
     expect(asked.filter(character => !allowed.has(character))).toStrictEqual([]);
@@ -507,7 +520,8 @@ describe('the learn mode', () => {
 
     rest.split('').forEach(character => learnActions(store).typeCharacter(character));
 
-    const { lesson, letters, tally } = store.getState().learn;
+    const { lesson, tally } = store.getState().learn;
+    const { letters } = englishOf(store);
 
     expect(lesson.typed, 'a fresh lesson, not the finished one').toBe('');
     expect(lesson.rest.length, 'a new lesson was generated').toBeGreaterThan(10);
@@ -568,7 +582,7 @@ describe('the learn mode', () => {
 
     init(store);
 
-    const mastered = lettersForLevel(1).map(character => ({
+    const mastered = unlockedAt(1).map(character => ({
       character,
       typed: MASTERY_SAMPLES,
       mistakes: 0,
@@ -576,11 +590,11 @@ describe('the learn mode', () => {
 
     learnActions(store).processFinishLesson(mastered);
 
-    const { level, letters } = store.getState().learn;
+    const { level, letters } = englishOf(store);
 
     expect(letters.every(letter => letter.mastery >= MASTERY_THRESHOLD)).toBe(true);
     expect(level, 'one letter further into the alphabet').toBe(2);
-    expect(lettersForLevel(level).length).toBe(lettersForLevel(1).length + 1);
+    expect(unlockedAt(level).length).toBe(unlockedAt(1).length + 1);
   });
 
   it('moves the tip one along per lesson, and a later sitting picks up where it left off', () => {
@@ -591,7 +605,7 @@ describe('the learn mode', () => {
     expect(tipFor(store.getState().learn), 'a first visit opens on the first tip').toBe(0);
 
     // a lesson's worth of letters, landed through a few misses
-    const tally = [{ character: lettersForLevel(1)[0], typed: LESSON_LETTERS + 3, mistakes: 3 }];
+    const tally = [{ character: unlockedAt(1)[0], typed: LESSON_LETTERS + 3, mistakes: 3 }];
 
     learnActions(store).processFinishLesson(tally);
     learnActions(store).processFinishLesson(tally);
@@ -601,7 +615,7 @@ describe('the learn mode', () => {
     // a later sitting gets the progress back and nothing else, as it would from the cookie
     const later = makeStore();
 
-    learnActions(later).setProgress(store.getState().learn);
+    learnActions(later).setProgress(store.getState().learn.progress);
 
     expect(tipFor(later.getState().learn), 'the misses are not lessons').toBe(2);
   });
@@ -611,7 +625,7 @@ describe('the learn mode', () => {
 
     init(store);
 
-    const [weak, ...rest] = lettersForLevel(1);
+    const [weak, ...rest] = unlockedAt(1);
 
     const share = (lesson: string) => (
       [...lesson].filter(character => character === weak).length / lesson.length
@@ -643,7 +657,7 @@ describe('the learn mode', () => {
   it('gives half of every lesson to the weakest letter, however rare it is', () => {
     // level 21 has just opened q, which seventeen words carry against n's two hundred, and
     // everything before it is done
-    const letters = lettersForLevel(21);
+    const letters = unlockedAt(21);
     const rare = letters.at(-1)!;
     const mastery = letters.filter(letter => letter !== rare).map(character => ({
       character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 100,
@@ -670,7 +684,7 @@ describe('the learn mode', () => {
   });
 
   it('leans on the newest of the letters tied at the bottom, and on none once all are done', () => {
-    const letters = lettersForLevel(1);
+    const letters = unlockedAt(1);
 
     expect(focusOf(letters, [])).toBe(letters.at(-1));
 
@@ -691,20 +705,20 @@ describe('the learn mode', () => {
 describe('the learn mode’s two kinds of lesson', () => {
   it('deals combinations one time in three, from the first level on', () => {
     // the shares are two to one, so the draw tips over two thirds of the way along
-    _.range(1, MAX_LEVEL + 1).forEach(level => {
+    _.range(1, EN.maxLevel + 1).forEach(level => {
       expect(pickLessonKind(level, 0.6), `level ${level}`).toBe('words');
       expect(pickLessonKind(level, 0.7), `level ${level}`).toBe('combinations');
     });
   });
 
-  it('builds combinations out of unlocked letters, each join typed ten times running', () => {
-    _.range(1, MAX_LEVEL + 1).forEach(level => {
-      const letters = lettersForLevel(level);
+  it.each(LANGUAGE_NAMES)('builds %s combinations out of unlocked letters, each join typed ten times running', language => {
+    _.range(1, COURSES[language].maxLevel + 1).forEach(level => {
+      const letters = lettersForLevel(level, language);
       const allowed = new Set([...letters, ' ']);
 
       _.times(10, () => {
         const text = generateLearnLesson({
-          kind: 'combinations', language: 'english', keys: englishKeys, letters, mastery: [],
+          kind: 'combinations', language, keys: keysOf(language), letters, mastery: [],
         });
 
         expect(text.length, `level ${level} has joins to drill`).toBeGreaterThan(LINE_CHARS);
@@ -726,38 +740,45 @@ describe('the learn mode’s two kinds of lesson', () => {
       : { line, used: used + token.length + 1 }
   ), { line: 1, used: 0 }).line;
 
-  // a sweep of 560 lessons, a few milliseconds each, so it gets more than vitest's 5 s default:
-  // alone it takes under two, and under a full parallel run it once ran past five
-  it('fills the level’s lines and never spills past them, whichever the kind', () => {
-    _.range(1, MAX_LEVEL + 1).forEach(level => {
-      const letters = lettersForLevel(level);
-      const maxChars = LINE_CHARS * linesFor(level);
+  // a sweep of 560 lessons in english and 680 in russian, a few milliseconds each, so it gets more
+  // than vitest's 5 s default: alone each takes under two, and under a full parallel run one once
+  // ran past five
+  it.each(LANGUAGE_NAMES)('fills the %s level’s lines and never spills past them, whichever the kind', language => {
+    _.range(1, COURSES[language].maxLevel + 1).forEach(level => {
+      const letters = lettersForLevel(level, language);
+      const lines = linesFor(level, language);
+      const maxChars = LINE_CHARS * lines;
 
       (['words', 'combinations'] as const).forEach(kind => _.times(10, () => {
         const text = generateLearnLesson({
-          kind, language: 'english', keys: englishKeys, letters, mastery: [], maxChars,
+          kind, language, keys: keysOf(language), letters, mastery: [], maxChars,
         });
 
-        expect(linesOf(text), `${kind} at level ${level}: ${text}`).toBe(linesFor(level));
+        expect(linesOf(text), `${kind} at level ${level}: ${text}`).toBe(lines);
         expect(text.length).toBeLessThanOrEqual(maxChars);
       }));
     });
   }, 20_000);
 
   it('grows from two lines to five by the time the marks open, and deals what it says', () => {
-    const lines = _.range(1, MAX_LEVEL + 1).map(linesFor);
+    LANGUAGE_NAMES.forEach(language => {
+      const { maxLevel, alphabetLevel } = COURSES[language];
+      const lines = _.range(1, maxLevel + 1).map(level => linesFor(level, language));
 
-    expect(lines[0]).toBe(FIRST_LINES);
-    expect(lines[ALPHABET_LEVEL]).toBe(LAST_LINES);
-    expect(lines.at(-1)).toBe(LAST_LINES);
-    expect(lines.every((count, index) => index === 0 || count >= lines[index - 1])).toBe(true);
+      expect(lines[0], language).toBe(FIRST_LINES);
+      expect(lines[alphabetLevel - 1], `${language}: the alphabet's last letter`).toBeLessThan(LAST_LINES);
+      expect(lines[alphabetLevel], `${language}: the first mark`).toBe(LAST_LINES);
+      expect(lines.at(-1), language).toBe(LAST_LINES);
+      expect(lines.every((count, index) => index === 0 || count >= lines[index - 1])).toBe(true);
+    });
 
     const store = makeStore();
 
     init(store);
 
-    const level = ALPHABET_LEVEL + 1;
-    const lesson = lessonFor('english', { ...store.getState().learn, level });
+    const level = EN.alphabetLevel + 1;
+    const { learn } = store.getState();
+    const lesson = lessonFor('english', { ...learn, progress: { ...learn.progress, english: { level, letters: [] } } });
 
     expect(linesOf(lesson.text), lesson.text).toBe(LAST_LINES);
   });
@@ -775,8 +796,8 @@ describe('the learn mode’s two kinds of lesson', () => {
   });
 
   it('dresses words in the marks the level has opened, and in no others', () => {
-    _.range(ALPHABET_LEVEL, MAX_LEVEL + 1).forEach(level => {
-      const letters = lettersForLevel(level);
+    _.range(EN.alphabetLevel, EN.maxLevel + 1).forEach(level => {
+      const letters = unlockedAt(level);
       const allowed = new Set([...letters, ' ']);
 
       _.times(10, () => {
@@ -800,7 +821,7 @@ describe('the learn mode’s two kinds of lesson', () => {
   });
 
   it('gives half the words to a weak mark, as it would to a letter', () => {
-    const letters = lettersForLevel(MAX_LEVEL);
+    const letters = unlockedAt(EN.maxLevel);
     const mastery = letters.filter(letter => letter !== ',').map(character => ({
       character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 100,
     }));
@@ -820,7 +841,7 @@ describe('the learn mode’s two kinds of lesson', () => {
   // the end marks are one draw. with the focus at half and two weak marks beside it they came to
   // more than every word, and the comma, checked last, got a third of its share
   it('keeps the focus mark its half when the other end marks are weak too, and spares them', () => {
-    const letters = lettersForLevel(MAX_LEVEL);
+    const letters = unlockedAt(EN.maxLevel);
     const scored = (character: string, mastery: number) => ({
       character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery,
     });
@@ -858,11 +879,11 @@ describe('the learn mode’s two kinds of lesson', () => {
       store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
       init(store);
 
-      learnActions(store).processFinishLesson(lettersForLevel(1).map(character => ({
+      learnActions(store).processFinishLesson(unlockedAt(1).map(character => ({
         character, typed: MASTERY_SAMPLES, mistakes: 0,
       })));
 
-      const opened = nextLetter(1)!;
+      const opened = nextLetter(1, 'english')!;
       const { lesson } = store.getState().learn;
 
       expect(lesson.kind, 'the next lesson is built around the new letter').toBe('combinations');
@@ -877,7 +898,7 @@ describe('the learn mode’s two kinds of lesson', () => {
 
       const { learn } = store.getState();
 
-      expect(masteryOf(learn.letters, opened), 'its letters score like any lesson’s')
+      expect(masteryOf(learn.progress.english.letters, opened), 'its letters score like any lesson’s')
         .toBeGreaterThan(0);
       expect(learn.history, 'but it is not a run the arrow reads').toStrictEqual([]);
       expect(learn.offRecord?.kind, 'the tiles read it out instead').toBe('combinations');
@@ -911,8 +932,10 @@ describe('changing the layout', () => {
     expect(user.keyboard).toBe('russian');
     expect(practice, 'the english passage is gone rather than left untypeable')
       .toMatchObject({ id: null, typed: '', rest: '' });
-    expect(learn.lesson.rest, 'and russian ships no word list, so the lesson is empty')
-      .toBe('');
+    expect(learn.lesson.rest, 'and the lesson is russian').not.toBe('');
+    expect([...learn.lesson.rest].every(character => (
+      character === ' ' || lettersForLevel(1, 'russian').includes(character)
+    )), learn.lesson.rest).toBe(true);
   });
 
   it('draws the keys of the layout it was handed', () => {
@@ -922,6 +945,70 @@ describe('changing the layout', () => {
     changeKeyboard(store, 'russian');
 
     expect(store.getState().main.keys.some(({ key }) => key === 'ф')).toBe(true);
+  });
+
+  // each language is a course of its own, with its own letter order and its own marks
+  it('switches courses, and leaves the one it left where it was', () => {
+    const store = makeStore();
+
+    init(store);
+    changeKeyboard(store, 'russian');
+
+    learnActions(store).processFinishLesson(lettersForLevel(1, 'russian').map(character => ({
+      character, typed: MASTERY_SAMPLES, mistakes: 0,
+    })));
+
+    const { progress } = store.getState().learn;
+
+    expect(progress.russian.level, 'the russian course moved on').toBe(2);
+    expect(progress.english, 'the english one did not').toStrictEqual({ level: 1, letters: [] });
+
+    const stored = anonymousState.get() as { learn: { progress: Record<string, LearnProgress> } };
+
+    expect(stored.learn.progress.russian.level, 'and the cookie keeps both').toBe(2);
+
+    changeKeyboard(store, 'english');
+
+    expect([...store.getState().learn.lesson.rest].every(character => (
+      character === ' ' || unlockedAt(1).includes(character)
+    )), 'back on english, the lesson is english’s first level again').toBe(true);
+  });
+});
+
+describe('the russian course', () => {
+  const words = (level: number) => wordsForLetters('russian', lettersForLevel(level, 'russian'));
+
+  it('has words to type at every level', () => {
+    _.range(1, COURSES.russian.maxLevel + 1).forEach(level => {
+      expect(words(level).length, `level ${level}`).toBeGreaterThanOrEqual(10);
+    });
+  });
+
+  it('keeps ё for its own level, and the hyphenated words for the hyphen’s', () => {
+    const { alphabetLevel, order } = COURSES.russian;
+    const hyphenLevel = order.indexOf('-') - INITIAL_LETTERS + 2;
+
+    expect(words(alphabetLevel - 1).some(word => word.includes('ё'))).toBe(false);
+    expect(words(alphabetLevel)).toContain('ещё');
+    expect(words(hyphenLevel - 1).some(word => word.includes('-'))).toBe(false);
+    expect(words(hyphenLevel)).toContain('кто-то');
+  });
+
+  // russian sets a comma before nearly every clause, about two for every full stop
+  it('dresses its words in commas about twice as often as in full stops', () => {
+    const letters = COURSES.russian.order;
+    const mastery = letters.map(character => ({
+      character, typed: 200, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 100,
+    }));
+
+    const text = _.times(100, () => generateLearnLesson({
+      kind: 'words', language: 'russian', keys: keysOf('russian'), letters, mastery, maxChars: 315,
+    })).join(' ');
+
+    const count = (mark: string) => text.split(mark).length - 1;
+
+    expect(count(',') / count('.')).toBeGreaterThan(1.5);
+    expect(count(',') / count('.')).toBeLessThan(2.5);
   });
 });
 
@@ -1382,13 +1469,16 @@ describe('persisting an anonymous visitor', () => {
     init(store);
     learnActions(store).processFinishLesson([{ character: 'e', typed: 8, mistakes: 1 }]);
 
-    const stored = anonymousState.get() as { learn: Record<string, unknown> };
+    const stored = anonymousState.get() as { learn: { progress: Record<string, LearnProgress> } };
 
     // the lesson being typed and the tally behind it are the run in progress, and a run does
-    // not survive the page. what has to outlive it is the level and the scores
-    expect(Object.keys(stored.learn).sort()).toStrictEqual(['letters', 'level']);
-    expect(stored.learn.level).toBe(1);
-    expect(stored.learn.letters).toMatchObject([{ character: 'e', typed: 8, mistakes: 1 }]);
+    // not survive the page. what has to outlive it is the level and the scores, in every course
+    expect(Object.keys(stored.learn)).toStrictEqual(['progress']);
+    expect(Object.keys(stored.learn.progress).sort()).toStrictEqual(['english', 'russian']);
+    expect(stored.learn.progress.english.level).toBe(1);
+    expect(stored.learn.progress.english.letters)
+      .toMatchObject([{ character: 'e', typed: 8, mistakes: 1 }]);
+    expect(stored.learn.progress.russian).toStrictEqual({ level: 1, letters: [] });
   });
 
   it('sends a finished lesson to the server instead, for a signed-in visitor', async () => {
@@ -1411,12 +1501,14 @@ describe('persisting an anonymous visitor', () => {
     const learnCall = calls.find(([url]) => url === '/api/learn')!;
 
     expect(JSON.parse(learnCall[1].body as string)).toStrictEqual({
+      language: 'english',
       letters: [{ character: 'e', typed: 8, mistakes: 1 }],
     });
 
-    // and the server's answer replaces what the browser worked out for itself
-    expect(store.getState().learn.level).toBe(3);
-    expect(store.getState().learn.letters[0].mastery).toBe(100);
+    // and the server's answer replaces what the browser worked out for itself, in that course
+    expect(englishOf(store).level).toBe(3);
+    expect(englishOf(store).letters[0].mastery).toBe(100);
+    expect(store.getState().learn.progress.russian.level).toBe(1);
   });
 
   it('sends a setting to the server instead, for a signed-in visitor', async () => {

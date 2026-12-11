@@ -21,13 +21,13 @@ import type { LearnState } from 'constants/defaultState';
 import {
   CAPITALS, REACH_CEILING_MS, applyLesson, lettersForLevel, takesShift, unitsOf,
 } from 'constants/learn';
-import type { LearnProgress, LetterTally } from 'constants/learn';
+import type { LearnProgress, LetterTally, ProgressByLanguage } from 'constants/learn';
 import { LESSON_KINDS, OPENING_KIND, lessonNote, pickLessonKind } from 'constants/lessonKinds';
 import type { LessonKind } from 'constants/lessonKinds';
 import { metricsOf, scoreOf, withRun } from 'constants/metrics';
 import type { Run, RunMetrics } from 'constants/metrics';
-import type { KeyboardName } from 'constants/languages/types';
-import { keyboards } from 'constants/languages';
+import type { KeyboardName, LanguageName } from 'constants/languages/types';
+import { keyboards, languageOf } from 'constants/languages';
 
 import { sliceWriter } from '../../actions';
 import type { Slice, Store } from '../../types';
@@ -51,11 +51,10 @@ export interface Lesson {
 // around them. a kind with nothing to draw on is dealt as words instead.
 //
 // the keyboard's language rather than its name, the same way practice asks for a text:
-// russian's two layouts type the same russian. a layout with no word list answers with an
-// empty lesson, and the page says so rather than drilling letters that spell nothing
+// russian's two layouts type the same russian, and take the same course
 export const lessonFor = (
   keyboard: KeyboardName,
-  { level, letters }: LearnState,
+  { progress }: LearnState,
   opened: string[] = [],
 ): Lesson => {
   const layout = _.find(keyboards, { name: keyboard });
@@ -64,13 +63,16 @@ export const lessonFor = (
     return { kind: 'words', note: null, text: '' };
   }
 
+  const { language } = layout;
+  const { level, letters } = progress[language];
+
   const options = {
-    language: layout.language,
+    language,
     keys: layout.keys,
-    letters: lettersForLevel(level),
+    letters: lettersForLevel(level, language),
     mastery: letters,
     opened,
-    maxChars: LINE_CHARS * linesFor(level),
+    maxChars: LINE_CHARS * linesFor(level, language),
   };
 
   const kind = opened.length ? OPENING_KIND : pickLessonKind(level);
@@ -106,9 +108,13 @@ export const LESSON_LETTERS = FIRST_CHARS * 0.8;
 // moves one per lesson, so no tip comes round again until every other one has.
 //
 // a stored count would be exact, and would cost a column, a cookie field and a line on /privacy.
-// one either side was not worth that
-export const tipFor = ({ tip, letters }: LearnState): number => tip ?? Math.floor(
-  _.sumBy(letters, ({ typed, mistakes }) => typed - mistakes) / LESSON_LETTERS,
+// one either side was not worth that. every course counts, since the advice is about typing
+// rather than about a language
+export const tipFor = ({ tip, progress }: LearnState): number => tip ?? Math.floor(
+  _.sumBy(
+    Object.values(progress).flatMap(({ letters }) => letters),
+    ({ typed, mistakes }) => typed - mistakes,
+  ) / LESSON_LETTERS,
 );
 
 // how long this keystroke took to reach its letter, or null when it cannot speak for that. only a
@@ -184,8 +190,10 @@ export interface LearnActions {
   // scores arrive whole, from the server or the cookie, and a deep merge over an array of
   // letters is exactly what mergeState's array rule exists to prevent
   //
-  // the progress the server has just recomputed, replacing the browser's optimistic copy
-  setProgress: (progress: LearnProgress) => void;
+  // every course's progress, as the hydration payload carries it
+  setProgress: (progress: ProgressByLanguage) => void;
+  // one course's: what the server has just recomputed, replacing the browser's optimistic copy
+  setCourseProgress: (language: LanguageName, progress: LearnProgress) => void;
   // a signed-in visitor's last lessons, from typing_sessions, which the arrow is read from
   setHistory: (runs: Run[]) => void;
   setCurrentLesson: (lesson: Lesson) => void;
@@ -218,9 +226,12 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
   const { patch, reset } = sliceWriter(store, 'learn');
 
-  const setProgress: LearnActions['setProgress'] = (
+  const setProgress: LearnActions['setProgress'] = progress => patch({ progress });
+
+  const setCourseProgress: LearnActions['setCourseProgress'] = (
+    language,
     { level, letters },
-  ) => patch({ level, letters });
+  ) => patch(learn => ({ progress: { ...learn.progress, [language]: { level, letters } } }));
 
   const setHistory: LearnActions['setHistory'] = runs => patch({
     history: runs.map(lessonMetrics),
@@ -257,8 +268,12 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   // written, and the next lesson is built from what that leaves
   const processFinishLesson: LearnActions['processFinishLesson'] = tally => {
     const {
-      level, letters, history, run, lesson: { kind },
+      progress: courses, history, run, lesson: { kind },
     } = core().learn;
+
+    // the lesson in hand is always the active layout's: changing it deals a new one
+    const language = languageOf(core().user.keyboard);
+    const { level, letters } = courses[language];
 
     const { recorded } = LESSON_KINDS[kind];
 
@@ -283,9 +298,9 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     // applied here as well as on the server so the bar moves with the keystroke that finished
     // the lesson. the server's answer replaces this a moment later, and for a visitor without
     // an account it is the only place the arithmetic happens at all
-    const progress = applyLesson({ level, letters }, tally);
+    const progress = applyLesson({ level, letters }, tally, language);
 
-    setProgress(progress);
+    setCourseProgress(language, progress);
 
     patch({ tip: tip + 1 });
 
@@ -306,14 +321,14 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     core().clearSessionStatistic();
 
     const saved = core().processAction(
-      () => anonymousState.path('learn', _.pick(core().learn, ['level', 'letters'])),
-      () => core().fetchJSON('/api/learn', { body: { letters: tally } })
+      () => anonymousState.path('learn', _.pick(core().learn, ['progress'])),
+      () => core().fetchJSON('/api/learn', { body: { language, letters: tally } })
         .then(response => {
           // ok says the status was a 2xx, not that a body came back in the shape this reads.
           // the optimistic apply above already stands, so an answer that is not progress is
           // one to leave alone rather than to destructure
           if (response.ok && _.isArray(response.data?.letters)) {
-            setProgress(response.data);
+            setCourseProgress(language, response.data);
           }
 
           return response;
@@ -324,7 +339,10 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     // about to confirm: waiting on a request would leave the visitor with nothing to type,
     // and the two answers differ only if something else wrote in between. letters this lesson
     // opened get the next one built around them
-    dealLesson(_.difference(lettersForLevel(progress.level), lettersForLevel(level)));
+    dealLesson(_.difference(
+      lettersForLevel(progress.level, language),
+      lettersForLevel(level, language),
+    ));
 
     return saved;
   };
@@ -339,6 +357,8 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     clearState: () => reset(initialState()),
 
     setProgress,
+
+    setCourseProgress,
 
     setHistory,
 

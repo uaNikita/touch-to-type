@@ -64,13 +64,14 @@ export interface TaggedKeyboard extends Keyboard {
 
 export interface LanguageCorpus {
   keyboards: Keyboard[];
-  // the learn mode's vocabulary. only english ships one, which is what makes that mode
-  // english-only for now: a language with no list has nothing to build a lesson from
+  // the learn mode's vocabulary, and what its course needs besides a letter order
+  // (constants/learn.ts): a language with no list has nothing to build a lesson from
   learnWords?: string[];
   // words with a mark inside them, an apostrophe or a hyphen, which the list above leaves out
   learnMarkedWords?: string[];
-  // the joins between letters the language leans on hardest, which the learn mode's
-  // combination lessons are drawn from. a language without them is dealt words alone
+  // the joins between letters the language leans on hardest, counted over running text, which
+  // the learn mode's combination lessons are drawn from. a language without a count falls back
+  // on the runs its word list carries most often (utils/generateLearnLesson.ts)
   learnCombinations?: string[];
 }
 

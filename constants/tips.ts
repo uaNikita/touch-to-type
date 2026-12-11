@@ -81,7 +81,7 @@ export const ADVICE: string[] = [
   'If a lesson feels easy, notice that too. One day every lesson will feel like it.',
   'The lessons are words rather than rows of one key, because mixing letters is harder and it sticks better.',
   'Letters you meet rarely, like q, x and z, take longer to settle simply because they come round less often.',
-  'Your left hand types more of English than your right on this layout. Don’t be surprised if it tires first.',
+  'Your left hand types more than your right, in English and in Russian alike. Don’t be surprised if it tires first.',
   'Typing outside the lessons counts too. Write your next email without looking, slowly if you must.',
   'When you type outside the lessons, the old habits will be waiting. Slow and right still counts for more than quick and looking.',
   'Learn on the keyboard you type on most, if you can. Your fingers learn the distances of the board under them.',

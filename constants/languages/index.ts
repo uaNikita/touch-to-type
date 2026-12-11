@@ -1,4 +1,6 @@
-import type { Language, TaggedKeyboard } from './types';
+import type {
+  KeyboardName, Language, LanguageName, TaggedKeyboard,
+} from './types';
 
 import english from './english/index';
 import russian from './russian/index';
@@ -7,8 +9,8 @@ import russian from './russian/index';
 // own list, tagged with the language they belong to — that tag is the only link between
 // a layout and the words a lesson for it is drawn from.
 //
-// one entry carries nothing at all, and that is the honest shape: the learn mode's words and
-// combinations are the only corpora anything reads now, and only english ships them
+// the learn mode's words and combinations are the only corpora anything reads now. russian has
+// no counted combinations, and the lessons make do without (see its index)
 export const languages: Language[] = [
   {
     name: 'english',
@@ -18,6 +20,8 @@ export const languages: Language[] = [
   },
   {
     name: 'russian',
+    learnWords: russian.learnWords,
+    learnMarkedWords: russian.learnMarkedWords,
   },
 ];
 
@@ -31,6 +35,12 @@ export const keyboards: TaggedKeyboard[] = [
     language: 'russian' as const,
   })),
 ];
+
+// the language a layout types, which is what decides the word list, the catalogue and the learn
+// course. `user.keyboard` is checked on every way in, so the fallback is for a name nobody ships
+export const languageOf = (keyboard: KeyboardName): LanguageName => (
+  keyboards.find(({ name }) => name === keyboard)?.language ?? 'english'
+);
 
 export default {
   languages,

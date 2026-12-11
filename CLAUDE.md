@@ -526,9 +526,12 @@ side — the real protocol in the browser, `req.secure` on the server — rather
 so an http deployment can never be handed a cookie the browser refuses to store. That is also
 why `app.mts` sets `trust proxy`: without it `req.secure` reports the hop, not the visitor.
 
-The compression is not optional either. At level 28, the last, the state is ~3.8 kB of JSON, and
-JSON is nearly all punctuation, so `encodeURIComponent` inflates it to ~6.1 kB — far past the
-~4 kB a browser will store. LZString brings it to ~1.5 kB. base64 would not fit either.
+The compression is not optional either. With both Learn courses finished — 32 units of english
+and 38 of russian — the state is ~7.3 kB of JSON, and JSON is nearly all punctuation, so
+`encodeURIComponent` would inflate it far past the ~4 kB a browser will store. LZString brings it
+to ~3.2 kB, and only because `accuracy` is kept to four places (`constants/learn.ts`): at full
+precision it was ~3.9 kB, a few hundred bytes from the limit. A third course, or another field
+per letter, needs measuring first. base64 would not fit either.
 
 **There is exactly one thing the two halves do not both do, and it is the statistic.**
 `processAddStatistic` passes a no-op as its client half: a session goes to the server or nowhere.
@@ -903,7 +906,7 @@ universal: `main` never had one (it is absent from `defaultState`, and nothing m
 from outside), and `practice` lost its when the texts stopped being the visitor's —
 `/api/user` no longer carries a `practice` branch, so nothing merges into that slice from
 outside either. `learn` has none for the same reason and a `setProgress` instead, which takes
-the level and the letter scores whole:
+every course's level and letter scores whole (`setCourseProgress` is one course, whole):
 they arrive whole, from the server or the cookie, and a deep merge over an array of letters is
 exactly the corruption `mergeState`'s array rule exists to prevent. Both have a `setHistory` on
 the same terms: `/api/user`'s `history` branch, a signed-in visitor's last runs, replaced whole.
@@ -1131,8 +1134,8 @@ Practice and the progress picks the letters in Learn, and race's submenu was dow
 `race_results`; what it needs before it earns a link back is a figure a lap can be compared by,
 which [the `race-mode` skill](.claude/skills/race-mode/SKILL.md) spells out.
 
-- **`/`** — the learn mode: the alphabet a letter at a time, then capitals and five marks,
-  drilled where the visitor is weakest. **It is the home page**, and lives at `app/routes/home/` because a directory under
+- **`/`** — the learn mode: the alphabet a letter at a time, then capitals and the marks,
+  drilled where the visitor is weakest — a course per language, picked by the layout. **It is the home page**, and lives at `app/routes/home/` because a directory under
   `routes/` is named after the url it answers rather than after what it draws. **There is no
   landing page in front of it** — a menu the header already carries has no business standing
   between a visitor and the thing they came for. `/learn` is an `index.ts` redirect, kept because
@@ -1196,7 +1199,7 @@ there is nothing to submit and nothing is a form.
 **Both single-player modes are the `learn-and-practice` skill.** Five of its rules are here:
 
 - **`constants/learn.ts` is the whole of the progression, and both halves of the app run it** —
-  the letter order, the thresholds and the pure functions over them. The server persists
+  each language's letter order, the thresholds and the pure functions over them. The server persists
   what `applyLesson` returns and the browser applies the same call optimistically, so the letter
   caps recolour with the keystroke that finished the lesson and an anonymous visitor gets the
   same arithmetic against their cookie. Two implementations would be two to keep in step, which
@@ -1206,7 +1209,7 @@ there is nothing to submit and nothing is a form.
   conclusion the client draws is one the client can invent. `POST /api/learn` accepts only the
   per-letter tally and will not accept a level or a score. The progress rides down with the
   hydration payload rather than being fetched.
-- **A lesson is `linesFor(level)` lines of `LINE_CHARS` (63)** — two at first, five once the
+- **A lesson is `linesFor(level, language)` lines of `LINE_CHARS` (63)** — two at first, five once the
   marks open — counted rather than measured off the page, so a lesson is one size at every width.
   It grows because a two-line lesson got shorter as the typing got faster, and stamina is built
   by runs that lengthen. **The score counts two lines' worth of words at most**
@@ -1218,9 +1221,12 @@ there is nothing to submit and nothing is a form.
   the one figure that does not travel**: `scoreOf` multiplies by length, so over a 100–200
   character passage it would climb with whatever the catalogue handed over — Practice shows a
   passage count in its place.
-- **Learn is english-only**, because only english has a `learnWords.json`; and **the practice
-  catalogue never reaches the browser** — it is not browsable or choosable, so `pickText` answers
-  with one row.
+- **Learn is a course per language** — `COURSES` in `constants/learn.ts`, each with its own
+  letter order and marks — and **the progress is kept per course** (`learn.progress`, and a
+  `language` column in both learn tables), since the marks are in both and a level in one says
+  nothing about the other. The layout's language picks the course. **And the practice catalogue
+  never reaches the browser** — it is not browsable or choosable, so `pickText` answers with one
+  row.
 
 ## Statistic page
 
@@ -1289,12 +1295,19 @@ on:
 
 ## Language data
 
-`constants/languages/<lang>/` holds the keyboard layouts and — english only —
-`learnWords.json`, the learn mode's vocabulary. `constants/languages/index.ts` aggregates those
-into `languages` (the word lists) and `keyboards` (layouts tagged with their language), and the
-russian entry in `languages` carries nothing but its name. That is the honest shape rather than
-an omission: a language with no word list has nothing to build a lesson from, which is what
-makes Learn english-only for now.
+`constants/languages/<lang>/` holds the keyboard layouts and the learn mode's vocabulary:
+`learnWords.json`, letters only, and `learnMarkedWords.ts`, the words with an apostrophe or a
+hyphen inside. `constants/languages/index.ts` aggregates those into `languages` (the word lists)
+and `keyboards` (layouts tagged with their language), and `languageOf(keyboard)` is the one way
+from a layout to its language. Only english carries `learnCombinations`, a count over running
+text; russian has none to cite, and its combination lessons fall back on the runs its word list
+carries most often.
+
+**Adding a language to Learn is a layout, a word list and a course** — an entry in `COURSES`
+(`constants/learn.ts`), a column value the two learn tables' checks allow, and a line in the
+dressing rates (`utils/generateLearnLesson.ts`). Every unit a course teaches must have a key on
+every layout of its language, which `constants/learn.test.ts` checks: the plain russian layout
+had no ё until the course needed it.
 
 **Adding a language means a layout and, for Learn, a word list — and nothing is scraped.** Two
 scraped corpora were aggregated in here once, and they cost ~640 kB of literal keys in the client

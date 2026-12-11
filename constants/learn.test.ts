@@ -11,15 +11,12 @@ import _ from 'lodash';
 import { describe, expect, it } from 'vitest';
 
 import {
-  ALPHABET,
-  ALPHABET_LEVEL,
   CAPITALS,
+  COURSES,
   INITIAL_LETTERS,
   LESSON_EVIDENCE,
-  LETTER_ORDER,
   MASTERY_SAMPLES,
   MASTERY_THRESHOLD,
-  MAX_LEVEL,
   REACH_CEILING_MS,
   REACH_TARGET_MS,
   applyLesson,
@@ -34,8 +31,16 @@ import {
 } from './learn';
 import type { LearnProgress, LetterMastery, LetterTally } from './learn';
 import { keyboards } from './languages';
+import { LANGUAGE_NAMES } from './languages/types';
 
 const start: LearnProgress = { level: 1, letters: [] };
+
+// the rules are the same in every course, so all but the curriculum's own tests run on english's
+const english = COURSES.english;
+const apply = (progress: LearnProgress, tallies: LetterTally[]) => (
+  applyLesson(progress, tallies, 'english')
+);
+const unlockedAt = (level: number) => lettersForLevel(level, 'english');
 
 const clean = (characters: string[], typed = MASTERY_SAMPLES): LetterTally[] => (
   characters.map(character => ({ character, typed, mistakes: 0 }))
@@ -46,38 +51,75 @@ const drill = (
   tallies: LetterTally[],
   times: number,
 ): LearnProgress => (
-  Array.from({ length: times }).reduce<LearnProgress>(
-    current => applyLesson(current, tallies),
-    progress,
-  )
+  Array.from({ length: times }).reduce<LearnProgress>(current => apply(current, tallies), progress)
 );
 
-describe('the curriculum', () => {
+describe.each(LANGUAGE_NAMES)('the %s curriculum', language => {
+  const {
+    alphabet, order, maxLevel, alphabetLevel,
+  } = COURSES[language];
+
   it('starts with a handful of letters and adds one per level', () => {
-    expect(lettersForLevel(1)).toStrictEqual(LETTER_ORDER.slice(0, INITIAL_LETTERS));
-    expect(lettersForLevel(2)).toStrictEqual(LETTER_ORDER.slice(0, INITIAL_LETTERS + 1));
-    expect(lettersForLevel(2)).toContain(nextLetter(1));
+    expect(lettersForLevel(1, language)).toStrictEqual(order.slice(0, INITIAL_LETTERS));
+    expect(lettersForLevel(2, language)).toStrictEqual(order.slice(0, INITIAL_LETTERS + 1));
+    expect(lettersForLevel(2, language)).toContain(nextLetter(1, language));
   });
 
   it('runs out at the end of the curriculum rather than past it', () => {
-    expect(lettersForLevel(MAX_LEVEL)).toStrictEqual(LETTER_ORDER);
-    expect(lettersForLevel(MAX_LEVEL + 5)).toStrictEqual(LETTER_ORDER);
-    expect(nextLetter(MAX_LEVEL)).toBeNull();
+    expect(lettersForLevel(maxLevel, language)).toStrictEqual(order);
+    expect(lettersForLevel(maxLevel + 5, language)).toStrictEqual(order);
+    expect(nextLetter(maxLevel, language)).toBeNull();
   });
 
   it('finishes the alphabet first, then opens capitals, then the marks', () => {
-    expect(lettersForLevel(ALPHABET_LEVEL)).toStrictEqual(ALPHABET);
-    expect(nextLetter(ALPHABET_LEVEL)).toBe(CAPITALS);
-    expect(LETTER_ORDER.slice(ALPHABET.length)).toStrictEqual([CAPITALS, '.', ',', '\'', '-', '?']);
+    expect(lettersForLevel(alphabetLevel, language)).toStrictEqual(alphabet);
+    expect(nextLetter(alphabetLevel, language)).toBe(CAPITALS);
   });
 
-  // the server checks a tally entry is one code point, so a unit has to be one
-  it('names every unit with a single character', () => {
-    expect(LETTER_ORDER.filter(unit => [...unit].length !== 1)).toStrictEqual([]);
+  it('teaches each unit once, as a single character', () => {
+    expect(_.uniq(order)).toStrictEqual(order);
+    expect(order.filter(unit => [...unit].length !== 1)).toStrictEqual([]);
+  });
+
+  // a unit nobody can type would hold its level for good
+  it('teaches nothing a layout of the language has no key for', () => {
+    keyboards.filter(layout => layout.language === language).forEach(({ name, keys }) => {
+      const typable = order.filter(unit => unit === CAPITALS
+        || keys.some(({ key, shiftKey }) => key === unit || shiftKey === unit));
+
+      expect(typable, name).toStrictEqual(order);
+    });
+  });
+});
+
+describe('the two courses', () => {
+  it('order each alphabet by frequency, and russian ends on ё', () => {
+    expect(COURSES.english.alphabet.join('')).toBe('etaoinsrhdlucmfywgpbvkxjqz');
+    expect(COURSES.russian.alphabet.join('')).toBe('оеаинтсрвлкмдпуяыьгзбчйхжшюцщэфъё');
+  });
+
+  it('follow it with the marks each language sets, russian with no apostrophe', () => {
+    expect(COURSES.english.marks).toStrictEqual([CAPITALS, '.', ',', '\'', '-', '?']);
+    expect(COURSES.russian.marks).toStrictEqual([CAPITALS, ',', '.', '-', '?']);
+  });
+
+  it('come to 28 levels in english and 34 in russian', () => {
+    expect([COURSES.english.maxLevel, COURSES.english.alphabetLevel]).toStrictEqual([28, 22]);
+    expect([COURSES.russian.maxLevel, COURSES.russian.alphabetLevel]).toStrictEqual([34, 29]);
+  });
+
+  // the marks are in both, and the progress of one must not unlock anything in the other
+  it('count a level against the course it is in', () => {
+    const russianLetters = lettersForLevel(1, 'russian');
+    const done = applyLesson(start, clean(russianLetters), 'russian');
+
+    expect(done.level).toBe(2);
+    expect(applyLesson(start, clean(russianLetters), 'english').level).toBe(1);
   });
 
   it('reads a capital as its letter and Shift, and anything else as itself', () => {
     expect(unitsOf('E')).toStrictEqual(['e', CAPITALS]);
+    expect(unitsOf('Ё')).toStrictEqual(['ё', CAPITALS]);
     expect(unitsOf('e')).toStrictEqual(['e']);
     expect(unitsOf('.')).toStrictEqual(['.']);
     expect(unitsOf('?')).toStrictEqual(['?']);
@@ -86,18 +128,18 @@ describe('the curriculum', () => {
 
 describe('mastery', () => {
   it('eases in rather than being earned in two keystrokes', () => {
-    const early = applyLesson(start, clean(['e'], 2));
+    const early = apply(start, clean(['e'], 2));
 
     expect(early.letters[0].accuracy, 'typed perfectly').toBe(1);
     expect(masteryOf(early.letters, 'e'), 'but hardly typed').toBeLessThan(MASTERY_THRESHOLD);
 
-    const enough = applyLesson(start, clean(['e']));
+    const enough = apply(start, clean(['e']));
 
     expect(masteryOf(enough.letters, 'e')).toBe(100);
   });
 
   it('follows recent lessons, so an old mistake fades', () => {
-    const bad = applyLesson(start, [
+    const bad = apply(start, [
       { character: 'e', typed: MASTERY_SAMPLES, mistakes: MASTERY_SAMPLES / 2 },
     ]);
 
@@ -115,14 +157,14 @@ describe('mastery', () => {
   });
 
   it('moves a score by as much as the lesson says about the letter', () => {
-    const solid = applyLesson(start, clean(['e']));
+    const solid = apply(start, clean(['e']));
 
-    const once = applyLesson(solid, [{ character: 'e', typed: 1, mistakes: 1 }]);
+    const once = apply(solid, [{ character: 'e', typed: 1, mistakes: 1 }]);
 
     expect(masteryOf(once.letters, 'e'), 'one slip is one keystroke of evidence')
       .toBeGreaterThanOrEqual(MASTERY_THRESHOLD);
 
-    const often = applyLesson(solid, [
+    const often = apply(solid, [
       { character: 'e', typed: LESSON_EVIDENCE, mistakes: LESSON_EVIDENCE },
     ]);
 
@@ -131,8 +173,8 @@ describe('mastery', () => {
   });
 
   it('keeps the totals whatever the score does', () => {
-    const first = applyLesson(start, [{ character: 'e', typed: 10, mistakes: 3 }]);
-    const second = applyLesson(first, [{ character: 'e', typed: 4, mistakes: 0 }]);
+    const first = apply(start, [{ character: 'e', typed: 10, mistakes: 3 }]);
+    const second = apply(first, [{ character: 'e', typed: 4, mistakes: 0 }]);
 
     expect(second.letters[0]).toMatchObject({ character: 'e', typed: 14, mistakes: 3 });
   });
@@ -204,18 +246,18 @@ describe('the reach', () => {
   });
 
   it('eases a first timing in rather than letting it decide', () => {
-    const solid = applyLesson(start, clean(['e']));
+    const solid = apply(start, clean(['e']));
 
     // the slowest a reach can count for, which is what a pause mid-word now comes to
-    const once = applyLesson(solid, timedAt('e', REACH_CEILING_MS, 1));
+    const once = apply(solid, timedAt('e', REACH_CEILING_MS, 1));
 
     expect(masteryOf(once.letters, 'e'), 'one slow reach is one reach of evidence')
       .toBeGreaterThanOrEqual(MASTERY_THRESHOLD);
   });
 
   it('leaves the reach alone when a lesson times nothing', () => {
-    const timed = applyLesson(start, timedAt('e', 2 * REACH_TARGET_MS));
-    const drilled = applyLesson(timed, clean(['e'], 20));
+    const timed = apply(start, timedAt('e', 2 * REACH_TARGET_MS));
+    const drilled = apply(timed, clean(['e'], 20));
 
     expect(drilled.letters[0]).toMatchObject(_.pick(timed.letters[0], ['timed', 'ms']));
   });
@@ -232,57 +274,57 @@ describe('the reach', () => {
 
 describe('progression', () => {
   it('unlocks the next letter only when every letter of the level is over the line', () => {
-    const [first, ...rest] = lettersForLevel(1);
+    const [first, ...rest] = unlockedAt(1);
 
-    const partial = applyLesson(start, clean(rest));
+    const partial = apply(start, clean(rest));
 
     expect(partial.level, 'one letter is still untouched').toBe(1);
 
-    const complete = applyLesson(partial, clean([first]));
+    const complete = apply(partial, clean([first]));
 
     expect(complete.level).toBe(2);
-    expect(lettersForLevel(complete.level)).toContain(nextLetter(1));
+    expect(unlockedAt(complete.level)).toContain(nextLetter(1, 'english'));
   });
 
   it('never takes a level back when a letter slips', () => {
-    const complete = applyLesson(start, clean(lettersForLevel(1)));
+    const complete = apply(start, clean(unlockedAt(1)));
 
     const slipped = drill(
       complete,
-      [{ character: lettersForLevel(1)[0], typed: 10, mistakes: 10 }],
+      [{ character: unlockedAt(1)[0], typed: 10, mistakes: 10 }],
       5,
     );
 
-    expect(masteryOf(slipped.letters, lettersForLevel(1)[0])).toBeLessThan(MASTERY_THRESHOLD);
+    expect(masteryOf(slipped.letters, unlockedAt(1)[0])).toBeLessThan(MASTERY_THRESHOLD);
     expect(slipped.level, 'the letter it unlocked stays unlocked').toBe(complete.level);
   });
 
   it('stops at the last level', () => {
-    const everything = drill({ level: MAX_LEVEL, letters: [] }, clean(LETTER_ORDER), 2);
+    const everything = drill({ level: english.maxLevel, letters: [] }, clean(english.order), 2);
 
-    expect(everything.level).toBe(MAX_LEVEL);
+    expect(everything.level).toBe(english.maxLevel);
   });
 
   it('reports how far through the level the visitor is', () => {
-    expect(levelProgress(start), 'nothing typed').toBe(0);
+    expect(levelProgress(start, 'english'), 'nothing typed').toBe(0);
 
-    const complete = applyLesson(start, clean(lettersForLevel(1)));
+    const complete = apply(start, clean(unlockedAt(1)));
 
     // the level moved on, so the bar is measuring the new one — which the new letter has
     // contributed nothing to yet
-    expect(levelProgress(complete)).toBeLessThan(100);
-    expect(levelProgress({ ...complete, level: 1 }), 'the level it just finished').toBe(100);
+    expect(levelProgress(complete, 'english')).toBeLessThan(100);
+    expect(levelProgress({ ...complete, level: 1 }, 'english'), 'the level it just finished').toBe(100);
   });
 
   it('does not let one mastered letter paper over a weak one', () => {
-    const [weak, ...rest] = lettersForLevel(1);
+    const [weak, ...rest] = unlockedAt(1);
 
-    const lopsided = applyLesson(
-      applyLesson(start, clean(rest)),
+    const lopsided = apply(
+      apply(start, clean(rest)),
       [{ character: weak, typed: MASTERY_SAMPLES, mistakes: MASTERY_SAMPLES }],
     );
 
     expect(masteryOf(lopsided.letters, weak)).toBe(0);
-    expect(levelProgress(lopsided)).toBe(Math.round((100 * rest.length) / (rest.length + 1)));
+    expect(levelProgress(lopsided, 'english')).toBe(Math.round((100 * rest.length) / (rest.length + 1)));
   });
 });

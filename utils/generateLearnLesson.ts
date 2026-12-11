@@ -2,7 +2,7 @@ import _ from 'lodash';
 
 import { languages } from 'constants/languages';
 import {
-  ALPHABET_LEVEL, CAPITALS, MASTERY_THRESHOLD, WEAKNESS_BOOST, masteryOf, unitsOf,
+  CAPITALS, COURSES, MASTERY_THRESHOLD, WEAKNESS_BOOST, masteryOf, unitsOf,
 } from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
 import type { LessonKind } from 'constants/lessonKinds';
@@ -13,7 +13,8 @@ import type { Key, LanguageName } from 'constants/languages/types';
 // going. utils/generateLesson.ts, which this replaces, spelled words out of scraped syllables —
 // nonsense that reads like a language rather than words of one. a lesson of words is real words
 // now, filtered to what the visitor has unlocked; a lesson of combinations is the joins between
-// letters english actually leans on, which is a drill on purpose rather than nonsense by accident.
+// letters the language actually leans on, which is a drill on purpose rather than nonsense by
+// accident.
 //
 // nothing here decides what is unlocked or what a score means. that is constants/learn.ts, and
 // it is shared with the server so the two cannot disagree.
@@ -50,9 +51,11 @@ export const LINE_CHARS = 63;
 export const FIRST_LINES = 2;
 export const LAST_LINES = 5;
 
-export const linesFor = (level: number): number => Math.min(
+export const linesFor = (level: number, language: LanguageName): number => Math.min(
   LAST_LINES,
-  FIRST_LINES + Math.floor(((LAST_LINES - FIRST_LINES) * (level - 1)) / ALPHABET_LEVEL),
+  FIRST_LINES + Math.floor(
+    ((LAST_LINES - FIRST_LINES) * (level - 1)) / COURSES[language].alphabetLevel,
+  ),
 );
 
 // what the first lessons hold, and what every lesson's score is reckoned over — see
@@ -76,13 +79,22 @@ const OPENING_JOINS = 6;
 export const FOCUS_SHARE = 0.5;
 
 // how often a word is dressed in a mark that sits on a word rather than inside it, while nothing
-// pulls on that mark: about as often as english prose does it — a capital to start a sentence and
-// the odd one besides, a full stop or a comma every eight to ten words, a question much less often.
-// a mark going badly is boosted the way a weak letter's words are, and the focus takes FOCUS_SHARE
-// of the words, so a mark is drilled as hard as a letter would be. the apostrophe and the hyphen
-// are not here: they live inside words, and are drawn with them (learnMarkedWords.ts)
-const DRESSING: Record<string, number> = {
-  [CAPITALS]: 0.08, '.': 0.12, ',': 0.1, '?': 0.04,
+// pulls on that mark: a capital to start a sentence and the odd one besides, a full stop or a comma
+// every eight to ten words, a question much less often. a mark going badly is boosted the way a
+// weak letter's words are, and the focus takes FOCUS_SHARE of the words, so a mark is drilled as
+// hard as a letter would be. the apostrophe and the hyphen are not here: they live inside words,
+// and are drawn with them (learnMarkedWords.ts).
+//
+// russian sets a comma before nearly every clause, so it gets twice the commas for the same full
+// stops — in the practice catalogue's passages, one comma in eight words against one full stop in
+// sixteen, where english sets about as many of each
+const DRESSING: Record<LanguageName, Record<string, number>> = {
+  english: {
+    [CAPITALS]: 0.08, '.': 0.12, ',': 0.1, '?': 0.04,
+  },
+  russian: {
+    [CAPITALS]: 0.08, '.': 0.1, ',': 0.2, '?': 0.04,
+  },
 };
 
 // the units a piece exercises — see `unitsOf`. kept, since every lesson asks it of the whole word
@@ -240,8 +252,23 @@ const fill = (
       }
     }
 
+    // a word with no room says the same of every word at least as long, since the room only
+    // shrinks — so they go aside together. one at a time, each retry walked the whole list again,
+    // and a late level of russian's fifteen hundred words took sixty milliseconds a lesson. a
+    // piece of several words wraps between them, so length alone says nothing about it
     if (piece === undefined || !next) {
-      tooLong.add(index);
+      const barest = pool[index];
+
+      if (barest.includes(' ')) {
+        tooLong.add(index);
+      }
+      else {
+        pool.forEach((other, i) => {
+          if (!other.includes(' ') && other.length >= barest.length) {
+            tooLong.add(i);
+          }
+        });
+      }
 
       continue;
     }
@@ -348,9 +375,29 @@ const joinsInWords = (words: string[], allowed: Set<string>, letters: string[]):
   })
 );
 
-// what a combinations lesson is drawn from: the language's frequency list and the layout's
+// how many joins of each size a language without a counted list falls back on — the fifty and
+// fifty english's list holds
+const JOINS_PER_SIZE = 50;
+
+// the joins a language leans on hardest. english's are counted over running text; a language with
+// no such count falls back on the letter runs its word list carries most often. that counts across
+// words rather than through text, so a rare word weighs as much as a common one — the weaker
+// measure, and the one to hand
+const commonJoins = (language: LanguageName, words: string[]): string[] => {
+  const counted = _.find(languages, { name: language })?.learnCombinations;
+
+  if (counted) {
+    return counted;
+  }
+
+  const runs = runsIn(words).filter(run => /^\p{L}+$/u.test(run));
+
+  return [2, 3].flatMap(size => runs.filter(run => run.length === size).slice(0, JOINS_PER_SIZE));
+};
+
+// what a combinations lesson is drawn from: the language's commonest joins and the layout's
 // one-finger pairs, cut to what the level has unlocked. with letters just opened, only the joins
-// that carry them — the frequency list's first, then the word list's
+// that carry them — the common ones first, then the word list's
 export const combinationsForLetters = (
   language: LanguageName,
   keys: Key[],
@@ -361,7 +408,7 @@ export const combinationsForLetters = (
   const words = wordsFor(language);
 
   const listed = _.uniq([
-    ...(_.find(languages, { name: language })?.learnCombinations ?? []),
+    ...commonJoins(language, words),
     ...sameFingerJoins(keys, words),
   ]).filter(join => [...join].every(character => allowed.has(character)));
 
@@ -378,7 +425,12 @@ export const combinationsForLetters = (
 // puts the open marks of DRESSING on a word as it is placed: a capital at the start of a sentence —
 // the lesson's first word, or the one after a full stop or a question mark — and now and then
 // anywhere else, and after the word a full stop, a question mark or a comma, at most one
-const dresser = (letters: string[], mastery: LetterMastery[], focus: string | null) => {
+const dresser = (
+  rates: Record<string, number>,
+  letters: string[],
+  mastery: LetterMastery[],
+  focus: string | null,
+) => {
   const rateOf = (unit: string) => {
     if (!letters.includes(unit)) {
       return 0;
@@ -388,7 +440,7 @@ const dresser = (letters: string[], mastery: LetterMastery[], focus: string | nu
       return FOCUS_SHARE;
     }
 
-    return Math.min(FOCUS_SHARE, DRESSING[unit] * (1 + WEAKNESS_BOOST * weaknessOf(mastery, unit)));
+    return Math.min(FOCUS_SHARE, rates[unit] * (1 + WEAKNESS_BOOST * weaknessOf(mastery, unit)));
   };
 
   const capitals = rateOf(CAPITALS);
@@ -438,9 +490,11 @@ const wordsLesson: Generator = ({
   //
   // a mark that sits on a word has no words of its own to give the focus's half to: dressing the
   // words is how it gets its share instead
+  const rates = DRESSING[language];
+
   return fill(pool, pool.map(word => weigh(word, mastery)), maxChars, {
-    focus: focus !== null && !(focus in DRESSING) ? word => unitsIn(word).has(focus) : undefined,
-    decorate: dresser(letters, mastery, focus),
+    focus: focus !== null && !(focus in rates) ? word => unitsIn(word).has(focus) : undefined,
+    decorate: dresser(rates, letters, mastery, focus),
   });
 };
 

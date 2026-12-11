@@ -7,15 +7,21 @@
 // contract between the two halves: the browser applies it optimistically so the bar moves with
 // the keystroke that finished the lesson, and what this stores is what the browser then shows.
 
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
+import _ from 'lodash';
 
 import db from '../database.mts';
 import { learnLetters, learnProgress } from '../schema.mts';
 
 import { applyLesson, rescore } from '../../constants/learn.ts';
-import type { LearnProgress, LetterMastery, LetterTally } from '../../constants/learn.ts';
+import type {
+  LearnProgress, LetterMastery, LetterTally, ProgressByLanguage,
+} from '../../constants/learn.ts';
+import { LANGUAGE_NAMES } from '../../constants/languages/types.ts';
+import type { LanguageName } from '../../constants/languages/types.ts';
 
 const letterRow = {
+  language: learnLetters.language,
   character: learnLetters.character,
   typed: learnLetters.typed,
   mistakes: learnLetters.mistakes,
@@ -30,23 +36,58 @@ const letterRow = {
 type Queryable = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 // an account with no row anywhere is at level 1 with nothing typed, which is exactly what the
-// defaults describe — so nothing is inserted until there is something to record
+// defaults describe — so nothing is inserted until there is something to record, and a course
+// never opened has no rows at all
+const courseFrom = (
+  levels: { language: LanguageName; level: number }[],
+  letters: (LetterMastery & { language: LanguageName })[],
+  language: LanguageName,
+): LearnProgress => ({
+  level: levels.find(row => row.language === language)?.level ?? 1,
+  // the stored column catches up at the next lesson, which upserts the whole set
+  letters: rescore(letters
+    .filter(row => row.language === language)
+    .map(row => _.omit(row, 'language'))),
+});
+
+// every course, which is what the hydration payload carries: the layout can change on any page,
+// and the course it switches to has to be in hand already
 export const getLearnProgress = async (
   userId: string,
-  on: Queryable = db,
-): Promise<LearnProgress> => {
-  const [progress] = await on
-    .select({ level: learnProgress.level })
-    .from(learnProgress)
-    .where(eq(learnProgress.userId, userId));
+): Promise<ProgressByLanguage> => {
+  const [levels, letters] = await Promise.all([
+    db
+      .select({ language: learnProgress.language, level: learnProgress.level })
+      .from(learnProgress)
+      .where(eq(learnProgress.userId, userId)),
+    db
+      .select(letterRow)
+      .from(learnLetters)
+      .where(eq(learnLetters.userId, userId)),
+  ]);
 
-  const letters: LetterMastery[] = await on
+  return Object.fromEntries(LANGUAGE_NAMES.map(language => (
+    [language, courseFrom(levels, letters, language)]
+  ))) as ProgressByLanguage;
+};
+
+// one course, read inside the transaction that is about to write it
+const getCourseProgress = async (
+  userId: string,
+  language: LanguageName,
+  on: Queryable,
+): Promise<LearnProgress> => {
+  const levels = await on
+    .select({ language: learnProgress.language, level: learnProgress.level })
+    .from(learnProgress)
+    .where(and(eq(learnProgress.userId, userId), eq(learnProgress.language, language)));
+
+  const letters = await on
     .select(letterRow)
     .from(learnLetters)
-    .where(eq(learnLetters.userId, userId));
+    .where(and(eq(learnLetters.userId, userId), eq(learnLetters.language, language)));
 
-  // the stored column catches up at the next lesson, which upserts the whole set
-  return { level: progress?.level ?? 1, letters: rescore(letters) };
+  return courseFrom(levels, letters, language);
 };
 
 // one lesson's touches, folded in and written back. the whole letter set is upserted rather
@@ -68,35 +109,35 @@ export const getLearnProgress = async (
 // row, and an account is at level 1 with no row at all until its first lesson
 export const saveLearnLesson = async (
   userId: string,
+  language: LanguageName,
   tallies: LetterTally[],
 ): Promise<LearnProgress> => db.transaction(async tx => {
+  const course = and(eq(learnProgress.userId, userId), eq(learnProgress.language, language));
+
   await tx
     .insert(learnProgress)
-    .values({ userId, level: 1 })
+    .values({ userId, language, level: 1 })
     .onConflictDoNothing();
 
   await tx
     .select({ level: learnProgress.level })
     .from(learnProgress)
-    .where(eq(learnProgress.userId, userId))
+    .where(course)
     .for('update');
 
-  const next = applyLesson(await getLearnProgress(userId, tx), tallies);
+  const next = applyLesson(await getCourseProgress(userId, language, tx), tallies, language);
 
   await tx
-    .insert(learnProgress)
-    .values({ userId, level: next.level })
-    .onConflictDoUpdate({
-      target: learnProgress.userId,
-      set: { level: next.level },
-    });
+    .update(learnProgress)
+    .set({ level: next.level })
+    .where(course);
 
   if (next.letters.length) {
     await tx
       .insert(learnLetters)
-      .values(next.letters.map(letter => ({ userId, ...letter })))
+      .values(next.letters.map(letter => ({ userId, language, ...letter })))
       .onConflictDoUpdate({
-        target: [learnLetters.userId, learnLetters.character],
+        target: [learnLetters.userId, learnLetters.language, learnLetters.character],
         set: {
           typed: sql`excluded.typed`,
           mistakes: sql`excluded.mistakes`,

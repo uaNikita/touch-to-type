@@ -73,7 +73,8 @@ const Privacy = ({ loaderData: { controller, analytics } }: Route.ComponentProps
 
       <p>
         Nothing you type reaches the server. Your settings and your progress through Learn — the
-        level, and a score for each letter — are compressed into a cookie in this browser
+        level in each language, and a score for each letter — are compressed into a cookie in this
+        browser
         called <code>tt_anonymous_state</code>, and it lasts a year. A second
         one, <code>tt_anonymous_id</code>, is a random string whose only job is to let a race tell
         you apart from the other people in it. Neither is a login and neither says who you are:
@@ -103,9 +104,9 @@ const Privacy = ({ loaderData: { controller, analytics } }: Route.ComponentProps
           board on screen are drawn, and the metronome.
         </li>
         <li>
-          <strong>Your progress through Learn</strong>: the level you have reached, and for each
-          letter how often it has been asked for, how often you missed it, how long it usually
-          takes you to reach, and what that comes to.
+          <strong>Your progress through Learn</strong>, kept apart for English and for Russian:
+          the level you have reached in each, and for each letter how often it has been asked for,
+          how often you missed it, how long it usually takes you to reach, and what that comes to.
         </li>
         <li>
           <strong>One row per finished run</strong> — a lesson, a passage, a race: which mode,

@@ -2,15 +2,17 @@ import classNames from 'classnames';
 import type { ReactNode } from 'react';
 
 import {
-  CAPITALS, LETTER_ORDER, MARK_NAMES, MASTERY_SAMPLES, MASTERY_THRESHOLD, REACH_TARGET_MS,
+  CAPITALS, COURSES, MARK_NAMES, MASTERY_SAMPLES, MASTERY_THRESHOLD, REACH_TARGET_MS,
   lettersForLevel, nextLetter, takesShift,
 } from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
+import type { LanguageName } from 'constants/languages/types';
 import { useSelector } from 'store/react';
 
 import styles from './progress.module.scss';
 
 interface ProgressProps {
+  language: LanguageName;
   level: number;
   letters: LetterMastery[];
 }
@@ -148,16 +150,17 @@ const Card = ({
 //
 // the locked letters stay, dashed and in order, because seeing what is coming is half of what
 // makes a progression feel like one. the numbers behind a cap are on a card under the pointer
-const Progress = ({ level, letters }: ProgressProps) => {
+const Progress = ({ language, level, letters }: ProgressProps) => {
   const keys = useSelector(({ main }) => main.keys);
-  const unlocked = lettersForLevel(level);
-  const next = nextLetter(level);
+  const { order } = COURSES[language];
+  const unlocked = lettersForLevel(level, language);
+  const next = nextLetter(level, language);
   const seeded = seededMastery(letters);
 
-  const letterNodes = LETTER_ORDER.map(character => {
+  const letterNodes = order.map(character => {
     if (!unlocked.includes(character)) {
       // the next one opens with the level after this, and each one after it a level later
-      const ahead = LETTER_ORDER.indexOf(character) - LETTER_ORDER.indexOf(next ?? character);
+      const ahead = order.indexOf(character) - order.indexOf(next ?? character);
 
       return (
         <li key={character} className={classNames(styles.letter, styles.locked)}>

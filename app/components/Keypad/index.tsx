@@ -6,6 +6,7 @@ import Key from 'components/Key';
 import ContextualSettings from 'components/ContextualSettings';
 import KeypadSettings from 'components/KeypadSettings';
 import { REACH_TARGET_MS, isKnown } from 'constants/learn';
+import { languageOf } from 'constants/languages';
 
 import Hands from './Hands';
 import { homeIds } from './Hands/outline';
@@ -56,7 +57,7 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
     idCharsToType: main.idCharsToType,
     charToType: main.charToType,
     lastAt: main.sessionStatistic.lastAt,
-    letters: learn.letters,
+    letters: learn.progress[languageOf(user.keyboard)].letters,
     veiled: main.veiled,
     keypad: user.keypad,
   }));

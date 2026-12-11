@@ -1,7 +1,7 @@
 import type { Socket } from 'socket.io-client';
 
 import type { KeyboardName } from './languages/types';
-import type { LetterMastery, LetterTally } from './learn';
+import type { LetterTally, ProgressByLanguage } from './learn';
 import type { LessonKind, OffRecordRun } from './lessonKinds';
 import type { RunMetrics } from './metrics';
 
@@ -189,14 +189,13 @@ export interface PracticeState {
   passages: number;
 }
 
-// what the learn mode has to remember between lessons. `level` and `letters` are the
-// visitor's progress — the server owns them, and this is a copy that the browser keeps up to
-// date so the bar can move before the request lands. `lesson` is what is being typed right
-// now, and `tally` is what this one lesson has scored so far: it is the delta the server is
+// what the learn mode has to remember between lessons. `progress` is the visitor's level and
+// letters in each language's course — the server owns it, and this is a copy that the browser
+// keeps up to date so the bar can move before the request lands. `lesson` is what is being typed
+// right now, and `tally` is what this one lesson has scored so far: it is the delta the server is
 // sent at the end, which is why it is counted separately from the session statistic
 export interface LearnState {
-  level: number;
-  letters: LetterMastery[];
+  progress: ProgressByLanguage;
   lesson: {
     // which of constants/lessonKinds.ts this one was dealt as, which decides whether it is
     // recorded when it ends
@@ -309,12 +308,13 @@ export const defaults: DefaultState = {
     passages: 0,
   },
   learn: {
-    // the first level, with nothing typed yet. a signed-in visitor's own progress replaces
-    // both the moment /api/user answers; an anonymous one's comes out of the
+    // the first level of every course, with nothing typed yet. a signed-in visitor's own
+    // progress replaces it the moment /api/user answers; an anonymous one's comes out of the
     // tt_anonymous_state cookie
-    level: 1,
-
-    letters: [],
+    progress: {
+      english: { level: 1, letters: [] },
+      russian: { level: 1, letters: [] },
+    },
 
     lesson: {
       kind: 'words',

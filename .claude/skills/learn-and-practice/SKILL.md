@@ -13,10 +13,18 @@ the two is stale.
 ## Learn mode
 
 **`constants/learn.ts` is the whole of the progression, and both halves of the app run it.** The
-letter order, the initial group, the threshold, the recency weight, the confidence samples, the
+courses, the initial group, the threshold, the recency weight, the confidence samples, the
 weakness boost — and the five pure functions over them: `lettersForLevel`, `levelProgress`,
 `masteryOf`, `applyLesson` and `rescore`. Nothing else decides what a level unlocks or what a
 score means.
+
+**There is a course per language, `COURSES`, and each keeps its own progress.** A course is a
+letter order — the alphabet by frequency, then capitals and the marks its prose sets — and the
+four functions that read one take a `LanguageName`. The layout's language (`languageOf` in
+`constants/languages`) picks the course, so switching layouts switches courses and the other
+waits where it was. The progress is `learn.progress` — a `ProgressByLanguage` — in the store and
+the cookie, and a `language` column in both learn tables, part of each primary key: the marks are
+in both courses, so a comma typed on one layout is not the other's comma.
 (`levelProgress` currently has no call site but its test: the row of coloured caps replaced the
 percentage it computed. It is kept because it is the rule, not the drawing.)
 That is deliberate: the server persists what `applyLesson` returns and the browser applies the
@@ -26,14 +34,17 @@ their cookie.
 Two implementations of these rules would be two implementations to keep in step. It is also why
 `constants/learn.test.ts` exists: the rules are the one thing here worth pinning.
 
-**Past z the curriculum is capitals and five marks, and they are letters to every rule here.**
-`LETTER_ORDER` is `ALPHABET` then `MARKS` — `⇧` (`CAPITALS`), `. , ' - ?` — so 28 levels, with
-z opening at `ALPHABET_LEVEL` (22). A mark is scored, saved, unlocked and focused exactly as a
+**Past the alphabet a course is capitals and marks, and they are letters to every rule here.**
+English is `etaoin…z` then `⇧` (`CAPITALS`), `. , ' - ?` — 28 levels (`maxLevel`), z opening at
+22 (`alphabetLevel`). Russian is `оеаин…ъё` then `⇧ , . - ?` — 34 levels, ё opening at 29: ё
+last because it is the rarest in print, the comma before the full stop because russian sets
+about two for every one, and no apostrophe, which russian neither uses nor has a key for. A mark is scored, saved, unlocked and focused exactly as a
 letter is, which is why nothing in `learn.ts` tells them apart; the one rule of their own is
 `unitsOf`: **a capital is its letter and `⇧` at once, and a keystroke is tallied against each
 separately** — the right key without Shift is the letter landed and Shift missed. Capitals are
 one unit rather than twenty-six because the letter half is already scored, and Shift is one skill
-whatever the letter. A unit is one code point because `POST /api/learn` checks that. Nothing typed
+whatever the letter. A unit is one code point, and `POST /api/learn` takes a tally only for a
+unit of the course it names — a tab from before the courses names none, and is english's. Nothing typed
 with Shift is timed (`reachTime`): two hands take longer than the target is set for.
 
 **A saved score is worked out again as it is read.** `mastery` is stored — in `learn_letters`
@@ -89,8 +100,10 @@ board is drawn from `main.keys`, so it is whichever layout is active rather than
 that is safe only because of where a level can move while `/` is mounted: a finished lesson is
 the one thing that raises it. Signing in and out happen on pages of their own, and the card
 mounts afresh at whatever level it finds; a fall (a 401 wiping the store) sends nothing. Put a
-second way of raising the level on this page and the card needs telling instead. The words on
-it are the card's own pick and nothing the lesson generator promises.
+second way of raising the level on this page and the card needs telling instead. The level it
+watches is the active course's, and the layout *can* change on this page — the keyboard's gear —
+so it watches the language beside it: a switch is another course's level rather than a rise, and
+opens nothing. The words on it are the card's own pick and nothing the lesson generator promises.
 
 **A level is never taken back.** Mastery moves in both directions, which is the point of
 weighting recent lessons; a letter slipping under the threshold should mean the next lessons
@@ -144,7 +157,8 @@ a decision, not an oversight. The lesson after a letter opens is always `OPENING
 that carry the new letter. A combination lesson is each join typed `COMBINATION_REPEATS` (10) times
 running, drawn from two sources, both cut to the unlocked letters: the language's
 `learnCombinations` (Norvig's fifty commonest bigrams and trigrams, a list because the word list
-has no counts) and the layout's one-finger pairs, which are worked out from `finger`/`hand` and
+has no counts — russian has no such count to cite, so it takes the fifty and fifty runs its word
+list carries most often, the weaker measure) and the layout's one-finger pairs, which are worked out from `finger`/`hand` and
 kept only where real words contain them. Adding a kind is an entry in `LESSON_KINDS` and a
 generator in the `GENERATORS` table, which is typed over the kind names, so one without the
 other does not compile.
@@ -160,7 +174,7 @@ letter opens says nothing: the `NewLetter` card is up then, and a toast under it
 announcement too many. The page says it rather than the store, because every document request builds a lesson and only
 `/` should speak for it.
 
-**A lesson fills `linesFor(level)` lines of `LINE_CHARS` (63): two at first, one more for each
+**A lesson fills `linesFor(level, language)` lines of `LINE_CHARS` (63): two at first, one more for each
 third of the alphabet, and five once the marks open.** 63 is what a line holds in the mono face
 at a desktop window. The number is counted rather than measured off the page — a decision:
 a lesson is one size at every width, at the price of anything from one and a half to two and a
@@ -178,13 +192,14 @@ the last. A lesson's row in `typing_sessions` is no longer the size of a practic
 it was on purpose; speed and accuracy are rates and do not mind, and the duration chart is
 about stamina, which is the point.
 
-**The vocabulary is `constants/languages/english/learnWords.json`**, ~630 common words, letters
-only. It hangs off the language, and **only english has one** — which is what makes the mode
-english-only for now: a russian layout has no word list, so the
-lesson comes back empty and the page says so rather than drilling letters that spell nothing.
-Adding a language means a word list and a letter order for it, and nothing else. Level one has
-only ~15 words to draw on (`e t a o i` spells very little), and that is the floor of the design
-rather than a gap in the list.
+**The vocabulary is `constants/languages/<lang>/learnWords.json`**, letters only: ~630 common
+english words, and ~1,500 russian ones, more because russian spells one word many ways — `дом`,
+`дома`, `доме` — and a lesson needs the forms as much as the words. The russian list writes ё
+wherever it belongs, so `ещё` and `её` wait for ё's level rather than appearing early as `еще`.
+Level one has only a dozen or so words in either (`e t a o i` and `о е а и н` spell very little),
+and that is the floor of the design rather than a gap in the list. **Adding a language means a
+layout with a key for every unit, a word list and a course**; `CLAUDE.md`'s Language data lists
+the places.
 
 **The marks reach a lesson two ways, by where they sit in a word.** The apostrophe and the hyphen
 are inside one, so they come with words of their own — `learnMarkedWords.ts`, contractions and
@@ -192,7 +207,8 @@ compounds, drawn through the same unit filter so `don't` turns up once `'` is op
 once `⇧` is too. Capitals, the full stop, the comma and the question mark sit on a word, so
 `fill` takes a `decorate` hook and `dresser` puts them on as each word is placed: a capital at a
 sentence's start and now and then besides, one end mark at most. `DRESSING` holds their base
-rates, a weak mark is boosted like a weak letter, and the focus mark takes `FOCUS_SHARE` of the
+rates per language — russian twice the commas for the same full stops, as its prose sets them —
+a weak mark is boosted like a weak letter, and the focus mark takes `FOCUS_SHARE` of the
 words — it has no words of its own for the focus half, which is why the word pool is not split
 for it. A lesson opening one of those four has no joins to drill, so it falls back to words.
 

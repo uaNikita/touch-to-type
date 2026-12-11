@@ -37,7 +37,7 @@ import {
 import type {
   KeypadSettings, LineSettings, Theme, UserMode,
 } from '../constants/defaultState.ts';
-import { KEYBOARD_NAMES } from '../constants/languages/types.ts';
+import { KEYBOARD_NAMES, LANGUAGE_NAMES } from '../constants/languages/types.ts';
 
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { KeyboardName, LanguageName } from '../constants/languages/types.ts';
@@ -174,16 +174,19 @@ export const userSettings = pgTable('user_settings', {
 
 // ---------------------------------------------------------------- learn
 
-// how far through the curriculum an account is. one column, and it is deliberately not
+// how far through each course an account is, one row per language: each has a letter order of
+// its own, and a level in one says nothing about the other. the level is deliberately not
 // derived: mastery moves in both directions, so a level worked out from the scores each time
 // would take a letter back off a visitor having a bad day. a level once reached is kept
 export const learnProgress = pgTable('learn_progress', {
-  userId: text('user_id')
-    .primaryKey()
-    .references(() => user.id, { onDelete: 'cascade' }),
+  userId: userId(),
+
+  language: text('language').$type<LanguageName>().notNull(),
 
   level: integer('level').notNull().default(1),
 }, table => [
+  primaryKey({ columns: [table.userId, table.language] }),
+  check('learn_progress_language', oneOf(table.language, LANGUAGE_NAMES)),
   check('learn_progress_level', sql`${table.level} >= 1`),
 ]);
 
@@ -194,9 +197,14 @@ export const learnProgress = pgTable('learn_progress', {
 // without knowing the arithmetic.
 //
 // constants/learn.ts owns that arithmetic and both halves of the app run it: the server
-// applies it here, the browser applies it optimistically. this table is the truth
+// applies it here, the browser applies it optimistically. this table is the truth.
+//
+// the language is part of the key because the marks are in both courses: a comma typed on the
+// russian layout is another key, and another finger, from the english one
 export const learnLetters = pgTable('learn_letters', {
   userId: userId(),
+
+  language: text('language').$type<LanguageName>().notNull(),
 
   character: text('character').notNull(),
 
@@ -210,7 +218,8 @@ export const learnLetters = pgTable('learn_letters', {
 
   mastery: integer('mastery').notNull().default(0),
 }, table => [
-  primaryKey({ columns: [table.userId, table.character] }),
+  primaryKey({ columns: [table.userId, table.language, table.character] }),
+  check('learn_letters_language', oneOf(table.language, LANGUAGE_NAMES)),
 ]);
 
 // ---------------------------------------------------------------- statistic

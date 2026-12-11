@@ -115,6 +115,17 @@ const Help = () => (
         </p>
 
         <p>
+          <strong>On a Russian layout it is a Russian course</strong>, with levels of its own.
+          Level one is <b>о е а и н</b>, the alphabet takes twenty-nine levels and ends on{' '}
+          <b>ё</b> — the rarest letter in print, since most printed Russian writes <b>е</b> in
+          its place — and five more follow: capitals, the comma, the full stop, the hyphen and
+          the question mark. The comma comes first because Russian sets about two for every full
+          stop, and there is no apostrophe because Russian has no use for one. Thirty-four levels
+          in all. The two courses keep their progress apart, so switching layouts picks each one
+          up where you left it.
+        </p>
+
+        <p>
           Most lessons are made of real words, spelled only out of letters you have already met —
           and while any of them is still under 85, half of every lesson belongs to the one you
           are worst at. Half the words carry it, however rare it is, so <b>q</b> gets as much of
@@ -126,7 +137,8 @@ const Help = () => (
         <p>
           <strong>About one lesson in three is combinations instead.</strong>
           {' '}
-          These are the joins English leans on most — <b>er</b>, <b>th</b>, <b>ing</b> — and the
+          These are the joins the language leans on most — <b>er</b>, <b>th</b>, <b>ing</b> in
+          English, <b>ст</b>, <b>но</b>, <b>про</b> in Russian — and the
           ones where a single finger has to move twice, like <b>ed</b> or <b>un</b>, each typed
           ten times running. Nothing in them is a word, and that is on purpose: fast typing is
           made of joins like these, and words only meet them in passing. Which kind comes next is
@@ -228,12 +240,6 @@ const Help = () => (
           {' '}is written out below.
         </p>
 
-        <p className={styles.aside}>
-          English only for now — the word list behind the lessons is English, so on a Russian
-          layout the mode says so rather than pretending. Everything else in the app works in
-          both.
-        </p>
-
         <p className={styles.go}><Link to="/">Start a lesson</Link></p>
       </section>
 
@@ -243,7 +249,7 @@ const Help = () => (
         </h3>
 
         <p>
-          Learn drills the letters; Practice is where you put them back together into English. The
+          Learn drills the letters; Practice is where you put them back together into prose. The
           app hands you a passage — a quote, a line written for this app, or something that is
           simply true and worth knowing — and the moment you type the last character the next one
           is already on its way. There is no list to browse and no button to press in between:

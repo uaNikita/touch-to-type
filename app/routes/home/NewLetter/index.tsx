@@ -5,9 +5,10 @@ import { useSelector } from 'store/react';
 import Button from 'components/Button';
 import Modal from 'components/Modal';
 import {
-  ALPHABET, CAPITALS, MARK_NAMES, MAX_LEVEL, lettersForLevel, unitsOf,
+  CAPITALS, COURSES, MARK_NAMES, lettersForLevel, unitsOf,
 } from 'constants/learn';
-import type { Key, Row } from 'constants/languages/types';
+import { languageOf } from 'constants/languages';
+import type { Key, LanguageName, Row } from 'constants/languages/types';
 import { wordsForLetters } from 'utils/generateLearnLesson';
 
 import styles from './new-letter.module.scss';
@@ -50,15 +51,23 @@ const WHERE: Record<string, string> = {
 // a few of the words the next lessons are drawn from: they carry a new letter and nothing that
 // is still locked. the longest of them, since the list starts short and `tan · ten · tin` says
 // less about what a letter opens up than `attention` does
-const wordsWith = (opened: string[], open: string[]) => wordsForLetters('english', open)
+const wordsWith = (
+  language: LanguageName,
+  opened: string[],
+  open: string[],
+) => wordsForLetters(language, open)
   .filter(word => opened.some(character => [...word].flatMap(unitsOf).includes(character)))
   .toSorted((a, b) => b.length - a.length)
   .slice(0, 4);
 
 // the two cards with something to say beyond the letter. the rule that opened it is /help's to
 // explain — said on every card it was the same sentence twenty-one times
-const LAST_LETTER = 'That was the last letter: the whole alphabet is open. Capitals and five '
-  + 'marks come next, one level each.';
+const lastLetter = (marks: string[]) => {
+  const next = and(marks.map(nameOf));
+
+  return 'That was the last letter: the whole alphabet is open. '
+    + `${next[0].toUpperCase()}${next.slice(1)} come next, one level each.`;
+};
 
 const LAST_ONE = 'That was the last one: everything is open. From here every lesson drills '
   + 'whatever is weakest.';
@@ -77,6 +86,7 @@ const and = (items: string[]) => (items.length > 1
   : items[0]);
 
 interface CardProps {
+  language: LanguageName;
   opened: string[];
   level: number;
   keys: Key[];
@@ -84,11 +94,12 @@ interface CardProps {
 }
 
 const Card = ({
-  opened, level, keys, onClose,
+  language, opened, level, keys, onClose,
 }: CardProps) => {
-  const open = lettersForLevel(level);
+  const { alphabet, marks, maxLevel } = COURSES[language];
+  const open = lettersForLevel(level, language);
   const capitals = opened.map(character => character.toUpperCase());
-  const words = wordsWith(opened, open);
+  const words = wordsWith(language, opened, open);
   const one = opened.length === 1;
 
   const names = opened.map(nameOf);
@@ -96,17 +107,15 @@ const Card = ({
   const title = `${and(names)} ${plural ? 'are' : 'is'} open`;
   const heading = title[0].toUpperCase() + title.slice(1);
 
-  // the board is the letter keys alone, so a card for a mark has nothing on it to light up
-  const drawsBoard = opened.some(character => ALPHABET.includes(character));
   const where = one ? WHERE[opened[0]] : undefined;
 
   let text = null;
 
-  if (level >= MAX_LEVEL) {
+  if (level >= maxLevel) {
     text = LAST_ONE;
   }
-  else if (opened.includes(ALPHABET[ALPHABET.length - 1])) {
-    text = LAST_LETTER;
+  else if (opened.includes(alphabet[alphabet.length - 1])) {
+    text = lastLetter(marks);
   }
 
   // the board's letter keys, row by row, in the order the layout lists them
@@ -115,6 +124,12 @@ const Card = ({
     offset,
     keys: keys.filter(key => key.type === 'letter' && key.row === row),
   }));
+
+  // the board is the three rows a touch typist reaches, so a card for a mark has nothing on it to
+  // light up — and nor does one for a letter outside them, like ё on the number row
+  const drawsBoard = board.some(({ keys: rowKeys }) => (
+    rowKeys.some(({ key }) => opened.includes(key))
+  ));
 
   // the card's own button is focused by nothing — the modal takes the focus itself — so Enter is
   // offered here too: somebody who has just finished a lesson has their hands on the keys
@@ -167,7 +182,7 @@ const Card = ({
         </div>
 
         <div className={styles.message}>
-          <p className={styles.kicker}>{`Level ${level} of ${MAX_LEVEL}`}</p>
+          <p className={styles.kicker}>{`Level ${level} of ${maxLevel}`}</p>
           <h2 className={styles.title}>{heading}</h2>
 
           {text && <p className={styles.text}>{text}</p>}
@@ -212,23 +227,32 @@ const Card = ({
 // the action that raised it, and that is safe because of where a level can change on this page:
 // only a finished lesson raises it. signing in or out happens on pages of their own, and this
 // mounts afresh at whatever level it finds, so a rise seen here is the lesson that just ended —
-// and a fall (a 401 wiping the store) is nothing to send a card about
+// and a fall (a 401 wiping the store) is nothing to send a card about.
+//
+// the level watched is the active course's, and the layout can change on this page: its gear is
+// beside the board. a switch is another course's level rather than a rise, so it opens nothing
 const NewLetter = () => {
-  const { level, keys } = useSelector(({ learn, main }) => ({
-    level: learn.level,
+  const { language, level, keys } = useSelector(({ learn, main, user }) => ({
+    language: languageOf(user.keyboard),
+    level: learn.progress[languageOf(user.keyboard)].level,
     keys: main.keys,
   }));
 
-  const [seen, setSeen] = useState(level);
+  const [seen, setSeen] = useState({ language, level });
   const [opened, setOpened] = useState<string[]>([]);
 
   // react's own pattern for state that follows a value from one render to the next: set during
   // the render that sees the change, so the card is up in the same commit as the new level
-  if (level !== seen) {
-    setSeen(level);
+  if (language !== seen.language || level !== seen.level) {
+    setSeen({ language, level });
 
-    if (level > seen) {
-      setOpened(lettersForLevel(level).slice(lettersForLevel(seen).length));
+    if (language !== seen.language) {
+      setOpened([]);
+    }
+    else if (level > seen.level) {
+      const before = lettersForLevel(seen.level, language).length;
+
+      setOpened(lettersForLevel(level, language).slice(before));
     }
   }
 
@@ -236,7 +260,15 @@ const NewLetter = () => {
     return null;
   }
 
-  return <Card opened={opened} level={level} keys={keys} onClose={() => setOpened([])} />;
+  return (
+    <Card
+      language={language}
+      opened={opened}
+      level={level}
+      keys={keys}
+      onClose={() => setOpened([])}
+    />
+  );
 };
 
 export default NewLetter;
