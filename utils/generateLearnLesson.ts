@@ -292,21 +292,35 @@ const sameFingerJoins = (keys: Key[], words: string[]): string[] => {
   return joins;
 };
 
+// every two- and three-letter run in the word list, each once, most common first. once per list:
+// the words do not change, and every combinations lesson with a focus asks for its joins again
+const runsCache = new WeakMap<string[], string[]>();
+
+const runsIn = (words: string[]): string[] => {
+  let runs = runsCache.get(words);
+
+  if (!runs) {
+    const counts = _.countBy(words.flatMap(word => [2, 3].flatMap(size => (
+      _.range(word.length - size + 1).map(i => word.slice(i, i + size))
+    ))));
+
+    runs = _.sortBy(Object.keys(counts), run => -counts[run]);
+    runsCache.set(words, runs);
+  }
+
+  return runs;
+};
+
 // two- and three-letter runs out of the word list that carry one of `letters` and nothing still
 // locked, most common first. what the lesson after a letter opens falls back on when the
 // frequency list has little for it: x is in none of its hundred
-const joinsInWords = (words: string[], allowed: Set<string>, letters: string[]): string[] => {
-  const runs = words.flatMap(word => [2, 3].flatMap(size => _.range(word.length - size + 1)
-    .map(i => word.slice(i, i + size))));
-
-  const counts = _.countBy(runs.filter(run => {
+const joinsInWords = (words: string[], allowed: Set<string>, letters: string[]): string[] => (
+  runsIn(words).filter(run => {
     const units = unitsIn(run);
 
     return letters.some(letter => units.has(letter)) && [...units].every(c => allowed.has(c));
-  }));
-
-  return _.sortBy(Object.keys(counts), run => -counts[run]);
-};
+  })
+);
 
 // what a combinations lesson is drawn from: the language's frequency list and the layout's
 // one-finger pairs, cut to what the level has unlocked. with letters just opened, only the joins

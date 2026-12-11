@@ -724,6 +724,8 @@ describe('the learn mode’s two kinds of lesson', () => {
       : { line, used: used + token.length + 1 }
   ), { line: 1, used: 0 }).line;
 
+  // a sweep of 560 lessons, a few milliseconds each, so it gets more than vitest's 5 s default:
+  // alone it takes under two, and under a full parallel run it once ran past five
   it('fills two lines and never spills onto a third, whichever the kind', () => {
     _.range(1, MAX_LEVEL + 1).forEach(level => {
       const letters = lettersForLevel(level);
@@ -737,7 +739,7 @@ describe('the learn mode’s two kinds of lesson', () => {
         expect(text.length).toBeLessThanOrEqual(MAX_CHARS);
       }));
     });
-  });
+  }, 20_000);
 
   it('dresses words in the marks the level has opened, and in no others', () => {
     _.range(ALPHABET_LEVEL, MAX_LEVEL + 1).forEach(level => {
