@@ -32,6 +32,12 @@ export const copy = {
       + 'earned, what you can change while you type, and what the statistics measure.',
   },
 
+  guide: {
+    title: `How to learn to type — ${site}`,
+    description: 'What decades of research say about learning to touch type: when to look '
+      + 'down, how long to practise, why breaks help, and what to do when your speed stops.',
+  },
+
   privacy: {
     title: `Privacy — ${site}`,
     description: 'What this app keeps about you — an address if you make an account, and a '

@@ -4,7 +4,7 @@ import getConfig from '../../server/config.mts';
 // read. the rest is behind an account, a form or a redirect, and the options are reached from
 // the gear beside the line far more than from anywhere else. a page added to the header belongs
 // here too
-const PATHS = ['/', '/practice', '/race', '/help', '/privacy'];
+const PATHS = ['/', '/practice', '/race', '/guide', '/help', '/privacy'];
 
 // generated for the reason robots.txt is: the origin is a deployment fact. it is served whether
 // or not the site is open, since it lists nothing a crawler could not find by following links —

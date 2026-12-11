@@ -35,6 +35,10 @@ export default [
     index('routes/home/index.tsx'),
     route('help', 'routes/help/index.tsx'),
 
+    // how to practise, where /help is how the app works. its section ids are a contract with
+    // the advice that links into it, which is why they live in constants/guide.ts
+    route('guide', 'routes/guide/index.tsx'),
+
     // under the header like /help, and read the same way. it is one of the two pages that has
     // to exist before `allowIndexing` is turned on — see the known issues in CLAUDE.md
     route('privacy', 'routes/privacy/index.tsx'),

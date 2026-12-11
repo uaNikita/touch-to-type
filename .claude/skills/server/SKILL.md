@@ -53,7 +53,7 @@ ours left and no html shell in a template literal.
 `/robots.txt` is a **resource route** — `app/routes/robots-txt.ts`, a loader and no component —
 driven by the `allowIndexing` config key. Its header says why it is a route rather than express
 middleware, and why closed is the default in both config files. Nothing in `public/` shadows it.
-`/sitemap.xml` is its sibling, `app/routes/sitemap-xml.ts`: five paths out of `PATHS` there,
+`/sitemap.xml` is its sibling, `app/routes/sitemap-xml.ts`: six paths out of `PATHS` there,
 made absolute with `publicUrl` and a 404 without one. It is served open or closed, and
 `robots.txt` names it only once the site is open.
 

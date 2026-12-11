@@ -107,9 +107,22 @@ do about them. The user asked for this as a rule.
 - [ ] Any run of values in a sentence that should be a figure under it?
 - [ ] Does it end somewhere they can act — and does it make them want to?
 
-## The two pages written to be read
+## The three pages written to be read
 
 The voice above is how they sound; this is how they are built.
+
+**`/guide` is how to practise, where `/help` is how the app works, and it is held to a stricter
+rule than either: every claim is a study's.** The study is named where the claim is made —
+"(Baddeley and Longman, 1978)" — and listed under `#sources`, so a figure on that page is the
+paper's own and changes only against the paper. The familiar advice is said only as far as the
+studies bear it out, and where they contradict it the page says what they say: a glance down is
+fine while a reach is new (West, McLean), sleep does not add skill once tiredness is accounted
+for (Pan and Rickard), and a plateau is broken by pushing and by changing the method rather than
+by slowing down. **Its section ids are `GUIDE_SECTIONS` in `constants/guide.ts`**, not the route
+module, because the advice in `constants/tips.ts` links into them through `why` and a component
+may not import a route; `GuideSection` makes a link to a section that does not exist a compile
+error. Advice a study contradicts is rewritten rather than linked. The footer, `/help` and that
+advice are the ways in.
 
 
 **`/help` is where every rule a mode does not state on screen is written out**, which is what
@@ -141,7 +154,7 @@ two pages. The footer is the only link to it. **There is no *Terms* and no cooki
 both are decisions**: all three cookies are what makes the app work, and consent is for the ones
 that are not.
 
-**Both pages carry the rail, and both are one screen wide.** `/privacy` had a 72ch measure and
+**All three carry the rail, and all three are one screen wide.** `/privacy` had a 72ch measure and
 no contents until it had both: it is a list of answers, so the rail is also the list of
 questions, and somebody who came to check one thing reads it before anything else.
 

@@ -1,0 +1,29 @@
+// the third page that is read rather than typed at. its frame and its type are `.prose-page`,
+// `.prose-rail` and `.prose` in static/styles/components/_prose.scss, shared with /help and
+// /privacy; what is here is only this page's own
+.guide {
+  padding-bottom: var(--tt-space-6);
+}
+
+// the way out of the page and into a lesson, which every section of /help ends on too — and
+// the same arrow after it
+.door {
+  margin-top: var(--tt-space-5);
+  a::after {
+    content: ' \2192';
+  }
+}
+
+// a reference list is scanned for a name rather than read, so it is a step down the scale and
+// without the bullets a list of claims would have
+.sources {
+  font-size: var(--tt-text-sm);
+  li {
+    margin-left: 0;
+    list-style-type: none;
+  }
+}
+
+.free {
+  color: var(--tt-muted);
+}

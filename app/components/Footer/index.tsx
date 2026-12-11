@@ -10,7 +10,7 @@ import styles from './footer.module.scss';
 // a footer that announced itself before it offered anything.
 //
 // the dots are spans rather than a `gap` with pseudo-elements because they are content: read
-// aloud, "email · year · help · privacy" is the list it looks like
+// aloud, "email · year · how to learn · help · privacy" is the list it looks like
 class Footer extends PureComponent {
   year = new Date().getFullYear();
 
@@ -22,6 +22,10 @@ class Footer extends PureComponent {
         <span>·</span>
 
         <span>© 2016–{this.year}</span>
+
+        <span>·</span>
+
+        <Link className={styles.link} to="/guide">How to learn</Link>
 
         <span>·</span>
 

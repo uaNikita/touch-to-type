@@ -570,9 +570,10 @@ store/          index.ts (factory), react.tsx (StoreContext, useSelector, useAct
 constants/      defaultState.ts, meta.ts (page copy + the meta tag builder), learn.ts
                 (the progression), lessonKinds.ts (what kinds of lesson Learn deals, and
                 how often), metrics.ts (what a finished run is reported as),
-                texts.ts (the catalogue's bounds), race.ts + animals.json (the forty
-                drawings, which only components/Animal reads), and the per-language
-                keyboard data.
+                texts.ts (the catalogue's bounds), tips.ts (the advice and the quotes),
+                guide.ts (/guide's sections, which the advice links into), race.ts +
+                animals.json (the forty drawings, which only components/Animal reads),
+                and the per-language keyboard data.
 utils/          Shared helpers, all isomorphic and none holding state: api.ts is the
                 http client, session.ts builds the row a finished run is filed as.
 static/         SCSS sources, and fonts/ — the seven woff2 files, and nothing else.
@@ -1176,12 +1177,14 @@ rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
 slider gets no height from `static/styles/components/_slider.scss`; the consumer must set one.
 
-Other routes: `/authorization`, `/verify`, `/options`, `/statistic`, `/help`, `/privacy`,
+Other routes: `/authorization`, `/verify`, `/options`, `/statistic`, `/guide`, `/help`, `/privacy`,
 `/settings` (behind its layout's session loader), `/404`, `/robots.txt` and `/sitemap.xml`. There is no home
 page besides the learn mode — `constants/meta.ts` keeps a `copy.home` and no `copy.learn`,
 because the title `/` carries is the site's own even when the page under it is a lesson.
-**`/help` and `/privacy` are written to be read, and the `help-copy` skill carries both** — the
-voice, and how each is built. Two rules from it reach further than the pages: `/help`'s section
+**`/guide`, `/help` and `/privacy` are written to be read, and the `help-copy` skill carries all
+three** — the voice, and how each is built. `/guide` is how to practise, and every claim on it
+is a study's, named where it is made; its section ids live in `constants/guide.ts` because the
+Learn advice links into them. Two rules from the skill reach further than the pages: `/help`'s section
 ids are a contract with the mode names, because `ModeHead` builds the only link to it as
 `/help#<name lowercased>`; and **a column that holds something about a person is a paragraph on
 `/privacy`**, which is why adding one without touching that page is how it comes to be untrue.
