@@ -64,24 +64,34 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
   // a key the visitor already knows is lit only once they have paused on it, in every mode: what
   // a key is known by is Learn's score, which is about the fingers rather than the mode. the
   // pause is counted from the last keystroke, a miss included — every mode stamps `lastAt` on
-  // each one — or from the character arriving, whichever is later. `waited` holds the moment
-  // the delay last ran out for, so a newer one is unlit until its own runs out, and the first
-  // render, the server's, draws no hint for a known key either
+  // each one — or from the character arriving, whichever is later. a new moment starts unlit and
+  // stays so until its own delay runs out, and the first render, the server's, draws no hint for
+  // a known key either.
+  //
+  // the reset happens while rendering, on the change itself, rather than by remembering which
+  // moment the delay last ran out for: a run starts with no last keystroke, so two lessons opening
+  // on the same character are the same moment, and the second found its delay already run
   const moment = `${lastAt}:${charToType}`;
   const known = charToType !== null && isKnown(letters, charToType);
-  const [waited, setWaited] = useState<string | null>(null);
+  const [waited, setWaited] = useState(false);
+  const [timing, setTiming] = useState(moment);
+
+  if (timing !== moment) {
+    setTiming(moment);
+    setWaited(false);
+  }
 
   useEffect(() => {
     if (!known) {
       return undefined;
     }
 
-    const timer = setTimeout(() => setWaited(moment), HINT_DELAY_MS);
+    const timer = setTimeout(() => setWaited(true), HINT_DELAY_MS);
 
     return () => clearTimeout(timer);
   }, [moment, known]);
 
-  const hinted = keypad.nextKey && (!known || waited === moment);
+  const hinted = keypad.nextKey && (!known || waited);
 
   // opening the board's own settings veils the line too, and the hands would then sit over the
   // very keys being restyled
