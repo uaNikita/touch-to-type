@@ -20,6 +20,15 @@ nothing to submit and `components/Segmented` is a group of buttons rather than a
 page ends in the real component reading the real store, so a setting is seen rather than
 described.
 
+**`nextKey` is on or off, and on does not mean always lit.** A key the visitor already knows —
+`isKnown` in `constants/learn.ts`: every unit it asks for at the threshold, and the space — waits
+`HINT_DELAY_MS` (a second, twice `REACH_TARGET_MS`) after the last keystroke before the keypad
+lights it, in every mode. That is fading guidance rather than a setting, on purpose: a hint that
+never steps back is one the eyes keep leaning on, and a third value would be a column, a check
+constraint and a choice nobody can make well for themselves. The keypad needs the character for
+it, which is why `main` holds `charToType` beside the ids, and `sessionStatistic.lastAt` is the
+keystroke clock because every mode stamps it through `addTouch`, a miss included.
+
 **The layout deliberately has no page of its own**, and `/options` redirects to
 `/options/keypad`: which keys exist and how they are drawn are two halves of one question, and
 split across two pages the gear beside the board could answer neither. Changing the layout is

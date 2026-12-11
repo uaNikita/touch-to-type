@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import classNames from 'classnames';
 
 import { useSelector } from 'store/react';
 import Key from 'components/Key';
 import ContextualSettings from 'components/ContextualSettings';
 import KeypadSettings from 'components/KeypadSettings';
+import { REACH_TARGET_MS, isKnown } from 'constants/learn';
 
 import Hands from './Hands';
 import { homeIds } from './Hands/outline';
@@ -30,22 +31,57 @@ const designs: Record<Keypad['design'], string> = {
   temperature: styles.temperature,
 };
 
+// how long a key the visitor already knows waits before it is lit: twice the reach a known key
+// counts in full at, so a finger that knows the way is there long before, and one that has gone
+// looking is shown. a hint that is always on is one the eyes never stop leaning on — guidance has
+// to fade for what it taught to hold (Salmoni, Schmidt & Walter, 1984), and those who learned with
+// a keyboard chart in view for too long were found worse for it (L. J. West, 1974)
+const HINT_DELAY_MS = 2 * REACH_TARGET_MS;
+
 const KeyPad = ({ settings = true }: KeypadProps) => {
   const {
     keys,
     pressedKeys,
     pressedWrongKeys,
     idCharsToType,
+    charToType,
+    lastAt,
+    letters,
     veiled,
     keypad,
-  } = useSelector(({ main, user }) => ({
+  } = useSelector(({ main, user, learn }) => ({
     keys: main.keys,
     pressedKeys: main.pressedKeys,
     pressedWrongKeys: main.pressedWrongKeys,
     idCharsToType: main.idCharsToType,
+    charToType: main.charToType,
+    lastAt: main.sessionStatistic.lastAt,
+    letters: learn.letters,
     veiled: main.veiled,
     keypad: user.keypad,
   }));
+
+  // a key the visitor already knows is lit only once they have paused on it, in every mode: what
+  // a key is known by is Learn's score, which is about the fingers rather than the mode. the
+  // pause is counted from the last keystroke, a miss included — every mode stamps `lastAt` on
+  // each one — or from the character arriving, whichever is later. `waited` holds the moment
+  // the delay last ran out for, so a newer one is unlit until its own runs out, and the first
+  // render, the server's, draws no hint for a known key either
+  const moment = `${lastAt}:${charToType}`;
+  const known = charToType !== null && isKnown(letters, charToType);
+  const [waited, setWaited] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!known) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => setWaited(moment), HINT_DELAY_MS);
+
+    return () => clearTimeout(timer);
+  }, [moment, known]);
+
+  const hinted = keypad.nextKey && (!known || waited === moment);
 
   // opening the board's own settings veils the line too, and the hands would then sit over the
   // very keys being restyled
@@ -57,7 +93,7 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
     const className = classNames(styles.key, {
       [styles.pressed]: pressedKeys.indexOf(obj.id) + 1,
       [styles.wrong]: pressedWrongKeys.indexOf(obj.id) + 1,
-      [styles.toType]: keypad.nextKey && idCharsToType.indexOf(obj.id) + 1,
+      [styles.toType]: hinted && idCharsToType.includes(obj.id),
     });
 
     let finger: string = obj.finger;

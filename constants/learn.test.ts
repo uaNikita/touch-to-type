@@ -22,6 +22,7 @@ import {
   MAX_LEVEL,
   REACH_TARGET_MS,
   applyLesson,
+  isKnown,
   lettersForLevel,
   levelProgress,
   masteryOf,
@@ -149,6 +150,27 @@ describe('mastery', () => {
 const timedAt = (character: string, ms: number, typed = LESSON_EVIDENCE * 2): LetterTally[] => [{
   character, typed, mistakes: 0, timed: typed, totalMs: typed * ms,
 }];
+
+// what the keypad stops lighting straight away
+describe('a known key', () => {
+  const passed = (character: string, mastery = MASTERY_THRESHOLD): LetterMastery => ({
+    character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery,
+  });
+
+  it('is one whose every unit has passed the threshold', () => {
+    const letters = [passed('e'), passed('t', MASTERY_THRESHOLD - 1)];
+
+    expect(isKnown(letters, 'e')).toBe(true);
+    expect(isKnown(letters, 't')).toBe(false);
+    expect(isKnown(letters, 'E'), 'a capital needs Shift as well').toBe(false);
+    expect(isKnown([...letters, passed(CAPITALS)], 'E')).toBe(true);
+  });
+
+  it('includes the space, which nobody has to be shown, and nothing the course does not teach', () => {
+    expect(isKnown([], ' ')).toBe(true);
+    expect(isKnown([passed('e')], '7')).toBe(false);
+  });
+});
 
 describe('the reach', () => {
   // accuracy alone let through a visitor who looks for every key, which is the reason the time

@@ -54,7 +54,9 @@ export interface MainState {
   pressedKeys: string[];
   pressedWrongKeys: string[];
   sessionStatistic: SessionStatistic;
-  // the ids the next character needs — one, or two when it takes a shift
+  // the character the line is waiting for, and the ids it needs — one, or two when it takes a
+  // shift. the keypad lights the ids, and reads the character to know whether to wait first
+  charToType: string | null;
   idCharsToType: string[];
   globalMessage: string | false;
   // whether the typing surface is veiled. the surface knows and the keypad draws from it — the

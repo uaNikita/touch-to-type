@@ -158,6 +158,14 @@ export const masteryOf = (letters: LetterMastery[], character: string): number =
   letters.find(letter => letter.character === character)?.mastery ?? 0
 );
 
+// whether a character is one the visitor can find without being shown: every unit it asks for has
+// passed the threshold, which the reach is part of. a space is known to everybody, and nothing the
+// curriculum does not teach — a digit, a semicolon — ever is, since nothing has measured it
+export const isKnown = (letters: LetterMastery[], character: string): boolean => (
+  character === ' '
+  || unitsOf(character).every(unit => masteryOf(letters, unit) >= MASTERY_THRESHOLD)
+);
+
 // how far the current level has come, 0..100. every unlocked letter counts equally and a
 // letter past the threshold counts as done rather than as extra credit — otherwise one
 // letter at 100 would paper over another at 20

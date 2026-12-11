@@ -198,7 +198,9 @@ const Help = () => (
           That is the entire condition. Clean typing does most of the work, and the time only
           asks that no letter still needs looking for: typed without a miss, a letter passes at
           up to about 590 milliseconds, and a little less for every miss. If one is holding you
-          up for its time, hover it — its card says so.
+          up for its time, hover it — its card says so. Passing 85 changes the keyboard too: from
+          then on that key lights up only if you pause on it for a second, so you get the chance
+          to find it without being shown.
         </p>
 
         <p>
@@ -443,8 +445,11 @@ const Help = () => (
           moulded keycaps, underlines with no key at all, or warm for your left hand and cool for
           your right. The first three colour a key by the finger that reaches it; the last by
           hand. Then three hints you can switch off: the letters on the keys, the finger
-          colours, and the highlight on the next key. There is also a soft click on correct
-          keystrokes, off by default.
+          colours, and the highlight on the next key. That last one steps back by itself for a
+          key you already know — 85 or over in Learn — and lights it only after a second’s
+          pause: long enough for a finger that knows the way to get there first, and soon enough
+          to rescue one that went looking. There is also a soft click on correct keystrokes, off
+          by default.
         </li>
       </ul>
 

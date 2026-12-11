@@ -336,6 +336,10 @@ describe('the learn mode', () => {
         character: first, typed: 1, mistakes: 0, timed: 0, totalMs: 0,
       },
     ]);
+
+    // the keypad reads the character as well as its ids, to know whether to wait before lighting
+    expect(state.main.charToType).toBe(state.learn.lesson.rest[0]);
+    expect(state.main.idCharsToType.length).toBeGreaterThan(0);
   });
 
   // a reach is timed only where it says how well the key is known: not a word's first letter,

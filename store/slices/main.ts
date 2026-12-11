@@ -36,6 +36,8 @@ const initialState = (): MainState => ({
 
   sessionStatistic: emptySessionStatistic(),
 
+  charToType: null,
+
   idCharsToType: [],
 
   globalMessage: false,
@@ -59,7 +61,6 @@ export interface MainActions {
   // it, so that mode is what moves it: Learn and Practice each own a `discountAway` that
   // `useTypingLoop` is handed, and each of them calls this one on its way
   discountAwayTime: (ms: number) => void;
-  setIdsCharToType: (ids: string[]) => void;
   // both characters, because a miss is a fact about two of them: `expected` is what the
   // lesson asked for and is what the typo is charged to, `actual` is what arrived and is
   // only half of a confusion pair. passing one character and a boolean is what let a typo
@@ -133,8 +134,6 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
       };
     });
   },
-
-  setIdsCharToType: ids => patch({ idCharsToType: ids }),
 
   // the touch is charged to `expected`, the character the lesson asked for, because that is
   // the one the visitor cannot type. it used to be charged to the character that arrived,
@@ -258,9 +257,10 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     return Promise.resolve();
   },
 
-  setCharToType: character => (
-    get().setIdsCharToType(getIdsFromCharacter(get().main.keys, character))
-  ),
+  setCharToType: character => patch({
+    charToType: character ?? null,
+    idCharsToType: getIdsFromCharacter(get().main.keys, character),
+  }),
 
   // lights the on-screen keypad and nothing else. advancing a lesson belongs to the mode, so
   // each mode's own `typeCharacter` calls this one and is itself what that mode hands to
