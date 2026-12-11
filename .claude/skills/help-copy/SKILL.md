@@ -113,17 +113,21 @@ The voice above is how they sound; this is how they are built.
 
 **`/guide` is how to practise, where `/help` is how the app works, and it is held to a stricter
 rule than either: every claim is a study's.** It is also the short one, and the user asked for
-that: each section is the advice and why it works better than the other way, in a sentence or
-two — no account of who ran a study or how, and no citations, since it is advice rather than a
-paper. The studies are a comment at the top of the route module, one line per section, and a
+that: each card is the advice and why it works better than the other way, in two to four lines
+— no account of who ran a study or how, and no citations, since it is advice rather than a
+paper. The studies are a comment at the top of the route module, one line per card, and a
 figure on the page is the paper's own and changes only against it. The familiar advice is said only as far as the studies bear it out: a glance down is fine
 while a reach is new, and a plateau is broken by pushing and by changing the method rather than
-by slowing down. **Its section ids are `GUIDE_SECTIONS` in `constants/guide.ts`**, not the route
-module, because the advice in `constants/tips.ts` links into them through `why` and a component
-may not import a route; `GuideSection` makes a link to a section that does not exist a compile
-error. Advice a study contradicts is rewritten rather than linked. The footer, `/help` and that
-advice are the ways in.
+by slowing down.
 
+**It is cards rather than prose, and has no rail**: eleven of them, an icon and a heading each,
+in two columns under four kickers. Short advice laid out as a wall of text read as a wall of
+text, and the user asked for it to look like something. **Its card ids are the `GuideSection`
+type in `constants/guide.ts`**, not the route module, because the advice in `constants/tips.ts`
+links into them through `why` and a component may not import a route. The page draws its cards
+out of a `Record<GuideSection, Card>`, so an id without a card, or advice linking to one that
+does not exist, is a compile error. Advice a study contradicts is rewritten rather than linked.
+The footer, `/help` and that advice are the ways in.
 
 **`/help` is where every rule a mode does not state on screen is written out**, which is what
 lets a typing screen stay empty: `ModeHead` carries the only link to it and builds the target as
@@ -154,7 +158,7 @@ two pages. The footer is the only link to it. **There is no *Terms* and no cooki
 both are decisions**: all three cookies are what makes the app work, and consent is for the ones
 that are not.
 
-**All three carry the rail, and all three are one screen wide.** `/privacy` had a 72ch measure and
+**`/help` and `/privacy` carry the rail, and both are one screen wide.** `/privacy` had a 72ch measure and
 no contents until it had both: it is a list of answers, so the rail is also the list of
 questions, and somebody who came to check one thing reads it before anything else.
 

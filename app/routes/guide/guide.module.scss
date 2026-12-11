@@ -1,16 +1,92 @@
-// the third page that is read rather than typed at. its frame and its type are `.prose-page`,
-// `.prose-rail` and `.prose` in static/styles/components/_prose.scss, shared with /help and
-// /privacy; what is here is only this page's own
+// eleven cards under four kickers, rather than the prose and contents rail /help and /privacy
+// are laid out in: each piece of advice is two to four lines, and a page of short answers reads
+// better as a set of them than as a column. it borrows `.prose-lead` and nothing else.
+//
+// capped rather than the whole layout column, so that a card's text keeps to a readable
+// measure — two to four lines at the widest window, not one long one
 .guide {
+  max-width: 64rem;
   padding-bottom: var(--tt-space-6);
 }
 
-// the way out of the page and into a lesson, which every section of /help ends on too — and
-// the same arrow after it
-.door {
+.title {
+  margin-bottom: var(--tt-space-3);
+  font-size: var(--tt-text-xl);
+  font-weight: normal;
+}
+
+.group {
   margin-top: var(--tt-space-5);
-  a::after {
-    content: ' \2192';
+}
+
+// the auth screen's kicker, which is the one small-caps label the app already has
+.kicker {
+  margin-bottom: var(--tt-space-3);
+  font-size: var(--tt-text-2xs);
+  font-weight: normal;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tt-chrome);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tt-space-3);
+}
+
+// the icon beside the heading and the text, rather than above them, so a card is no taller
+// than its words. no fixed height: a card grows with whatever its text and the font setting ask
+.card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--tt-space-3);
+  align-items: start;
+  // a card is as tall as its neighbour in the row, and without this the extra height is
+  // shared out between the heading and the text and pushes the text down
+  align-content: start;
+  padding: var(--tt-space-4);
+  border-radius: var(--tt-radius);
+  background: var(--tt-surface);
+  // the advice links here by id, and a card flush against the top of the window reads as the
+  // top of the page rather than as somewhere you were taken
+  scroll-margin-top: var(--tt-space-4);
+  h3 {
+    grid-column: 2;
+    font-size: var(--tt-text-md);
+    font-weight: 500;
+  }
+  p {
+    grid-column: 2;
+    margin-top: var(--tt-space-1);
+    font-size: var(--tt-text-sm);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  // a group with an odd count would leave a hole beside its last card, so that one takes the row
+  &:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
+// gold as a line on its own tint, which is the one way gold may sit behind something. the box
+// is the drawing's and so px, and the size beside it outranks `.lucide`'s em
+.icon {
+  grid-row: span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--tt-gold-tint);
+  color: var(--tt-gold-text);
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.door {
+  margin-top: var(--tt-space-5);
+}

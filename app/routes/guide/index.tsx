@@ -1,21 +1,20 @@
-import { Link } from 'react-router';
+import type { ReactNode } from 'react';
+import {
+  CalendarDays, Coffee, Eye, Gauge, Hand, MessageSquareText, Moon, Pointer, Target, TrendingUp,
+  WholeWord, type LucideIcon,
+} from 'lucide-react';
 
 import { copy, pageMeta } from 'constants/meta';
-import { GUIDE_SECTIONS } from 'constants/guide';
-import Contents from 'components/Contents';
+import Button from 'components/Button';
 
-import type { Section } from 'components/Contents';
+import type { GuideSection } from 'constants/guide';
 import type { Route } from './+types/index';
 
 import styles from './guide.module.scss';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.guide);
 
-// a copy rather than the list itself: the rail takes a mutable array, and the list is `as const`
-// so that its ids can be a type for the advice that links here
-const SECTIONS: Section[] = [...GUIDE_SECTIONS];
-
-// where each section comes from. the page names no study, since it is advice rather than a
+// where each card comes from. the page names no study, since it is advice rather than a
 // paper, but every figure on it is a study's own: change one only against the paper, and a
 // claim with no line here is not one this page makes
 //
@@ -39,114 +38,131 @@ const SECTIONS: Section[] = [...GUIDE_SECTIONS];
 // keeping    Baddeley and Longman 1978 (~30% of speed lost after 1–9 months); Yechiam 2003
 
 // how to practise, rather than how the app works — that is /help, and the two link to each other.
-// short on purpose: each section is the advice and why it works better than the alternative, in
-// a sentence or two. the studies behind it are the comment above, not part of the page
+// a card per piece of advice: the advice and why it works better than the other way, in two to
+// four lines, under an icon that says which part of the craft it is about. short on purpose, and
+// grouped rather than railed — eleven cards fit on a screen or two, so a contents list down the
+// side would be longer than what it points at
+interface Card {
+  icon: LucideIcon;
+  title: string;
+  text: ReactNode;
+}
+
+const CARDS: Record<GuideSection, Card> = {
+  looking: {
+    icon: Eye,
+    title: 'Look down at first, then stop',
+    text: 'While a key is new, a glance at your fingers helps you learn the reach. Then stop '
+      + 'looking, even if it is slower for a while: looking always pays off sooner, which is '
+      + 'why it is so hard to quit.',
+  },
+  hands: {
+    icon: Hand,
+    title: 'Trust your hands',
+    text: 'Don’t memorise the layout. Rest your index fingers on the bumps of F and J — А and '
+      + 'О on a Russian layout — and let the feel guide you. Think of the word, not of which '
+      + 'finger types it.',
+  },
+  fingers: {
+    icon: Pointer,
+    title: 'One key, one finger',
+    text: 'Press each key with the same finger every time, even when a neighbour feels '
+      + 'quicker. That consistency is what the fastest typists share, however many fingers '
+      + 'they use.',
+  },
+  words: {
+    icon: WholeWord,
+    title: 'Real words, new text',
+    text: 'Real words and fresh text train your fingers faster than rows of letters or the '
+      + 'same text again. That is why every lesson here is made of words.',
+  },
+  pace: {
+    icon: Gauge,
+    title: 'Speed and accuracy apart',
+    text: 'To get faster, type a little faster than is comfortable and accept the mistakes; '
+      + 'then slow down a touch and clean them up. Push in Practice — it doesn’t touch your '
+      + 'Learn scores.',
+  },
+  goals: {
+    icon: Target,
+    title: 'Just past your best',
+    text: 'Aim one or two words a minute above your best, not “as fast as I can”. A near goal '
+      + 'works better, and straining for top speed only tenses your hands.',
+  },
+  sessions: {
+    icon: CalendarDays,
+    title: 'A little every day',
+    text: 'An hour a day beats long sittings: learners needed about 35 hours that way, against '
+      + '50 in long blocks. Pause between lessons too — much of the progress happens in the '
+      + 'pauses.',
+  },
+  rest: {
+    icon: Moon,
+    title: 'Stop when you are tired',
+    text: 'When the mistakes start piling up, stop for the day. Tiredness hides your skill but '
+      + 'doesn’t take it away — it will be there tomorrow.',
+  },
+  body: {
+    icon: Coffee,
+    title: 'Look after your hands',
+    text: 'Take a five-minute break every hour: it eases the eyes, neck and shoulders without '
+      + 'slowing you down. Fold the keyboard’s feet away to keep your wrists straight, and if '
+      + 'anything aches, stop.',
+  },
+  plateaus: {
+    icon: TrendingUp,
+    title: 'When progress stalls',
+    text: 'Speed grows fast at first and then slower — that is normal. If it stops for weeks, '
+      + 'change something: push the pace, or work on the keys you miss most. A dip often comes '
+      + 'just before a jump.',
+  },
+  keeping: {
+    icon: MessageSquareText,
+    title: 'Type blind everywhere',
+    text: 'Touch type in messages and email too. Unused, the skill loses about 30% of its speed '
+      + 'within months, and everyday typing is where people slip back into looking.',
+  },
+};
+
+// the order the page reads in, which is also roughly the order a learner needs them: at the
+// keyboard first, then how to practise, how often, and what happens over the weeks
+const GROUPS: { title: string; cards: GuideSection[] }[] = [
+  { title: 'How to type', cards: ['looking', 'hands', 'fingers', 'words'] },
+  { title: 'How to practise', cards: ['pace', 'goals'] },
+  { title: 'How often', cards: ['sessions', 'rest', 'body'] },
+  { title: 'Over time', cards: ['plateaus', 'keeping'] },
+];
+
 const Guide = () => (
-  <div className="prose-page">
-    <section className={`prose ${styles.guide}`}>
-      <h1 id="top">How to learn to type</h1>
+  <section className={styles.guide}>
+    <h1 id="top" className={styles.title}>How to learn to type</h1>
 
-      <p className="prose-lead">
-        What the research on learning to type says works, in short.
-      </p>
+    <p className="prose-lead">What the research on learning to type says works, in short.</p>
 
-      <h2 id="looking">Look down at first, then stop</h2>
+    {GROUPS.map(({ title, cards }) => (
+      <section key={title} className={styles.group}>
+        <h2 className={styles.kicker}>{title}</h2>
 
-      <p>
-        While a key is new, glance down as your finger finds it: a reach you can see is learned
-        faster than one made blind. Once it isn’t new, stop looking, even though that is slower
-        for a while. Looking always pays off sooner, and that is exactly why people who keep doing
-        it never switch to touch typing.
-      </p>
+        <div className={styles.cards}>
+          {cards.map(id => {
+            const { icon: Icon, title: heading, text } = CARDS[id];
 
-      <h2 id="hands">Trust your hands, not a picture of the keyboard</h2>
+            return (
+              <article key={id} id={id} className={styles.card}>
+                <span className={styles.icon} aria-hidden="true"><Icon /></span>
+                <h3>{heading}</h3>
+                <p>{text}</p>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    ))}
 
-      <p>
-        Don’t memorise the layout. Rest your index fingers on the bumps of F and J — А and О on a
-        Russian layout — and let the feel of the keys guide you: even fast typists can’t say where
-        the keys are, because their fingers know. Think of the word rather than the fingers;
-        thinking about which finger to use slows typing several times over.
-      </p>
-
-      <h2 id="fingers">One key, one finger, every time</h2>
-
-      <p>
-        Press each key with the same finger every time, even when a neighbour feels quicker. That
-        consistency is what the fastest typists share, however many fingers they use.
-      </p>
-
-      <h2 id="words">Practise on real words</h2>
-
-      <p>
-        Type real words, and new text rather than the same text again. Both train your fingers
-        faster than rows of letters or repetition, which is why every lesson here is made of
-        words.
-      </p>
-
-      <h2 id="pace">Train speed and accuracy apart</h2>
-
-      <p>
-        They are separate skills. To get faster, type a little faster than is comfortable and
-        accept the mistakes; then slow down by a couple of words a minute and clean them up. Here,
-        Learn is for accuracy and Practice is for pushing — Practice doesn’t touch your Learn
-        scores.
-      </p>
-
-      <h2 id="goals">Aim just past your best</h2>
-
-      <p>
-        Aim for one or two words a minute above your best rather than “as fast as I can”. A near,
-        specific goal works better, and straining for top speed tenses the muscles that need to
-        move.
-      </p>
-
-      <h2 id="sessions">A little every day</h2>
-
-      <p>
-        An hour a day beats long sittings: that way the keyboard took about 35 hours of practice
-        to learn, against about 50 in two-hour sessions twice a day. Spread-out practice feels
-        slower and works better. Pause between lessons too — much of the improvement happens in
-        the rests.
-      </p>
-
-      <h2 id="rest">Stop when you are tired</h2>
-
-      <p>
-        When the mistakes start piling up, stop for the day. Tiredness hides skill without taking
-        it away, and it will be there tomorrow.
-      </p>
-
-      <h2 id="body">Look after your hands</h2>
-
-      <p>
-        Take a five-minute break every hour: it eases the eyes, neck and shoulders without slowing
-        the work. Fold the keyboard’s feet away so your wrists stay straight. If anything aches,
-        stop.
-      </p>
-
-      <h2 id="plateaus">When progress stalls</h2>
-
-      <p>
-        Speed grows fast at first and then more slowly, in any skill. If it stops for weeks,
-        change something rather than trying harder at the same thing: push the pace, or work on
-        the keys you miss most. A dip while you try a new way often comes just before a jump.
-      </p>
-
-      <h2 id="keeping">Type blind everywhere</h2>
-
-      <p>
-        Touch type outside the lessons too, in messages and email. Unused, the skill loses about
-        30% of its speed within months, and everyday typing is where people slip back into
-        looking.
-      </p>
-
-      <p className={styles.door}>
-        <Link to="/">Start a lesson</Link>
-      </p>
-    </section>
-
-    <div className="prose-rail"><Contents sections={SECTIONS} /></div>
-  </div>
+    <p className={styles.door}>
+      <Button to="/">Start a lesson</Button>
+    </p>
+  </section>
 );
 
 export default Guide;
