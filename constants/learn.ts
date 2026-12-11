@@ -177,8 +177,9 @@ export const masteryOf = (letters: LetterMastery[], character: string): number =
 );
 
 // whether a character is one the visitor can find without being shown: every unit it asks for has
-// passed the threshold, which the reach is part of. a space is known to everybody, and nothing the
-// curriculum does not teach — a digit, a semicolon — ever is, since nothing has measured it
+// passed the threshold, which the reach is part of. a space is known to everybody, a first visit
+// included, since a thumb finds the bar without looking (/help and the setting's hint say so too).
+// nothing the curriculum does not teach — a digit, a semicolon — ever is: nothing has measured it
 export const isKnown = (letters: LetterMastery[], character: string): boolean => (
   character === ' '
   || unitsOf(character).every(unit => masteryOf(letters, unit) >= MASTERY_THRESHOLD)

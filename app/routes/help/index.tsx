@@ -448,10 +448,10 @@ const Help = () => (
           your right. The first three colour a key by the finger that reaches it; the last by
           hand. Then three hints you can switch off: the letters on the keys, the finger
           colours, and the highlight on the next key. That last one steps back by itself for a
-          key you already know — 85 or over in Learn — and lights it only after a second’s
-          pause: long enough for a finger that knows the way to get there first, and soon enough
-          to rescue one that went looking. There is also a soft click on correct keystrokes, off
-          by default.
+          key you already know — 85 or over in Learn, and the space bar, which a thumb finds
+          without looking — and lights it only after a second’s pause: long enough for a finger
+          that knows the way to get there first, and soon enough to rescue one that went
+          looking. There is also a soft click on correct keystrokes, off by default.
         </li>
       </ul>
 

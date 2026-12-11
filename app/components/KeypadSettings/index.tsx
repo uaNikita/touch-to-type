@@ -99,7 +99,7 @@ const KeypadSettings = () => {
 
       <Setting
         title="Next key"
-        hint="The key the line is waiting for. One you already know lights up only after a pause."
+        hint="The key the line is waiting for. One you already know, and the space bar, lights up only after a pause."
       >
         <Segmented
           name="Next key"
