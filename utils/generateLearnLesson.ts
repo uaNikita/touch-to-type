@@ -166,13 +166,15 @@ const place = (layout: Layout, piece: string, lineChars: number, lines: number):
 // unread — the repeats there are the practice.
 //
 // `decorate` dresses a piece before it is placed, knowing the one placed before it — which is how
-// a capital knows a sentence has just ended
+// a capital knows a sentence has just ended. it answers with the forms the piece may take, most
+// dressed first, and the first that fits is placed: a word with no room for its full stop still
+// has room without it. the last form is the barest, so it is the one that decides "too long"
 interface FillOptions {
   // given the last piece, names a word to repeat into whatever room is left at the end, as many
   // times as it fits
   filler?: (last: string) => string;
   focus?: (piece: string) => boolean;
-  decorate?: (piece: string, previous: string | undefined) => string;
+  decorate?: (piece: string, previous: string | undefined) => string[];
 }
 
 const fill = (
@@ -180,7 +182,7 @@ const fill = (
   weights: number[],
   maxChars: number,
   {
-    filler, focus, decorate = piece => piece,
+    filler, focus, decorate = piece => [piece],
   }: FillOptions = {},
 ): string => {
   const lineChars = Math.min(LINE_CHARS, maxChars);
@@ -211,10 +213,21 @@ const fill = (
 
     const available = stratum.filter(index => unused.has(index) && fits(index));
     const index = available[pickWeighted(available.map(i => weights[i]))];
-    const piece = decorate(pool[index], pieces.at(-1));
-    const next = place(layout, piece, lineChars, lines);
 
-    if (!next) {
+    let piece: string | undefined;
+    let next: Layout | null = null;
+
+    for (const form of decorate(pool[index], pieces.at(-1))) {
+      next = place(layout, form, lineChars, lines);
+
+      if (next) {
+        piece = form;
+
+        break;
+      }
+    }
+
+    if (piece === undefined || !next) {
       tooLong.add(index);
 
       continue;
@@ -366,11 +379,23 @@ const dresser = (letters: string[], mastery: LetterMastery[], focus: string | nu
   };
 
   const capitals = rateOf(CAPITALS);
-  const ends = ['.', '?', ','].map(mark => ({ mark, rate: rateOf(mark) }));
 
+  // the end marks are one draw, so their rates may not add up past 1 — three weak marks, or a weak
+  // one beside the focus, would, and then the one checked last went short. the focus keeps its
+  // share and the others give way to what is left, in proportion
+  const rated = ['.', '?', ','].map(mark => ({ mark, rate: rateOf(mark) }));
+  const kept = rated.find(({ mark }) => mark === focus)?.rate ?? 0;
+  const others = _.sumBy(rated, ({ mark, rate }) => (mark === focus ? 0 : rate));
+  const scale = others > 1 - kept ? (1 - kept) / others : 1;
+  const ends = rated.map(({ mark, rate }) => ({
+    mark, rate: mark === focus ? rate : rate * scale,
+  }));
+
+  // a capital costs no room, so the word without its end mark is the barest it can be
   return (word: string, previous: string | undefined) => {
     const opensSentence = previous === undefined || /[.?]$/.test(previous);
     const capital = capitals > 0 && (opensSentence || Math.random() < capitals);
+    const head = capital ? word[0].toUpperCase() + word.slice(1) : word;
 
     let point = Math.random();
 
@@ -380,7 +405,7 @@ const dresser = (letters: string[], mastery: LetterMastery[], focus: string | nu
       return point < 0;
     });
 
-    return (capital ? word[0].toUpperCase() + word.slice(1) : word) + (end?.mark ?? '');
+    return end ? [head + end.mark, head] : [head];
   };
 };
 

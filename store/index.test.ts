@@ -784,6 +784,37 @@ describe('the learn mode’s two kinds of lesson', () => {
     expect(share).toBeLessThan(FOCUS_SHARE + 0.15);
   });
 
+  // the end marks are one draw. with the focus at half and two weak marks beside it they came to
+  // more than every word, and the comma, checked last, got a third of its share
+  it('keeps the focus mark its half when the other end marks are weak too, and spares them', () => {
+    const letters = lettersForLevel(MAX_LEVEL);
+    const scored = (character: string, mastery: number) => ({
+      character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery,
+    });
+
+    const mastery = letters.filter(letter => !['.', ',', '?'].includes(letter))
+      .map(character => scored(character, 100))
+      .concat(scored('.', 40), scored(',', 40));
+
+    expect(focusOf(letters, mastery)).toBe('?');
+
+    const words = _.times(20, () => generateLearnLesson({
+      kind: 'words', language: 'english', keys: englishKeys, letters, mastery,
+    }).split(' ')).flat();
+
+    const shareOf = (mark: string) => (
+      words.filter(word => word.endsWith(mark)).length / words.length
+    );
+
+    expect(shareOf('?')).toBeGreaterThan(FOCUS_SHARE - 0.1);
+    expect(shareOf('?')).toBeLessThan(FOCUS_SHARE + 0.1);
+
+    // what is left goes to the other two in proportion, so neither is starved
+    expect(shareOf(',')).toBeGreaterThan(0.15);
+    expect(shareOf('.')).toBeGreaterThan(0.15);
+    expect(shareOf('?') + shareOf('.') + shareOf(',')).toBeLessThanOrEqual(1);
+  });
+
   it('drills a letter the moment it opens, scores it, and keeps the drill off the record', () => {
     vi.useFakeTimers();
 
