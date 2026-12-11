@@ -5,6 +5,14 @@
   color: var(--tt-muted);
 }
 
+// the arrow is the door convention /help's mode sections and /guide's last line use
+.why {
+  white-space: nowrap;
+  &::after {
+    content: ' \2192';
+  }
+}
+
 // pinned to the top of the name's row and out of the flow. a piece of advice is two lines one
 // lesson and four the next, and in the flow every extra line pushed the line being typed down
 // with it. from here a longer one hangs down into the room on the right of the figures, which

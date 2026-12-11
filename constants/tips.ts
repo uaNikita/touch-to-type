@@ -9,15 +9,25 @@
 // away and has a moment. one count walks both, so each comes round again only once the rest of
 // its own list has
 
+import type { GuideSection } from './guide';
+
+// a piece of advice that /guide backs with a study carries the section that does, and the page
+// draws a link to it. advice a study contradicts is rewritten rather than linked — sleep "locking
+// in" a skill and slowing down to break a plateau were both here, and both are gone
+export interface Advice {
+  text: string;
+  why?: GuideSection;
+}
+
 // in the order a first visit meets it, so the most needed comes first
-export const ADVICE: string[] = [
-  'Keep your eyes on the screen, even when a key is hard to find. A slow key found without looking teaches your fingers more than a quick one you looked for.',
-  'Rest your fingers on A S D F and J K L ;. The small bumps on F and J are there so you can find your place without looking.',
-  'Not sure where a key is? Look at the keyboard on the screen, not the one under your hands, and your eyes stay with the line.',
-  'Each key belongs to one finger. Borrowing a neighbour feels quicker today and gets in your way later.',
+export const ADVICE: (string | Required<Advice>)[] = [
+  { text: 'Once a key is no longer new, keep your eyes on the screen even when it is hard to find. Looking is quicker today, and that is exactly what makes it hard to give up.', why: 'looking' },
+  { text: 'Rest your fingers on A S D F and J K L ;. The small bumps on F and J are there so you can find your place without looking.', why: 'hands' },
+  { text: 'Not sure where a key is? Look at the keyboard on the screen, not the one under your hands, and your eyes stay with the line.', why: 'looking' },
+  { text: 'Each key belongs to one finger. Borrowing a neighbour feels quicker today and gets in your way later.', why: 'fingers' },
   'After each key, let the finger come back to the home row. Every reach then starts from the same place, and that is what your fingers learn.',
   'Keep your fingers curved, as if holding something small and round, so the tips meet the keys rather than the flat of the finger.',
-  'A miss costs more than a slow key, because the letter waits until you land it. Slow down to the pace where the misses stop.',
+  { text: 'A miss costs more than a slow key, because the letter waits until you land it. Slow down to the pace where the misses stop.', why: 'pace' },
   'A letter’s score is how often you hit it and how quickly you reach it. At the pace of a finger that knows the way, the time costs nothing; slower, and the score comes down in proportion, so a letter that takes twice as long keeps half. It is not a race.',
   'When a letter goes wrong, keep going. There is nothing to undo: the line simply waits for the right key.',
   'Press the space bar with a thumb, and let it rest just above the bar. A word then ends without either hand leaving its row.',
@@ -26,7 +36,7 @@ export const ADVICE: string[] = [
   'Move only the finger that types. The rest of the hand stays near its keys, ready for the next one.',
   'For the top row, reach up with the finger rather than lifting the whole hand. It comes back to the home row on its own.',
   'For the bottom row, curl the finger down and in rather than sliding the whole hand towards you.',
-  'It is normal for touch typing to feel slower than your old way for a while. It overtakes it, and then it stays ahead.',
+  { text: 'It is normal for touch typing to feel slower than your old way for a while. It overtakes it, and then it stays ahead.', why: 'looking' },
   'If you used to type with two fingers, the old habit will try to come back whenever you hurry. Notice it, and slow down.',
   'When you’re unsure of a key, pause and find it rather than guess. A lucky guess teaches your fingers no more than a miss does.',
   'After a miss, don’t strike again straight away. A wrong letter usually means the finger went to the wrong place, so find the right one first.',
@@ -34,13 +44,13 @@ export const ADVICE: string[] = [
   'Let your wrists float while you type rather than resting on the desk. Planted wrists turn every reach into a stretch.',
   'Each index finger covers two columns. The inner one — T G B on the left, Y H N on the right — is where the wrong hand most often turns up.',
   'B belongs to the left index finger, even though it sits right in the middle. Reaching for it with the right hand is one of the commonest habits to unlearn.',
-  'The first days are the slowest, and that says nothing except that they are the first days.',
+  { text: 'The first days are the slowest, and that says nothing except that they are the first days.', why: 'plateaus' },
   'Speed dips when a new letter arrives: it is the slowest key you have, and it turns up more often. It comes back as the letter settles in.',
   'The words in a lesson lean on the letters you find hardest. If a lesson feels unkind, that is why, and it means it is working.',
   'When one key keeps catching you out, slow down for that key alone. The letters around it can keep your usual pace.',
   'A new letter arrives only once every letter before it is steady. If one is taking its time, the row of letters above the line shows which.',
   'A letter’s score leans on your recent lessons more than old ones, so one bad lesson moves it only a little. Get it right for a while and the number follows.',
-  'Keep the keyboard flat, with its little feet folded away. Raising the back bends your wrists up for every key you press.',
+  { text: 'Keep the keyboard flat, with its little feet folded away. Raising the back bends your wrists up for every key you press.', why: 'body' },
   'Sit facing roughly the middle of the letter keys rather than the middle of the whole keyboard. Both hands then reach their rows evenly.',
   'Sit close enough that your elbows hang loosely at your sides rather than reaching forward to the keys.',
   'Now and then, notice your shoulders and your jaw. If they have crept up or tightened, let them go: tension slows the fingers it means to help.',
@@ -51,7 +61,7 @@ export const ADVICE: string[] = [
   'When two letters in a row need the same finger, as in “ed” or “ce”, there is no way around the pause between them. Don’t rush it.',
   'Hit each key with a short tap and let it go. A key held down is a finger that can’t start the next one.',
   'Type what is there, not what you expect. A familiar word with one unusual letter is where the eyes skip ahead and the fingers follow them.',
-  'Pairs of letters that come together often — th, he, in, er — soon start arriving as one movement. Let them; that is your fingers learning words instead of keys.',
+  { text: 'Pairs of letters that come together often — th, he, in, er — soon start arriving as one movement. Let them; that is your fingers learning words instead of keys.', why: 'words' },
   'If a word trips you up every time, it is usually one pair of letters inside it. Find the pair, and the word gets easy.',
   'Don’t try to fix everything at once. Pick one thing for a sitting, like eyes on the screen or a thumb on the space bar, and let the rest be.',
   'Some days you will be slower than the day before. That is normal, and it says very little about where you will be next week.',
@@ -61,29 +71,29 @@ export const ADVICE: string[] = [
   'Keep your nails short enough that the pad of the finger, not the nail, meets the key.',
   'Shake out your hands between lessons, and stretch your fingers gently. Stiff fingers miss more.',
   'Cold hands are slow hands. On a cold morning the first lesson is often the clumsiest, and that is the weather, not you.',
-  'A skill like this keeps settling after you stop, and sleep helps to lock it in. Stopping for the night is part of the learning.',
-  'A little every day teaches your fingers more than a long sitting once a week.',
-  'Spread your practice over days rather than piling it into one. Your fingers remember better what they meet again after a pause.',
+  { text: 'Tiredness hides skill you already have; it doesn’t take it away. Stop for the night, and it will be there in the morning.', why: 'rest' },
+  { text: 'A little every day teaches your fingers more than a long sitting once a week.', why: 'sessions' },
+  { text: 'Spread your practice over days rather than piling it into one. Your fingers remember better what they meet again after a pause.', why: 'sessions' },
   'Practise when you are fresh rather than at the end of a long day, when you can. A tired mind makes more mistakes, and your fingers learn those too.',
   'Keep the same time of day for practice if you can. A habit with its own place in the day is easier to keep.',
-  'If the misses suddenly start piling up, that is tiredness talking. Stop for a while rather than pushing through.',
+  { text: 'If the misses suddenly start piling up, that is tiredness talking. Stop for a while rather than pushing through.', why: 'rest' },
   'If you’re frustrated, stop for the day. Tomorrow starts fresh, and it usually goes better.',
   'Judge your progress over a week, not over one lesson. One lesson is a coin toss; a week is a direction.',
-  'Don’t compare your speed with anyone else’s. Compare it with your own from last week.',
+  { text: 'Don’t compare your speed with anyone else’s. Compare it with your own from last week.', why: 'goals' },
   'Your speed now is not your speed for good. Everyone who types fast was once exactly this slow.',
   'Nobody types without mistakes. Fast typists miss too; they just carry on.',
-  'Expect plateaus. Weeks where nothing seems to move are often when what you have learned is settling in.',
-  'When progress stalls, slow down on purpose for a few lessons. Clean, slower typing is often what gets things moving again.',
+  { text: 'A week where the number won’t move is a plateau. It usually ends when you change something, not when you try harder at the same thing.', why: 'plateaus' },
+  { text: 'When your speed stalls, push it: a few passages in Practice a little faster than is comfortable, misses and all. Then ease off a touch and clean them up.', why: 'pace' },
   'Speed is mostly not hesitating. Your fingers already move fast enough; what takes the time is deciding where to go.',
   'Learning a movement often feels like nothing is happening, and then suddenly something has. Both parts are the learning.',
-  'Your hands learn the keyboard before your head does. Trust a finger that moves on its own, even when you couldn’t say where the key is.',
+  { text: 'Your hands learn the keyboard before your head does. Trust a finger that moves on its own, even when you couldn’t say where the key is.', why: 'hands' },
   'Notice when a letter stops needing a thought. That moment is the progress, whatever the figures say.',
   'If a lesson feels easy, notice that too. One day every lesson will feel like it.',
-  'The lessons are words rather than rows of one key, because mixing letters is harder and it sticks better.',
+  { text: 'The lessons are words rather than rows of one key, because mixing letters is harder and it sticks better.', why: 'words' },
   'Letters you meet rarely, like q, x and z, take longer to settle simply because they come round less often.',
   'Your left hand types more than your right, in English and in Russian alike. Don’t be surprised if it tires first.',
-  'Typing outside the lessons counts too. Write your next email without looking, slowly if you must.',
-  'When you type outside the lessons, the old habits will be waiting. Slow and right still counts for more than quick and looking.',
+  { text: 'Typing outside the lessons counts too. Write your next email without looking, slowly if you must.', why: 'keeping' },
+  { text: 'When you type outside the lessons, the old habits will be waiting. Slow and right still counts for more than quick and looking.', why: 'keeping' },
   'Learn on the keyboard you type on most, if you can. Your fingers learn the distances of the board under them.',
   'A laptop keyboard and a desk one are laid out the same where it matters, so what you learn on one carries over to the other.',
   'A slow, steady beat can help while a new letter settles in. The Metronome in the gear beside the line keeps one; switch it off once the letter stops needing a thought.',
@@ -108,7 +118,7 @@ export const ADVICE: string[] = [
   'The statistic page also lists the keys you are slowest to reach. They are usually the far ones, and the far ones come last.',
   'Typing in your head counts a little too: on a walk, picture which finger each letter of a word would take.',
   'Stand up and move between sittings. Hands recover better when the rest of you moves too.',
-  'If your hands or wrists start to ache, stop for a while. A break is part of the practice, not time taken from it.',
+  { text: 'If your hands or wrists start to ache, stop for a while. A break is part of the practice, not time taken from it.', why: 'body' },
   'You don’t have to think about every letter forever. That is the whole point: one day you won’t.',
 ];
 
@@ -529,7 +539,11 @@ export const QUOTES: Quote[] = [
 
 // what a count has reached, as it reads on screen. the count runs on past the end of either
 // list, so whoever holds it never has to know how long they are
-export const adviceAt = (count: number) => ADVICE[count % ADVICE.length];
+export const adviceAt = (count: number): Advice => {
+  const advice = ADVICE[count % ADVICE.length];
+
+  return typeof advice === 'string' ? { text: advice } : advice;
+};
 
 export const quoteAt = (count: number) => {
   const { text, author } = QUOTES[count % QUOTES.length];

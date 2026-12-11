@@ -77,7 +77,7 @@ const Learn = () => {
       {/* no tagline: anything about starting out ("five letters, then one at a time") stops
           being true at level three, and the row of caps below says the same thing more
           precisely — how much is open, how much is left, how each letter is going */}
-      <ModeHead name="Learn" aside={<Advice>{adviceAt(tip)}</Advice>} />
+      <ModeHead name="Learn" aside={<Advice {...adviceAt(tip)} />} />
 
       <Actions statistic={<Metrics />} />
 
