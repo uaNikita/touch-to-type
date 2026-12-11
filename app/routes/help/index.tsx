@@ -439,7 +439,9 @@ const Help = () => (
           whether it jumps to the next character or slides there. And the metronome: a beat to
           type to, anywhere from three a second to one every two seconds. It waits until you
           first press a key or click — a browser plays no sound before that — and pauses when
-          you leave the window.
+          you leave the window. It is a help for the first lessons of a new letter rather than
+          for good: skilled typing is not even, since easy pairs come quicker than awkward ones,
+          and drilling to a beat has not been found to make anybody more accurate.
         </li>
         <li>
           <strong>Beside the keyboard.</strong> Which layout you are on — English, Russian, or the
