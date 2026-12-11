@@ -87,6 +87,11 @@
   }
 }
 
+// two ways on: into a lesson, and across to how the app works
 .door {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tt-space-4);
   margin-top: var(--tt-space-5);
 }

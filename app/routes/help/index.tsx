@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 
+import { guideHref } from 'constants/guide';
 import { copy, pageMeta } from 'constants/meta';
 import Contents from 'components/Contents';
 import Email from 'components/Email';
@@ -77,7 +78,7 @@ const Help = () => (
           <strong>The keyboard on screen is a step ahead of your hands.</strong> It lights the key
           you need next in gold, colours the finger that owns it, and flashes red when you miss.
           Try not to look at your real keyboard. That is the whole trick, and it is the only part
-          that is genuinely hard. <Link to="/guide#looking">When a glance down is fine</Link>.
+          that is genuinely hard. <Link to={guideHref('looking')}>When a glance down is fine</Link>.
         </li>
         <li>
           <strong>Nothing to save and nothing to submit.</strong> Settings apply the moment you

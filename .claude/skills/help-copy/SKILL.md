@@ -125,9 +125,11 @@ in two columns under four kickers. Short advice laid out as a wall of text read 
 text, and the user asked for it to look like something. **Its card ids are the `GuideSection`
 type in `constants/guide.ts`**, not the route module, because the advice in `constants/tips.ts`
 links into them through `why` and a component may not import a route. The page draws its cards
-out of a `Record<GuideSection, Card>`, so an id without a card, or advice linking to one that
-does not exist, is a compile error. Advice a study contradicts is rewritten rather than linked.
-The footer, `/help` and that advice are the ways in.
+out of a `Record<GuideSection, Card>`, and each card names its group rather than a group listing
+its cards — so an id without a card, a card left off the page, or advice linking to one that does
+not exist, is a compile error. **Advice linked to a card has to agree with it**, and advice a
+study contradicts is rewritten rather than linked. The footer, `/help` and that advice are the
+ways in; the page ends with a lesson and a link back to `/help`.
 
 **`/help` is where every rule a mode does not state on screen is written out**, which is what
 lets a typing screen stay empty: `ModeHead` carries the only link to it and builds the target as
