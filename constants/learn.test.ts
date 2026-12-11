@@ -20,6 +20,7 @@ import {
   MASTERY_SAMPLES,
   MASTERY_THRESHOLD,
   MAX_LEVEL,
+  REACH_CEILING_MS,
   REACH_TARGET_MS,
   applyLesson,
   isKnown,
@@ -28,9 +29,11 @@ import {
   masteryOf,
   nextLetter,
   rescore,
+  takesShift,
   unitsOf,
 } from './learn';
 import type { LearnProgress, LetterMastery, LetterTally } from './learn';
+import { keyboards } from './languages';
 
 const start: LearnProgress = { level: 1, letters: [] };
 
@@ -172,6 +175,20 @@ describe('a known key', () => {
   });
 });
 
+// which keystrokes are never timed, and which way a held Shift is read when the key has no case
+describe('taking Shift', () => {
+  const keys = _.find(keyboards, { name: 'english' })!.keys;
+
+  it('is what a capital and a mark over another key need, and nothing a key types alone', () => {
+    expect(['A', '?', '!'].map(character => takesShift(keys, character))).toStrictEqual([
+      true, true, true,
+    ]);
+
+    expect(['a', '.', '\'', ' ', CAPITALS].map(character => takesShift(keys, character)))
+      .toStrictEqual([false, false, false, false, false]);
+  });
+});
+
 describe('the reach', () => {
   // accuracy alone let through a visitor who looks for every key, which is the reason the time
   // is in the score at all
@@ -189,7 +206,8 @@ describe('the reach', () => {
   it('eases a first timing in rather than letting it decide', () => {
     const solid = applyLesson(start, clean(['e']));
 
-    const once = applyLesson(solid, timedAt('e', 2 * REACH_TARGET_MS, 1));
+    // the slowest a reach can count for, which is what a pause mid-word now comes to
+    const once = applyLesson(solid, timedAt('e', REACH_CEILING_MS, 1));
 
     expect(masteryOf(once.letters, 'e'), 'one slow reach is one reach of evidence')
       .toBeGreaterThanOrEqual(MASTERY_THRESHOLD);

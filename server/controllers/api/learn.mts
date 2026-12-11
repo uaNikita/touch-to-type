@@ -19,12 +19,14 @@ import authenticate from './authenticate.mts';
 import rateLimit from './rateLimit.mts';
 
 import type { SessionHandler } from '../../types.mts';
+import { REACH_CEILING_MS } from '../../../constants/learn.ts';
 import type { LetterTally } from '../../../constants/learn.ts';
 
-// a single character, asked for at least once, missed no more often than that, and timed no
-// more often than it landed. a body that fails any of it is a bad request rather than something
-// to store and puzzle over later. the timings may be absent, which a drill sends — and so does a
-// tab opened before they existed
+// a single character, asked for at least once, missed no more often than that, timed no more
+// often than it landed, and each timing no longer than the browser will count one. a body that
+// fails any of it is a bad request rather than something to store and puzzle over later — an
+// unbounded time sank its letter for dozens of lessons, or overflowed the column and answered 500.
+// the timings may be absent, which a drill sends — and so does a tab opened before they existed
 const isTally = (entry: unknown): entry is LetterTally => {
   const {
     character, typed, mistakes, timed = 0, totalMs = 0,
@@ -41,7 +43,8 @@ const isTally = (entry: unknown): entry is LetterTally => {
     && timed >= 0
     && timed <= typed! - mistakes!
     && Number.isFinite(totalMs)
-    && totalMs >= 0;
+    && totalMs >= 0
+    && totalMs <= timed * REACH_CEILING_MS;
 };
 
 const save: SessionHandler = (req, res, next) => {

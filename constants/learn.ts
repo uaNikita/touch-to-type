@@ -8,6 +8,8 @@
 // score is how reliably it is hit and how readily it is reached: accuracy alone cannot tell a
 // finger that knows the way from eyes that went looking for the key.
 
+import type { Key } from './languages/types';
+
 // english letter frequency, most common first
 export const ALPHABET = 'etaoinsrhdlucmfywgpbvkxjqz'.split('');
 
@@ -78,6 +80,14 @@ export const LESSON_EVIDENCE = 10;
 // 500 ms is about 24 words a minute, and with the threshold above a letter passes at up to about
 // 590 ms typed clean, or 560 at 95% — the pace of a finger that knows where it is going, not a race
 export const REACH_TARGET_MS = 500;
+
+// the most one timed reach may count for. time has no top the way accuracy does — one keystroke
+// can be ten times the target where one miss is at most one — so a single pause mid-word, damped
+// to a twenty-fifth by LESSON_EVIDENCE, still put 176 ms on the letter it landed on and sank it.
+// a second keeps that keystroke at half its score, which is still plainly slow, and a pause now
+// adds at most 20 ms. it decides nothing for a letter that is slow every time: a second for every
+// reach is a score of 50, nowhere near the threshold
+export const REACH_CEILING_MS = 2 * REACH_TARGET_MS;
 
 // how many touches a letter needs before its accuracy counts in full. without this a letter
 // typed correctly twice would sit at 100 and unlock the next level on the spot; with it, the
@@ -153,6 +163,14 @@ export const rescore = (letters: LetterMastery[]): LetterMastery[] => letters.ma
   ...letter,
   mastery: scoreFor(letter.accuracy, letter.typed, reachOf(letter)),
 }));
+
+// whether a character takes Shift on this layout: no key types it alone and one types it shifted —
+// a capital, or a mark like ? that sits over another key. such a keystroke takes both hands, so it
+// is never timed (see `reachTime` in store/slices/modes/learn.ts)
+export const takesShift = (keys: Key[], character: string): boolean => (
+  !keys.some(({ key }) => key === character)
+  && keys.some(({ shiftKey }) => shiftKey === character)
+);
 
 export const masteryOf = (letters: LetterMastery[], character: string): number => (
   letters.find(letter => letter.character === character)?.mastery ?? 0

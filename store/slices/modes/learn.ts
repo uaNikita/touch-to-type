@@ -19,7 +19,7 @@ import { MAX_CHARS } from 'utils/generateLearnLesson';
 import { defaults } from 'constants/defaultState';
 import type { LearnState } from 'constants/defaultState';
 import {
-  CAPITALS, applyLesson, lettersForLevel, unitsOf,
+  CAPITALS, REACH_CEILING_MS, applyLesson, lettersForLevel, takesShift, unitsOf,
 } from 'constants/learn';
 import type { LearnProgress, LetterTally } from 'constants/learn';
 import { LESSON_KINDS, OPENING_KIND, lessonNote, pickLessonKind } from 'constants/lessonKinds';
@@ -31,7 +31,7 @@ import { keyboards } from 'constants/languages';
 
 import { sliceWriter } from '../../actions';
 import type { Slice, Store } from '../../types';
-import { MAX_PRESS_MS } from '../main';
+import { MAX_PRESS_MS } from 'store/slices/main';
 
 // cloned so that live state and constants/defaultState never share a nested object
 const initialState = (): LearnState => _.cloneDeep(defaults.learn);
@@ -117,15 +117,18 @@ const reachTime = (
   const clean = hit && !missed && !shifted && gap !== null && gap <= MAX_PRESS_MS;
   const inWord = typed !== '' && !typed.endsWith(' ');
 
-  return clean && inWord && LESSON_KINDS[kind].recorded ? gap : null;
+  // a pause short of the ceiling above is still a reach, and a slow one — but it counts for no
+  // more than REACH_CEILING_MS, or one moment of thought would sink the letter it landed on
+  return clean && inWord && LESSON_KINDS[kind].recorded ? Math.min(gap, REACH_CEILING_MS) : null;
 };
 
 // whether `actual` lands one unit of what `expected` asks for. a capital asks for two, and each is
 // scored on its own: the right key without Shift is the letter hit and Shift missed, and Shift
-// with the wrong key the other way round
-const lands = (unit: string, expected: string, actual: string) => {
+// with the wrong key the other way round — which `withShift` says, since ! held with Shift has no
+// case to tell it by
+const lands = (unit: string, expected: string, actual: string, withShift: boolean) => {
   if (unit === CAPITALS) {
-    return actual !== actual.toLowerCase();
+    return withShift;
   }
 
   return unit === expected ? actual === expected : actual.toLowerCase() === unit;
@@ -374,14 +377,15 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
       const gap = lastAt === undefined ? null : core().main.sessionStatistic.lastAt! - lastAt;
 
       // a space is a separator between words rather than a letter with a score, so it is typed
-      // and counted in the session statistic but never carries mastery of its own. a character
-      // no key types on its own is a shifted one
-      const shifted = !core().main.keys.some(({ key }) => key === charToType);
+      // and counted in the session statistic but never carries mastery of its own
+      const { keys } = core().main;
+      const shifted = takesShift(keys, charToType);
+      const withShift = takesShift(keys, character);
 
       const next = charToType === ' '
         ? tally
         : unitsOf(charToType).reduce((sum, unit) => {
-          const landed = lands(unit, charToType, character);
+          const landed = lands(unit, charToType, character, withShift);
 
           return addToTally(sum, unit, landed, reachTime(lesson, landed, shifted, gap));
         }, tally);

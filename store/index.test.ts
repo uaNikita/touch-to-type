@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaults } from 'constants/defaultState';
 import {
   ALPHABET_LEVEL, CAPITALS, LESSON_EVIDENCE, MASTERY_SAMPLES, MASTERY_THRESHOLD, MAX_LEVEL,
-  lettersForLevel, masteryOf, nextLetter, unitsOf,
+  REACH_CEILING_MS, lettersForLevel, masteryOf, nextLetter, unitsOf,
 } from 'constants/learn';
 import { pickLessonKind } from 'constants/lessonKinds';
 import { keyboards } from 'constants/languages';
@@ -388,6 +388,29 @@ describe('the learn mode', () => {
     }
   });
 
+  // one moment of thought mid-word is a slow reach, and counted as one — but no slower than the
+  // ceiling, or it would sink whichever letter it landed on
+  it('counts a pause inside a word as a reach of a second at most', () => {
+    vi.useFakeTimers();
+
+    try {
+      const store = makeStore();
+
+      init(store);
+
+      learnActions(store).setCurrentLesson({ kind: 'words', note: null, text: 'ate' });
+      learnActions(store).typeCharacter('a');
+      vi.advanceTimersByTime(3000);
+      learnActions(store).typeCharacter('t');
+
+      expect(store.getState().learn.tally.find(({ character }) => character === 't'))
+        .toMatchObject({ timed: 1, totalMs: REACH_CEILING_MS });
+    }
+    finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('scores a capital as its letter and Shift apart, and times neither', () => {
     vi.useFakeTimers();
 
@@ -417,6 +440,23 @@ describe('the learn mode', () => {
         },
         {
           character: CAPITALS, typed: 3, mistakes: 1, timed: 0, totalMs: 0,
+        },
+      ]);
+
+      // Shift held over the wrong key is Shift landed, even where the key has no case to show it
+      learnActions(store).setCurrentLesson({ kind: 'words', note: null, text: 'tAt' });
+
+      type('t!A');
+
+      expect(_.sortBy(store.getState().learn.tally, 'character')).toStrictEqual([
+        {
+          character: 'a', typed: 2, mistakes: 1, timed: 0, totalMs: 0,
+        },
+        {
+          character: 't', typed: 1, mistakes: 0, timed: 0, totalMs: 0,
+        },
+        {
+          character: CAPITALS, typed: 2, mistakes: 0, timed: 0, totalMs: 0,
         },
       ]);
     }

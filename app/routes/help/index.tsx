@@ -164,7 +164,9 @@ const Help = () => (
         <p>
           Only the letters inside a word are timed. The first letter of a word also includes
           reading the word, and the letter after a miss times finding your way back, so neither
-          says how well you know the key. Combinations lessons aren’t timed at all.
+          says how well you know the key. A pause in the middle of a word counts as one second at
+          most: stopping to think marks that letter down as slow, once, and doesn’t sink it.
+          Combinations lessons aren’t timed at all.
         </p>
 
         <p>
