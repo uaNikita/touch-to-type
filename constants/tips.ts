@@ -23,11 +23,11 @@ export interface Advice {
 export const ADVICE: (string | Required<Advice>)[] = [
   { text: 'Once a key is no longer new, keep your eyes on the screen even when it is hard to find. Looking is quicker today, and that is exactly what makes it hard to give up.', why: 'looking' },
   { text: 'Rest your fingers on A S D F and J K L ;. The small bumps on F and J are there so you can find your place without looking.', why: 'hands' },
-  { text: 'Not sure where a key is? Look at the keyboard on the screen, not the one under your hands, and your eyes stay with the line.', why: 'looking' },
+  { text: 'Not sure of a key you have met before? Look at the keyboard on the screen rather than the one under your hands, and your eyes stay with the line.', why: 'looking' },
   { text: 'Each key belongs to one finger. Borrowing a neighbour feels quicker today and gets in your way later.', why: 'fingers' },
   'After each key, let the finger come back to the home row. Every reach then starts from the same place, and that is what your fingers learn.',
   'Keep your fingers curved, as if holding something small and round, so the tips meet the keys rather than the flat of the finger.',
-  { text: 'A miss costs more than a slow key, because the letter waits until you land it. Slow down to the pace where the misses stop.', why: 'pace' },
+  { text: 'In a lesson, a miss costs more than a slow key, because the letter waits until you land it. Here, ease off until the misses stop, and push your speed in Practice.', why: 'pace' },
   'A letter’s score is how often you hit it and how quickly you reach it. At the pace of a finger that knows the way, the time costs nothing; slower, and the score comes down in proportion, so a letter that takes twice as long keeps half. It is not a race.',
   'When a letter goes wrong, keep going. There is nothing to undo: the line simply waits for the right key.',
   'Press the space bar with a thumb, and let it rest just above the bar. A word then ends without either hand leaving its row.',
