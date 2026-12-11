@@ -1,12 +1,14 @@
 import type { Key } from '../../types';
 
+// ЙЦУКЕН as windows ships it, where the key left of 1 is ё. it had ] and [ there, and that left
+// the learn course's last letter with no key on the board to light or to point at
 export default [{
-  key: ']',
-  shiftKey: '[',
-  type: 'non-alphanumeric',
+  key: 'ё',
+  shiftKey: 'Ё',
+  type: 'letter',
   finger: 'pinky',
   hand: 'left',
-  id: ']',
+  id: 'ё',
 }, {
   key: '1',
   shiftKey: '!',
