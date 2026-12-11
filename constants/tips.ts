@@ -18,7 +18,7 @@ export const ADVICE: string[] = [
   'After each key, let the finger come back to the home row. Every reach then starts from the same place, and that is what your fingers learn.',
   'Keep your fingers curved, as if holding something small and round, so the tips meet the keys rather than the flat of the finger.',
   'A miss costs more than a slow key, because the letter waits until you land it. Slow down to the pace where the misses stop.',
-  'A letter’s score is mostly how often you hit it, and a little how quickly: half a second to reach it counts in full. That is the pace of a finger that knows the way, not a race.',
+  'A letter’s score is how often you hit it and how quickly you reach it. At the pace of a finger that knows the way, the time costs nothing; slower, and the score comes down in proportion, so a letter that takes twice as long keeps half. It is not a race.',
   'When a letter goes wrong, keep going. There is nothing to undo: the line simply waits for the right key.',
   'Press the space bar with a thumb, and let it rest just above the bar. A word then ends without either hand leaving its row.',
   'Sit with your feet flat and your forearms roughly level with the keys. Hunching over the keyboard tires your shoulders long before it tires your fingers.',
