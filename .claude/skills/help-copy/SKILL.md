@@ -112,12 +112,12 @@ do about them. The user asked for this as a rule.
 The voice above is how they sound; this is how they are built.
 
 **`/guide` is how to practise, where `/help` is how the app works, and it is held to a stricter
-rule than either: every claim is a study's.** The study is named where the claim is made —
-"(Baddeley and Longman, 1978)" — and listed under `#sources`, so a figure on that page is the
-paper's own and changes only against the paper. The familiar advice is said only as far as the
-studies bear it out, and where they contradict it the page says what they say: a glance down is
-fine while a reach is new (West, McLean), sleep does not add skill once tiredness is accounted
-for (Pan and Rickard), and a plateau is broken by pushing and by changing the method rather than
+rule than either: every claim is a study's.** It is also the short one, and the user asked for
+that: each section is the advice and why it works better than the other way, in a sentence or
+two — no account of who ran a study or how, and no citations in the prose. The studies are
+listed under `#sources`, and a figure on the page is the paper's own and changes only against
+it. The familiar advice is said only as far as the studies bear it out: a glance down is fine
+while a reach is new, and a plateau is broken by pushing and by changing the method rather than
 by slowing down. **Its section ids are `GUIDE_SECTIONS` in `constants/guide.ts`**, not the route
 module, because the advice in `constants/tips.ts` links into them through `why` and a component
 may not import a route; `GuideSection` makes a link to a section that does not exist a compile

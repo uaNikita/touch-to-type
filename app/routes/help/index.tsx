@@ -52,9 +52,8 @@ const Help = () => (
       </p>
 
       <p>
-        This page is about the app. How to practise — where to look, how long to sit, what to do
-        when your speed stops moving — has a page of its own, built from the research on how
-        people learn to type: <Link to="/guide">How to learn to type</Link>.
+        This page is about the app. How to practise is a page of its own:{' '}
+        <Link to="/guide">How to learn to type</Link>.
       </p>
 
       <h2 id="basics">Four things that are true everywhere</h2>
@@ -78,8 +77,7 @@ const Help = () => (
           <strong>The keyboard on screen is a step ahead of your hands.</strong> It lights the key
           you need next in gold, colours the finger that owns it, and flashes red when you miss.
           Try not to look at your real keyboard. That is the whole trick, and it is the only part
-          that is genuinely hard — <Link to="/guide#looking">the guide</Link> has what the
-          research says about it, including when a glance down is fine.
+          that is genuinely hard. <Link to="/guide#looking">When a glance down is fine</Link>.
         </li>
         <li>
           <strong>Nothing to save and nothing to submit.</strong> Settings apply the moment you
