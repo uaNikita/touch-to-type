@@ -18,7 +18,9 @@ import { anonymousState, generateLearnLesson } from 'utils';
 import { MAX_CHARS } from 'utils/generateLearnLesson';
 import { defaults } from 'constants/defaultState';
 import type { LearnState } from 'constants/defaultState';
-import { applyLesson, lettersForLevel } from 'constants/learn';
+import {
+  CAPITALS, applyLesson, lettersForLevel, unitsOf,
+} from 'constants/learn';
 import type { LearnProgress, LetterTally } from 'constants/learn';
 import { LESSON_KINDS, OPENING_KIND, lessonNote, pickLessonKind } from 'constants/lessonKinds';
 import type { LessonKind } from 'constants/lessonKinds';
@@ -102,16 +104,31 @@ export const tipFor = ({ tip, letters }: LearnState): number => tip ?? Math.floo
 // times the reach alone: a word's first letter times reading the word as well (what Logan & Crump
 // call the outer loop, as against the keystrokes inside it), a retry times the recovery from a
 // miss, and a drill is left out because it flatters speed, which is also why it stays out of the
-// arrow (constants/lessonKinds.ts)
+// arrow (constants/lessonKinds.ts).
+//
+// nor is a character typed with Shift held, a capital or a question mark: that takes both hands
+// and longer, and the target is set for a finger alone
 const reachTime = (
   { kind, typed, missed }: LearnState['lesson'],
   hit: boolean,
+  shifted: boolean,
   gap: number | null,
 ): number | null => {
-  const clean = hit && !missed && gap !== null && gap <= MAX_PRESS_MS;
+  const clean = hit && !missed && !shifted && gap !== null && gap <= MAX_PRESS_MS;
   const inWord = typed !== '' && !typed.endsWith(' ');
 
   return clean && inWord && LESSON_KINDS[kind].recorded ? gap : null;
+};
+
+// whether `actual` lands one unit of what `expected` asks for. a capital asks for two, and each is
+// scored on its own: the right key without Shift is the letter hit and Shift missed, and Shift
+// with the wrong key the other way round
+const lands = (unit: string, expected: string, actual: string) => {
+  if (unit === CAPITALS) {
+    return actual !== actual.toLowerCase();
+  }
+
+  return unit === expected ? actual === expected : actual.toLowerCase() === unit;
 };
 
 const addToTally = (
@@ -357,10 +374,17 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
       const gap = lastAt === undefined ? null : core().main.sessionStatistic.lastAt! - lastAt;
 
       // a space is a separator between words rather than a letter with a score, so it is typed
-      // and counted in the session statistic but never carries mastery of its own
+      // and counted in the session statistic but never carries mastery of its own. a character
+      // no key types on its own is a shifted one
+      const shifted = !core().main.keys.some(({ key }) => key === charToType);
+
       const next = charToType === ' '
         ? tally
-        : addToTally(tally, charToType, hit, reachTime(lesson, hit, gap));
+        : unitsOf(charToType).reduce((sum, unit) => {
+          const landed = lands(unit, charToType, character);
+
+          return addToTally(sum, unit, landed, reachTime(lesson, landed, shifted, gap));
+        }, tally);
 
       // the metrics count every keystroke, spaces included, and the clock starts on the first
       // one of *this lesson* — the session's own clock spans the whole sitting.

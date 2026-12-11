@@ -2,7 +2,8 @@ import classNames from 'classnames';
 import type { ReactNode } from 'react';
 
 import {
-  LETTER_ORDER, MASTERY_SAMPLES, MASTERY_THRESHOLD, REACH_TARGET_MS, lettersForLevel, nextLetter,
+  LETTER_ORDER, MARK_NAMES, MASTERY_SAMPLES, MASTERY_THRESHOLD, REACH_TARGET_MS, lettersForLevel,
+  nextLetter,
 } from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
 
@@ -86,8 +87,12 @@ interface CardProps {
 const Card = ({ character, aside, record, children }: CardProps) => (
   <div className={styles.card}>
     <div className={styles.head}>
-      {/* the cap already says the letter to a screen reader */}
-      <span aria-hidden="true">{character.toUpperCase()}</span>
+      {/* the cap already says the letter to a screen reader. a mark is named, since `⇧` alone
+          could be the key rather than the capitals it stands for */}
+      <span aria-hidden="true">
+        {character.toUpperCase()}
+        {MARK_NAMES[character] && <span className={styles.label}>{` ${MARK_NAMES[character]}`}</span>}
+      </span>
       {aside}
     </div>
 
@@ -135,7 +140,7 @@ const Progress = ({ level, letters }: ProgressProps) => {
           {character}
           {ahead ? (
             <Card character={character} aside={<span className={styles.label}>locked</span>}>
-              {`Opens after ${ahead} more ${ahead === 1 ? 'letter' : 'letters'}.`}
+              {`Opens after ${ahead} more ${ahead === 1 ? 'level' : 'levels'}.`}
             </Card>
           ) : (
             <Card character={character} aside={<span className={styles.label}>next</span>}>

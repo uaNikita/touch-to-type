@@ -107,8 +107,11 @@ const Help = () => (
         <p>
           This is the front door — the home page — and it is where most of the actual learning
           happens. Level one hands you five letters, <b>e t a o i</b>, and every level after that
-          adds exactly one more, in the order English really uses them. Twenty-two levels, and the
-          last one has the whole alphabet on it.
+          adds exactly one more, in the order English really uses them. Twenty-two levels take you
+          through the whole alphabet, and six more follow it, one each: capitals, then the full
+          stop, the comma, the apostrophe, the hyphen and the question mark. Lowercase letters
+          alone can’t type a sentence, and everything you will type outside this page is
+          sentences. Twenty-eight levels in all.
         </p>
 
         <p>
@@ -165,6 +168,24 @@ const Help = () => (
         </p>
 
         <p>
+          <strong>Capitals are one score, not twenty-six.</strong> A capital is its letter and
+          Shift at once, so it counts for both, separately: the right key without Shift is the
+          letter landed and Shift missed. Hold Shift with the pinky of the other hand —
+          the one not typing the letter — and the line waits until both are right. Nothing typed
+          with Shift is timed, a capital or a question mark: two hands at once take longer, and
+          half a second is set for one finger.
+        </p>
+
+        <p>
+          The full stop, the comma and the question mark go on the end of a word, so once they
+          open, lessons start putting them there — and a word after a full stop or a question
+          mark starts with a capital, the way a sentence does. The apostrophe and the hyphen live
+          inside words, so they come with words of their own: <b>{'don\'t'}</b>,{' '}
+          <b>{'I\'m'}</b>, <b>well-known</b>. Each mark gets half a lesson while it is your weakest, exactly as a
+          letter does.
+        </p>
+
+        <p>
           New letters need mileage: the score is held down until you have typed the letter a
           hundred times. That is about five lessons for each new one, and it is meant to be — a
           letter you have typed a hundred times is one your fingers know, not one you got lucky
@@ -189,9 +210,9 @@ const Help = () => (
         </p>
 
         <p>
-          The row of caps above the line is the whole alphabet: what is open, what is still locked
-          and waiting, and how each letter is going. Hover any one of them for its exact score.
-          Above the caps, at the end of every lesson, three numbers land — <b>speed</b>,{' '}
+          The row of caps above the line is the whole course, marks and all: what is open, what is
+          still locked and waiting, and how each one is going. Hover any one of them for its exact
+          score. Above the caps, at the end of every lesson, three numbers land — <b>speed</b>,{' '}
           <b>accuracy</b> and a <b>score</b>. <Link to="#numbers">What each of them means</Link>
           {' '}is written out below.
         </p>
@@ -497,7 +518,7 @@ const Help = () => (
         something to get fixed, and it is nice to know somebody is out there typing.
       </p>
 
-      <p className={styles.sendOff}>Now go and type something. See you at level 22.</p>
+      <p className={styles.sendOff}>Now go and type something. See you at level 28.</p>
     </section>
 
     <div className="prose-rail"><Contents sections={SECTIONS} /></div>

@@ -64,7 +64,7 @@ so.
 - **Leave them pointed at a door.** Explaining a screen and stopping leaves somebody on the wrong
   page; every mode section ends with the way into it — "Start a lesson", "Open Practice", "Line
   up".
-- **Close once, warmly, and only once**: "Now go and type something. See you at level 22."
+- **Close once, warmly, and only once**: "Now go and type something. See you at level 28."
 
 ## Say the limits out loud
 
@@ -122,7 +122,7 @@ draws whatever list the page hands it — `SECTIONS` at the top of the route mod
 markup it describes, and only kept in step with it by hand: a section added to one and not the
 other is invisible in the rail. It is also the one
 page written to be *read*: friendly rather than
-terse, and every number in it (five letters at level one, 22 levels, mastery at 85, a hundred touches a letter, half a second a reach, 100–200
+terse, and every number in it (five letters at level one, 28 levels (z at 22), mastery at 85, a hundred touches a letter, half a second a reach, 100–200
 characters a passage, 90% accuracy worth ~three quarters of the score) is the number
 `constants/learn.ts`,
 `constants/texts.ts` and `constants/metrics.ts` actually use, so a threshold changed there is a

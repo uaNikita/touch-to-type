@@ -7,8 +7,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaults } from 'constants/defaultState';
 import {
-  LESSON_EVIDENCE, MASTERY_SAMPLES, MASTERY_THRESHOLD, MAX_LEVEL, lettersForLevel, masteryOf,
-  nextLetter,
+  ALPHABET_LEVEL, CAPITALS, LESSON_EVIDENCE, MASTERY_SAMPLES, MASTERY_THRESHOLD, MAX_LEVEL,
+  lettersForLevel, masteryOf, nextLetter, unitsOf,
 } from 'constants/learn';
 import { pickLessonKind } from 'constants/lessonKinds';
 import { keyboards } from 'constants/languages';
@@ -384,6 +384,43 @@ describe('the learn mode', () => {
     }
   });
 
+  it('scores a capital as its letter and Shift apart, and times neither', () => {
+    vi.useFakeTimers();
+
+    try {
+      const store = makeStore();
+
+      init(store);
+
+      const type = (characters: string) => [...characters].forEach(character => {
+        vi.advanceTimersByTime(300);
+
+        learnActions(store).typeCharacter(character);
+      });
+
+      learnActions(store).setCurrentLesson({ kind: 'words', note: null, text: 'tAte' });
+
+      // t; the right key without Shift, then Shift with the wrong key, then the capital that lands;
+      // t — and the last e is left, so the lesson does not end
+      type('taTAt');
+
+      expect(_.sortBy(store.getState().learn.tally, 'character')).toStrictEqual([
+        {
+          character: 'a', typed: 3, mistakes: 1, timed: 0, totalMs: 0,
+        },
+        {
+          character: 't', typed: 2, mistakes: 0, timed: 1, totalMs: 300,
+        },
+        {
+          character: CAPITALS, typed: 3, mistakes: 1, timed: 0, totalMs: 0,
+        },
+      ]);
+    }
+    finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('scores a typo without advancing the lesson', () => {
     const store = makeStore();
 
@@ -625,7 +662,7 @@ describe('the learn mode’s two kinds of lesson', () => {
         });
 
         expect(text.length, `level ${level} has joins to drill`).toBeGreaterThan(LINE_CHARS);
-        expect([...text].filter(character => !allowed.has(character)), `level ${level}`)
+        expect([...text].flatMap(unitsOf).filter(unit => !allowed.has(unit)), `level ${level}`)
           .toStrictEqual([]);
 
         _.chunk(text.split(' '), COMBINATION_REPEATS).forEach(group => {
@@ -656,6 +693,49 @@ describe('the learn mode’s two kinds of lesson', () => {
         expect(text.length).toBeLessThanOrEqual(MAX_CHARS);
       }));
     });
+  });
+
+  it('dresses words in the marks the level has opened, and in no others', () => {
+    _.range(ALPHABET_LEVEL, MAX_LEVEL + 1).forEach(level => {
+      const letters = lettersForLevel(level);
+      const allowed = new Set([...letters, ' ']);
+
+      _.times(10, () => {
+        const text = generateLearnLesson({
+          kind: 'words', language: 'english', keys: englishKeys, letters, mastery: [],
+        });
+
+        expect([...text].flatMap(unitsOf).filter(unit => !allowed.has(unit)), text)
+          .toStrictEqual([]);
+
+        if (letters.includes(CAPITALS)) {
+          // a sentence starts with a capital: the lesson's first word, and every one after a full
+          // stop or a question mark
+          const openers = [text, ...text.split(/[.?] /).slice(1)];
+
+          expect(openers.filter(opener => opener[0] === opener[0].toLowerCase()), text)
+            .toStrictEqual([]);
+        }
+      });
+    });
+  });
+
+  it('gives half the words to a weak mark, as it would to a letter', () => {
+    const letters = lettersForLevel(MAX_LEVEL);
+    const mastery = letters.filter(letter => letter !== ',').map(character => ({
+      character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 100,
+    }));
+
+    expect(focusOf(letters, mastery)).toBe(',');
+
+    const words = _.times(20, () => generateLearnLesson({
+      kind: 'words', language: 'english', keys: englishKeys, letters, mastery,
+    }).split(' ')).flat();
+
+    const share = words.filter(word => word.endsWith(',')).length / words.length;
+
+    expect(share).toBeGreaterThan(FOCUS_SHARE - 0.15);
+    expect(share).toBeLessThan(FOCUS_SHARE + 0.15);
   });
 
   it('drills a letter the moment it opens, scores it, and keeps the drill off the record', () => {

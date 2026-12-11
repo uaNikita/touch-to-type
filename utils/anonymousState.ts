@@ -3,8 +3,8 @@
 // tempLocalStorage held whatever was too big for that, and what it held was the statistic;
 // the page that drew it is behind an account now, so nothing is left on the other side
 //
-// compressed rather than plain, because it does not otherwise fit: at level 22 the state is
-// ~2.6 kB of json, and uri-encoding json inflates it past the 4 kB a browser stores
+// compressed rather than plain, because it does not otherwise fit: at level 28, the last, the
+// state is ~3.8 kB of json, and uri-encoding json inflates it far past the 4 kB a browser stores
 
 import Cookies from 'js-cookie';
 import LZString from 'lz-string';

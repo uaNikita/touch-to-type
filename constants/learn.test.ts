@@ -11,6 +11,9 @@ import _ from 'lodash';
 import { describe, expect, it } from 'vitest';
 
 import {
+  ALPHABET,
+  ALPHABET_LEVEL,
+  CAPITALS,
   INITIAL_LETTERS,
   LESSON_EVIDENCE,
   LETTER_ORDER,
@@ -24,6 +27,7 @@ import {
   masteryOf,
   nextLetter,
   rescore,
+  unitsOf,
 } from './learn';
 import type { LearnProgress, LetterMastery, LetterTally } from './learn';
 
@@ -51,10 +55,28 @@ describe('the curriculum', () => {
     expect(lettersForLevel(2)).toContain(nextLetter(1));
   });
 
-  it('runs out at the end of the alphabet rather than past it', () => {
+  it('runs out at the end of the curriculum rather than past it', () => {
     expect(lettersForLevel(MAX_LEVEL)).toStrictEqual(LETTER_ORDER);
     expect(lettersForLevel(MAX_LEVEL + 5)).toStrictEqual(LETTER_ORDER);
     expect(nextLetter(MAX_LEVEL)).toBeNull();
+  });
+
+  it('finishes the alphabet first, then opens capitals, then the marks', () => {
+    expect(lettersForLevel(ALPHABET_LEVEL)).toStrictEqual(ALPHABET);
+    expect(nextLetter(ALPHABET_LEVEL)).toBe(CAPITALS);
+    expect(LETTER_ORDER.slice(ALPHABET.length)).toStrictEqual([CAPITALS, '.', ',', '\'', '-', '?']);
+  });
+
+  // the server checks a tally entry is one code point, so a unit has to be one
+  it('names every unit with a single character', () => {
+    expect(LETTER_ORDER.filter(unit => [...unit].length !== 1)).toStrictEqual([]);
+  });
+
+  it('reads a capital as its letter and Shift, and anything else as itself', () => {
+    expect(unitsOf('E')).toStrictEqual(['e', CAPITALS]);
+    expect(unitsOf('e')).toStrictEqual(['e']);
+    expect(unitsOf('.')).toStrictEqual(['.']);
+    expect(unitsOf('?')).toStrictEqual(['?']);
   });
 });
 

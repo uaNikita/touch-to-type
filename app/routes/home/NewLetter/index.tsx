@@ -5,10 +5,10 @@ import { useSelector } from 'store/react';
 import Button from 'components/Button';
 import Modal from 'components/Modal';
 import {
-  LETTER_ORDER, MAX_LEVEL, lettersForLevel,
+  ALPHABET, CAPITALS, MARK_NAMES, MAX_LEVEL, lettersForLevel, unitsOf,
 } from 'constants/learn';
-import { languages } from 'constants/languages';
 import type { Key, Row } from 'constants/languages/types';
+import { wordsForLetters } from 'utils/generateLearnLesson';
 
 import styles from './new-letter.module.scss';
 
@@ -18,30 +18,59 @@ const ROWS: [Row, number][] = [['top', 0], ['middle', 0.25], ['bottom', 0.75]];
 
 const ROW_NAMES: Record<Row, string> = { top: 'top row', middle: 'home row', bottom: 'bottom row' };
 
-const learnWords = languages.find(language => language.name === 'english')?.learnWords ?? [];
+// which finger reaches it, said the way a visitor would look for it on their own hands. a mark
+// sits outside the three rows a touch typist reaches, so it has no row to name
+const reachOf = (character: string, keys: Key[]) => {
+  if (character === CAPITALS) {
+    return 'Pinky finger on Shift — the hand that is not typing the letter';
+  }
 
-// which finger reaches it, said the way a visitor would look for it on their own hands
-const reachOf = (key: Key | undefined) => {
-  if (!key?.hand || !key.row) {
+  const key = keys.find(({ key: own }) => own === character)
+    ?? keys.find(({ shiftKey }) => shiftKey === character);
+
+  if (!key?.hand) {
     return null;
   }
 
-  return `${key.hand === 'left' ? 'Left' : 'Right'} ${key.finger} finger, ${ROW_NAMES[key.row]}`;
+  return [
+    `${key.hand === 'left' ? 'Left' : 'Right'} ${key.finger} finger`,
+    key.row && ROW_NAMES[key.row],
+    key.key !== character && 'with Shift',
+  ].filter(Boolean).join(', ');
+};
+
+// where a mark that sits on a word turns up, since there are no words of its own to show for it
+const WHERE: Record<string, string> = {
+  [CAPITALS]: 'The first word of a sentence, and now and then another',
+  '.': 'The end of a sentence — and the word after it starts with a capital',
+  ',': 'After a word, now and then',
+  '?': 'The end of a sentence, now and then',
 };
 
 // a few of the words the next lessons are drawn from: they carry a new letter and nothing that
 // is still locked. the longest of them, since the list starts short and `tan · ten · tin` says
 // less about what a letter opens up than `attention` does
-const wordsWith = (opened: string[], open: string[]) => learnWords
-  .filter(word => opened.some(character => word.includes(character))
-    && [...word].every(character => open.includes(character)))
+const wordsWith = (opened: string[], open: string[]) => wordsForLetters('english', open)
+  .filter(word => opened.some(character => [...word].flatMap(unitsOf).includes(character)))
   .toSorted((a, b) => b.length - a.length)
   .slice(0, 4);
 
-// the one card with something to say beyond the letter. the rule that opened it is /help's to
+// the two cards with something to say beyond the letter. the rule that opened it is /help's to
 // explain — said on every card it was the same sentence twenty-one times
-const LAST_LETTER = 'That was the last one: the whole alphabet is open. From here every lesson '
-  + 'drills whatever is weakest.';
+const LAST_LETTER = 'That was the last letter: the whole alphabet is open. Capitals and five '
+  + 'marks come next, one level each.';
+
+const LAST_ONE = 'That was the last one: everything is open. From here every lesson drills '
+  + 'whatever is weakest.';
+
+// what the title calls it: a letter by its capital, a mark by its name
+const nameOf = (character: string) => {
+  if (character === CAPITALS) {
+    return MARK_NAMES[character];
+  }
+
+  return MARK_NAMES[character] ? `the ${MARK_NAMES[character]}` : character.toUpperCase();
+};
 
 const and = (items: string[]) => (items.length > 1
   ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
@@ -61,7 +90,24 @@ const Card = ({
   const capitals = opened.map(character => character.toUpperCase());
   const words = wordsWith(opened, open);
   const one = opened.length === 1;
-  const text = level >= MAX_LEVEL ? LAST_LETTER : null;
+
+  const names = opened.map(nameOf);
+  const plural = !one || opened[0] === CAPITALS;
+  const title = `${and(names)} ${plural ? 'are' : 'is'} open`;
+  const heading = title[0].toUpperCase() + title.slice(1);
+
+  // the board is the letter keys alone, so a card for a mark has nothing on it to light up
+  const drawsBoard = opened.some(character => ALPHABET.includes(character));
+  const where = one ? WHERE[opened[0]] : undefined;
+
+  let text = null;
+
+  if (level >= MAX_LEVEL) {
+    text = LAST_ONE;
+  }
+  else if (opened.includes(ALPHABET[ALPHABET.length - 1])) {
+    text = LAST_LETTER;
+  }
 
   // the board's letter keys, row by row, in the order the layout lists them
   const board = ROWS.map(([row, offset]) => ({
@@ -88,7 +134,7 @@ const Card = ({
   return (
     <Modal
       className={styles.modal}
-      label={one ? 'New letter' : 'New letters'}
+      label={heading}
       closeButton={false}
       onClose={onClose}
     >
@@ -99,34 +145,36 @@ const Card = ({
             {capitals.map(capital => <span key={capital} className={styles.cap}>{capital}</span>)}
           </div>
 
-          <div className={styles.board}>
-            {board.map(({ row, offset, keys: rowKeys }) => (
-              <div key={row} className={styles.row} style={{ marginLeft: `calc(${offset} * var(--key))` }}>
-                {rowKeys.map(({ id, key }) => (
-                  <span
-                    key={id}
-                    className={classNames(styles.key, {
-                      [styles.opened]: opened.includes(key),
-                      [styles.open]: open.includes(key) && !opened.includes(key),
-                    })}
-                  >
-                    {key}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
+          {drawsBoard && (
+            <div className={styles.board}>
+              {board.map(({ row, offset, keys: rowKeys }) => (
+                <div key={row} className={styles.row} style={{ marginLeft: `calc(${offset} * var(--key))` }}>
+                  {rowKeys.map(({ id, key }) => (
+                    <span
+                      key={id}
+                      className={classNames(styles.key, {
+                        [styles.opened]: opened.includes(key),
+                        [styles.open]: open.includes(key) && !opened.includes(key),
+                      })}
+                    >
+                      {key}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className={styles.message}>
-          <p className={styles.kicker}>{`Level ${level} · ${open.length} of ${LETTER_ORDER.length} letters`}</p>
-          <h2 className={styles.title}>{`${and(capitals)} ${one ? 'is' : 'are'} open`}</h2>
+          <p className={styles.kicker}>{`Level ${level} of ${MAX_LEVEL}`}</p>
+          <h2 className={styles.title}>{heading}</h2>
 
           {text && <p className={styles.text}>{text}</p>}
 
           <dl className={styles.facts}>
             {opened.map(character => {
-              const reach = reachOf(keys.find(key => key.key === character));
+              const reach = reachOf(character, keys);
 
               return reach && (
                 <div key={character} className={styles.fact}>
@@ -135,6 +183,13 @@ const Card = ({
                 </div>
               );
             })}
+
+            {where && (
+              <div className={styles.fact}>
+                <dt>In lessons</dt>
+                <dd>{where}</dd>
+              </div>
+            )}
 
             {words.length > 0 && (
               <div className={styles.fact}>

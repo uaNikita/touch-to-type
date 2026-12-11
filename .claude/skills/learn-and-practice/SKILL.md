@@ -26,6 +26,16 @@ their cookie.
 Two implementations of these rules would be two implementations to keep in step. It is also why
 `constants/learn.test.ts` exists: the rules are the one thing here worth pinning.
 
+**Past z the curriculum is capitals and five marks, and they are letters to every rule here.**
+`LETTER_ORDER` is `ALPHABET` then `MARKS` — `⇧` (`CAPITALS`), `. , ' - ?` — so 28 levels, with
+z opening at `ALPHABET_LEVEL` (22). A mark is scored, saved, unlocked and focused exactly as a
+letter is, which is why nothing in `learn.ts` tells them apart; the one rule of their own is
+`unitsOf`: **a capital is its letter and `⇧` at once, and a keystroke is tallied against each
+separately** — the right key without Shift is the letter landed and Shift missed. Capitals are
+one unit rather than twenty-six because the letter half is already scored, and Shift is one skill
+whatever the letter. A unit is one code point because `POST /api/learn` checks that. Nothing typed
+with Shift is timed (`reachTime`): two hands take longer than the target is set for.
+
 **A saved score is worked out again as it is read.** `mastery` is stored — in `learn_letters`
 and in the cookie — and a lesson only recomputes the letters it carries, so a change to
 `MASTERY_SAMPLES` or the threshold used to stand letter by letter until each came round again:
@@ -168,6 +178,16 @@ lesson comes back empty and the page says so rather than drilling letters that s
 Adding a language means a word list and a letter order for it, and nothing else. Level one has
 only ~15 words to draw on (`e t a o i` spells very little), and that is the floor of the design
 rather than a gap in the list.
+
+**The marks reach a lesson two ways, by where they sit in a word.** The apostrophe and the hyphen
+are inside one, so they come with words of their own — `learnMarkedWords.ts`, contractions and
+compounds, drawn through the same unit filter so `don't` turns up once `'` is open and `I'm`
+once `⇧` is too. Capitals, the full stop, the comma and the question mark sit on a word, so
+`fill` takes a `decorate` hook and `dresser` puts them on as each word is placed: a capital at a
+sentence's start and now and then besides, one end mark at most. `DRESSING` holds their base
+rates, a weak mark is boosted like a weak letter, and the focus mark takes `FOCUS_SHARE` of the
+words — it has no words of its own for the focus half, which is why the word pool is not split
+for it. A lesson opening one of those four has no joins to drill, so it falls back to words.
 
 **The metrics panel reports the last finished lesson, not a live reading** — speed in wpm,
 accuracy, and a score, each with an arrow for the trend. A lesson is the unit of work in this

@@ -526,9 +526,9 @@ side — the real protocol in the browser, `req.secure` on the server — rather
 so an http deployment can never be handed a cookie the browser refuses to store. That is also
 why `app.mts` sets `trust proxy`: without it `req.secure` reports the hop, not the visitor.
 
-The compression is not optional either. At level 22 the state is ~2.6 kB of JSON, and JSON is
-nearly all punctuation, so `encodeURIComponent` inflates it to ~4.1 kB — past the ~4 kB a browser
-will store. LZString brings it to ~1.3 kB. base64 would fit but only just.
+The compression is not optional either. At level 28, the last, the state is ~3.8 kB of JSON, and
+JSON is nearly all punctuation, so `encodeURIComponent` inflates it to ~6.1 kB — far past the
+~4 kB a browser will store. LZString brings it to ~1.5 kB. base64 would not fit either.
 
 **There is exactly one thing the two halves do not both do, and it is the statistic.**
 `processAddStatistic` passes a no-op as its client half: a session goes to the server or nowhere.
@@ -1131,8 +1131,8 @@ Practice and the progress picks the letters in Learn, and race's submenu was dow
 `race_results`; what it needs before it earns a link back is a figure a lap can be compared by,
 which [the `race-mode` skill](.claude/skills/race-mode/SKILL.md) spells out.
 
-- **`/`** — the learn mode: the alphabet a letter at a time, drilled where the visitor is
-  weakest. **It is the home page**, and lives at `app/routes/home/` because a directory under
+- **`/`** — the learn mode: the alphabet a letter at a time, then capitals and five marks,
+  drilled where the visitor is weakest. **It is the home page**, and lives at `app/routes/home/` because a directory under
   `routes/` is named after the url it answers rather than after what it draws. **There is no
   landing page in front of it** — a menu the header already carries has no business standing
   between a visitor and the thing they came for. `/learn` is an `index.ts` redirect, kept because

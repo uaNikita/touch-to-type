@@ -13,6 +13,7 @@ export const languages: Language[] = [
   {
     name: 'english',
     learnWords: english.learnWords,
+    learnMarkedWords: english.learnMarkedWords,
     learnCombinations: english.learnCombinations,
   },
   {

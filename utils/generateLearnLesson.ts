@@ -1,7 +1,9 @@
 import _ from 'lodash';
 
 import { languages } from 'constants/languages';
-import { MASTERY_THRESHOLD, WEAKNESS_BOOST, masteryOf } from 'constants/learn';
+import {
+  CAPITALS, MASTERY_THRESHOLD, WEAKNESS_BOOST, masteryOf, unitsOf,
+} from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
 import type { LessonKind } from 'constants/lessonKinds';
 import type { Key, LanguageName } from 'constants/languages/types';
@@ -60,6 +62,31 @@ const OPENING_JOINS = 6;
 // the same practice as a common one
 export const FOCUS_SHARE = 0.5;
 
+// how often a word is dressed in a mark that sits on a word rather than inside it, while nothing
+// pulls on that mark: about as often as english prose does it — a capital to start a sentence and
+// the odd one besides, a full stop or a comma every eight to ten words, a question much less often.
+// a mark going badly is boosted the way a weak letter's words are, and the focus takes FOCUS_SHARE
+// of the words, so a mark is drilled as hard as a letter would be. the apostrophe and the hyphen
+// are not here: they live inside words, and are drawn with them (learnMarkedWords.ts)
+const DRESSING: Record<string, number> = {
+  [CAPITALS]: 0.08, '.': 0.12, ',': 0.1, '?': 0.04,
+};
+
+// the units a piece exercises — see `unitsOf`. kept, since every lesson asks it of the whole word
+// list again, and the pieces are the words and joins the language ships, which do not change
+const unitsCache = new Map<string, Set<string>>();
+
+const unitsIn = (piece: string) => {
+  let units = unitsCache.get(piece);
+
+  if (!units) {
+    units = new Set([...piece].flatMap(unitsOf));
+    unitsCache.set(piece, units);
+  }
+
+  return units;
+};
+
 // the unlocked letter with the lowest score, while any is under the threshold. a tie goes to the
 // later letter in the curriculum, which is the newer and the rarer
 export const focusOf = (letters: string[], mastery: LetterMastery[]): string | null => {
@@ -77,7 +104,7 @@ const weaknessOf = (mastery: LetterMastery[], character: string) => (
 // the weakest letter in the piece decides its weight. averaging would bury a single bad letter
 // under the four good ones beside it, which is the opposite of the point
 const weigh = (piece: string, mastery: LetterMastery[]) => (
-  1 + WEAKNESS_BOOST * Math.max(...[...new Set(piece)].map(c => weaknessOf(mastery, c)))
+  1 + WEAKNESS_BOOST * Math.max(...[...unitsIn(piece)].map(c => weaknessOf(mastery, c)))
 );
 
 // the index of one weight, drawn in proportion to it
@@ -137,18 +164,24 @@ const place = (layout: Layout, piece: string, lineChars: number, lines: number):
 // draw takes from the focus letter's with FOCUS_SHARE. each starts over on its own when drawn dry,
 // so a rare letter's few words come round again inside one lesson while the rest are still
 // unread — the repeats there are the practice.
+//
+// `decorate` dresses a piece before it is placed, knowing the one placed before it — which is how
+// a capital knows a sentence has just ended
 interface FillOptions {
   // given the last piece, names a word to repeat into whatever room is left at the end, as many
   // times as it fits
   filler?: (last: string) => string;
   focus?: (piece: string) => boolean;
+  decorate?: (piece: string, previous: string | undefined) => string;
 }
 
 const fill = (
   pool: string[],
   weights: number[],
   maxChars: number,
-  { filler, focus }: FillOptions = {},
+  {
+    filler, focus, decorate = piece => piece,
+  }: FillOptions = {},
 ): string => {
   const lineChars = Math.min(LINE_CHARS, maxChars);
   const lines = Math.ceil(maxChars / lineChars);
@@ -178,7 +211,8 @@ const fill = (
 
     const available = stratum.filter(index => unused.has(index) && fits(index));
     const index = available[pickWeighted(available.map(i => weights[i]))];
-    const next = place(layout, pool[index], lineChars, lines);
+    const piece = decorate(pool[index], pieces.at(-1));
+    const next = place(layout, piece, lineChars, lines);
 
     if (!next) {
       tooLong.add(index);
@@ -187,7 +221,7 @@ const fill = (
     }
 
     unused.delete(index);
-    pieces.push(pool[index]);
+    pieces.push(piece);
     layout = next;
   }
 
@@ -215,15 +249,18 @@ const fill = (
 };
 
 // the words this language ships for the mode, kept whole per language so the filter below is
-// the only pass that runs per lesson
-const wordsFor = (language: LanguageName) => (
-  _.find(languages, { name: language })?.learnWords ?? []
-);
+// the only pass that runs per lesson. the marked ones go through the same filter, so a contraction
+// turns up once the apostrophe is open and not before
+const wordsFor = _.memoize((language: LanguageName) => {
+  const corpus = _.find(languages, { name: language });
+
+  return [...corpus?.learnWords ?? [], ...corpus?.learnMarkedWords ?? []];
+});
 
 export const wordsForLetters = (language: LanguageName, letters: string[]): string[] => {
   const allowed = new Set(letters);
 
-  return wordsFor(language).filter(word => [...word].every(character => allowed.has(character)));
+  return wordsFor(language).filter(word => [...unitsIn(word)].every(unit => allowed.has(unit)));
 };
 
 // the pairs one finger has to make twice running — ed, un, ce on qwerty — most common first.
@@ -262,9 +299,11 @@ const joinsInWords = (words: string[], allowed: Set<string>, letters: string[]):
   const runs = words.flatMap(word => [2, 3].flatMap(size => _.range(word.length - size + 1)
     .map(i => word.slice(i, i + size))));
 
-  const counts = _.countBy(runs.filter(run => (
-    letters.some(letter => run.includes(letter)) && [...run].every(c => allowed.has(c))
-  )));
+  const counts = _.countBy(runs.filter(run => {
+    const units = unitsIn(run);
+
+    return letters.some(letter => units.has(letter)) && [...units].every(c => allowed.has(c));
+  }));
 
   return _.sortBy(Object.keys(counts), run => -counts[run]);
 };
@@ -296,6 +335,41 @@ export const combinationsForLetters = (
   ]).slice(0, OPENING_JOINS);
 };
 
+// puts the open marks of DRESSING on a word as it is placed: a capital at the start of a sentence —
+// the lesson's first word, or the one after a full stop or a question mark — and now and then
+// anywhere else, and after the word a full stop, a question mark or a comma, at most one
+const dresser = (letters: string[], mastery: LetterMastery[], focus: string | null) => {
+  const rateOf = (unit: string) => {
+    if (!letters.includes(unit)) {
+      return 0;
+    }
+
+    if (unit === focus) {
+      return FOCUS_SHARE;
+    }
+
+    return Math.min(FOCUS_SHARE, DRESSING[unit] * (1 + WEAKNESS_BOOST * weaknessOf(mastery, unit)));
+  };
+
+  const capitals = rateOf(CAPITALS);
+  const ends = ['.', '?', ','].map(mark => ({ mark, rate: rateOf(mark) }));
+
+  return (word: string, previous: string | undefined) => {
+    const opensSentence = previous === undefined || /[.?]$/.test(previous);
+    const capital = capitals > 0 && (opensSentence || Math.random() < capitals);
+
+    let point = Math.random();
+
+    const end = ends.find(({ rate }) => {
+      point -= rate;
+
+      return point < 0;
+    });
+
+    return (capital ? word[0].toUpperCase() + word.slice(1) : word) + (end?.mark ?? '');
+  };
+};
+
 const wordsLesson: Generator = ({
   language, letters, mastery, maxChars,
 }) => {
@@ -308,9 +382,13 @@ const wordsLesson: Generator = ({
   const focus = focusOf(letters, mastery);
 
   // recomputed per lesson rather than cached, because the whole point is that it moves with
-  // the scores — and the pool is a few hundred words at most
+  // the scores — and the pool is a few hundred words at most.
+  //
+  // a mark that sits on a word has no words of its own to give the focus's half to: dressing the
+  // words is how it gets its share instead
   return fill(pool, pool.map(word => weigh(word, mastery)), maxChars, {
-    focus: focus ? word => word.includes(focus) : undefined,
+    focus: focus !== null && !(focus in DRESSING) ? word => unitsIn(word).has(focus) : undefined,
+    decorate: dresser(letters, mastery, focus),
   });
 };
 

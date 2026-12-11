@@ -8,15 +8,51 @@
 // score is how reliably it is hit and how readily it is reached: accuracy alone cannot tell a
 // finger that knows the way from eyes that went looking for the key.
 
-// english letter frequency, most common first. the order *is* the curriculum: the first
-// INITIAL_LETTERS of it are level 1, and every level after that unlocks exactly one more
-export const LETTER_ORDER = 'etaoinsrhdlucmfywgpbvkxjqz'.split('');
+// english letter frequency, most common first
+export const ALPHABET = 'etaoinsrhdlucmfywgpbvkxjqz'.split('');
+
+// what stands for every capital in the curriculum. a capital is its letter and Shift at once, and
+// the letter half is already scored — what is left to learn is Shift, which is one skill whatever
+// the letter: the little finger of the other hand, down before the key and up after it
+export const CAPITALS = '⇧';
+
+// what comes after the alphabet: capitals, then the marks english prose uses most, most common
+// first — the full stop and the comma by far, then the apostrophe, the hyphen and the question
+// mark. a visitor who can only type lowercase letters cannot type a sentence, and the practice
+// catalogue is sentences
+export const MARKS = [CAPITALS, '.', ',', '\'', '-', '?'];
+
+// the curriculum, and the order *is* it: the first INITIAL_LETTERS are level 1, and every level
+// after that unlocks exactly one more. past z, a "letter" in this module is one of the marks —
+// they are scored, saved and unlocked exactly the way letters are, so nothing here tells them apart
+export const LETTER_ORDER = [...ALPHABET, ...MARKS];
+
+// what a visitor reads for a mark, wherever the character alone would not say enough
+export const MARK_NAMES: Record<string, string> = {
+  [CAPITALS]: 'capitals',
+  '.': 'full stop',
+  ',': 'comma',
+  '\'': 'apostrophe',
+  '-': 'hyphen',
+  '?': 'question mark',
+};
+
+// what typing a character asks of the curriculum: a capital is its letter and Shift together, and
+// scores both. anything else is itself
+export const unitsOf = (character: string): string[] => {
+  const lower = character.toLowerCase();
+
+  return lower === character ? [character] : [lower, CAPITALS];
+};
 
 // how many letters the first level starts with. one letter is not a lesson
 export const INITIAL_LETTERS = 5;
 
-// the last level, where every letter is unlocked
+// the last level, where everything is unlocked
 export const MAX_LEVEL = LETTER_ORDER.length - INITIAL_LETTERS + 1;
+
+// the level that opens z, where the alphabet is whole and the marks begin
+export const ALPHABET_LEVEL = ALPHABET.length - INITIAL_LETTERS + 1;
 
 // what a letter has to reach, out of 100, before it stops holding the level back. it was 80, and
 // a letter missed one time in five is not one a visitor knows yet
