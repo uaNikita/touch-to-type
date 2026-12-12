@@ -1,5 +1,4 @@
-import { Link } from 'react-router';
-
+import Link from 'components/Link';
 import { guideHref } from 'constants/guide';
 
 import type { Advice as AdviceProps } from 'constants/tips';

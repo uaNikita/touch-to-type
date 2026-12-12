@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 
+import Link from 'components/Link';
+import { useLocale, useLocaleNavigate } from 'components/useLocale';
+import { localePath } from 'utils/locale';
 import { useActions, useAppActions } from 'store/react';
 import { validateEmail, validateField } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
@@ -100,7 +102,8 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
 
   const { init, clearAppData, getData } = useAppActions();
 
-  const navigate = useNavigate();
+  const navigate = useLocaleNavigate();
+  const locale = useLocale();
 
   const [accountIsNotActive, setAccountIsNotActive] = useState(false);
   const [submittedVerifyLink, setSubmittedVerifyLink] = useState(false);
@@ -173,7 +176,7 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
     return fetchJSON('/api/auth/send-verification-email', {
       body: {
         email,
-        callbackURL: confirmationLanding,
+        callbackURL: localePath(locale, confirmationLanding),
       },
     })
       .then(res => {

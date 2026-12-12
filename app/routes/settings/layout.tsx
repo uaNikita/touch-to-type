@@ -1,6 +1,8 @@
-import { Link, Outlet, redirect, useLocation } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 
+import Link from 'components/Link';
 import { copy, pageMeta } from 'constants/meta';
+import { barePath, localeRedirect } from 'utils/locale';
 
 import { getSessionUserFromRequest } from '../../../server/controllers/api/authenticate.mts';
 
@@ -31,7 +33,7 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.settings);
 // a visitor without one, and the check does not depend on the store having been hydrated yet
 export const loader = async ({ request }: Route.LoaderArgs) => {
   if (!await getSessionUserFromRequest(request)) {
-    throw redirect('/authorization/sign-in');
+    throw localeRedirect(request, '/authorization/sign-in');
   }
 
   return null;
@@ -43,7 +45,7 @@ const SettingsLayout = () => {
   const links = menuLinks.map(({ pathname, text }) => {
     const re = new RegExp(`^${base}${pathname}$`);
 
-    return re.test(location.pathname)
+    return re.test(barePath(location.pathname))
       ? (
         <span key={pathname} className="submenu-link submenu-link_selected">
           {text}

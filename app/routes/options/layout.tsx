@@ -3,6 +3,8 @@ import type { NavLinkRenderProps } from 'react-router';
 import classNames from 'classnames';
 
 import { copy, pageMeta } from 'constants/meta';
+import { useLocale } from 'components/useLocale';
+import { localePath } from 'utils/locale';
 
 import type { Route } from './+types/layout';
 
@@ -30,11 +32,13 @@ const linkClassName = ({ isActive }: NavLinkRenderProps) => classNames('submenu-
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.options);
 
 const OptionsLayout = () => {
+  const locale = useLocale();
+
   const links = menuLinks.map(({ url: linkUrl, text }) => (
     <NavLink
       key={linkUrl}
       className={linkClassName}
-      to={base + linkUrl}
+      to={localePath(locale, base + linkUrl)}
     >
       {text}
     </NavLink>

@@ -1,5 +1,4 @@
-import { Link } from 'react-router';
-
+import Link from 'components/Link';
 import { guideHref } from 'constants/guide';
 import { copy, pageMeta } from 'constants/meta';
 import Contents from 'components/Contents';

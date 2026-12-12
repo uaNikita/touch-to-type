@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
 
+import Link from '../Link';
 import Logo from 'components/Logo';
 
 import './auth-page.scss';

@@ -1,6 +1,6 @@
-import { Link } from 'react-router';
 import { format } from 'date-fns';
 
+import Link from 'components/Link';
 import { copy, pageMeta } from 'constants/meta';
 import { ordinal } from 'constants/race';
 import Animal from 'components/Animal';

@@ -35,7 +35,7 @@ zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL 
 Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
 Russian typewriter layout).
 
-~15k lines of code (plus ~3k of scss), and **seven test files**. None renders a component, and
+~15k lines of code (plus ~3k of scss), and **eight test files**. None renders a component, and
 only `Race.test.mts` reaches server code. What each guards, and why that needs a test:
 
 - `store/index.test.ts` — the store's actions, which SSR never reaches and only the browser
@@ -54,6 +54,9 @@ only `Race.test.mts` reaches server code. What each guards, and why that needs a
   race is written down for, and the lobby's two clocks (the `race-mode` skill has the rules).
 - `utils/anonymousState.test.ts` — the ways the anonymous cookie can be bad, down to a branch
   of the wrong shape, which the server and the browser both read and must answer alike.
+- `utils/locale.test.ts` — putting a path in a locale and taking it back out, which a link does
+  in the browser and a redirect on the server, and which drops a visitor into english if either
+  side gets it wrong.
 
 Nothing else is covered: no component renders, no route, no live socket. Verification outside
 them is still manual — run the app, or at minimum `npm run lint`.
@@ -660,8 +663,19 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
   url permanently moved, and hides the mistyped address from the visitor.
 - **A redirect is a loader too.** `/authorization`, `/options` and `/settings` have no page of
   their own, so each is an `index.ts` in its section's directory that does nothing but
-  `return redirect(…)` at the tab it opens on; `/learn` is the same, pointing at `/`. Guarding a section is a loader too — the `settings`
+  `return localeRedirect(…)` at the tab it opens on; `/learn` is the same, pointing at `/`. Guarding a section is a loader too — the `settings`
   layout does it against the session rather than against the store.
+- **Every page is answered once per locale, and the url is what says which.** English is at the
+  root and Russian under `/ru`, out of the same files — `pages(locale)` in `app/routes.ts` builds
+  the tree once for each, giving the second copy ids of its own. **A path is written once,
+  unprefixed, and three things put the prefix on it**: `components/Link` (import it rather than
+  react-router's `Link`), `useLocaleNavigate` and `localeRedirect`. Anything comparing the
+  pathname compares `barePath(pathname)`, or every page under `/ru` matches `/`. `useLocale()`
+  reads the locale off the url, on the server and in the browser alike; `utils/locale.ts` has the
+  rest, and the footer's switcher is the one link that crosses locales on purpose. **A locale is
+  served before it is offered**: `OFFERED` there is what the switcher lists and what search
+  engines may index, and a locale joins it once its pages are written rather than once they
+  answer — until then they are the english pages under another prefix.
 - **A param still may not share a segment with static text**, though there is no param anywhere
   in the tree to test it against.
 - **No `withRouter`.** `useLocation` / `useNavigate` / `useParams` / `useSearchParams` only, so
@@ -1349,7 +1363,8 @@ guarantee in the same one place for free.
   has no business in git history, so it comes out of the environment through the page's loader, and
   the section is left out while either is empty. A production server that is open with neither
   set says so on start-up, beside the client-ip warning.
-- `components/NavLink.tsx`, `components/sections.tsx` and `components/useTypingLoop.ts` sit
+- `components/NavLink.tsx`, `components/Link.tsx`, `components/sections.tsx`,
+  `components/useLocale.ts` and `components/useTypingLoop.ts` sit
   directly in `app/components/` rather than in a directory of their own — the
   one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
 - **The multiplayer race lives in memory** — see the `## Race mode` pointer above. Closing it is

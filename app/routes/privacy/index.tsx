@@ -1,5 +1,4 @@
-import { Link } from 'react-router';
-
+import Link from 'components/Link';
 import { copy, pageMeta } from 'constants/meta';
 import Contents from 'components/Contents';
 import Email from 'components/Email';

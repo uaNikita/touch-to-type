@@ -1,8 +1,8 @@
 import { Component, useEffect, useRef } from 'react';
-import { Link } from 'react-router';
 import _ from 'lodash';
 import type { Socket } from 'socket.io-client';
 
+import Link from 'components/Link';
 import { keyboards } from 'constants/languages';
 import { RACE_LANGUAGE } from 'constants/race';
 import { useActions, useSelector } from 'store/react';

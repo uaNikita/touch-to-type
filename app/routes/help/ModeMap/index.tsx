@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
-import { Link } from 'react-router';
 import { ChevronRight } from 'lucide-react';
 
+import Link from 'components/Link';
 import styles from './mode-map.module.scss';
 
 // the three modes as a shape rather than a sentence: what each one is, that the first two build

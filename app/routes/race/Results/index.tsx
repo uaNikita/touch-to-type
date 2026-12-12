@@ -1,5 +1,4 @@
-import { Link } from 'react-router';
-
+import Link from 'components/Link';
 import { accuracyOf } from 'constants/metrics';
 import { rank } from 'constants/race';
 import { useSelector } from 'store/react';

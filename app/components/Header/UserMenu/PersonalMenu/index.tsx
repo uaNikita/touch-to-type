@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 
+import Link from '../../../Link';
 import { useSelector } from 'store/react';
 
 import styles from './personal-menu.module.scss';

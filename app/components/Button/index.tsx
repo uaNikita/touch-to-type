@@ -1,7 +1,8 @@
 import classNames from 'classnames';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
-import { Link, type LinkProps } from 'react-router';
+import type { LinkProps } from 'react-router';
 
+import Link from '../Link';
 import Loader from '../Loader';
 
 import styles from './button.module.scss';

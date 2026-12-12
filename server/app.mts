@@ -21,11 +21,16 @@ import setupErrors from './errors.mts';
 import hydrateStore from './hydrateStore.mts';
 import preloadedState from './loadContext.mts';
 
+import {
+  DEFAULT_LOCALE, LOCALES, OFFERED, localeOf,
+} from 'utils/locale';
+
 const allowIndexing = getConfig('allowIndexing');
 
 // closed for good regardless of the switch: personal pages, a url that carries a
-// verification token, and the error page itself
-const neverIndexed = /^\/(settings|statistic|options|verify|404)(\/|$)/;
+// verification token, and the error page itself — in every locale, whose prefix comes first
+const prefixes = LOCALES.filter(locale => locale !== DEFAULT_LOCALE).join('|');
+const neverIndexed = new RegExp(`^/(?:(?:${prefixes})/)?(settings|statistic|options|verify|404)(/|$)`);
 
 // a proxy or a client may bring its own, and honouring it is what lets one id span a whole
 // hop chain. anything unreasonable is replaced rather than logged and echoed, since this value
@@ -100,9 +105,10 @@ app.use((req, res, next) => {
 
 // robots.txt only asks a crawler not to fetch the page. this asks it not to index it, which
 // is the part that matters when someone else links to it. a 404 anywhere adds the header from
-// the route module instead, since only the router knows a path matched nothing
+// the route module instead, since only the router knows a path matched nothing. and a locale the
+// site does not offer yet is closed whole: its pages are still the english ones
 app.use((req, res, next) => {
-  if (!allowIndexing || neverIndexed.test(req.path)) {
+  if (!allowIndexing || neverIndexed.test(req.path) || !OFFERED.includes(localeOf(req.path))) {
     res.set('X-Robots-Tag', 'noindex, nofollow');
   }
 

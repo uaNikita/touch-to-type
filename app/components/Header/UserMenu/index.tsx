@@ -1,5 +1,4 @@
-import { Link } from 'react-router';
-
+import Link from '../../Link';
 import { useSelector } from 'store/react';
 import PersonalMenu from './PersonalMenu';
 

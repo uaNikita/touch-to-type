@@ -2,6 +2,8 @@ import { useState } from 'react';
 
 import { useActions } from 'store/react';
 import Button from 'components/Button';
+import { useLocale } from 'components/useLocale';
+import { localePath } from 'utils/locale';
 
 // the other way into the same account, under the form rather than over it: an address and a
 // password is what this app is, and google is the shortcut for people who would rather not
@@ -32,6 +34,7 @@ const Mark = () => (
 
 const GoogleButton = () => {
   const { fetchJSON } = useActions();
+  const locale = useLocale();
 
   // the press and the browser leaving are two different moments, and there is a round trip in
   // between. without this the button sits there looking unpressed for the whole of it
@@ -43,7 +46,7 @@ const GoogleButton = () => {
     return fetchJSON<SocialResponse>('/api/auth/sign-in/social', {
       body: {
         provider: 'google',
-        callbackURL: '/',
+        callbackURL: localePath(locale, '/'),
         // where google sends somebody who changed their mind at the consent screen. without
         // it they land on better-auth's own error page, which is not a page of this app
         errorCallbackURL: '/authorization/sign-in',

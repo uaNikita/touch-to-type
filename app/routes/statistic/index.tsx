@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import classNames from 'classnames';
 import { format } from 'date-fns';
 import {
@@ -16,6 +16,7 @@ import {
   YAxis,
 } from 'recharts';
 
+import Link from 'components/Link';
 import { copy, pageMeta } from 'constants/meta';
 import Filters from './Filters';
 import {

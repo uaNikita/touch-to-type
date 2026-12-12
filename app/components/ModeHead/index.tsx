@@ -1,8 +1,8 @@
-import { Link } from 'react-router';
 import classNames from 'classnames';
 
 import type { ReactNode } from 'react';
 
+import Link from '../Link';
 import styles from './mode-head.module.scss';
 
 interface ModeHeadProps {

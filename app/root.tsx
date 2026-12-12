@@ -14,6 +14,7 @@ import { createAppStore } from 'store';
 import { StoreContext, useSelector } from 'store/react';
 
 import GlobalMessageTransitionGroup from 'components/GlobalMessages';
+import { useLocale } from 'components/useLocale';
 import Footer from 'components/Footer';
 
 import type { ReactNode } from 'react';
@@ -43,9 +44,10 @@ export const shouldRevalidate = () => false;
 // the data may be absent: an error thrown before the loader ran still renders this shell
 export const Layout = ({ children }: { children: ReactNode }) => {
   const data = useRouteLoaderData<typeof loader>('root');
+  const locale = useLocale();
 
   return (
-    <html lang="en" data-theme={data?.state.user.theme ?? 'light'}>
+    <html lang={locale} data-theme={data?.state.user.theme ?? 'light'}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />

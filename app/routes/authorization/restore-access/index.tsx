@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
+import { useLocale } from 'components/useLocale';
+import { localePath } from 'utils/locale';
 import { validateEmail } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
@@ -27,6 +29,7 @@ const validate = (values: RestoreAccessValues): ValidationErrors => ({
 
 const RestoreAccess = () => {
   const { fetchJSON } = useActions();
+  const locale = useLocale();
 
   const [submitted, setSubmitted] = useState(false);
 
@@ -51,7 +54,7 @@ const RestoreAccess = () => {
     // /verify is the form that asks for the new password. the old route generated one on the
     // server and mailed it instead
     return fetchJSON<Refusal>('/api/auth/request-password-reset', {
-      body: { ...values, redirectTo: '/verify' },
+      body: { ...values, redirectTo: localePath(locale, '/verify') },
     })
       .then(res => {
         setSubmitted(res.ok);

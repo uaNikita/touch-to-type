@@ -1,5 +1,4 @@
-import { Link } from 'react-router';
-
+import Link from '../Link';
 import styles from './not-found.module.scss';
 
 // the page itself, drawn by two things: the /404 and catch-all routes, and `boundary.tsx`

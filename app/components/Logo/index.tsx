@@ -1,6 +1,8 @@
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 
+import Link from '../Link';
 import { site } from 'constants/meta';
+import { barePath } from 'utils/locale';
 
 import styles from './logo.module.scss';
 
@@ -38,7 +40,7 @@ const Logo = () => {
     </>
   );
 
-  return pathname === '/'
+  return barePath(pathname) === '/'
     ? <span className={styles.logo}>{content}</span>
     : <Link className={styles.logo} to="/">{content}</Link>;
 };

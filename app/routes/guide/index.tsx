@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
 import {
   CalendarDays, Coffee, Eye, Gauge, Hand, MessageSquareText, Moon, Pointer, Target, TrendingUp,
   WholeWord, type LucideIcon,
 } from 'lucide-react';
 
+import Link from 'components/Link';
 import { copy, pageMeta } from 'constants/meta';
 import Button from 'components/Button';
 

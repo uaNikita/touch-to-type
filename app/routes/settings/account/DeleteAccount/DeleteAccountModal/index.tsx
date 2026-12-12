@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router';
+import { useLocaleNavigate } from 'components/useLocale';
 import { FormProvider } from 'react-hook-form';
 
 import { useActions } from 'store/react';
@@ -51,7 +51,7 @@ const NOT_FRESH = 'For this you need to have signed in today. Sign out, sign bac
 const DeleteAccountModal = ({ hasPassword }: { hasPassword: boolean }) => {
   const { logOut, fetchJSON, setGlobalMessage } = useActions();
 
-  const navigate = useNavigate();
+  const navigate = useLocaleNavigate();
 
   const methods = useAppForm<DeleteAccountValues>(validate(hasPassword));
 

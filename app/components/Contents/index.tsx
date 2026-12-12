@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import classnames from 'classnames';
 
+import Link from '../Link';
 import styles from './contents.module.scss';
 
 export interface Section {
