@@ -2,6 +2,8 @@
 // it. they are here rather than in the route module because the result screen beside it reads
 // the same payload, and a component may not import a route module — see CLAUDE.md.
 
+import type { Adjective } from 'constants/race';
+
 // the statuses Race.mts moves a race through. `endend` is
 // the string it sets — a typo, but the one the protocol carries
 export type RaceStatus =
@@ -17,9 +19,10 @@ export type RaceStatus =
 // broadcast
 export interface RaceUser {
   id: string;
-  name: string;
-  // which of the forty drawings in constants/animals.json is theirs. the name carries the same
-  // word, so the picture and the label cannot disagree
+  // the first word of their name, as an id — see useRacerName
+  adjective: Adjective;
+  // which of the forty drawings in constants/animals.json is theirs, and the second word of their
+  // name, so the picture and the label cannot disagree
   animal: string;
   progress: number;
   // how many keystrokes they got wrong. every client counts its own and sends the total up, so

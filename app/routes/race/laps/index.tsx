@@ -1,8 +1,8 @@
 import { format } from 'date-fns';
+import { Trans, useTranslation } from 'react-i18next';
 
 import Link from 'components/Link';
 import { copy, pageMeta } from 'constants/meta';
-import { ordinal } from 'constants/race';
 import Animal from 'components/Animal';
 
 import { getSessionUserFromRequest } from '../../../../server/controllers/api/authenticate.mts';
@@ -45,32 +45,43 @@ const clock = (ms: number) => {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
 
-const SignInRequired = () => (
-  <>
-    <p>
-      Races are kept with your account, so this is where they add up once you have one.
-    </p>
-    <p>
-      <Link to="/authorization/sign-in">Sign in</Link>
-      {' or '}
-      <Link to="/authorization/sign-up">create an account</Link>
-      .
-    </p>
-  </>
-);
+const SignInRequired = () => {
+  const { t } = useTranslation();
 
-const Empty = () => (
-  <>
-    <p>No races yet.</p>
-    <p><Link to="/race">Line up for one</Link>.</p>
-  </>
-);
+  return (
+    <>
+      <p>{t('race.laps.signIn')}</p>
+      <p>
+        <Trans
+          i18nKey="race.laps.signInLinks"
+          components={{
+            signIn: <Link to="/authorization/sign-in" />,
+            signUp: <Link to="/authorization/sign-up" />,
+          }}
+        />
+      </p>
+    </>
+  );
+};
+
+const Empty = () => {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <p>{t('race.laps.empty')}</p>
+      <p><Trans i18nKey="race.laps.lineUp" components={{ race: <Link to="/race" /> }} /></p>
+    </>
+  );
+};
 
 const Laps = ({ loaderData }: Route.ComponentProps) => {
+  const { t } = useTranslation();
+
   // the page's name, over whichever of the three things below it has to draw. it is the same
   // heading in all three because they are the same page: your races, or the reason there are
   // none to show yet
-  const title = <h1 className={styles.title}>Your races</h1>;
+  const title = <h1 className={styles.title}>{t('race.laps.title')}</h1>;
 
   if (!loaderData) {
     return <>{title}<SignInRequired /></>;
@@ -92,8 +103,8 @@ const Laps = ({ loaderData }: Route.ComponentProps) => {
         }) => (
           <li key={raceId} className={styles.lap}>
             <span className={styles.place}>
-              {ordinal(place)}
-              <span className={styles.field}>of {fieldSize}</span>
+              {t('race.place', { count: place, ordinal: true })}
+              <span className={styles.field}>{t('race.laps.of', { size: fieldSize })}</span>
             </span>
 
             {/* the animal is on the row because it differs from race to race — it is drawn at

@@ -492,7 +492,7 @@ class Race {
 
     return this.racers.map(({
       id,
-      name,
+      adjective,
       animal,
       end,
       dropped,
@@ -500,7 +500,7 @@ class Race {
       typos,
     }) => ({
       id,
-      name,
+      adjective,
       animal,
       dropped,
       errors: typos,

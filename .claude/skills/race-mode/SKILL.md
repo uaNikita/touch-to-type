@@ -187,6 +187,16 @@ id or the anonymous cookie token** so that being the Otter every week means some
 identity that follows the visitor lets a cleared cookie change who they appear to be, and puts
 two strangers in the same seat of two rooms in the same costume.
 
+**The name goes over the wire as two ids, and each reader puts it together.** `RacerView`
+carries `adjective` and `animal` rather than a name, and `useRacerName` (`routes/race/`) spells
+them out of `race.adjectives` and `race.animals` in `constants/i18n` — one race is "Kindly
+Heron" to an english reader and «Добрая цапля» to a russian one. Russian is why it cannot be a
+string from the server: the adjective takes the animal's gender, so its forms are context keys
+(`swift_female`, `swift_neuter`, beside a masculine base) and `ANIMAL_GENDER` in
+`constants/i18n/gender.ts` says which one an animal reads. A new animal is a drawing, an
+english word, a russian word and a gender — `constants/race.test.ts` holds the first two to
+the list, and the type of the gender table holds the last.
+
 **`RacerView.id` is opaque and race-scoped**, and it has to be — it goes out to every other racer
 in the room, so the account id or the anonymous cookie token may not be in it. `RacerData.you` is
 how a client knows which lane is its own.
@@ -278,10 +288,12 @@ again** button takes the same place after the flag, because it answers the same 
 happens next.
 
 **`constants/race.ts` owns the ranking and the two figures.** `rank` places finishers by the clock
-and everyone else behind them by how far they got; `ordinal` spells a place and `wpm` a speed. They
-are there rather than in the component because a saved result has to say the same thing the
+and everyone else behind them by how far they got; `wpm` and `cpm` give a speed, whole, in the unit the
+reader's locale reads (`SPEED_UNIT`). They are there rather than in the component because a saved result has to say the same thing the
 visitor was shown. There is no clock among them: nothing in the mode prints a time, so the
-`raceClock` that formatted one is gone — bring it back with the column that needs it.
+`raceClock` that formatted one is gone — bring it back with the column that needs it. A place is
+spelled by the message file rather than here: `race.place` with `ordinal: true` is 1st, 2nd,
+3rd in english by `Intl`'s ordinal rules and 1-е in russian.
 
 **What is left over after the flag is one sentence, and one rule decides it** — **a race may not
 be a place to lose**. The table already carries everybody's place, speed and errors, so

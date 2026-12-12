@@ -390,9 +390,9 @@ describe('Race', () => {
     join(race, fakeSocket('one'));
     join(race, fakeSocket('two'));
 
-    const [{ name }, { name: other }] = race.users;
+    const [{ animal }, { animal: other }] = race.users;
 
-    expect(name).not.toBe(other);
+    expect(animal).not.toBe(other);
   });
 
   it('hands over one result per signed-in racer at the flag', () => {

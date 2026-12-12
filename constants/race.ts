@@ -4,6 +4,9 @@
 // it is the part of the mode a test can actually hold.
 
 import type { LanguageName } from './languages/types';
+// with its extension, unlike anything else outside server/: node loads this file itself for the
+// race sockets, and node's type stripping finds no extensionless import
+import { CHARS_PER_WORD } from './metrics.ts';
 
 // how long a race id is. the server mints it as random bytes and `useQuickStart` measures the
 // answer to tell an id from a refusal, so the number is written down here rather than as a 16
@@ -27,19 +30,25 @@ export const ANIMALS = [
   'wolf', 'raven', 'flamingo', 'peacock', 'walrus',
 ] as const;
 
+export type Animal = typeof ANIMALS[number];
+
 // what goes in front of the animal. every one of them is something to be rather than something
 // to apologise for: a name is the first thing the rest of the field sees, and this mode does
-// not get to label anybody by how fast they turned out to be.
+// not get to label anybody by how fast they turned out to be. these are ids: the words are
+// `race.adjectives.<id>` in constants/i18n, since everybody on the track reads them in their own
+// language
 export const ADJECTIVES = [
-  'Swift', 'Bold', 'Nimble', 'Brisk', 'Keen',
-  'Steady', 'Lively', 'Merry', 'Plucky', 'Spry',
-  'Deft', 'Bright', 'Jolly', 'Eager', 'Quiet',
-  'Calm', 'Sunny', 'Clever', 'Gentle', 'Kindly',
+  'swift', 'bold', 'nimble', 'brisk', 'keen',
+  'steady', 'lively', 'merry', 'plucky', 'spry',
+  'deft', 'bright', 'jolly', 'eager', 'quiet',
+  'calm', 'sunny', 'clever', 'gentle', 'kindly',
 ] as const;
+
+export type Adjective = typeof ADJECTIVES[number];
 
 export interface RacerIdentity {
   animal: string;
-  name: string;
+  adjective: Adjective;
 }
 
 // one racer as the ranking sees them, and nothing else about them
@@ -97,18 +106,11 @@ export const LANES = 2;
 // rooms, which is exactly what a fourth arrival at a cap of three does
 export const CAPACITY = 5;
 
-const SUFFIXES: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' };
-
-// 1st, 2nd, 3rd, 4th — and 11th through 13th, which the last digit alone gets wrong
-export const ordinal = (place: number) => {
-  const teen = place % 100;
-
-  return `${place}${teen > 10 && teen < 14 ? 'th' : SUFFIXES[place % 10] || 'th'}`;
-};
-
 const pickOne = <T>(from: readonly T[]): T => from[Math.floor(Math.random() * from.length)];
 
-// who a racer is on the track: their animal, and the name that carries it.
+// who a racer is on the track: their animal, and the adjective their name is made of. the name
+// itself is put together by whoever reads it (`useRacerName`), in their own language — in
+// russian the adjective agrees with the animal, which no string sent from here could do.
 //
 // drawn at random as they join, and it lasts exactly one race. an identity that followed the
 // visitor between races is a different feature and the wrong one for this mode: it would have
@@ -126,10 +128,7 @@ export const racerIdentity = (taken: readonly string[] = []): RacerIdentity => {
 
   const animal: string = pickOne(free.length ? free : ANIMALS);
 
-  return {
-    animal,
-    name: `${pickOne(ADJECTIVES)} ${animal[0].toUpperCase()}${animal.slice(1)}`,
-  };
+  return { animal, adjective: pickOne(ADJECTIVES) };
 };
 
 // words per minute, five characters to a word — the unit Learn, Practice and /statistic read out
@@ -137,4 +136,9 @@ export const racerIdentity = (taken: readonly string[] = []): RacerIdentity => {
 // race's own clock rather than from a count of keystrokes, which is what makes it answerable for
 // every lane and not only for this one — and since that clock is the gun, the first character
 // took time like any other, so there is no `− 1` here the way there is in `wpmOf`
-export const wpm = (characters: number, ms: number) => Math.round(characters / 5 / (ms / 60_000));
+export const wpm = (characters: number, ms: number) => (
+  Math.round(characters / CHARS_PER_WORD / (ms / 60_000))
+);
+
+// the same speed in characters a minute, for a locale that reads it so — see SPEED_UNIT
+export const cpm = (characters: number, ms: number) => Math.round(characters / (ms / 60_000));

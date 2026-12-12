@@ -1,8 +1,13 @@
 import classnames from 'classnames';
 import { Trophy } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
-import { LANES, rank, wpm } from 'constants/race';
+import {
+  LANES, cpm, rank, wpm,
+} from 'constants/race';
 import Animal from 'components/Animal';
+import { useFigures } from 'components/Metrics/hints';
+import useRacerName from '../useRacerName';
 
 import type { RaceUser } from '../types';
 
@@ -37,6 +42,11 @@ const METALS = [styles.gold, styles.silver, styles.bronze];
 const Lanes = ({
   users, you, textLength, elapsed, started, finished,
 }: LanesProps) => {
+  const { t } = useTranslation();
+  const nameOf = useRacerName();
+  // a lane reads speed in the locale's unit, whole either way: the column is a number wide
+  const perMinute = useFigures().cpm ? cpm : wpm;
+
   const ranked = rank(users);
 
   // a lane's place is its place in the ranking, wherever the row itself sits. the rows are left
@@ -46,14 +56,14 @@ const Lanes = ({
 
   const speed = ({ time, progress }: RaceUser) => {
     if (time) {
-      return `${wpm(textLength, time)}`;
+      return `${perMinute(textLength, time)}`;
     }
 
     // they are still going, so it is the race's clock against what they have typed of the text.
     // not past the flag: whoever is still short of it then stopped somewhere, and dividing what
     // they typed by a clock that ran on without them is a speed nobody ran at
     if (!finished && elapsed && elapsed > 0 && progress > 0) {
-      return `${wpm(progress * textLength, elapsed)}`;
+      return `${perMinute(progress * textLength, elapsed)}`;
     }
 
     return null;
@@ -81,17 +91,17 @@ const Lanes = ({
   return (
     <div className={classnames(styles.lanes, { [styles.placed]: started && users.length > 1 })}>
       <div className={classnames(styles.lane, styles.head)}>
-        <span className={styles.label}>Pos</span>
-        <span className={styles.label}>Racer</span>
-        <span className={styles.label}>Progress</span>
+        <span className={styles.label}>{t('race.lanes.place')}</span>
+        <span className={styles.label}>{t('race.lanes.racer')}</span>
+        <span className={styles.label}>{t('race.lanes.progress')}</span>
         {/* the unit alone: the column is a number wide, and "Speed, wpm" wraps in it */}
-        <span className={classnames(styles.label, styles.figure)}>wpm</span>
-        <span className={classnames(styles.label, styles.figure)}>Errors</span>
+        <span className={classnames(styles.label, styles.figure)}>{t('race.lanes.speed')}</span>
+        <span className={classnames(styles.label, styles.figure)}>{t('race.lanes.errors')}</span>
       </div>
 
       {rows.map(racer => {
         const {
-          id, name, animal, progress, errors, time, dropped,
+          id, animal, progress, errors, time, dropped,
         } = racer;
 
         const at = place(id);
@@ -117,10 +127,10 @@ const Lanes = ({
             </span>
 
             <span className={styles.name}>
-              {name}
+              {nameOf(racer)}
               {/* they went away mid-race. the lane and what they had typed of it stay, since
                   that is a fact about the race — this is why it stopped moving */}
-              {dropped && <span className={styles.note}>left</span>}
+              {dropped && <span className={styles.note}>{t('race.lanes.left')}</span>}
             </span>
 
             <span className={styles.track}>
@@ -155,7 +165,7 @@ const Lanes = ({
       {Array.from({ length: open }, (item, index) => (
         <div key={`open-${index}`} className={classnames(styles.lane, styles.open)}>
           <span className={styles.pos}>—</span>
-          <span className={styles.name}>Open</span>
+          <span className={styles.name}>{t('race.lanes.open')}</span>
           <span className={classnames(styles.track, styles.empty)} />
           <span className={styles.figure}>—</span>
           <span className={styles.figure}>—</span>

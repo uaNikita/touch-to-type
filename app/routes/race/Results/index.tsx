@@ -1,8 +1,13 @@
+import { Trans, useTranslation } from 'react-i18next';
+
 import Link from 'components/Link';
+import { useLocale } from 'components/useLocale';
+import { fixed } from 'constants/i18n';
 import { accuracyOf } from 'constants/metrics';
 import { rank } from 'constants/race';
 import { useSelector } from 'store/react';
 
+import useRacerName from '../useRacerName';
 import type { RaceUser } from '../types';
 
 import styles from './results.module.scss';
@@ -29,6 +34,10 @@ interface ResultsProps {
 const Results = ({
   users, you, textLength, error,
 }: ResultsProps) => {
+  const { t } = useTranslation();
+  const locale = useLocale();
+  const nameOf = useRacerName();
+
   const { signedIn } = useSelector(({ user }) => ({
     signedIn: Boolean(user.email),
   }));
@@ -65,19 +74,25 @@ const Results = ({
     <div className={styles.results}>
       {gap !== null && (
         <p className={styles.gap}>
-          {at > 0 ? 'Behind' : 'Ahead of'} {neighbour.name} by {(gap / 1000).toFixed(1)}s
+          {t(at > 0 ? 'race.results.behind' : 'race.results.ahead', {
+            name: nameOf(neighbour),
+            gap: fixed(locale, gap / 1000, 1),
+          })}
         </p>
       )}
 
       {accuracy !== null && (
-        <p className={styles.accuracy}>{accuracy}% of your keystrokes were right</p>
+        <p className={styles.accuracy}>{t('race.results.accuracy', { accuracy })}</p>
       )}
 
       {/* what an account buys, said once and as an offer. an anonymous racer keeps their animal
           and their result on this screen either way — what they do not keep is the row */}
       {!signedIn && (
         <p className={styles.keep}>
-          <Link to="/authorization/sign-in">Sign in</Link> to keep your races.
+          <Trans
+            i18nKey="race.results.keep"
+            components={{ signIn: <Link to="/authorization/sign-in" /> }}
+          />
         </p>
       )}
 

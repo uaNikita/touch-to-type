@@ -7,15 +7,22 @@
 import { describe, expect, it } from 'vitest';
 
 import animals from './animals.json';
+import { i18nFor, resources } from './i18n';
 import {
-  ANIMALS, ordinal, racerIdentity, rank,
+  ADJECTIVES, ANIMALS, racerIdentity, rank,
 } from './race';
 
 describe('racerIdentity', () => {
-  it('names the animal it picked', () => {
-    const { animal, name } = racerIdentity();
+  // a name is two ids, and each reader puts it together from the message file — so a word missing
+  // there is a lane whose name reads as its key
+  it('draws both words of a name from what the message file can say', () => {
+    const { animal, adjective } = racerIdentity();
+    const { race } = resources.en.translation;
 
-    expect(name.toLowerCase().endsWith(animal)).toBe(true);
+    expect(Object.keys(race.adjectives)).toEqual([...ADJECTIVES]);
+    expect(Object.keys(race.animals)).toEqual([...ANIMALS]);
+    expect(ADJECTIVES).toContain(adjective);
+    expect(ANIMALS).toContain(animal);
   });
 
   it('draws from the whole list rather than favouring one animal', () => {
@@ -104,12 +111,15 @@ describe('rank', () => {
   });
 });
 
-describe('ordinal', () => {
-  it('spells a place', () => {
-    expect([1, 2, 3, 4].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th']);
+// a place is spelled by the message file's ordinal forms, which english picks by Intl's rules
+describe('a place', () => {
+  const place = (count: number) => i18nFor('en').t('race.place', { count, ordinal: true });
+
+  it('is spelled 1st, 2nd, 3rd, 4th', () => {
+    expect([1, 2, 3, 4].map(place)).toEqual(['1st', '2nd', '3rd', '4th']);
   });
 
   it('does not read the teens off their last digit', () => {
-    expect([11, 12, 13, 21].map(ordinal)).toEqual(['11th', '12th', '13th', '21st']);
+    expect([11, 12, 13, 21].map(place)).toEqual(['11th', '12th', '13th', '21st']);
   });
 });

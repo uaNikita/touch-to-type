@@ -1,6 +1,8 @@
 import { Component, useEffect, useRef } from 'react';
 import _ from 'lodash';
 import type { Socket } from 'socket.io-client';
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import Link from 'components/Link';
 import { keyboards } from 'constants/languages';
@@ -47,6 +49,8 @@ interface TrackProps {
   // count was, so both of them are handled where the race's state is
   startAgain: () => void;
   startError: string | null;
+  // the words, handed in for the reason `startAgain` is: useTranslation is a hook
+  t: TFunction;
 }
 
 // null until the socket answers, and everything below reads it after that. `users` and
@@ -72,9 +76,6 @@ interface TrackState {
   elapsed: number | null;
 }
 
-// a language reads as a name rather than as the key it is stored under
-const named = (language: string) => `${language[0].toUpperCase()}${language.slice(1)}`;
-
 // every race is typed in one language, so a visitor on another layout has to switch — the
 // setting here, and their system layout with it, which is the half no app can do for them. the
 // mode says so rather than handing them a text their keys cannot type.
@@ -82,6 +83,7 @@ const named = (language: string) => `${language[0].toUpperCase()}${language.slic
 // it reads the store itself instead of arriving as a prop: `Track` is a class, and this is the
 // one thing on the screen that is about the visitor rather than about the race
 const LanguageNote = () => {
+  const { t } = useTranslation();
   const keyboard = useSelector(({ user }) => user.keyboard);
 
   const language = keyboards.find(({ name }) => name === keyboard)?.language;
@@ -92,9 +94,12 @@ const LanguageNote = () => {
 
   return (
     <p className={styles.note}>
-      Races are in {named(RACE_LANGUAGE)} for now, so that everybody lines up in the same room.
-      Your keyboard is set to {named(language)} — <Link to="/options/keypad">switch it</Link>,
-      and your system layout with it, or the letters will not land.
+      {t(`race.inLanguage.${RACE_LANGUAGE}`)}
+      {' '}
+      <Trans
+        i18nKey={`race.yourKeyboard.${language}`}
+        components={{ switch: <Link to="/options/keypad" /> }}
+      />
     </p>
   );
 };
@@ -416,7 +421,7 @@ class Track extends Component<TrackProps, TrackState> {
   // name rather than down by the lanes: a count is about what happens next, and among the lanes
   // it reads as part of what is happening now
   waiting() {
-    const { status, counter, users } = this.state;
+    const { props: { t }, state: { status, counter, users } } = this;
 
     switch (status) {
       // the lobby's clock, and it counts to the gun rather than to the end of its own stage —
@@ -431,7 +436,7 @@ class Track extends Component<TrackProps, TrackState> {
       case 'waiting for racers':
         return (
           <span className={styles.what} role="status">
-            {users && users.length > 1 ? 'Starts in' : 'Waiting for racers'}
+            {t(users && users.length > 1 ? 'race.startsIn' : 'race.waiting')}
             {typeof counter === 'number' && <span className={styles.count}>{counter}</span>}
           </span>
         );
@@ -442,8 +447,8 @@ class Track extends Component<TrackProps, TrackState> {
         return (
           <span className={styles.what} role="alert">
             {counter === 0
-              ? <span className={styles.count}>Go</span>
-              : <>Starts in<span className={styles.count}>{counter}</span></>}
+              ? <span className={styles.count}>{t('race.go')}</span>
+              : <>{t('race.startsIn')}<span className={styles.count}>{counter}</span></>}
           </span>
         );
 
@@ -459,6 +464,7 @@ class Track extends Component<TrackProps, TrackState> {
       props: {
         startAgain,
         startError,
+        t,
       },
       state: {
         status,
@@ -481,7 +487,7 @@ class Track extends Component<TrackProps, TrackState> {
           <p className={styles.error}>{error}.</p>
 
           <Button onClick={startAgain}>
-            Start a race
+            {t('race.start')}
           </Button>
         </div>
       );
@@ -513,13 +519,13 @@ class Track extends Component<TrackProps, TrackState> {
                   it asks for a race the same way the mode's own page does — see useQuickStart */}
               {finished && (
                 <Button onClick={startAgain}>
-                  Race again
+                  {t('race.again')}
                 </Button>
               )}
             </div>
           )}
         >
-          The faster you type, the faster your animal runs
+          {t('race.tagline')}
         </ModeHead>
 
         <LanguageNote />
@@ -576,6 +582,7 @@ class Track extends Component<TrackProps, TrackState> {
 // whatever its status, so a shared link joined a stranger to a race already three quarters run.
 // there is no Start button either: choosing Race is the whole of asking for one
 const Race = () => {
+  const { t } = useTranslation();
   const { socket, activeRace, typos } = useSelector(({ race, main: { sessionStatistic } }) => ({
     socket: race.socket,
     activeRace: race.active,
@@ -626,6 +633,7 @@ const Race = () => {
         processAddStatistic={processAddStatistic}
         startAgain={start}
         startError={error}
+        t={t}
       />
     );
   }
@@ -636,13 +644,13 @@ const Race = () => {
   if (error) {
     return (
       <>
-        <ModeHead mode="race">The faster you type, the faster your animal runs</ModeHead>
+        <ModeHead mode="race">{t('race.tagline')}</ModeHead>
 
         <div className={styles.refused}>
           <p className={styles.error}>{error}.</p>
 
           <Button onClick={start}>
-            Try again
+            {t('race.tryAgain')}
           </Button>
         </div>
       </>

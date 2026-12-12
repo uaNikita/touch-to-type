@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 
 import _ from 'lodash';
 
+import type { Adjective } from '../../../../constants/race.ts';
 import type Race from './Race.mts';
 import type { RaceSocket, RacerOptions } from './types.mts';
 
@@ -25,7 +26,7 @@ class Racer {
 
   declare animal: string;
 
-  declare name: string;
+  declare adjective: Adjective;
 
   // what the rest of the field is told this racer is. `participant` — the account id or the
   // anonymous cookie token — stays on this side of the wire: see RacerView in types.mts

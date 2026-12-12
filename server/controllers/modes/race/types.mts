@@ -4,6 +4,7 @@
 import type { Socket } from 'socket.io';
 
 import type { LanguageName } from '../../../../constants/languages/types.ts';
+import type { Adjective } from '../../../../constants/race.ts';
 import type { RaceResult } from '../../../queries/race.mts';
 import type Race from './Race.mts';
 
@@ -55,7 +56,7 @@ export interface RacerOptions {
   text: string;
   race: Race;
   animal: string;
-  name: string;
+  adjective: Adjective;
 }
 
 // one row of the leaderboard the client draws
@@ -64,9 +65,11 @@ export interface RacerView {
   // anonymous cookie token the handshake accepts as identity — and that went out to every
   // other racer in the room, which made a race a place to collect one
   id: string;
-  name: string;
-  // which of the forty drawings is theirs, and the name above carries the same word — so the
-  // picture and the name cannot say different animals. it was one of thirty transport icons,
+  // the first word of their name. the server sends it as an id and each reader puts the name
+  // together in their own language — see useRacerName
+  adjective: Adjective;
+  // which of the forty drawings is theirs, and the second word of their name — so the picture
+  // and the name cannot say different animals. it was one of thirty transport icons,
   // handed out at random and unrelated to anything about the racer
   animal: string;
   // milliseconds from the starting gun, and there only once they crossed the line — which is
