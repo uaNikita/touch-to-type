@@ -68,9 +68,8 @@ const CARDS: Record<GuideSection, Card> = {
     group: 'How to type',
     icon: Hand,
     title: 'Trust your hands',
-    text: 'Don’t memorise the layout. Rest your index fingers on the bumps of F and J — А and '
-      + 'О on a Russian layout — and let the feel guide you. Think of the word, not of which '
-      + 'finger types it.',
+    text: 'Don’t memorise the layout. Rest your index fingers on the two keys with small bumps '
+      + 'and let the feel guide you. Think of the word, not of which finger types it.',
   },
   fingers: {
     group: 'How to type',
@@ -85,7 +84,8 @@ const CARDS: Record<GuideSection, Card> = {
     icon: WholeWord,
     title: 'Real words, new text',
     text: 'Real words and fresh text train your fingers faster than rows of letters or the '
-      + 'same text again. That is why every lesson here is made of words.',
+      + 'same text again. That is why lessons here are built from words, with drills of letter '
+      + 'pairs in between.',
   },
   pace: {
     group: 'How to practise',
