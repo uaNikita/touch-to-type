@@ -4718,6 +4718,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"html-parse-stringify@npm:^4.0.1":
+  version: 4.0.1
+  resolution: "html-parse-stringify@npm:4.0.1"
+  checksum: 10/c30ce1fbc81c32c87808d8a527519a7524c73499b223cf2002e9fddd49ecf98626ee8c13bb011a3cc283803831d67fdb75ae9f566666d05c915e460d5b5016cc
+  languageName: node
+  linkType: hard
+
 "http-errors@npm:^2.0.0, http-errors@npm:^2.0.1, http-errors@npm:~2.0.1":
   version: 2.0.1
   resolution: "http-errors@npm:2.0.1"
@@ -4735,6 +4742,18 @@ __metadata:
   version: 2.1.0
   resolution: "http-status@npm:2.1.0"
   checksum: 10/0d978e31ae5794a63dbdda2067cd19f279b06d26056e65757bc8e3936f5206feb0a9178c20269648cd5dbf86dd3cc0a276fd4c202502066222dd0b6ce527a399
+  languageName: node
+  linkType: hard
+
+"i18next@npm:^27.2.12":
+  version: 27.2.12
+  resolution: "i18next@npm:27.2.12"
+  peerDependencies:
+    typescript: ^5 || ^6 || ^7
+  peerDependenciesMeta:
+    typescript:
+      optional: true
+  checksum: 10/813c867055cd4a4988f926938816446c51bf43f5d6b0dd6d7e1ba3533658b95f507aed8bfb24b1a39d604060884c8a4ef7cecd676a27cefef5c70ef1ea861c0c
   languageName: node
   linkType: hard
 
@@ -6200,6 +6219,25 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-i18next@npm:^18.0.3":
+  version: 18.0.3
+  resolution: "react-i18next@npm:18.0.3"
+  dependencies:
+    html-parse-stringify: "npm:^4.0.1"
+  peerDependencies:
+    "@types/react": "*"
+    i18next: ">= 27.0.1"
+    react: ">= 18.0.0"
+    typescript: ^5 || ^6 || ^7
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+    typescript:
+      optional: true
+  checksum: 10/94c6f99f194378f6c3a0cfa050647593b9e61655c60396e3ce8cdc0e078caf1769cac465b51aedaf8716e8dbf400ea0518fbc20edc912339a531b587ea4fdadb
+  languageName: node
+  linkType: hard
+
 "react-is@npm:^16.13.1":
   version: 16.13.1
   resolution: "react-is@npm:16.13.1"
@@ -7290,6 +7328,7 @@ __metadata:
     express-rate-limit: "npm:^8.7.5"
     globals: "npm:^17.14.0"
     http-status: "npm:^2.1.0"
+    i18next: "npm:^27.2.12"
     isbot: "npm:^5.2.4"
     js-cookie: "npm:^3.0.8"
     jsdom: "npm:^31.0.1"
@@ -7303,6 +7342,7 @@ __metadata:
     react-day-picker: "npm:^10.0.2"
     react-dom: "npm:^19.3.1"
     react-hook-form: "npm:^7.92.0"
+    react-i18next: "npm:^18.0.3"
     react-is: "npm:^19.3.1"
     react-router: "npm:^8.5.3"
     recharts: "npm:^3.11.1"

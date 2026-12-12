@@ -1,5 +1,6 @@
-import { Fragment, PureComponent } from 'react';
+import { Fragment } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router';
+import { useTranslation } from 'react-i18next';
 
 import {
   LOCALES, LOCALE_NAMES, OFFERED, barePath, localeOf, localePath,
@@ -40,36 +41,34 @@ const LocaleSwitch = () => {
 //
 // the dots are spans rather than a `gap` with pseudo-elements because they are content: read
 // aloud, "email · year · how to learn · help · privacy · русский" is the list it looks like
-class Footer extends PureComponent {
-  year = new Date().getFullYear();
+const Footer = () => {
+  const { t } = useTranslation();
 
-  render() {
-    return (
-      <footer className={styles.footer}>
-        <Email className={styles.link} />
+  return (
+    <footer className={styles.footer}>
+      <Email className={styles.link} />
 
-        <span>·</span>
+      <span>·</span>
 
-        <span>© 2016–{this.year}</span>
+      <span>© 2016–{new Date().getFullYear()}</span>
 
-        <span>·</span>
+      <span>·</span>
 
-        <Link className={styles.link} to="/guide">How to learn</Link>
+      <Link className={styles.link} to="/guide">{t('footer.guide')}</Link>
 
-        <span>·</span>
+      <span>·</span>
 
-        <Link className={styles.link} to="/help">Help</Link>
+      <Link className={styles.link} to="/help">{t('footer.help')}</Link>
 
-        <span>·</span>
+      <span>·</span>
 
-        {/* the footer is where somebody goes looking for this one, and the only place it is
-            linked from — a link to it in the header would be the loudest thing about it */}
-        <Link className={styles.link} to="/privacy">Privacy</Link>
+      {/* the footer is where somebody goes looking for this one, and the only place it is
+          linked from — a link to it in the header would be the loudest thing about it */}
+      <Link className={styles.link} to="/privacy">{t('footer.privacy')}</Link>
 
-        <LocaleSwitch />
-      </footer>
-    );
-  }
-}
+      <LocaleSwitch />
+    </footer>
+  );
+};
 
 export default Footer;

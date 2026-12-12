@@ -35,7 +35,7 @@ zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL 
 Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
 Russian typewriter layout).
 
-~15k lines of code (plus ~3k of scss), and **eight test files**. None renders a component, and
+~15k lines of code (plus ~3k of scss), and **nine test files**. None renders a component, and
 only `Race.test.mts` reaches server code. What each guards, and why that needs a test:
 
 - `store/index.test.ts` — the store's actions, which SSR never reaches and only the browser
@@ -57,6 +57,9 @@ only `Race.test.mts` reaches server code. What each guards, and why that needs a
 - `utils/locale.test.ts` — putting a path in a locale and taking it back out, which a link does
   in the browser and a redirect on the server, and which drops a visitor into english if either
   side gets it wrong.
+- `constants/i18n/index.test.ts` — that every locale says everything english says, in every
+  plural form its language has and with the same values in it, which nothing else notices until
+  a visitor reads a key name where a word should be.
 
 Nothing else is covered: no component renders, no route, no live socket. Verification outside
 them is still manual — run the app, or at minimum `npm run lint`.
@@ -570,8 +573,8 @@ server/         index.mts (the node bootstrap) and app.mts (the express app). Pl
 store/          index.ts (factory), react.tsx (StoreContext, useSelector, useActions +
                 a hook per domain that has moved out), actions.ts (where those bags are
                 kept), bootstrap.ts (init and clearAppData), slices/.
-constants/      defaultState.ts, meta.ts (page copy + the meta tag builder), learn.ts
-                (the progression), lessonKinds.ts (what kinds of lesson Learn deals, and
+constants/      i18n/ (the words on screen, a json per locale), defaultState.ts,
+                meta.ts (page copy + the meta tag builder), learn.ts (the progression), lessonKinds.ts (what kinds of lesson Learn deals, and
                 how often), metrics.ts (what a finished run is reported as),
                 texts.ts (the catalogue's bounds), tips.ts (the advice and the quotes),
                 guide.ts (/guide's sections, which the advice links into), race.ts +
@@ -582,7 +585,8 @@ utils/          Shared helpers, all isomorphic and none holding state: api.ts is
 static/         SCSS sources, and fonts/ — the seven woff2 files, and nothing else.
 public/         Copied to build/client/ verbatim: the favicon, the metronome sample and
                 og.png (the link card), and deliberately no images/.
-types/          Ambient declarations: stylesheets, vite's client types, jsx-a11y.
+types/          Ambient declarations: stylesheets, vite's client types, jsx-a11y, and
+                i18next's typed keys.
 scripts/        `npm run fonts` (downloads the faces, writes _fonts.scss),
                 `npm run mail-token` (mints the gmail refresh token), and og-image.html
                 (what public/og.png is rendered from).
@@ -631,8 +635,8 @@ than in `store/react.tsx` because react is not its only caller — `store/bootst
 a mode's clear action and has to get the same bag. Every domain that moves out is one line
 beside those two; `useActions()` keeps whatever has not moved yet.
 
-**Most components are functions; seven classes are left, and none has a container** — `Email`,
-`Footer`, `RenderField`, `Slider`, `DeleteAccount`, `DayPickerField` and `Track`. `Track`,
+**Most components are functions; six classes are left, and none has a container** — `Email`,
+`RenderField`, `Slider`, `DeleteAccount`, `DayPickerField` and `Track`. `Track`,
 in `routes/race`, is the one that should stay a class: it is imperative in a way hooks would only
 disguise — a socket that carries the whole race state, and
 handlers that must read it as it stands at the keystroke. The file therefore holds two
@@ -690,6 +694,27 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
 and the text editor all stay on `react-hook-form` + `fetchJSON`. They are submits, not loads,
 and routing them through a route `action` would take the client-side validation — `mode:
 'onChange'`, a disabled submit driven by `formState.isValid` — away from the form that owns it.
+
+### Words on screen
+
+**What a visitor reads is a key in `constants/i18n/<locale>.json`, and i18next reads it.** Strings
+move into those files area by area, so a literal still in a component is one not moved yet rather
+than an exception. English is the source: a key is added there first.
+
+- **One instance per locale, never switched.** `constants/i18n/index.ts` builds one for each at
+  import, with the messages bundled in and `initAsync: false`, and `i18nFor(locale)` picks one.
+  A single instance moved with `changeLanguage` would be shared by every request the server is
+  rendering at once, and one visitor's page could come out in another's language.
+- **The provider is in `app/root.tsx`'s `Layout`, not `App`**, so an error page is in the
+  visitor's language too. A component reads it with `useTranslation()`.
+- **Keys are typed.** `types/i18next.d.ts` points i18next's `CustomTypeOptions` at `en.json`, so
+  `t('footer.hepl')` is a compile error, and so is leaving out a `{{value}}` the message needs.
+- **The format is i18next's own**: nested keys, `{{name}}` for a value, and a plural is one key per
+  category `Intl.PluralRules` names — `_one` and `_other` in english, `_one` `_few` `_many`
+  `_other` in russian. The test beside it checks the rest against english, so a locale cannot
+  ship with a key missing, a stale one kept, or a plural form its language needs left out.
+- **A new language is a json, a line in `resources` and an entry in `LOCALES`** (`utils/locale.ts`),
+  and then its pages; `OFFERED` only once they are written.
 
 ### Buttons
 

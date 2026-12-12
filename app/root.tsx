@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from 'react-router';
+import { I18nextProvider } from 'react-i18next';
 
 import 'react-day-picker/style.css';
 
@@ -15,6 +16,7 @@ import { StoreContext, useSelector } from 'store/react';
 
 import GlobalMessageTransitionGroup from 'components/GlobalMessages';
 import { useLocale } from 'components/useLocale';
+import { i18nFor } from 'constants/i18n';
 import Footer from 'components/Footer';
 
 import type { ReactNode } from 'react';
@@ -56,7 +58,8 @@ export const Layout = ({ children }: { children: ReactNode }) => {
       </head>
       <body>
         <div id="root" className="layout">
-          {children}
+          {/* here rather than in Root, so that an error page is in the visitor's language too */}
+          <I18nextProvider i18n={i18nFor(locale)}>{children}</I18nextProvider>
         </div>
         <ScrollRestoration />
         <Scripts />
