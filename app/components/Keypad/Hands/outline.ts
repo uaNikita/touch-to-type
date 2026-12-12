@@ -166,8 +166,16 @@ export const RIDGES = [index.tip[0], MIRROR - index.tip[0]];
 // on english, ф ы в а · о л д ж on both russian ones
 const HOME = [1, 2, 3, 4, 7, 8, 9, 10];
 
-export const homeIds = (keys: Key[]) => {
+// the two of those a real board marks with a small bump, under the index fingers: f and j on
+// english, а and о on russian
+const BUMPS = [4, 7];
+
+const afterCaps = (keys: Key[], places: number[]) => {
   const caps = keys.findIndex(key => key.id === 'Caps');
 
-  return HOME.map(place => keys[caps + place]?.id);
+  return places.map(place => keys[caps + place]?.id);
 };
+
+export const homeIds = (keys: Key[]) => afterCaps(keys, HOME);
+
+export const bumpIds = (keys: Key[]) => afterCaps(keys, BUMPS);

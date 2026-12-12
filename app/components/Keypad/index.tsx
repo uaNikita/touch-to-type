@@ -9,7 +9,7 @@ import { REACH_TARGET_MS, isKnown } from 'constants/learn';
 import { languageOf } from 'constants/languages';
 
 import Hands from './Hands';
-import { homeIds } from './Hands/outline';
+import { bumpIds, homeIds } from './Hands/outline';
 
 import styles from './keypad.module.scss';
 
@@ -99,6 +99,7 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const hands = veiled && !settingsOpen;
   const home = homeIds(keys);
+  const bumps = bumpIds(keys);
 
   const keysNode = keys.map(obj => {
     const className = classNames(styles.key, {
@@ -135,7 +136,11 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
         classNameShift={styles.shift}
         classNameLabel={styles.label}
         {...keyProps}
-      />
+      >
+        {/* the bump a real board has under each index finger, so the screen and the hands agree
+            on where home is */}
+        {bumps.includes(obj.id) && <span className={styles.bump} aria-hidden="true" />}
+      </Key>
     );
   });
 

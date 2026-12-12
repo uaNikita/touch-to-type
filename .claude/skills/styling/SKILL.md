@@ -265,6 +265,12 @@ labels setting. Those keys are found by their place after Caps, as `homeIds` in 
 not by `row`, which english leaves off `;`. The lift is isolated to the board, so it never
 climbs over an overlay above the page.
 
+**The two index fingers' home keys carry the bump a real board has** — `bumpIds` beside
+`homeIds`, so it is f and j on english and а and о on russian without either being named. It is
+an element of its own (`Key` renders its children after the label) because classic's cap already
+spends both pseudo-elements, and its colour is `--tt-muted` rather than the label's, so it stays
+when the labels setting hides the letters. It is lifted above the glass with the labels.
+
 **The theme is `user.theme`, a stored preference like the keyboard.** That is what lets
 `app/root.tsx` put `data-theme` on `<html>` as it renders — no flash, and no blocking script in
 the head. The write goes through `processSetUserSettings`, so it lands in `tt_anonymous_state` for an

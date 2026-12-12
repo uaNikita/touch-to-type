@@ -91,6 +91,25 @@
     position: relative;
     z-index: 1;
   }
+  // under a fingertip as well, and what the fingertip is feeling for
+  .bump {
+    z-index: 1;
+  }
+}
+
+// the ridge on the two index fingers' home keys. an element of its own because classic's cap
+// already spends both pseudo-elements, and a colour of its own because the labels setting hides
+// a label by making the key's text transparent — the bump is the key's, not the label's, and a
+// board with no letters on it is exactly where it is worth having
+.bump {
+  position: absolute;
+  left: 50%;
+  bottom: 9px;
+  width: 12px;
+  height: 2px;
+  margin-left: -6px;
+  border-radius: 1px;
+  background: var(--tt-muted);
 }
 
 // ---------------------------------------------------------------- classic

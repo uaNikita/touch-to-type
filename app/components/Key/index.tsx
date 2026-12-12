@@ -18,6 +18,7 @@ const Key = (props: KeyProps) => {
     shiftChar,
     classNameShift,
     classNameLabel,
+    children,
     ...rest
   } = props;
 
@@ -33,6 +34,7 @@ const Key = (props: KeyProps) => {
         )}
         {type === 'letter' ? char.toUpperCase() : char}
       </span>
+      {children}
     </span>
   );
 };
