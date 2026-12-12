@@ -45,7 +45,10 @@ database's job. What does ride along is bounded and is not this page's: each mod
 as three counts apiece (`getRecentRuns`), which the arrows on the typing screen are read from.
 
 The speed chart is in **wpm, through `wpmOf`** — the same sum the typing screen's tile does,
-`− 1` included, since a saved session's clock starts on its first keystroke in every mode. The
+`− 1` included, since a saved session's clock starts on its first keystroke in every mode. **The
+rows stay in wpm in every locale**, and a locale that reads characters a minute (russian, by
+`SPEED_UNIT`) gets them multiplied at the drawing, through the same `useFigures` the tile uses —
+the line's `dataKey` is a function for that reason, and the heading names the unit. The
 per-key times *Slowest to reach* reads have no keystroke over five seconds in them and no first
 keystroke of a run at zero: both are filled in with the key's own average before the session is
 sent (the `typing-loop` skill has why).

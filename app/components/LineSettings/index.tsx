@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import { useActions, useSelector } from 'store/react';
 import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
@@ -19,6 +21,8 @@ type Whitespace = 'none' | Line['whitespaceMark'];
 // page and the panel beside the line itself both render this. it is not a form: every control
 // applies as it is pressed, so there is nothing to submit and nothing to hold valid
 const LineSettings = () => {
+  const { t } = useTranslation();
+
   const { line, metronome } = useSelector(({ user }) => ({
     line: user.line,
     metronome: user.metronome,
@@ -46,11 +50,11 @@ const LineSettings = () => {
   return (
     <Grid>
       <Setting
-        title="Font"
-        hint="Applies to the typing line. The interface stays on Inter."
+        title={t('options.font.title')}
+        hint={t('options.font.hint')}
       >
         <Segmented
-          name="Font"
+          name={t('options.font.title')}
           value={line.font}
           onChange={font => set({ font })}
           options={[
@@ -62,79 +66,79 @@ const LineSettings = () => {
       </Setting>
 
       <Setting
-        title="Caret shape"
-        hint="The bigger the shape, the louder the current position reads."
+        title={t('options.caret.title')}
+        hint={t('options.caret.hint')}
       >
         <Segmented
-          name="Caret shape"
+          name={t('options.caret.title')}
           value={line.caret}
           onChange={caret => set({ caret })}
           options={[
-            { value: 'block', label: 'Block' },
-            { value: 'box', label: 'Box' },
-            { value: 'line', label: 'Line' },
-            { value: 'underline', label: 'Underline' },
+            { value: 'block', label: t('options.caret.block') },
+            { value: 'box', label: t('options.caret.box') },
+            { value: 'line', label: t('options.caret.line') },
+            { value: 'underline', label: t('options.caret.underline') },
           ]}
         />
       </Setting>
 
       <Setting
-        title="Weight"
-        hint="A heavier line is easier to hold on to at speed."
+        title={t('options.weight.title')}
+        hint={t('options.weight.hint')}
       >
         <Segmented
-          name="Weight"
+          name={t('options.weight.title')}
           value={line.weight}
           onChange={weight => set({ weight })}
           options={[
-            { value: 400, label: 'Regular' },
-            { value: 600, label: 'Semibold' },
+            { value: 400, label: t('options.weight.regular') },
+            { value: 600, label: t('options.weight.semibold') },
           ]}
         />
       </Setting>
 
       <Setting
-        title="Caret movement"
-        hint="Smooth is calmer; jumping keeps the beat of each keystroke."
+        title={t('options.caretMovement.title')}
+        hint={t('options.caretMovement.hint')}
       >
         <Segmented
-          name="Caret movement"
+          name={t('options.caretMovement.title')}
           value={line.caretMovement}
           onChange={caretMovement => set({ caretMovement })}
           options={[
-            { value: 'jump', label: 'Jumping' },
-            { value: 'smooth', label: 'Smooth' },
+            { value: 'jump', label: t('options.caretMovement.jump') },
+            { value: 'smooth', label: t('options.caretMovement.smooth') },
           ]}
         />
       </Setting>
 
       <Setting
-        title="Whitespace"
-        hint="A mark where every space belongs — harder to skip one."
+        title={t('options.whitespace.title')}
+        hint={t('options.whitespace.hint')}
       >
         <Segmented
-          name="Whitespace"
+          name={t('options.whitespace.title')}
           value={whitespace}
           onChange={setWhitespace}
           options={[
-            { value: 'none', label: 'None' },
-            { value: 'bar', label: 'Bar' },
-            { value: 'bullet', label: 'Bullet' },
+            { value: 'none', label: t('options.whitespace.none') },
+            { value: 'bar', label: t('options.whitespace.bar') },
+            { value: 'bullet', label: t('options.whitespace.bullet') },
           ]}
         />
       </Setting>
 
       <Setting
-        title="Metronome"
-        hint="A beat to type to. Slower is not easier — it is the pace you are asked to keep."
+        title={t('options.metronome.title')}
+        hint={t('options.metronome.hint')}
       >
         <Segmented
-          name="Metronome"
+          name={t('options.metronome.title')}
           value={metronome.on}
           onChange={on => setMetronome({ on })}
           options={[
-            { value: false, label: 'Off' },
-            { value: true, label: 'On' },
+            { value: false, label: t('options.off') },
+            { value: true, label: t('options.on') },
           ]}
         />
 

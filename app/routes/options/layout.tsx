@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 import type { NavLinkRenderProps } from 'react-router';
 import classNames from 'classnames';
+import { useTranslation } from 'react-i18next';
 
 import { copy, pageMeta } from 'constants/meta';
 import { useLocale } from 'components/useLocale';
@@ -16,13 +17,13 @@ const base = '/options';
 const menuLinks = [
   {
     url: '/keypad',
-    text: 'Keyboard',
+    text: 'keypad',
   },
   {
     url: '/text',
-    text: 'Typing text',
+    text: 'text',
   },
-];
+] as const;
 
 // react-router's own NavLink takes a className that is handed the active state
 const linkClassName = ({ isActive }: NavLinkRenderProps) => classNames('submenu-link', {
@@ -32,6 +33,7 @@ const linkClassName = ({ isActive }: NavLinkRenderProps) => classNames('submenu-
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.options);
 
 const OptionsLayout = () => {
+  const { t } = useTranslation();
   const locale = useLocale();
 
   const links = menuLinks.map(({ url: linkUrl, text }) => (
@@ -40,7 +42,7 @@ const OptionsLayout = () => {
       className={linkClassName}
       to={localePath(locale, base + linkUrl)}
     >
-      {text}
+      {t(`options.tabs.${text}`)}
     </NavLink>
   ));
 
@@ -49,7 +51,7 @@ const OptionsLayout = () => {
       <nav className="sub-layout__menu">
         {/* the section's name, and the page's only heading: the two tabs below say which half
             of it you are on, and neither of the pages under them has a title of its own */}
-        <h1 className="sub-layout__title">Options</h1>
+        <h1 className="sub-layout__title">{t('nav.options')}</h1>
 
         {links}
       </nav>

@@ -184,20 +184,6 @@ export const MIN_PRESSES = 10;
 // point of this panel is what to work on next
 export const KEYS_SHOWN = 5;
 
-// what a character is called where it has to be read rather than typed. a space on an axis or in
-// a list is a gap the eye reads as a missing row
-export const characterLabel = (character: string) => {
-  if (character === ' ') {
-    return 'Space';
-  }
-
-  if (character === '\n') {
-    return 'Enter';
-  }
-
-  return character;
-};
-
 // the two unused columns finally read: `total_ms` and the confusion pairs. everything here is
 // arithmetic over what postgres already summed, which is why it sits beside the chart maths and
 // is tested the same way

@@ -255,5 +255,126 @@
       "peacock": "Peacock",
       "walrus": "Walrus"
     }
+  },
+  "options": {
+    "tabs": {
+      "keypad": "Keyboard",
+      "text": "Typing text"
+    },
+    "sample": "the quick brown fox jumps over the lazy dog",
+    "on": "On",
+    "off": "Off",
+    "show": "Show",
+    "hide": "Hide",
+    "font": {
+      "title": "Font",
+      "hint": "Applies to the typing line. The interface stays on Inter."
+    },
+    "caret": {
+      "title": "Caret shape",
+      "hint": "The bigger the shape, the louder the current position reads.",
+      "block": "Block",
+      "box": "Box",
+      "line": "Line",
+      "underline": "Underline"
+    },
+    "weight": {
+      "title": "Weight",
+      "hint": "A heavier line is easier to hold on to at speed.",
+      "regular": "Regular",
+      "semibold": "Semibold"
+    },
+    "caretMovement": {
+      "title": "Caret movement",
+      "hint": "Smooth is calmer; jumping keeps the beat of each keystroke.",
+      "jump": "Jumping",
+      "smooth": "Smooth"
+    },
+    "whitespace": {
+      "title": "Whitespace",
+      "hint": "A mark where every space belongs — harder to skip one.",
+      "none": "None",
+      "bar": "Bar",
+      "bullet": "Bullet"
+    },
+    "metronome": {
+      "title": "Metronome",
+      "hint": "A beat to type to. Slower is not easier — it is the pace you are asked to keep."
+    },
+    "layout": {
+      "title": "Layout",
+      "hint": "Which keys exist, and where. The learn mode draws its words from the language behind the layout, so a lesson follows this too.",
+      "english": "english",
+      "russian": "russian",
+      "russianTypewriter": "russian typewriter"
+    },
+    "design": {
+      "title": "Design",
+      "hint": "The first three colour a key by the finger that reaches it. Warm and cool does it by hand instead.",
+      "wash": "Flat keys",
+      "classic": "Keycaps",
+      "plain": "Underlines",
+      "temperature": "Warm and cool"
+    },
+    "letters": {
+      "title": "Letters",
+      "hint": "Hide them once your fingers know where the keys are."
+    },
+    "fingerColours": {
+      "title": "Finger colours",
+      "hint": "Each key shaded by the finger that reaches it."
+    },
+    "nextKey": {
+      "title": "Next key",
+      "hint": "The key the line is waiting for. One you already know, and the space bar, lights up only after a pause.",
+      "highlight": "Highlight"
+    },
+    "sound": {
+      "title": "Keystroke sound",
+      "hint": "A short click on every correct character."
+    }
+  },
+  "statistic": {
+    "title": "Your typing, over time",
+    "signIn": "Sessions are kept with your account, so this is where they add up once you have one.",
+    "signInLinks": "<signIn>Sign in</signIn> or <signUp>create an account</signUp>.",
+    "filters": {
+      "all": "All",
+      "mode": "Mode",
+      "keyboard": "Keyboard",
+      "from": "From",
+      "to": "To"
+    },
+    "noData": "No data",
+    "space": "Space",
+    "enter": "Enter",
+    "missed": {
+      "title": "Missed most",
+      "empty": "Nothing missed often enough to name.",
+      "instead": "{{character}} instead, {{count}}×"
+    },
+    "slowest": {
+      "title": "Slowest to reach",
+      "empty": "No timings in this range yet.",
+      "ms": "{{value}} ms",
+      "presses_one": "{{count}} press",
+      "presses_other": "{{count}} presses"
+    },
+    "characters": {
+      "title": "Which characters you hit and miss",
+      "hits": "Hits",
+      "typos": "Typos"
+    },
+    "accuracy": {
+      "title": "Accuracy, session by session",
+      "series": "Accuracy"
+    },
+    "speed": {
+      "title": "Words per minute, session by session"
+    },
+    "duration": {
+      "title": "How long you kept typing",
+      "series": "Durability"
+    }
   }
 }

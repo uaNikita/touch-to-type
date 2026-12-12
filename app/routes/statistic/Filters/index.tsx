@@ -1,6 +1,6 @@
-import _ from 'lodash';
 import type { ReactElement } from 'react';
 import { FormProvider } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { keyboards } from 'constants/languages';
 import { validateDate } from 'utils/validation';
@@ -40,26 +40,6 @@ const validate = (values: FilterValues) => ({
   ...validateDate('to', values.to),
 });
 
-const withAll = (options: ReactElement[]) => [
-  <option key="all" value="">All</option>,
-  ...options,
-];
-
-// the list the loader filters by, rather than a copy of it — this one still said `text` for
-// the mode that has been called `practice` since the catalogue arrived, so it offered a value
-// no session has ever carried and hid one that every practice run does
-const modesOptions = withAll(MODES.map(name => (
-  <option key={name} value={name}>
-    {name}
-  </option>
-)));
-
-const keyboardsOptions = withAll(_.map(keyboards, ({ name }) => (
-  <option key={name} value={name}>
-    {_.lowerCase(name)}
-  </option>
-)));
-
 // the filters are their own form and only report the four values upwards; the page writes them
 // into the url and the charts re-derive from it. nothing here is submitted — validateDate runs
 // so a half-typed date shows its format hint
@@ -73,6 +53,27 @@ const Filters = (props: FiltersProps) => {
   } = props;
 
   const methods = useAppForm<FilterValues>(validate, { defaultValues });
+  const { t } = useTranslation();
+
+  const withAll = (options: ReactElement[]) => [
+    <option key="all" value="">{t('statistic.filters.all')}</option>,
+    ...options,
+  ];
+
+  // the list the loader filters by, rather than a copy of it — this one still said `text` for
+  // the mode that has been called `practice` since the catalogue arrived, so it offered a value
+  // no session has ever carried and hid one that every practice run does
+  const modesOptions = withAll(MODES.map(name => (
+    <option key={name} value={name}>
+      {t(`nav.${name}`)}
+    </option>
+  )));
+
+  const keyboardsOptions = withAll(keyboards.map(({ name }) => (
+    <option key={name} value={name}>
+      {t(`options.layout.${name}`)}
+    </option>
+  )));
 
   return (
     <FormProvider {...methods}>
@@ -82,7 +83,7 @@ const Filters = (props: FiltersProps) => {
           name="mode"
           component={RenderField}
           type="select"
-          label="Mode"
+          label={t('statistic.filters.mode')}
         >
           {modesOptions}
         </Field>
@@ -92,21 +93,21 @@ const Filters = (props: FiltersProps) => {
           name="keyboard"
           component={RenderField}
           type="select"
-          label="Keyboard"
+          label={t('statistic.filters.keyboard')}
         >
           {keyboardsOptions}
         </Field>
 
         <DayPickerField
           name="from"
-          label="From"
+          label={t('statistic.filters.from')}
           setValue={methods.setValue}
           onChange={onChangeFrom}
         />
 
         <DayPickerField
           name="to"
-          label="To"
+          label={t('statistic.filters.to')}
           setValue={methods.setValue}
           onChange={onChangeTo}
         />

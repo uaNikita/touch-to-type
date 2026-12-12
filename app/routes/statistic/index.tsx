@@ -3,6 +3,8 @@ import type { ReactElement, ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import classNames from 'classnames';
 import { format } from 'date-fns';
+import type { TFunction } from 'i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   Bar,
   BarChart,
@@ -17,10 +19,10 @@ import {
 } from 'recharts';
 
 import Link from 'components/Link';
+import { useFigures } from 'components/Metrics/hints';
 import { copy, pageMeta } from 'constants/meta';
 import Filters from './Filters';
 import {
-  characterLabel,
   dateFormatFor,
   filterFrom,
   keyRows,
@@ -41,7 +43,7 @@ import {
 } from '../../../server/queries/statistic.mts';
 
 import type { UserMode } from 'constants/defaultState';
-import type { Filter, KeyRow } from './rows';
+import type { Filter, KeyRow, SessionRow } from './rows';
 import type { ChartColours } from './useChartColours';
 import type { Route } from './+types/index';
 
@@ -80,10 +82,10 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 // tokens in _tokens.scss, where both themes' values and the colour-vision check behind them are
 // written down; the learn slot is the same one the durability chart uses, and the two never
 // share a legend, so it cannot be read as one meaning
-const MODE_SERIES: Record<UserMode, { label: string; key: keyof ChartColours }> = {
-  learn: { label: 'Learn', key: 'learn' },
-  practice: { label: 'Practice', key: 'practice' },
-  race: { label: 'Race', key: 'race' },
+const MODE_SERIES: Record<UserMode, keyof ChartColours> = {
+  learn: 'learn',
+  practice: 'practice',
+  race: 'race',
 };
 
 // thin and square, the way chartist drew them — a wide block of the same fill reads much
@@ -97,8 +99,6 @@ const formatDuration = (value: number) => {
 
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
-
-const formatSpeed = (value: number) => `${value.toFixed(1)} wpm`;
 
 const formatAccuracy = (value: number) => `${Math.round(value)}%`;
 
@@ -126,6 +126,20 @@ const inTooltip = (formatValue: (value: number) => string) => (value: unknown) =
   typeof value === 'number' ? formatValue(value) : ''
 );
 
+// what a character is called where it has to be read rather than typed. a space on an axis or in
+// a list is a gap the eye reads as a missing row
+const labelOf = (t: TFunction) => (character: string) => {
+  if (character === ' ') {
+    return t('statistic.space');
+  }
+
+  if (character === '\n') {
+    return t('statistic.enter');
+  }
+
+  return character;
+};
+
 // the two columns `presses.total_ms` and `press_confusions` were recorded for and nothing drew
 // until now. neither is a chart: the question they answer is "what should I work on next", and
 // the answer is five characters and a number each rather than a shape over time.
@@ -138,24 +152,29 @@ const Keys = ({ title, empty, rows, children }: {
   empty: string;
   rows: KeyRow[];
   children: (row: KeyRow) => ReactNode;
-}) => (
-  <div>
-    <h3 className={styles.title}>{title}</h3>
+}) => {
+  const { t } = useTranslation();
+  const label = labelOf(t);
 
-    {rows.length
-      ? (
-        <ol className={styles.keys}>
-          {rows.map(row => (
-            <li key={row.character} className={styles.key}>
-              <span className={styles.cap}>{characterLabel(row.character)}</span>
-              {children(row)}
-            </li>
-          ))}
-        </ol>
-      )
-      : <p className={styles.noData}>{empty}</p>}
-  </div>
-);
+  return (
+    <div>
+      <h3 className={styles.title}>{title}</h3>
+
+      {rows.length
+        ? (
+          <ol className={styles.keys}>
+            {rows.map(row => (
+              <li key={row.character} className={styles.key}>
+                <span className={styles.cap}>{label(row.character)}</span>
+                {children(row)}
+              </li>
+            ))}
+          </ol>
+        )
+        : <p className={styles.noData}>{empty}</p>}
+    </div>
+  );
+};
 
 const Chart = ({ children }: { children: ReactElement }) => (
   <div className={styles.chart}>
@@ -167,23 +186,38 @@ const Chart = ({ children }: { children: ReactElement }) => (
 
 // what a visitor without an account gets instead of the charts. the alternative was an empty
 // axis and a "No data" that reads as a bug rather than as an invitation
-const SignInRequired = () => (
-  <section className={styles.signIn}>
-    <h1 className={styles.signInTitle}>Your typing, over time</h1>
-    <p>
-      Sessions are kept with your account, so this is where they add up once you have one.
-    </p>
-    <p>
-      <Link to="/authorization/sign-in">Sign in</Link>
-      {' or '}
-      <Link to="/authorization/sign-up">create an account</Link>
-      .
-    </p>
-  </section>
-);
+const SignInRequired = () => {
+  const { t } = useTranslation();
+
+  return (
+    <section className={styles.signIn}>
+      <h1 className={styles.signInTitle}>{t('statistic.title')}</h1>
+      <p>{t('statistic.signIn')}</p>
+      <p>
+        <Trans
+          i18nKey="statistic.signInLinks"
+          components={{
+            signIn: <Link to="/authorization/sign-in" />,
+            signUp: <Link to="/authorization/sign-up" />,
+          }}
+        />
+      </p>
+    </section>
+  );
+};
 
 const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']> }) => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { t } = useTranslation();
+  const label = labelOf(t);
+
+  // the rows carry words per minute, and a locale that reads characters gets them as those
+  const { speed, formatSpeed } = useFigures();
+  const speedOf = (mode: UserMode) => (row: SessionRow) => {
+    const wpm = row[speedKey(mode)];
+
+    return wpm === undefined ? undefined : speed(wpm);
+  };
 
   const colours = useChartColours();
 
@@ -227,7 +261,7 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
     <>
       {/* the same name the signed-out half of this page carries. it is the page's only <h1>,
           and without it the charts below were a run of <h3>s under no heading at all */}
-      <h1 className={styles.pageTitle}>Your typing, over time</h1>
+      <h1 className={styles.pageTitle}>{t('statistic.title')}</h1>
 
       <Filters
         defaultValues={{
@@ -242,15 +276,15 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
         onChangeTo={set('to')}
       />
 
-      {empty && <p className={styles.noData}>No data</p>}
+      {empty && <p className={styles.noData}>{t('statistic.noData')}</p>}
 
       <div className={chartsClassName}>
         {/* first on the page, because it is the one thing here that says what to do next
             rather than how it has been going */}
         <section className={styles.panel}>
           <Keys
-            title="Missed most"
-            empty="Nothing missed often enough to name."
+            title={t('statistic.missed.title')}
+            empty={t('statistic.missed.empty')}
             rows={missedKeys(keys)}
           >
             {row => (
@@ -258,9 +292,10 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
                 <span className={styles.reading}>{Math.round(row.accuracy * 100)}%</span>
                 {row.confusedWith && (
                   <span className={styles.note}>
-                    {characterLabel(row.confusedWith.character)} instead
-                    {', '}
-                    {row.confusedWith.count}×
+                    {t('statistic.missed.instead', {
+                      character: label(row.confusedWith.character),
+                      count: row.confusedWith.count,
+                    })}
                   </span>
                 )}
               </>
@@ -268,14 +303,18 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
           </Keys>
 
           <Keys
-            title="Slowest to reach"
-            empty="No timings in this range yet."
+            title={t('statistic.slowest.title')}
+            empty={t('statistic.slowest.empty')}
             rows={slowestKeys(keys)}
           >
             {row => (
               <>
-                <span className={styles.reading}>{Math.round(row.msPerPress)} ms</span>
-                <span className={styles.note}>{row.presses} presses</span>
+                <span className={styles.reading}>
+                  {t('statistic.slowest.ms', { value: Math.round(row.msPerPress) })}
+                </span>
+                <span className={styles.note}>
+                  {t('statistic.slowest.presses', { count: row.presses })}
+                </span>
               </>
             )}
           </Keys>
@@ -283,22 +322,32 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
 
         {/* stacked, so a bar is every press of the character and its red top is the share
             missed — side by side, the most-typed letter looked like the worst one */}
-        <h3 className={styles.title}>Which characters you hit and miss</h3>
+        <h3 className={styles.title}>{t('statistic.characters.title')}</h3>
         <Chart>
           <BarChart data={rows.characters} maxBarSize={BAR_WIDTH}>
             <CartesianGrid stroke={colours.grid} vertical={false} />
             {/* a space is a blank tick otherwise, which reads as a bar belonging to nothing */}
-            <XAxis dataKey="character" tickFormatter={characterLabel} {...axis} />
+            <XAxis dataKey="character" tickFormatter={label} {...axis} />
             <YAxis allowDecimals={false} {...axis} />
             <Tooltip cursor={cursor} />
             <Legend />
-            <Bar dataKey="hits" name="Hits" stackId="presses" fill={colours.hits} />
-            <Bar dataKey="typos" name="Typos" stackId="presses" fill={colours.typos} />
+            <Bar
+              dataKey="hits"
+              name={t('statistic.characters.hits')}
+              stackId="presses"
+              fill={colours.hits}
+            />
+            <Bar
+              dataKey="typos"
+              name={t('statistic.characters.typos')}
+              stackId="presses"
+              fill={colours.typos}
+            />
           </BarChart>
         </Chart>
 
         {/* one series, so no legend — the heading names it */}
-        <h3 className={styles.title}>Accuracy, session by session</h3>
+        <h3 className={styles.title}>{t('statistic.accuracy.title')}</h3>
         <Chart>
           <LineChart data={rows.sessions}>
             <CartesianGrid stroke={colours.grid} vertical={false} />
@@ -310,26 +359,33 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
               {...axis}
             />
             <Tooltip cursor={lineCursor} formatter={inTooltip(formatAccuracy)} />
-            <Line dataKey="accuracy" name="Accuracy" {...lineOf(colours.hits)} />
+            <Line
+              dataKey="accuracy"
+              name={t('statistic.accuracy.series')}
+              {...lineOf(colours.hits)}
+            />
           </LineChart>
         </Chart>
 
         {/* one series per mode, so a legend: three lines cannot tell themselves apart, and the
             heading can no longer name the series the way a single-series chart's does */}
-        <h3 className={styles.title}>Words per minute, session by session</h3>
+        <h3 className={styles.title}>{t('statistic.speed.title')}</h3>
         <Chart>
           <LineChart data={rows.sessions}>
             <CartesianGrid stroke={colours.grid} vertical={false} />
             <XAxis padding={linePadding} {...dateAxis} />
             <YAxis allowDecimals={false} {...axis} />
-            <Tooltip cursor={lineCursor} formatter={inTooltip(formatSpeed)} />
+            <Tooltip
+              cursor={lineCursor}
+              formatter={inTooltip(value => `${formatSpeed(value)} ${t('metrics.formula.speed')}`)}
+            />
             <Legend />
             {MODES.map(mode => (
               <Line
                 key={mode}
-                dataKey={speedKey(mode)}
-                name={MODE_SERIES[mode].label}
-                {...lineOf(colours[MODE_SERIES[mode].key])}
+                dataKey={speedOf(mode)}
+                name={t(`nav.${mode}`)}
+                {...lineOf(colours[MODE_SERIES[mode]])}
               />
             ))}
           </LineChart>
@@ -337,14 +393,18 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
 
         {/* one series, so no legend — the heading names it. duration is a fact about the session
             rather than a rate, so unlike speed it is not distorted by mixing the modes */}
-        <h3 className={styles.title}>How long you kept typing</h3>
+        <h3 className={styles.title}>{t('statistic.duration.title')}</h3>
         <Chart>
           <BarChart data={rows.sessions} maxBarSize={BAR_WIDTH}>
             <CartesianGrid stroke={colours.grid} vertical={false} />
             <XAxis {...dateAxis} />
             <YAxis tickFormatter={formatDuration} {...axis} />
             <Tooltip cursor={cursor} formatter={inTooltip(formatDuration)} />
-            <Bar dataKey="durability" name="Durability" fill={colours.learn} />
+            <Bar
+              dataKey="durability"
+              name={t('statistic.duration.series')}
+              fill={colours.learn}
+            />
           </BarChart>
         </Chart>
       </div>
