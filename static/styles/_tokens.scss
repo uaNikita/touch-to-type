@@ -185,6 +185,9 @@
   // here it falls on a colour rather than on grey plastic — --tt-cap-sunk over a red key reads
   // as dirt rather than as depth
   --tt-key-sunk: rgba(0, 0, 0, 0.16);
+  // the lit top of the bump on the index fingers' home keys. an alpha, since it sits on whatever
+  // colour the key is painted, and --tt-key-sunk is its shadow
+  --tt-bump-light: rgba(255, 255, 255, 0.75);
 
   // the fingers are one arc read outwards: amber under the index fingers in the middle of the
   // board, then ochre, warm green, jade, and a steel blue at the pinkies on both edges. so the
@@ -368,6 +371,7 @@
   --tt-cap-sunk: rgba(0, 0, 0, 0.6);
   --tt-cap-seat: rgba(0, 0, 0, 0.25);
   --tt-key-sunk: rgba(0, 0, 0, 0.4);
+  --tt-bump-light: rgba(255, 255, 255, 0.22);
 
   // the same arc, hue for hue, and the same rule: one chroma for all five, taken from the
   // weakest hue's ceiling at this lightness. it lands at 0.062 rather than the light board's

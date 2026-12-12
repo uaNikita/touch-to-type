@@ -101,15 +101,18 @@
 // already spends both pseudo-elements, and a colour of its own because the labels setting hides
 // a label by making the key's text transparent — the bump is the key's, not the label's, and a
 // board with no letters on it is exactly where it is worth having
+// drawn raised rather than as a mark: lit along the top, shading off underneath, and casting a
+// short shadow below — the two edges a ridge shows under light from above
 .bump {
   position: absolute;
   left: 50%;
-  bottom: 9px;
-  width: 12px;
-  height: 2px;
-  margin-left: -6px;
-  border-radius: 1px;
-  background: var(--tt-muted);
+  bottom: 8px;
+  width: 14px;
+  height: 4px;
+  margin-left: -7px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, var(--tt-bump-light), transparent 70%);
+  box-shadow: 0 1px 1px var(--tt-key-sunk), inset 0 -1px 0 var(--tt-key-sunk);
 }
 
 // ---------------------------------------------------------------- classic
