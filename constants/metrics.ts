@@ -66,9 +66,13 @@ export const accuracyOf = (landed: number, mistakes: number): number => {
 // its clock is the gun, so its first key did take time
 const timedKeys = (landed: number) => Math.max(0, landed - 1);
 
+// what a word is to a speed: five keystrokes, spaces included, whatever the language — which is
+// also why a locale that reads speed in characters a minute multiplies by exactly this
+export const CHARS_PER_WORD = 5;
+
 export const wpmOf = (landed: number, seconds: number) => (
   // a run with no elapsed time is not infinitely fast: it is a run nobody typed
-  seconds > 0 ? timedKeys(landed) / 5 / (seconds / 60) : 0
+  seconds > 0 ? timedKeys(landed) / CHARS_PER_WORD / (seconds / 60) : 0
 );
 
 export const metricsOf = ({ typed, mistakes, ms }: Run): RunMetrics => {
@@ -79,7 +83,7 @@ export const metricsOf = ({ typed, mistakes, ms }: Run): RunMetrics => {
   const landed = typed - mistakes;
   // what the run got down, for the score. every key counts here: this is an amount of work
   // rather than a rate, so the first key is as much of it as any other
-  const words = landed / 5;
+  const words = landed / CHARS_PER_WORD;
   const seconds = ms / 1000;
 
   const wpm = wpmOf(landed, seconds);
@@ -132,7 +136,7 @@ const pooled = (runs: RunMetrics[]) => {
   const landed = sum(run => run.landed);
 
   return {
-    wpm: seconds > 0 ? timed / 5 / (seconds / 60) : 0,
+    wpm: seconds > 0 ? timed / CHARS_PER_WORD / (seconds / 60) : 0,
     accuracy: accuracyOf(landed, sum(run => run.typed) - landed),
     score: sum(run => run.score) / runs.length,
   };

@@ -1,4 +1,5 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 
 import { useSelector } from 'store/react';
@@ -102,6 +103,8 @@ const nodes = (text: string, mark: string) => text.split(/([ \n])/).map((part, i
 const TypingText = ({
   typed, rest, caret = true, settings = true, onType, enabled = true, onAway, veilNote, children,
 }: TypingTextProps) => {
+  const { t } = useTranslation();
+
   const line = useSelector(({ user }) => user.line);
 
   const {
@@ -227,7 +230,7 @@ const TypingText = ({
     // and `--tt-font-line` is a custom property: it cascades either way
     <div className={styles.wrap} data-line-font={font}>
       {settings && (
-        <ContextualSettings title="How the text looks" typingChrome>
+        <ContextualSettings title={t('surface.lineSettings')} typingChrome>
           <LineSettings />
         </ContextualSettings>
       )}
@@ -237,7 +240,7 @@ const TypingText = ({
         enabled={enabled}
         onAway={onAway}
         veilNote={veilNote}
-        label="Typing line"
+        label={t('surface.line')}
         className={classNames(styles.root, {
           [styles.marks]: whitespace,
           [styles.bold]: weight === 600,

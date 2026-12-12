@@ -1,4 +1,5 @@
 import classNames from 'classnames';
+import { useTranslation } from 'react-i18next';
 
 import type { ReactNode } from 'react';
 
@@ -6,7 +7,8 @@ import Link from '../Link';
 import styles from './mode-head.module.scss';
 
 interface ModeHeadProps {
-  name: string;
+  // which mode: its name is the header's word for it, and its id on /help
+  mode: 'learn' | 'practice' | 'race';
   // what the mode is, in half a line. give one only if it is still true after the first
   // session — anything about starting out is a lie by the third level, and the mode's own
   // screen says it better by then. without one the name takes the link on its line instead
@@ -26,11 +28,13 @@ interface ModeHeadProps {
 // chevron on a screen whose whole point is emptiness, so the long version stays on /help and
 // every mode carries a link to it.
 //
-// the link goes to the mode's own section rather than to the list of them, and the id is built
-// out of the name because that is what /help names its sections after — a mode renamed on one
-// side only lands the visitor at the top of the page, which is the failure worth having
-const ModeHead = ({ name, children, aside }: ModeHeadProps) => {
-  const help = `/help#${name.toLowerCase()}`;
+// the link goes to the mode's own section rather than to the list of them. /help names its
+// sections after the modes, so the id is the mode itself — it was the name lowercased until the
+// name became a word in the visitor's language. a section renamed on /help alone lands the
+// visitor at the top of the page, which is the failure worth having
+const ModeHead = ({ mode, children, aside }: ModeHeadProps) => {
+  const { t } = useTranslation();
+  const help = `/help#${mode}`;
 
   return (
     <div className={styles.intro}>
@@ -39,15 +43,15 @@ const ModeHead = ({ name, children, aside }: ModeHeadProps) => {
             and without it the three modes were pages with no heading at all — which is what
             somebody arriving by keyboard or screen reader has to find the page by. it is drawn
             exactly as it was, weight included */}
-        <h1 className={styles.name}>{name}</h1>
+        <h1 className={styles.name}>{t(`nav.${mode}`)}</h1>
 
         {children
           ? (
             <span className={styles.sub}>
-              {children} — <Link to={help}>how it works</Link>
+              {children} — <Link to={help}>{t('mode.how')}</Link>
             </span>
           )
-          : <Link to={help}>how it works</Link>}
+          : <Link to={help}>{t('mode.how')}</Link>}
       </div>
 
       {aside}

@@ -2,7 +2,7 @@ import type { Socket } from 'socket.io-client';
 
 import type { KeyboardName } from './languages/types';
 import type { LetterTally, ProgressByLanguage } from './learn';
-import type { LessonKind, OffRecordRun } from './lessonKinds';
+import type { AnnouncedKind, LessonKind, OffRecordRun } from './lessonKinds';
 import type { RunMetrics } from './metrics';
 
 // the five slices seeded from here. `main` is the sixth and is not in this file: nothing
@@ -200,9 +200,9 @@ export interface LearnState {
     // which of constants/lessonKinds.ts this one was dealt as, which decides whether it is
     // recorded when it ends
     kind: LessonKind;
-    // what the page says as it opens, picked when the lesson was built so the server's render
-    // and the browser's agree on it
-    note: string | null;
+    // which kind's message the page says as it opens, picked when the lesson was built so the
+    // server's render and the browser's agree on it
+    note: AnnouncedKind | null;
     typed: string;
     rest: string;
     // whether the character in hand has been missed already, which keeps the keystroke that

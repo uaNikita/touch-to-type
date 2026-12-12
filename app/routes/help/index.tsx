@@ -38,8 +38,8 @@ const SECTIONS: Section[] = [
 //
 // the ids below are link targets rather than decoration: `#modes` is what every ModeHead has
 // always pointed at, and `#learn` / `#practice` / `#race` are what it points at now, one per
-// mode. ModeHead builds them out of the mode's own name, so a mode renamed without a matching
-// id here lands the visitor at the top of this page instead — keep the two in step
+// mode. ModeHead builds them out of the mode's id, so an id changed on one side only lands the
+// visitor at the top of this page instead — keep the two in step
 const Help = () => (
   <div className="prose-page">
     <section className={`prose ${styles.help}`}>

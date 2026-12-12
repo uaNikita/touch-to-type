@@ -13,8 +13,6 @@ import type { RunMetrics } from './metrics';
 // list only meets in passing and which is where a fast typist's speed actually lives
 
 export interface LessonKindSpec {
-  // what the lesson is called where the visitor can see it
-  name: string;
   // how often it is dealt, against the shares of the other kinds the level allows
   share: number;
   // the first level it is dealt at
@@ -24,32 +22,35 @@ export interface LessonKindSpec {
   // flatters — `ed ed ed` comes quicker than words do, and the arrow and /statistic would read
   // a lucky run of drills as progress
   recorded: boolean;
-  // what is said as the lesson opens, or null for nothing
-  note: string | null;
+  // whether the page says something as the lesson opens. what it says is a message in
+  // constants/i18n under `lessonNotes`, one for each kind that does
+  announced: boolean;
 }
 
 export const LESSON_KINDS = {
   words: {
-    name: 'Words',
     share: 2,
     minLevel: 1,
     recorded: true,
-    note: null,
+    announced: false,
   },
   // from level one, like the manuals' first `fjf jfj`: four of level one's eleven joins are words
   // already (at, it, to, ate), but ti, te, io and ea are not, and turn up only inside one
   combinations: {
-    name: 'Combinations',
     share: 1,
     minLevel: 1,
     recorded: false,
     // a toast is glanced at, so it says what the lesson is and nothing more
-    note: 'Combinations lesson. The letter combinations you type most, '
-      + 'and the ones that trip you up.',
+    announced: true,
   },
 } as const satisfies Record<string, LessonKindSpec>;
 
 export type LessonKind = keyof typeof LESSON_KINDS;
+
+// the kinds that say something as they open — exactly the ones with a message to say
+export type AnnouncedKind = {
+  [K in LessonKind]: (typeof LESSON_KINDS)[K]['announced'] extends true ? K : never
+}[LessonKind];
 
 const KINDS = Object.keys(LESSON_KINDS) as LessonKind[];
 
@@ -81,9 +82,9 @@ export const pickLessonKind = (level: number, random = Math.random()): LessonKin
   return open[open.length - 1];
 };
 
-// what is said as a lesson opens, or null for nothing. the first lesson after a letter opens says
-// nothing: the card for the new letter is up at that moment, and a toast under it would be one
-// announcement too many
-export const lessonNote = (kind: LessonKind, opened: string[] = []): string | null => (
-  opened.length ? null : LESSON_KINDS[kind].note
+// the kind whose message is said as a lesson opens, or null for nothing. the first lesson after a
+// letter opens says nothing: the card for the new letter is up at that moment, and a toast under
+// it would be one announcement too many
+export const lessonNote = (kind: LessonKind, opened: string[] = []): AnnouncedKind | null => (
+  opened.length || !LESSON_KINDS[kind].announced ? null : kind as AnnouncedKind
 );

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { copy, pageMeta } from 'constants/meta';
 import { useActions, useLearnActions, useSelector } from 'store/react';
@@ -39,6 +40,7 @@ const Learn = () => {
   } = useLearnActions();
 
   const { setGlobalMessage } = useActions();
+  const { t } = useTranslation();
 
   // a lesson that is not words says so as it opens, in the toast that takes itself away — so a
   // line of `ed ed ed` is never a surprise. said here rather than when the lesson is built,
@@ -47,9 +49,9 @@ const Learn = () => {
 
   useEffect(() => {
     if (fresh && note) {
-      setGlobalMessage(note);
+      setGlobalMessage(t(`lessonNotes.${note}`));
     }
-  }, [fresh, note, setGlobalMessage]);
+  }, [fresh, note, setGlobalMessage, t]);
 
   // the lesson in hand was built for the layout that was active when it was built, and its
   // letters are that language's. changing the layout is the one thing that invalidates it —
@@ -77,7 +79,7 @@ const Learn = () => {
       {/* no tagline: anything about starting out ("five letters, then one at a time") stops
           being true at level three, and the row of caps below says the same thing more
           precisely — how much is open, how much is left, how each letter is going */}
-      <ModeHead name="Learn" aside={<Advice {...adviceAt(tip)} />} />
+      <ModeHead mode="learn" aside={<Advice {...adviceAt(tip)} />} />
 
       <Actions statistic={<Metrics />} />
 

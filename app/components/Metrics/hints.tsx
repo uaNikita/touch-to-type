@@ -1,5 +1,9 @@
-import { TREND_MIN_RUNS } from 'constants/metrics';
+import { useTranslation } from 'react-i18next';
+
+import { SPEED_UNIT, fixed } from 'constants/i18n';
+import { CHARS_PER_WORD, TREND_MIN_RUNS } from 'constants/metrics';
 import type { RunMetrics, Trend } from 'constants/metrics';
+import { useLocale } from '../useLocale';
 
 import styles from './metrics.module.scss';
 
@@ -18,6 +22,22 @@ export interface HintContext {
   // what one run is called in the mode reading it out
   unit: 'lesson' | 'passage';
 }
+
+// how this locale reads a figure out: its decimal mark, and the unit a speed is in. every run is
+// kept in wpm, so a locale reading characters a minute multiplies on the way to the screen
+export const useFigures = () => {
+  const locale = useLocale();
+  const cpm = SPEED_UNIT[locale] === 'cpm';
+
+  return {
+    cpm,
+    speed: (wpm: number) => (cpm ? wpm * CHARS_PER_WORD : wpm),
+    // characters a minute are whole where words are not
+    formatSpeed: (value: number) => fixed(locale, value, cpm ? 0 : 1),
+    formatPercent: (value: number) => `${fixed(locale, value, 2)}%`,
+    format: (value: number, digits: number) => fixed(locale, value, digits),
+  };
+};
 
 // a figure and, under it, what the figure is. before the first run a figure is a dash, as it is
 // on the tile, and the captions alone read as the formula
@@ -44,10 +64,10 @@ const Formula = ({ parts }: { parts: Part[] }) => (
 // the figures in a sum are rounded, so it only says "equals" while the rounded ones still do
 const equals = (exact: boolean) => (exact ? '=' : '≈');
 
-const percent = (value: number) => `${value.toFixed(2)}%`;
-
 // the same sentence under all three sums, since one arrow rule covers them
 const ArrowNote = ({ trend, note, unit }: Pick<HintContext, 'trend' | 'note' | 'unit'>) => {
+  const { t } = useTranslation();
+
   if (note) {
     return <p className={styles.note}>{note}</p>;
   }
@@ -55,71 +75,87 @@ const ArrowNote = ({ trend, note, unit }: Pick<HintContext, 'trend' | 'note' | '
   return (
     <p className={styles.note}>
       {trend
-        ? `The arrow compares your last ${trend.runs} ${unit}s with the ${trend.runs} before them.`
-        : `After ${TREND_MIN_RUNS * 2} ${unit}s an arrow turns up: your latest ${TREND_MIN_RUNS} `
-          + `against the ${TREND_MIN_RUNS} before them.`}
+        ? t(`metrics.arrow.${unit}`, { count: trend.runs })
+        : t(`metrics.arrowSoon.${unit}`, { count: TREND_MIN_RUNS * 2, half: TREND_MIN_RUNS })}
     </p>
   );
 };
 
-export const speedHint = ({
+export const SpeedHint = ({
   run, trend, note, unit,
 }: HintContext) => {
+  const { t } = useTranslation();
+  const { cpm, format } = useFigures();
+
   // the key that started the clock took no time of its own — see `wpmOf`
   const timed = run && Math.max(0, run.landed - 1);
-  // two places, because one is coarse enough to move the wpm it is meant to explain
+  // two places, because one is coarse enough to move the speed it is meant to explain
   const seconds = run?.seconds.toFixed(2);
-  const exact = !run || ((timed! / 5 / Number(seconds)) * 60).toFixed(1) === run.wpm.toFixed(1);
+  const perMinute = run && (timed! / Number(seconds)) * 60;
+
+  // characters a minute need no word to divide by, so that term leaves the sum
+  const parts: Part[] = cpm
+    ? [
+      { figure: timed?.toString(), caption: t('metrics.formula.rightLessOne') },
+      '÷',
+      { figure: seconds && format(Number(seconds), 2), caption: t('metrics.formula.seconds') },
+      '×',
+      { figure: '60', caption: t('metrics.formula.perMinute') },
+      equals(!run || Math.round(perMinute!) === Math.round(run.wpm * CHARS_PER_WORD)),
+      { figure: run ? format(run.wpm * CHARS_PER_WORD, 0) : undefined, caption: t('metrics.formula.speed') },
+    ]
+    : [
+      { figure: timed?.toString(), caption: t('metrics.formula.rightLessOne') },
+      '÷',
+      // a figure even before the first run, as the 60 is: the terms that never change
+      { figure: String(CHARS_PER_WORD), caption: t('metrics.formula.perWord') },
+      '÷',
+      { figure: seconds && format(Number(seconds), 2), caption: t('metrics.formula.seconds') },
+      '×',
+      { figure: '60', caption: t('metrics.formula.perMinute') },
+      equals(!run || (perMinute! / CHARS_PER_WORD).toFixed(1) === run.wpm.toFixed(1)),
+      { figure: run ? format(run.wpm, 1) : undefined, caption: t('metrics.formula.speed') },
+    ];
 
   return (
     <>
-      <Formula
-        parts={[
-          { figure: timed?.toString(), caption: 'right keys − 1' },
-          '÷',
-          // a figure even before the first run, as the 60 is: the terms that never change
-          { figure: '5', caption: 'per word' },
-          '÷',
-          { figure: seconds, caption: 'seconds' },
-          '×',
-          { figure: '60', caption: 'per minute' },
-          equals(exact),
-          { figure: run?.wpm.toFixed(1), caption: 'wpm' },
-        ]}
-      />
-      <p className={styles.note}>
-        Five keys make a word, spaces included. The clock starts on your first key, so that one
-        took no time and is left out. Time away from the line, and anything past five seconds of
-        a pause, doesn’t count either.
-      </p>
+      <Formula parts={parts} />
+      <p className={styles.note}>{t('metrics.speedNote')}</p>
       <ArrowNote trend={trend} note={note} unit={unit} />
     </>
   );
 };
 
-export const accuracyHint = ({
-  run, trend, note, unit,
-}: HintContext) => (
-  <>
-    <Formula
-      parts={[
-        { figure: run?.landed.toString(), caption: 'right' },
-        '÷',
-        { figure: run?.typed.toString(), caption: 'keys pressed' },
-        '=',
-        { figure: run ? percent(run.accuracy) : undefined, caption: 'accuracy' },
-      ]}
-    />
-    <p className={styles.note}>
-      Every key counts, spaces too, and every wrong one counts against you.
-    </p>
-    <ArrowNote trend={trend} note={note} unit={unit} />
-  </>
-);
-
-export const scoreHint = ({
+export const AccuracyHint = ({
   run, trend, note, unit,
 }: HintContext) => {
+  const { t } = useTranslation();
+  const { formatPercent } = useFigures();
+
+  return (
+    <>
+      <Formula
+        parts={[
+          { figure: run?.landed.toString(), caption: t('metrics.formula.right') },
+          '÷',
+          { figure: run?.typed.toString(), caption: t('metrics.formula.pressed') },
+          '=',
+          { figure: run ? formatPercent(run.accuracy) : undefined, caption: t('metrics.formula.accuracy') },
+        ]}
+      />
+      <p className={styles.note}>{t('metrics.accuracyNote')}</p>
+      <ArrowNote trend={trend} note={note} unit={unit} />
+    </>
+  );
+};
+
+export const ScoreHint = ({
+  run, trend, note, unit,
+}: HintContext) => {
+  const { t } = useTranslation();
+  const { format } = useFigures();
+
+  // the score is reckoned in wpm whatever the locale reads speed in, so the sum says so
   const wpm = run?.wpm.toFixed(2);
   const accuracy = run?.accuracy.toFixed(2);
   const product = run && (run.words * Number(wpm) * Number(accuracy)) / 100;
@@ -129,28 +165,24 @@ export const scoreHint = ({
     <>
       <Formula
         parts={[
-          { figure: run?.words.toFixed(1), caption: 'right keys ÷ 5, two lines at most' },
+          { figure: run ? format(run.words, 1) : undefined, caption: t('metrics.formula.words') },
           '×',
-          { figure: wpm, caption: 'wpm' },
+          { figure: wpm && format(Number(wpm), 2), caption: t('metrics.formula.wpm') },
           '×',
-          { figure: accuracy === undefined ? undefined : `${accuracy}%`, caption: 'accuracy' },
+          { figure: accuracy && `${format(Number(accuracy), 2)}%`, caption: t('metrics.formula.accuracy') },
           equals(exact),
-          { figure: run?.score.toString(), caption: 'score' },
+          { figure: run?.score.toString(), caption: t('metrics.formula.score') },
         ]}
       />
       {/* scoreOf in constants/metrics.ts: 0.9 cubed is 0.73 and 0.8 cubed is 0.51 */}
-      <p className={styles.note}>
-        Accuracy counts three times, since the first two only count keys you got right: 90%
-        accurate earns about three quarters of the points, 80% barely half. A longer lesson
-        counts as two lines here, so the score compares from the first level to the last.
-      </p>
+      <p className={styles.note}>{t('metrics.scoreNote')}</p>
       <ArrowNote trend={trend} note={note} unit={unit} />
     </>
   );
 };
 
-export const passagesHint = (
-  <p className={styles.note}>
-    Passages finished since you opened Practice. It only goes up, so it has no arrow.
-  </p>
-);
+export const PassagesHint = () => {
+  const { t } = useTranslation();
+
+  return <p className={styles.note}>{t('metrics.passagesNote')}</p>;
+};

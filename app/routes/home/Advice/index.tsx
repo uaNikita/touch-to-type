@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import Link from 'components/Link';
 import { guideHref } from 'constants/guide';
 
@@ -11,16 +13,20 @@ import styles from './advice.module.scss';
 //
 // advice that a study backs ends on a link to the section of /guide that names it: the advice
 // is the friend beside you, and the guide is where they got it from
-const Advice = ({ text, why }: AdviceProps) => (
-  <p className={styles.root}>
-    {text}
-    {why && (
-      <>
-        {' '}
-        <Link className={styles.why} to={guideHref(why)}>The research</Link>
-      </>
-    )}
-  </p>
-);
+const Advice = ({ text, why }: AdviceProps) => {
+  const { t } = useTranslation();
+
+  return (
+    <p className={styles.root}>
+      {text}
+      {why && (
+        <>
+          {' '}
+          <Link className={styles.why} to={guideHref(why)}>{t('advice.why')}</Link>
+        </>
+      )}
+    </p>
+  );
+};
 
 export default Advice;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 
 import { useSelector } from 'store/react';
@@ -40,6 +41,8 @@ const designs: Record<Keypad['design'], string> = {
 const HINT_DELAY_MS = 2 * REACH_TARGET_MS;
 
 const KeyPad = ({ settings = true }: KeypadProps) => {
+  const { t } = useTranslation();
+
   const {
     keys,
     pressedKeys,
@@ -147,7 +150,7 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
   return (
     <div className={styles.column}>
       {settings && (
-        <ContextualSettings title="Keyboard hints" onToggle={setSettingsOpen}>
+        <ContextualSettings title={t('surface.keypadSettings')} onToggle={setSettingsOpen}>
           <KeypadSettings />
         </ContextualSettings>
       )}

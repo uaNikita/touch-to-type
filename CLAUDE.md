@@ -1225,8 +1225,8 @@ three** — the voice, and how each is built. `/guide` is how to practise, and e
 is a study's — named in a comment in the route module rather than on the page, which is advice
 and not a paper; its card ids live in `constants/guide.ts` because the Learn advice links into
 them. Two rules from the skill reach further than the pages: `/help`'s section
-ids are a contract with the mode names, because `ModeHead` builds the only link to it as
-`/help#<name lowercased>`; and **a column that holds something about a person is a paragraph on
+ids are a contract with the modes, because `ModeHead` builds the only link to it as
+`/help#<mode>` — the id, not the name, which is a word in the visitor's language; and **a column that holds something about a person is a paragraph on
 `/privacy`**, which is why adding one without touching that page is how it comes to be untrue.
 Every number in `/help` is the number a constant actually uses, so a threshold changed is a
 sentence to change.

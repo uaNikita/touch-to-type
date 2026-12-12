@@ -25,5 +25,126 @@
     "title": "Page not found",
     "text": "The address may have a typo in it, or the page is no longer here.",
     "back": "Back to <home>your lesson</home>."
+  },
+  "mode": {
+    "how": "how it works",
+    "practice": "Real passages, one after another"
+  },
+  "surface": {
+    "veil": "Click or press Enter to activate…",
+    "line": "Typing line",
+    "lineSettings": "How the text looks",
+    "keypadSettings": "Keyboard hints"
+  },
+  "advice": {
+    "why": "The research"
+  },
+  "lessonNotes": {
+    "combinations": "Combinations lesson. The letter combinations you type most, and the ones that trip you up."
+  },
+  "practice": {
+    "failed": "The next passage did not come through. Reload the page to ask for another one.",
+    "empty": "There is nothing in the catalogue for this keyboard yet."
+  },
+  "metrics": {
+    "speed": "Speed, wpm",
+    "accuracy": "Accuracy",
+    "score": "Score",
+    "passages": "Passages",
+    "arrow": {
+      "lesson_one": "The arrow compares your last {{count}} lesson with the one before it.",
+      "lesson_other": "The arrow compares your last {{count}} lessons with the {{count}} before them.",
+      "passage_one": "The arrow compares your last {{count}} passage with the one before it.",
+      "passage_other": "The arrow compares your last {{count}} passages with the {{count}} before them."
+    },
+    "arrowSoon": {
+      "lesson_one": "After {{count}} lesson an arrow turns up: your latest {{half}} against the {{half}} before them.",
+      "lesson_other": "After {{count}} lessons an arrow turns up: your latest {{half}} against the {{half}} before them.",
+      "passage_one": "After {{count}} passage an arrow turns up: your latest {{half}} against the {{half}} before them.",
+      "passage_other": "After {{count}} passages an arrow turns up: your latest {{half}} against the {{half}} before them."
+    },
+    "offRecord": "This lesson stays out of the arrow and your statistics, because a drill flatters speed. The arrow is back after your next lesson of words.",
+    "formula": {
+      "rightLessOne": "right keys − 1",
+      "perWord": "per word",
+      "seconds": "seconds",
+      "perMinute": "per minute",
+      "speed": "wpm",
+      "right": "right",
+      "pressed": "keys pressed",
+      "accuracy": "accuracy",
+      "words": "right keys ÷ 5, two lines at most",
+      "wpm": "wpm",
+      "score": "score"
+    },
+    "speedNote": "Five keys make a word, spaces included. The clock starts on your first key, so that one took no time and is left out. Time away from the line, and anything past five seconds of a pause, doesn’t count either.",
+    "accuracyNote": "Every key counts, spaces too, and every wrong one counts against you.",
+    "scoreNote": "Accuracy counts three times, since the first two only count keys you got right: 90% accurate earns about three quarters of the points, 80% barely half. A longer lesson counts as two lines here, so the score compares from the first level to the last.",
+    "passagesNote": "Passages finished since you opened Practice. It only goes up, so it has no arrow."
+  },
+  "marks": {
+    "capitals": "capitals",
+    "fullStop": "full stop",
+    "comma": "comma",
+    "apostrophe": "apostrophe",
+    "hyphen": "hyphen",
+    "questionMark": "question mark"
+  },
+  "progress": {
+    "accuracy": "Recent accuracy",
+    "reach": "Time to reach",
+    "typed": "Typed",
+    "missed": "Missed",
+    "ms": "{{ms}} ms",
+    "untimedShift": "never timed — it takes Shift",
+    "untimed": "not timed yet",
+    "locked": "locked",
+    "next": "next",
+    "new": "new",
+    "opensAt": "Opens at level {{level}}.",
+    "opensNext": "Opens when every letter before it reaches {{threshold}}.",
+    "notTyped": "Not typed yet. Your lessons lean on it until it reaches {{threshold}}.",
+    "heldBySamples_one": "Held down until you have typed it {{count}} time — {{left}} to go.",
+    "heldBySamples_other": "Held down until you have typed it {{count}} times — {{left}} to go.",
+    "heldByTime": "Held down by its time: about {{ms}} ms to reach, where under {{target}} counts in full."
+  },
+  "newLetter": {
+    "level": "Level {{level}} of {{max}}",
+    "letters_one": "{{names}} is open",
+    "letters_other": "{{names}} are open",
+    "mark": "The {{name}} is open",
+    "capitals": "Capitals are open",
+    "the": "the {{name}}",
+    "lastLetter": "That was the last letter: the whole alphabet is open. Next come {{marks}}, one level each.",
+    "lastOne": "That was the last one: everything is open. From here every lesson drills whatever is weakest.",
+    "finger": "Finger",
+    "inLessons": "In lessons",
+    "newWords": "New words",
+    "start": "Type it",
+    "capitalsReach": "Pinky finger on Shift — the hand that is not typing the letter",
+    "hand": {
+      "left": "Left",
+      "right": "Right"
+    },
+    "fingers": {
+      "index": "index finger",
+      "middle": "middle finger",
+      "ring": "ring finger",
+      "pinky": "pinky finger",
+      "thumb": "thumb"
+    },
+    "handFinger": "{{hand}} {{finger}}",
+    "rows": {
+      "top": "top row",
+      "middle": "home row",
+      "bottom": "bottom row"
+    },
+    "withShift": "with Shift",
+    "where": {
+      "capitals": "The first word of a sentence, and now and then another",
+      "fullStop": "The end of a sentence — and the word after it starts with a capital",
+      "comma": "After a word, now and then",
+      "questionMark": "The end of a sentence, now and then"
+    }
   }
 }

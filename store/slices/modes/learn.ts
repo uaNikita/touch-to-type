@@ -23,7 +23,7 @@ import {
 } from 'constants/learn';
 import type { LearnProgress, LetterTally, ProgressByLanguage } from 'constants/learn';
 import { LESSON_KINDS, OPENING_KIND, lessonNote, pickLessonKind } from 'constants/lessonKinds';
-import type { LessonKind } from 'constants/lessonKinds';
+import type { AnnouncedKind, LessonKind } from 'constants/lessonKinds';
 import { metricsOf, scoreOf, withRun } from 'constants/metrics';
 import type { Run, RunMetrics } from 'constants/metrics';
 import type { KeyboardName, LanguageName } from 'constants/languages/types';
@@ -39,7 +39,8 @@ const initialState = (): LearnState => _.cloneDeep(defaults.learn);
 // a lesson as it is dealt: what kind it is, what the page says as it opens, and the text
 export interface Lesson {
   kind: LessonKind;
-  note: string | null;
+  // which kind's message the page says as the lesson opens: the words are constants/i18n's
+  note: AnnouncedKind | null;
   text: string;
 }
 

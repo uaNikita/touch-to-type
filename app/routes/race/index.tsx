@@ -504,7 +504,7 @@ class Track extends Component<TrackProps, TrackState> {
     return (
       <>
         <ModeHead
-          name="Race"
+          mode="race"
           aside={(
             <div className={styles.state}>
               {this.waiting()}
@@ -636,7 +636,7 @@ const Race = () => {
   if (error) {
     return (
       <>
-        <ModeHead name="Race">The faster you type, the faster your animal runs</ModeHead>
+        <ModeHead mode="race">The faster you type, the faster your animal runs</ModeHead>
 
         <div className={styles.refused}>
           <p className={styles.error}>{error}.</p>

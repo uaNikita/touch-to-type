@@ -34,7 +34,8 @@ const Delta = ({ value, format }: { value: number; format: (value: number) => st
   const rounded = format(Math.abs(value));
 
   // a change too small to show at the tile's own precision is not a change worth an arrow
-  if (Number(rounded.replace(/[^\d.]/g, '')) === 0) {
+  // — read as its digits alone, since the decimal mark is the locale's
+  if (Number(rounded.replace(/\D/g, '')) === 0) {
     return null;
   }
 

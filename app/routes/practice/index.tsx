@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFetcher } from 'react-router';
 import _ from 'lodash';
@@ -27,17 +28,21 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.practice);
 // the root, which takes the header and the whole page with it. the mode is what broke, so the
 // mode is what says so, and reloading is honestly the whole of the recovery: the run in the
 // store is a run in progress and there is nothing of it worth keeping
-export const ErrorBoundary = () => (
-  <>
-    <ModeHead name="Practice">Real passages, one after another</ModeHead>
+export const ErrorBoundary = () => {
+  const { t } = useTranslation();
 
-    <p className={styles.failed}>
-      The next passage did not come through. Reload the page to ask for another one.
-    </p>
-  </>
-);
+  return (
+    <>
+      <ModeHead mode="practice">{t('mode.practice')}</ModeHead>
+
+      <p className={styles.failed}>{t('practice.failed')}</p>
+    </>
+  );
+};
 
 const Practice = () => {
+  const { t } = useTranslation();
+
   const {
     id, typed, rest, keyboard, tip,
   } = useSelector(({ practice, user, learn }) => ({
@@ -110,12 +115,12 @@ const Practice = () => {
   // nothing to type yet: either the catalogue is still answering, or it has answered and had
   // nothing for this layout — which is not a failure and not a wait
   const waiting: ReactNode = (fetcher.state === 'idle' && fetcher.data === null)
-    ? 'There is nothing in the catalogue for this keyboard yet.'
+    ? t('practice.empty')
     : <Loader size="30" />;
 
   return (
     <>
-      <ModeHead name="Practice">Real passages, one after another</ModeHead>
+      <ModeHead mode="practice">{t('mode.practice')}</ModeHead>
 
       <Actions statistic={<Metrics />} />
 

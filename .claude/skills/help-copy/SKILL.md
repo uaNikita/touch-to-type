@@ -133,10 +133,11 @@ ways in; the page ends with a lesson and a link back to `/help`.
 
 **`/help` is where every rule a mode does not state on screen is written out**, which is what
 lets a typing screen stay empty: `ModeHead` carries the only link to it and builds the target as
-`/help#<name lowercased>`, so `app/routes/help/`'s section ids (`learn` · `practice` · `race`,
-plus `modes` · `basics` · `numbers` · `settings` · `stats` · `account`) are a contract with the
-mode names rather than decoration. Rename a mode on one side only and the link still resolves —
-it just lands at the top of the page. `components/Contents` is the rail down the side, and it
+`/help#<mode>` — its id (`learn` · `practice` · `race`) rather than its name, which is a word in
+the visitor's language. So `app/routes/help/`'s section ids (those three, plus `modes` · `basics` ·
+`numbers` · `settings` · `stats` · `account`) are a contract with the modes rather than
+decoration. Rename a section on one side only and the link still resolves — it just lands at the
+top of the page. `components/Contents` is the rail down the side, and it
 draws whatever list the page hands it — `SECTIONS` at the top of the route module, beside the
 markup it describes, and only kept in step with it by hand: a section added to one and not the
 other is invisible in the rail. It is also the one

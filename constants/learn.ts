@@ -61,15 +61,18 @@ export const COURSES: Record<LanguageName, Course> = {
   russian: course('оеаинтсрвлкмдпуяыьгзбчйхжшюцщэфъё', [CAPITALS, ',', '.', '-', '?']),
 };
 
-// what a visitor reads for a mark either course teaches, wherever the character alone would not
-// say enough
-export const MARK_NAMES: Record<string, string> = {
+// the marks either course teaches, by the name a visitor reads them by wherever the character
+// alone would not say enough. the name is `marks.<id>` in constants/i18n, since a character like
+// `.` cannot be a key there — the dot is what nests one
+export type MarkId = 'capitals' | 'fullStop' | 'comma' | 'apostrophe' | 'hyphen' | 'questionMark';
+
+export const MARK_IDS: Partial<Record<string, MarkId>> = {
   [CAPITALS]: 'capitals',
-  '.': 'full stop',
+  '.': 'fullStop',
   ',': 'comma',
   '\'': 'apostrophe',
   '-': 'hyphen',
-  '?': 'question mark',
+  '?': 'questionMark',
 };
 
 // what typing a character asks of the curriculum: a capital is its letter and Shift together, and

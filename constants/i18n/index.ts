@@ -36,3 +36,22 @@ const instances = Object.fromEntries(LOCALES.map(locale => {
 })) as Record<Locale, i18n>;
 
 export const i18nFor = (locale: Locale) => instances[locale];
+
+// what Intl is asked for. the english here is british — "practise", "full stop" — and a list of
+// three then has no comma before its "and"
+const INTL: Record<Locale, string> = { en: 'en-GB', ru: 'ru' };
+
+export const listOf = (locale: Locale, items: string[]) => (
+  new Intl.ListFormat(INTL[locale], { type: 'conjunction' }).format(items)
+);
+
+// a figure to so many places, with the locale's own decimal mark: 97.50 in english, 97,50 in
+// russian. no grouping, since a figure on a tile is never large enough to want it
+export const fixed = (locale: Locale, value: number, digits: number) => value.toLocaleString(
+  INTL[locale],
+  { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false },
+);
+
+// the unit a speed is read out in. russian tutors count characters a minute, and somebody used
+// to one would read words a minute as a fifth of their speed. every run is still kept in wpm
+export const SPEED_UNIT: Record<Locale, 'wpm' | 'cpm'> = { en: 'wpm', ru: 'cpm' };

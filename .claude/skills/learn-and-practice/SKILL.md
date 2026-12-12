@@ -169,8 +169,8 @@ other does not compile.
 not written to `typing_sessions`. The reason is that a drill flatters speed — `ed ed ed` comes
 quicker than words — so, mixed in at random, it would move the arrow and `/statistic` with no
 change in the typing. The tiles read the lesson out of `learn.offRecord` with no arrow, until a
-recorded one finishes. A kind's `note` is what the page says as one opens, through the global
-message toast — one line naming the lesson, since a toast is glanced at. The lesson right after a
+recorded one finishes. A kind that is `announced` has a line said as one opens — `lessonNotes.<kind>` in
+`constants/i18n`, through the global message toast — one line naming the lesson, since a toast is glanced at. The lesson right after a
 letter opens says nothing: the `NewLetter` card is up then, and a toast under it was one
 announcement too many. The page says it rather than the store, because every document request builds a lesson and only
 `/` should speak for it.
@@ -213,10 +213,13 @@ a weak mark is boosted like a weak letter, and the focus mark takes `FOCUS_SHARE
 words — it has no words of its own for the focus half, which is why the word pool is not split
 for it. A lesson opening one of those four has no joins to drill, so it falls back to words.
 
-**The metrics panel reports the last finished lesson, not a live reading** — speed in wpm,
-accuracy, and a score, each with an arrow for the trend. A lesson is the unit of work in this
+**The metrics panel reports the last finished lesson, not a live reading** — speed, accuracy
+and a score, each with an arrow for the trend. A lesson is the unit of work in this
 mode, so it is the unit worth comparing; a live score would climb through the lesson and its
-arrow would say nothing until the end.
+arrow would say nothing until the end. **Speed is kept in wpm and read out in the locale's unit**:
+characters a minute in russian (`SPEED_UNIT` in `constants/i18n`, wpm × `CHARS_PER_WORD`), since
+that is what russian tutors show and wpm would read as a fifth of the visitor's speed. The hint
+under the tile then drops its ÷ 5, and the score's sum says its speed is зн/мин ÷ 5.
 
 **Finished runs are kept as `history`, oldest first and at most `HISTORY_RUNS` (20)**; the tiles
 read the last one and `trendOf` reads the arrow off the rest. **The arrow is a trend rather than

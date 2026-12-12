@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useActions } from 'store/react';
 import useTypingLoop from 'components/useTypingLoop';
@@ -37,6 +38,8 @@ interface TypingSurfaceProps {
 const TypingSurface = ({
   onType, enabled = true, label = 'Typing area', onAway, veilNote, className, children,
 }: TypingSurfaceProps) => {
+  const { t } = useTranslation();
+
   const { surfaceProps, veiled } = useTypingLoop(onType, { enabled, label, onAway });
   const { setVeiled } = useActions();
 
@@ -69,7 +72,7 @@ const TypingSurface = ({
         <span className={styles.veil}>
           <span className={styles.panel}>
             {veilNote && <span className={styles.note}>{veilNote}</span>}
-            <span>Click or press Enter to activate…</span>
+            <span>{t('surface.veil')}</span>
           </span>
         </span>
       )}

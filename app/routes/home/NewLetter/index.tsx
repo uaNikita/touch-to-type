@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
 import classNames from 'classnames';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import { useSelector } from 'store/react';
 import Button from 'components/Button';
 import Modal from 'components/Modal';
 import {
-  CAPITALS, COURSES, MARK_NAMES, lettersForLevel, unitsOf,
+  CAPITALS, COURSES, MARK_IDS, lettersForLevel, unitsOf,
 } from 'constants/learn';
+import { listOf } from 'constants/i18n';
 import { languageOf } from 'constants/languages';
 import type { Key, LanguageName, Row } from 'constants/languages/types';
 import { wordsForLetters } from 'utils/generateLearnLesson';
+import { useLocale } from 'components/useLocale';
 
 import styles from './new-letter.module.scss';
 
@@ -17,13 +21,11 @@ import styles from './new-letter.module.scss';
 // on a real board, in keys — which is what makes the drawing read as a keyboard at a glance
 const ROWS: [Row, number][] = [['top', 0], ['middle', 0.25], ['bottom', 0.75]];
 
-const ROW_NAMES: Record<Row, string> = { top: 'top row', middle: 'home row', bottom: 'bottom row' };
-
 // which finger reaches it, said the way a visitor would look for it on their own hands. a mark
 // sits outside the three rows a touch typist reaches, so it has no row to name
-const reachOf = (character: string, keys: Key[]) => {
+const reachOf = (t: TFunction, character: string, keys: Key[]) => {
   if (character === CAPITALS) {
-    return 'Pinky finger on Shift — the hand that is not typing the letter';
+    return t('newLetter.capitalsReach');
   }
 
   const key = keys.find(({ key: own }) => own === character)
@@ -34,18 +36,23 @@ const reachOf = (character: string, keys: Key[]) => {
   }
 
   return [
-    `${key.hand === 'left' ? 'Left' : 'Right'} ${key.finger} finger`,
-    key.row && ROW_NAMES[key.row],
-    key.key !== character && 'with Shift',
+    t('newLetter.handFinger', {
+      hand: t(`newLetter.hand.${key.hand}`),
+      finger: t(`newLetter.fingers.${key.finger}`),
+    }),
+    key.row && t(`newLetter.rows.${key.row}`),
+    key.key !== character && t('newLetter.withShift'),
   ].filter(Boolean).join(', ');
 };
 
-// where a mark that sits on a word turns up, since there are no words of its own to show for it
-const WHERE: Record<string, string> = {
-  [CAPITALS]: 'The first word of a sentence, and now and then another',
-  '.': 'The end of a sentence — and the word after it starts with a capital',
-  ',': 'After a word, now and then',
-  '?': 'The end of a sentence, now and then',
+// where a mark that sits on a word turns up, since there are no words of its own to show for it.
+// the apostrophe and the hyphen sit inside a word, which the words on the card already show
+const WHERE = ['capitals', 'fullStop', 'comma', 'questionMark'] as const;
+
+const whereOf = (t: TFunction, character: string) => {
+  const mark = WHERE.find(id => id === MARK_IDS[character]);
+
+  return mark && t(`newLetter.where.${mark}`);
 };
 
 // a few of the words the next lessons are drawn from: they carry a new letter and nothing that
@@ -60,30 +67,31 @@ const wordsWith = (
   .toSorted((a, b) => b.length - a.length)
   .slice(0, 4);
 
-// the two cards with something to say beyond the letter. the rule that opened it is /help's to
-// explain — said on every card it was the same sentence twenty-one times
-const lastLetter = (marks: string[]) => {
-  const next = and(marks.map(nameOf));
+// what a sentence calls it: a letter by its capital, a mark by its name — "the full stop", where
+// english wants the article and russian has none to want
+const nameOf = (t: TFunction, character: string) => {
+  const mark = MARK_IDS[character];
 
-  return 'That was the last letter: the whole alphabet is open. '
-    + `${next[0].toUpperCase()}${next.slice(1)} come next, one level each.`;
-};
-
-const LAST_ONE = 'That was the last one: everything is open. From here every lesson drills '
-  + 'whatever is weakest.';
-
-// what the title calls it: a letter by its capital, a mark by its name
-const nameOf = (character: string) => {
-  if (character === CAPITALS) {
-    return MARK_NAMES[character];
+  if (!mark) {
+    return character.toUpperCase();
   }
 
-  return MARK_NAMES[character] ? `the ${MARK_NAMES[character]}` : character.toUpperCase();
+  return mark === 'capitals' ? t('marks.capitals') : t('newLetter.the', { name: t(`marks.${mark}`) });
 };
 
-const and = (items: string[]) => (items.length > 1
-  ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
-  : items[0]);
+// the heading. one mark has a sentence of its own, since its name is not a letter's and in
+// russian its gender is not either
+const headingOf = (t: TFunction, names: string, opened: string[]) => {
+  const mark = opened.length === 1 ? MARK_IDS[opened[0]] : undefined;
+
+  if (mark === 'capitals') {
+    return t('newLetter.capitals');
+  }
+
+  return mark
+    ? t('newLetter.mark', { name: t(`marks.${mark}`) })
+    : t('newLetter.letters', { count: opened.length, names });
+};
 
 interface CardProps {
   language: LanguageName;
@@ -96,26 +104,31 @@ interface CardProps {
 const Card = ({
   language, opened, level, keys, onClose,
 }: CardProps) => {
+  const { t } = useTranslation();
+  const locale = useLocale();
+
   const { alphabet, marks, maxLevel } = COURSES[language];
   const open = lettersForLevel(level, language);
   const capitals = opened.map(character => character.toUpperCase());
   const words = wordsWith(language, opened, open);
   const one = opened.length === 1;
 
-  const names = opened.map(nameOf);
-  const plural = !one || opened[0] === CAPITALS;
-  const title = `${and(names)} ${plural ? 'are' : 'is'} open`;
-  const heading = title[0].toUpperCase() + title.slice(1);
+  const names = listOf(locale, opened.map(character => nameOf(t, character)));
+  const heading = headingOf(t, names, opened);
 
-  const where = one ? WHERE[opened[0]] : undefined;
+  const where = one ? whereOf(t, opened[0]) : undefined;
 
+  // the two cards with something to say beyond the letter. the rule that opened it is /help's to
+  // explain — said on every card it was the same sentence twenty-one times
   let text = null;
 
   if (level >= maxLevel) {
-    text = LAST_ONE;
+    text = t('newLetter.lastOne');
   }
   else if (opened.includes(alphabet[alphabet.length - 1])) {
-    text = lastLetter(marks);
+    text = t('newLetter.lastLetter', {
+      marks: listOf(locale, marks.map(character => nameOf(t, character))),
+    });
   }
 
   // the board's letter keys, row by row, in the order the layout lists them
@@ -182,18 +195,18 @@ const Card = ({
         </div>
 
         <div className={styles.message}>
-          <p className={styles.kicker}>{`Level ${level} of ${maxLevel}`}</p>
+          <p className={styles.kicker}>{t('newLetter.level', { level, max: maxLevel })}</p>
           <h2 className={styles.title}>{heading}</h2>
 
           {text && <p className={styles.text}>{text}</p>}
 
           <dl className={styles.facts}>
             {opened.map(character => {
-              const reach = reachOf(character, keys);
+              const reach = reachOf(t, character, keys);
 
               return reach && (
                 <div key={character} className={styles.fact}>
-                  <dt>{one ? 'Finger' : character.toUpperCase()}</dt>
+                  <dt>{one ? t('newLetter.finger') : character.toUpperCase()}</dt>
                   <dd>{reach}</dd>
                 </div>
               );
@@ -201,21 +214,21 @@ const Card = ({
 
             {where && (
               <div className={styles.fact}>
-                <dt>In lessons</dt>
+                <dt>{t('newLetter.inLessons')}</dt>
                 <dd>{where}</dd>
               </div>
             )}
 
             {words.length > 0 && (
               <div className={styles.fact}>
-                <dt>New words</dt>
+                <dt>{t('newLetter.newWords')}</dt>
                 <dd>{words.join(' · ')}</dd>
               </div>
             )}
           </dl>
 
           <div className={styles.actions}>
-            <Button type="button" onClick={onClose}>Type it</Button>
+            <Button type="button" onClick={onClose}>{t('newLetter.start')}</Button>
           </div>
         </div>
       </div>
