@@ -2,9 +2,10 @@ import { ChartNoAxesColumn, Flag, GraduationCap, Keyboard, Settings } from 'luci
 
 import type { ComponentType } from 'react';
 
+// `name` is a key under `nav` in constants/i18n: the header reads it in the visitor's language
 export interface Section {
   to: string;
-  label: string;
+  name: 'learn' | 'practice' | 'race' | 'stats' | 'options';
   Icon: ComponentType;
 }
 
@@ -16,12 +17,12 @@ export interface Section {
 // unoffered at its own url. The game is gone and the two are one section again: Race is the
 // race, unfinished as it is
 export const sections: Section[] = [
-  { to: '/', label: 'Learn', Icon: GraduationCap },
-  { to: '/practice', label: 'Practice', Icon: Keyboard },
-  { to: '/race', label: 'Race', Icon: Flag },
-  { to: '/statistic', label: 'Stats', Icon: ChartNoAxesColumn },
+  { to: '/', name: 'learn', Icon: GraduationCap },
+  { to: '/practice', name: 'practice', Icon: Keyboard },
+  { to: '/race', name: 'race', Icon: Flag },
+  { to: '/statistic', name: 'stats', Icon: ChartNoAxesColumn },
 ];
 
 // not one of them: the options page is chrome, which is what a gear says and a labelled tab
 // would not
-export const options: Section = { to: '/options', label: 'Options', Icon: Settings };
+export const options: Section = { to: '/options', name: 'options', Icon: Settings };

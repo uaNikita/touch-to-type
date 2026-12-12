@@ -635,7 +635,7 @@ than in `store/react.tsx` because react is not its only caller — `store/bootst
 a mode's clear action and has to get the same bag. Every domain that moves out is one line
 beside those two; `useActions()` keeps whatever has not moved yet.
 
-**Most components are functions; six classes are left, and none has a container** — `Email`,
+**Most components are functions; five classes are left, and none has a container** —
 `RenderField`, `Slider`, `DeleteAccount`, `DayPickerField` and `Track`. `Track`,
 in `routes/race`, is the one that should stay a class: it is imperative in a way hooks would only
 disguise — a socket that carries the whole race state, and

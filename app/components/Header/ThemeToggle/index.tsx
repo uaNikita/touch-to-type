@@ -1,5 +1,6 @@
 import { useActions, useSelector } from 'store/react';
 import { Moon, Sun } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import styles from './theme-toggle.module.scss';
 
@@ -11,19 +12,22 @@ import styles from './theme-toggle.module.scss';
 // the server able to paint <html> with the right theme before the first byte; the dom write
 // that follows the click is in root.tsx, since <html> is above the tree this renders in
 const ThemeToggle = () => {
+  const { t } = useTranslation();
+
   const theme = useSelector(({ user }) => user.theme);
 
   const { processSetUserSettings } = useActions();
 
   const next = theme === 'dark' ? 'light' : 'dark';
+  const label = t(`header.theme.${next}`);
 
   return (
     <button
       type="button"
       className={`icon-button icon-button_boxed ${styles.root}`}
       onClick={() => processSetUserSettings({ theme: next })}
-      title={`Switch to the ${next} theme`}
-      aria-label={`Switch to the ${next} theme`}
+      title={label}
+      aria-label={label}
     >
       {theme === 'dark' ? <Sun /> : <Moon />}
     </button>

@@ -1,21 +1,23 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
+import { useTranslation } from 'react-i18next';
 
 import Link from '../../../Link';
 import { useSelector } from 'store/react';
+import { barePath } from 'utils/locale';
 
 import styles from './personal-menu.module.scss';
 
 // the sign-out page signs out on arrival only when it is handed this, so the menu is the one way
 // a single click does it — a link from anywhere else gets a button to press first
-const personal = [
+const personal: { pathname: string; text: 'settings' | 'signOut'; state?: object }[] = [
   {
     pathname: '/settings',
-    text: 'Settings',
+    text: 'settings',
   },
   {
     pathname: '/authorization/sign-out',
-    text: 'Sign out',
+    text: 'signOut',
     state: { signOut: true },
   },
 ];
@@ -25,6 +27,8 @@ const PersonalMenu = () => {
     email: user.email,
     name: user.name,
   }));
+
+  const { t } = useTranslation();
 
   const [menuOpened, setMenuOpened] = useState(false);
 
@@ -65,15 +69,15 @@ const PersonalMenu = () => {
       className: styles.item,
     };
 
-    return re.test(currentPathname)
+    return re.test(barePath(currentPathname))
       ? (
         <span key={pathname} {...linkProps}>
-          {text}
+          {t(`header.${text}`)}
         </span>
       )
       : (
         <Link key={pathname} {...linkProps} to={pathname} state={state}>
-          {text}
+          {t(`header.${text}`)}
         </Link>
       );
   });

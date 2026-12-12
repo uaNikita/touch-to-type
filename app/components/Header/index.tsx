@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import Logo from 'components/Logo';
 import NavLink from 'components/NavLink';
 import UserMenu from './UserMenu';
@@ -11,7 +13,9 @@ import styles from './header.module.scss';
 // here, on the home page only, marking the mode the visitor was last in — it was the only
 // thing that ever read a stored `user.mode`, and it went when the column did
 const Header = () => {
-  const items = sections.map(({ to, label, Icon }) => (
+  const { t } = useTranslation();
+
+  const items = sections.map(({ to, name, Icon }) => (
     <NavLink
       key={to}
       className={styles.item}
@@ -20,7 +24,7 @@ const Header = () => {
     >
       <Icon />
 
-      <span>{label}</span>
+      <span>{t(`nav.${name}`)}</span>
     </NavLink>
   ));
 
@@ -44,7 +48,7 @@ const Header = () => {
       >
         <options.Icon />
 
-        <span className={styles.assistive}>{options.label}</span>
+        <span className={styles.assistive}>{t(`nav.${options.name}`)}</span>
       </NavLink>
 
       <UserMenu />

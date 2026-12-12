@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import Link from '../../Link';
 import { useSelector } from 'store/react';
 import PersonalMenu from './PersonalMenu';
@@ -11,10 +13,11 @@ const UserMenu = () => {
   // the session is an httpOnly cookie now, so there is no token here to look for — being
   // signed in is having been hydrated with an account
   const id = useSelector(({ user }) => user.id);
+  const { t } = useTranslation();
 
   return id
     ? <PersonalMenu />
-    : <Link className={styles.signIn} to="/authorization/sign-in">Sign in</Link>;
+    : <Link className={styles.signIn} to="/authorization/sign-in">{t('header.signIn')}</Link>;
 };
 
 export default UserMenu;

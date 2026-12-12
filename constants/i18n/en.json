@@ -1,7 +1,29 @@
 {
+  "nav": {
+    "learn": "Learn",
+    "practice": "Practice",
+    "race": "Race",
+    "stats": "Stats",
+    "options": "Options"
+  },
+  "header": {
+    "theme": {
+      "light": "Switch to the light theme",
+      "dark": "Switch to the dark theme"
+    },
+    "signIn": "Sign in",
+    "settings": "Settings",
+    "signOut": "Sign out"
+  },
   "footer": {
+    "email": "Write email",
     "guide": "How to learn",
     "help": "Help",
     "privacy": "Privacy"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The address may have a typo in it, or the page is no longer here.",
+    "back": "Back to <home>your lesson</home>."
   }
 }
