@@ -1,5 +1,5 @@
 import Link from 'components/Link';
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 import Contents from 'components/Contents';
 import Email from 'components/Email';
 
@@ -10,7 +10,7 @@ import getConfig from '../../../server/config.mts';
 
 import styles from './privacy.module.scss';
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.privacy);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'privacy');
 
 // who answers for the data is a deployment fact rather than copy: it comes out of
 // CONTROLLER_NAME and CONTROLLER_ADDRESS, so somebody's postal address never lands in a

@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router';
 
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 
 import type { Route } from './+types/index';
 
@@ -10,7 +10,7 @@ import type { Route } from './+types/index';
 //
 // the chrome moved out from under it into components/AuthPage — the top row's link is
 // different on every page here, and /verify is the same screen from outside this layout
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.authorization);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'authorization');
 
 const AuthorizationLayout = () => <Outlet />;
 

@@ -1,11 +1,11 @@
 import { data } from 'react-router';
 
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 import NotFound from 'components/NotFound';
 
 import type { Route } from './+types/index';
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.notFound);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'notFound');
 
 // the page is rendered in place and the response says 404, which is what `Status` reported back
 // out through a react context before there was a loader to say it here. it is not a redirect for

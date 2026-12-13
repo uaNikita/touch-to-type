@@ -1,6 +1,6 @@
 import Link from 'components/Link';
 import { guideHref } from 'constants/guide';
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 import Contents from 'components/Contents';
 import Email from 'components/Email';
 import Keypad from 'components/Keypad';
@@ -13,7 +13,7 @@ import type { Route } from './+types/index';
 
 import styles from './help.module.scss';
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.help);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'help');
 
 // the rail's map of this page, at module level so its identity is stable — `components/Contents`
 // measures against it on every scroll and re-reads the page when it changes. every id below is

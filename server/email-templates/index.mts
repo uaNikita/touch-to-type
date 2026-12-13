@@ -41,7 +41,7 @@ import { dark, font, light } from './theme.mts';
 // the app's name, from the one place it is written down. a relative path rather than the
 // `constants` alias, because node loads this half of server/** itself and nothing rewrites
 // the prefix for it
-import { site } from '../../constants/meta.ts';
+import { site } from '../../constants/site.ts';
 
 import type { EmailTemplate, EmailTemplates } from '../types.mts';
 

@@ -13,11 +13,11 @@ import type { Refusal } from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
 import AuthPage, { AuthNav } from 'components/AuthPage';
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 
 import type { Route } from './+types/index';
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.verify);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'verify');
 
 // this page used to spend a token for both kinds of verification at once, posting it to
 // /auth/verify-token and reading a token pair and a `type` back. better-auth confirms an

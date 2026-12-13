@@ -542,5 +542,74 @@
       "password": "Confirm your password",
       "submit": "Delete my account"
     }
+  },
+  "meta": {
+    "imageAlt": "{{site}} — learn the keyboard by touch",
+    "pages": {
+      "home": {
+        "title": "{{site}} — free touch-typing tutor",
+        "description": "Learn the keyboard by touch, one letter at a time. Each level adds a letter, and every lesson is built out of the ones you are weakest on."
+      },
+      "help": {
+        "title": "Help — {{site}}",
+        "description": "How the tutor works — what each of the three modes drills, how a level is earned, what you can change while you type, and what the statistics measure."
+      },
+      "guide": {
+        "title": "How to learn to type — {{site}}",
+        "description": "What decades of research say about learning to touch type: when to look down, how long to practise, why breaks help, and what to do when your speed stops."
+      },
+      "privacy": {
+        "title": "Privacy — {{site}}",
+        "description": "What this app keeps about you — an address if you make an account, and a record of which keys you miss. No analytics, no advertising, no tracking."
+      },
+      "authorization": {
+        "title": "Authorization — {{site}}",
+        "description": "Sign in or create an account to keep your progress, settings and typing statistics across devices."
+      },
+      "signIn": {
+        "title": "Sign in — {{site}}",
+        "description": "Sign in to keep your typing progress, settings and statistics across devices."
+      },
+      "signUp": {
+        "title": "Create an account — {{site}}",
+        "description": "Create an account to keep your typing progress and statistics instead of leaving them in this browser."
+      },
+      "restoreAccess": {
+        "title": "Reset your password — {{site}}",
+        "description": "Forgotten your password? Enter the address you signed up with and a link to set a new one will be sent to it."
+      },
+      "practice": {
+        "title": "Practice — {{site}}",
+        "description": "Real passages, one after another — quotes, things worth knowing, and lines written for this app. Finish one and the next arrives on its own."
+      },
+      "race": {
+        "title": "Race — {{site}}",
+        "description": "Race other typists in real time and see who finishes the text first."
+      },
+      "laps": {
+        "title": "Your races — {{site}}",
+        "description": "Every race you have run: where you came in, how long it took, and which animal you were."
+      },
+      "options": {
+        "title": "Options — {{site}}",
+        "description": "The keyboard layout and how much the board on screen gives away, plus how the typing line is drawn."
+      },
+      "statistic": {
+        "title": "Stats — {{site}}",
+        "description": "Your speed, accuracy and session history, charted per character and per session."
+      },
+      "settings": {
+        "title": "Settings — {{site}}",
+        "description": "Your profile, your password, and everything else attached to the account."
+      },
+      "verify": {
+        "title": "Choose a new password — {{site}}",
+        "description": "Set a new password for your account from the link that was emailed to you."
+      },
+      "notFound": {
+        "title": "Page not found — {{site}}",
+        "description": "The address is mistyped, or such a page no longer exists. Head back to the tutor and carry on typing."
+      }
+    }
   }
 }

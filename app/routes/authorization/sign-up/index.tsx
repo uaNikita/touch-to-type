@@ -15,13 +15,13 @@ import RenderField from 'components/RenderField';
 import Button from 'components/Button';
 import AuthPage, { AuthNav, confirmationLanding } from 'components/AuthPage';
 import GoogleButton from 'components/AuthPage/GoogleButton';
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 
 import { googleEnabled } from '../../../../server/auth.mts';
 
 import type { Route } from './+types/index';
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.signUp);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'signUp');
 
 // see the same loader on sign-in: the button is drawn only where the provider exists
 export const loader = () => ({ google: googleEnabled });

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 import { useActions, useLearnActions, useSelector } from 'store/react';
 import { tipFor } from 'store/slices/modes/learn';
 import { adviceAt, quoteAt } from 'constants/tips';
@@ -17,7 +17,7 @@ import Progress from './Progress';
 
 import type { Route } from './+types/index';
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.home);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'home');
 
 // the learn mode, and the page `/` answers with: the first thing a visitor sees is the lesson
 // they are on, rather than a grid of tiles asking them to choose one

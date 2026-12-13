@@ -399,23 +399,24 @@ more, so moving is a `git clone` somewhere else.
 `react-helmet` is not coming back, and nothing cuts React 19's hoisted `<title>`/`<meta>`/`<link>`
 prefix off a rendered string any more.
 
-`constants/meta.ts` is the copy and the tag builder, not a route table any more: `copy` holds a
-title and a description per section, and `pageMeta(args, copy.x)` turns one into the seven or
-thirteen tags every page carries. **A route that exports no `meta` inherits its closest ancestor's**,
+`constants/meta.ts` is the tag builder, not a route table any more: the copy is a title and a
+description per section under `meta.pages` in the message files, and `pageMeta(args, 'x')` turns
+one into the seven or thirteen tags every page carries, in the language the pathname is in. **A route that exports no `meta` inherits its closest ancestor's**,
 which is what the old longest-prefix matching was for — `/authorization/sign-out` says nothing
 of its own and gets its section's.
 
-**`site` in that file is the app's name, and it is the only place it is written down for
+**`site` in `constants/site.ts` is the app's name, and it is the only place it is written down for
 anything the browser draws** — the titles, and the wordmark in `components/Logo`, which renders
 `{site}` rather than a literal. It was spelled three ways at once: `touchtotype` in the logo and
 the mail's mark (which is what `design/`'s mock spells it, so the logo was following the design
-rather than drifting), `Touch to type` here and in the mail's `from`, and `touch-to-type` in
+rather than drifting), `Touch to type` in the titles and in the mail's `from`, and `touch-to-type` in
 `package.json`. It is **Touch to Type** now, and the repo identifier is deliberately left alone —
 an npm name is lowercase-kebab by convention and is not a thing anybody reads.
 
 Two copies are left and each is a boundary rather than an oversight. The **mail chrome** takes it
 as data: `server/email-templates/index.mts` imports `site` — by a *relative* path, since node
-loads that half of `server/**` itself — and hands it to `layout.{html,txt}` as `<%= site %>`,
+loads that half of `server/**` itself, which is also why it is a module of its own rather than a
+line in `meta.ts`, whose import of the message files goes through an alias — and hands it to `layout.{html,txt}` as `<%= site %>`,
 beside the theme it already passes the same way. The **`from` name** in
 `server/config/default.cjs` is a literal, because the `config` package `require()`s that file as
 CommonJS and it can import nothing of ours. The gmail address and `touchtotype.com` in
@@ -1221,7 +1222,7 @@ slider gets no height from `static/styles/components/_slider.scss`; the consumer
 
 Other routes: `/authorization`, `/verify`, `/options`, `/statistic`, `/guide`, `/help`, `/privacy`,
 `/settings` (behind its layout's session loader), `/404`, `/robots.txt` and `/sitemap.xml`. There is no home
-page besides the learn mode — `constants/meta.ts` keeps a `copy.home` and no `copy.learn`,
+page besides the learn mode — `meta.pages` in the message files has a `home` and no `learn`,
 because the title `/` carries is the site's own even when the page under it is a lesson.
 **`/guide`, `/help` and `/privacy` are written to be read, and the `help-copy` skill carries all
 three** — the voice, and how each is built. `/guide` is how to practise, and every claim on it

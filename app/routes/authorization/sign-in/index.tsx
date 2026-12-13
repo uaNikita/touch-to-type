@@ -17,14 +17,14 @@ import RenderField from 'components/RenderField';
 import Button from 'components/Button';
 import AuthPage, { AuthNav, confirmationLanding } from 'components/AuthPage';
 import GoogleButton from 'components/AuthPage/GoogleButton';
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 
 import { googleEnabled } from '../../../../server/auth.mts';
 import { getSessionUserFromRequest } from '../../../../server/controllers/api/authenticate.mts';
 
 import type { Route } from './+types/index';
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.signIn);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'signIn');
 
 // how a visitor arriving from the link in a confirmation email got here. the click that
 // confirms also signs them in; a second click on the same link does not, and a link past its

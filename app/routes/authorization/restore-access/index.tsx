@@ -14,11 +14,11 @@ import type { Refusal } from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
 import AuthPage, { AuthNav } from 'components/AuthPage';
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 
 import type { Route } from './+types/index';
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.restoreAccess);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'restoreAccess');
 
 interface RestoreAccessValues {
   email: string;

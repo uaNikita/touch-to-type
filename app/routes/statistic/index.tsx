@@ -20,7 +20,7 @@ import {
 
 import Link from 'components/Link';
 import { useFigures } from 'components/Metrics/hints';
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 import Filters from './Filters';
 import {
   dateFormatFor,
@@ -49,7 +49,7 @@ import type { Route } from './+types/index';
 
 import styles from './statistic.module.scss';
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.statistic);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'statistic');
 
 // the sums, straight out of postgres. this was a fetch in an effect against GET /api/statistic,
 // which had to hold the answer beside the url it came from so that a slow one could not be drawn

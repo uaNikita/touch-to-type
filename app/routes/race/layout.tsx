@@ -4,7 +4,7 @@ import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
 import _ from 'lodash';
 
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 import { useRaceActions, useSelector } from 'store/react';
 import Loader from 'components/Loader';
 
@@ -14,7 +14,7 @@ import styles from './races.module.scss';
 
 // the whole mode sits under this — the socket has to be open before anything below it can
 // render, and whether the visitor is already in a race is the first thing it asks
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.race);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'race');
 
 const RaceLayout = () => {
   const activeRace = useSelector(({ race }) => race.active);

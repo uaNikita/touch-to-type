@@ -3,7 +3,7 @@ import type { NavLinkRenderProps } from 'react-router';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 import { useLocale } from 'components/useLocale';
 import { localePath } from 'utils/locale';
 
@@ -30,7 +30,7 @@ const linkClassName = ({ isActive }: NavLinkRenderProps) => classNames('submenu-
   'submenu-link_selected': isActive,
 });
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.options);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'options');
 
 const OptionsLayout = () => {
   const { t } = useTranslation();

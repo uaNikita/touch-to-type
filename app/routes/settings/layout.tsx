@@ -2,7 +2,7 @@ import { Outlet, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 import Link from 'components/Link';
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 import { barePath, localeRedirect } from 'utils/locale';
 
 import { getSessionUserFromRequest } from '../../../server/controllers/api/authenticate.mts';
@@ -22,7 +22,7 @@ const menuLinks = [
   },
 ] as const;
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.settings);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'settings');
 
 // this was blocks/PrivateRoute, which read user.email out of the store and rendered a redirect.
 // asking the session directly is both earlier and truthier: nothing of the page is rendered for

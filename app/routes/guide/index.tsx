@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 
 import Link from 'components/Link';
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 import Button from 'components/Button';
 
 import type { GuideSection } from 'constants/guide';
@@ -13,7 +13,7 @@ import type { Route } from './+types/index';
 
 import styles from './guide.module.scss';
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.guide);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'guide');
 
 // where each card comes from. the page names no study, since it is advice rather than a
 // paper, but every figure on it is a study's own: change one only against the paper, and a

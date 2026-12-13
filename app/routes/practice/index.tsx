@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFetcher } from 'react-router';
 import _ from 'lodash';
 
-import { copy, pageMeta } from 'constants/meta';
+import { pageMeta } from 'constants/meta';
 import { keyboards } from 'constants/languages';
 import { quoteAt } from 'constants/tips';
 import { usePracticeActions, useSelector } from 'store/react';
@@ -21,7 +21,7 @@ import type { Route } from './+types/index';
 
 import styles from './practice.module.scss';
 
-export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.practice);
+export const meta = (args: Route.MetaArgs) => pageMeta(args, 'practice');
 
 // the mode asks a resource route for every text it types, including the first, so the one thing
 // that can fail here is that request — and without a boundary of its own it fails as far up as

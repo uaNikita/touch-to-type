@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router';
 
 import Link from '../Link';
-import { site } from 'constants/meta';
+import { site } from 'constants/site';
 import { barePath } from 'utils/locale';
 
 import styles from './logo.module.scss';
