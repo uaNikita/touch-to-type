@@ -15,7 +15,7 @@ export const DEFAULT_LOCALE: Locale = 'en';
 // the locales the site offers: the footer's switcher lists only these, and a page in any other is
 // served but kept out of search engines. a locale joins once its pages are written — until then
 // they are the english ones under another prefix, which nobody should land on from a search
-export const OFFERED: readonly Locale[] = ['en'];
+export const OFFERED: readonly Locale[] = ['en', 'ru'];
 
 // each in its own language, since it is read by somebody looking for the one they can read
 export const LOCALE_NAMES: Record<Locale, string> = {

@@ -401,7 +401,7 @@ prefix off a rendered string any more.
 
 `constants/meta.ts` is the tag builder, not a route table any more: the copy is a title and a
 description per section under `meta.pages` in the message files, and `pageMeta(args, 'x')` turns
-one into the seven or thirteen tags every page carries, in the language the pathname is in. **A route that exports no `meta` inherits its closest ancestor's**,
+one into the nine or eighteen tags every page carries, in the language the pathname is in. **A route that exports no `meta` inherits its closest ancestor's**,
 which is what the old longest-prefix matching was for — `/authorization/sign-out` says nothing
 of its own and gets its section's.
 
@@ -427,7 +427,7 @@ Two kinds of head content, and the split is what it always was:
 | what | where | why |
 |---|---|---|
 | `charset`, `viewport`, `data-theme` on `<html>` | `app/root.tsx`'s `Layout` | never varies by route |
-| `title`, `description`, `og:*`, `twitter:card`, `canonical` | `pageMeta` | per route, and must follow client-side navigation |
+| `title`, `description`, `og:*`, `twitter:card`, `canonical`, the `hreflang` alternates | `pageMeta` | per route, and must follow client-side navigation |
 
 `canonical` and `og:url` are absolute, so `pageMeta` needs the public origin, and it reads it
 out of the **root loader's data** through `matches[0]` — `publicUrl` is a deployment fact, and

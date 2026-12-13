@@ -1,6 +1,9 @@
 import type { MetaDescriptor } from 'react-router';
 
-import { localeOf } from 'utils/locale';
+import {
+  DEFAULT_LOCALE, OFFERED, barePath, localeOf, localePath,
+} from 'utils/locale';
+import type { Locale } from 'utils/locale';
 import { i18nFor } from './i18n';
 import type en from './i18n/en.json';
 import { site } from './site';
@@ -9,6 +12,10 @@ import { site } from './site';
 // `meta.pages` in the message files. react-router hands an ancestor's meta to a child that exports
 // none, which is why /authorization/sign-out has no entry and gets its section's
 export type Section = keyof typeof en.meta.pages;
+
+// open graph names a locale by language and territory. the english is british, as the numbers
+// are (`INTL` in constants/i18n)
+const OG_LOCALES: Record<Locale, string> = { en: 'en_GB', ru: 'ru_RU' };
 
 // react-router hands `meta` the deepest match that exports one, and does not merge an ancestor's
 // tags into it — so everything every page needs is built here rather than once in root.tsx
@@ -25,7 +32,8 @@ export const pageMeta = (
 ): MetaDescriptor[] => {
   // meta runs on the server and in the browser alike, with no tree to read a locale from — the
   // pathname it is handed is what says which language the page is in
-  const { t } = i18nFor(localeOf(location.pathname));
+  const locale = localeOf(location.pathname);
+  const { t } = i18nFor(locale);
   const title = t(`meta.pages.${section}.title`, { site });
   const description = t(`meta.pages.${section}.description`);
 
@@ -38,6 +46,15 @@ export const pageMeta = (
   // picture is public/og.png, one for every page; scripts/og-image.html is what it is drawn from
   const { publicUrl } = (matches[0]?.loaderData ?? {}) as { publicUrl?: string };
 
+  // the same page in every language the site offers, and which of them to show anybody whose
+  // language is none of those. a search engine reads these to send a visitor to the copy they
+  // can read rather than listing both — and they are absolute, so they ride with canonical
+  const bare = barePath(location.pathname);
+  const alternates = (origin: string) => [
+    ...OFFERED.map(other => ({ hrefLang: other, href: origin + localePath(other, bare) })),
+    { hrefLang: 'x-default', href: origin + localePath(DEFAULT_LOCALE, bare) },
+  ];
+
   return [
     { title },
     { name: 'description', content: description },
@@ -45,10 +62,15 @@ export const pageMeta = (
     { property: 'og:description', content: description },
     { property: 'og:site_name', content: site },
     { property: 'og:type', content: 'website' },
+    { property: 'og:locale', content: OG_LOCALES[locale] },
+    ...OFFERED
+      .filter(other => other !== locale)
+      .map(other => ({ property: 'og:locale:alternate', content: OG_LOCALES[other] })),
     { name: 'twitter:card', content: publicUrl ? 'summary_large_image' : 'summary' },
     ...(publicUrl
       ? [
         { tagName: 'link' as const, rel: 'canonical', href: publicUrl + location.pathname },
+        ...alternates(publicUrl).map(link => ({ tagName: 'link' as const, rel: 'alternate', ...link })),
         { property: 'og:url', content: publicUrl + location.pathname },
         { property: 'og:image', content: `${publicUrl}/og.png` },
         { property: 'og:image:width', content: '1200' },
