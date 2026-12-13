@@ -7,3 +7,32 @@
     height: 18px;
   }
 }
+
+// the button offers the other theme, so the moon shows while the page is light and the sun
+// while it is dark. which one is dark is decided by the same two selectors _tokens.scss puts
+// the dark set on — keep the two in step
+.sun {
+  display: none;
+}
+
+:global([data-theme='dark']) {
+  .sun {
+    display: inline-block;
+  }
+
+  .moon {
+    display: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :global([data-theme='system']) {
+    .sun {
+      display: inline-block;
+    }
+
+    .moon {
+      display: none;
+    }
+  }
+}

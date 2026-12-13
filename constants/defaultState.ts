@@ -87,7 +87,7 @@ export interface Metronome {
 // a field whose values are a *drawing* decision belongs here. `keyboard` does not — its list is
 // the layouts the app ships, which constants/languages already owns
 export const SETTING_VALUES = {
-  theme: ['light', 'dark'],
+  theme: ['system', 'light', 'dark'],
   lineFont: ['sans', 'serif', 'mono'],
   lineWeight: [400, 600],
   lineWhitespaceMark: ['bar', 'bullet'],
@@ -96,9 +96,11 @@ export const SETTING_VALUES = {
   keypadDesign: ['classic', 'plain', 'wash', 'temperature'],
 } as const;
 
-// which set of tokens the document is painted with. it is a preference rather than a fact
-// about the browser, so it is stored the same way the keyboard is — which is also what lets
-// the server put it on <html> before the first byte and never flash the wrong ground
+// which set of tokens the document is painted with. it is stored the same way the keyboard is,
+// which is what lets the server put it on <html> before the first byte and never flash the
+// wrong ground. `system` is the default and leaves the choice to the visitor's own setting:
+// the server cannot know that one, so the stylesheet decides it with a media query rather
+// than anything here — see _tokens.scss
 export type Theme = typeof SETTING_VALUES.theme[number];
 
 // how the typing line is drawn. the interface stays on Inter whatever this says — the line is
@@ -267,7 +269,7 @@ export const defaults: DefaultState = {
 
     keyboard: 'english',
 
-    theme: 'light',
+    theme: 'system',
 
     line: {
       font: 'sans',

@@ -63,8 +63,9 @@ is no `GET /api/statistic` — `POST` stays.
   (beside the page) is what fetches them — Recharts takes a colour as a *prop*, so something
   has to. They were written out in the component for exactly that reason and stayed light-theme
   values on a dark page: `GRID` was `#e6e6e6`, a bright hairline on `--tt-bg: #1a1918`. The
-  hook is a `useSyncExternalStore` over a `MutationObserver` on `<html>`'s `data-theme`, which
-  is what makes it a subscription rather than an effect that writes state — and what keeps it
+  hook is a `useSyncExternalStore` over a `MutationObserver` on `<html>`'s `data-theme` and over
+  the system's own light-or-dark setting, which the `system` theme follows — that is what makes
+  it a subscription rather than an effect that writes state — and what keeps it
   from depending on `ThemeSync` having run first. The stylesheet also keeps the height, which
   `ResponsiveContainer` needs from its parent or it measures zero and draws nothing.
 - **The fills are the site's own inks**, not chartist's louder palette they replaced: ok's

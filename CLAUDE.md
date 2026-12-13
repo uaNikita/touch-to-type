@@ -791,7 +791,8 @@ is the drawings the tree imports and nothing else.
   places. **No dynamic key into a module** — a class name built at runtime is one no grep finds.
 - **`_tokens.scss` is the only place a colour is written down**, and a literal hex anywhere else
   is a bug: it can only be right in one of the two themes. One set of names, two sets of values —
-  light on `:root`, dark under `[data-theme='dark']`. There is exactly one exception and it is
+  light on `:root`, dark under `[data-theme='dark']` — and under `[data-theme='system']` while
+  the visitor's own system is dark, which is the default. There is exactly one exception and it is
   not a stylesheet: `server/email-templates/theme.mts`, because an inbox resolves no custom
   property.
 - **The same rule holds for size.** Every interface size comes from the nine-step type scale
@@ -1397,7 +1398,7 @@ guarantee in the same one place for free.
   the section is left out while either is empty. A production server that is open with neither
   set says so on start-up, beside the client-ip warning.
 - `components/NavLink.tsx`, `components/Link.tsx`, `components/sections.tsx`,
-  `components/useLocale.ts` and `components/useTypingLoop.ts` sit
+  `components/useLocale.ts`, `components/useSystemScheme.ts` and `components/useTypingLoop.ts` sit
   directly in `app/components/` rather than in a directory of their own — the
   one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
 - **The multiplayer race lives in memory** — see the `## Race mode` pointer above. Closing it is

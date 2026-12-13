@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { subscribeToSystemScheme } from 'components/useSystemScheme';
 
 // the charts' colours, read out of the design system at run time.
 //
@@ -9,7 +10,8 @@ import { useSyncExternalStore } from 'react';
 //
 // the stylesheet is an external system that react does not own, and `data-theme` on <html> is
 // what changes the answer — so this is a subscription rather than an effect that writes state:
-// `useSyncExternalStore` over a MutationObserver on that one attribute. it also means nothing
+// `useSyncExternalStore` over a MutationObserver on that one attribute, and over the system's
+// own setting, which `system` follows. it also means nothing
 // here depends on `ThemeSync` in app/root.tsx having run first, which an effect would have.
 const FALLBACK = {
   hits: '#5d9669',
@@ -54,24 +56,32 @@ const read = () => {
   ) as ChartColours;
 };
 
+// two things change the answer: the attribute, and — while it says `system` — the visitor's own
+// setting, which can turn dark at sunset with the page open and nothing in it touched
 const subscribe = (changed: () => void) => {
-  const observer = new MutationObserver(() => {
+  const update = () => {
     read();
 
     changed();
-  });
+  };
+
+  const observer = new MutationObserver(update);
 
   observer.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-theme'],
   });
 
+  const unsubscribe = subscribeToSystemScheme(update);
+
   // the first read is here rather than in the snapshot, which has to be a plain getter
-  read();
+  update();
 
-  changed();
+  return () => {
+    observer.disconnect();
 
-  return () => observer.disconnect();
+    unsubscribe();
+  };
 };
 
 const useChartColours = (): ChartColours => useSyncExternalStore(

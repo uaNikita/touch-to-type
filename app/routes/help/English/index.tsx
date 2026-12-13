@@ -491,8 +491,10 @@ const English = () => {
       <p>
         Those three hints are more or less the difficulty ladder of this app. Turn one off when you
         catch yourself not needing it any more — hiding the letters first is the classic move, and
-        the board doesn’t shift when you do, so nothing moves under your hands. And the moon in the
-        header is the dark theme; it shows you what it will do rather than what is already on.
+        the board doesn’t shift when you do, so nothing moves under your hands. The page starts
+        out light or dark the way your system is set, and the moon or sun in the header switches
+        it; the icon shows what it will do rather than what is already on. Switch back to what
+        your system shows and the page follows your system again.
       </p>
 
       <h2 id="stats">What your statistics tell you</h2>

@@ -6,8 +6,8 @@
 // and never a large fill; the typing surface sits on the ground with nothing behind it.
 //
 // the light values are the defaults and sit on :root rather than on [data-theme="light"] as
-// well, so a document that never got the attribute — an error page rendered before the
-// loader ran — still has a full set
+// well, so a document that never got the attribute still has a full set. the dark values are
+// a mixin, applied twice at the end of the file — see there
 
 :root {
   // which of its two built-in palettes the browser draws with — the scrollbars, the native
@@ -287,7 +287,7 @@
   --tt-space-6: 3rem;        // 48px
 }
 
-[data-theme='dark'] {
+@mixin dark {
   --tt-color-scheme: dark;
 
   --tt-bg: #1a1918;
@@ -425,6 +425,20 @@
   --tt-cool-2: oklch(0.36 0.058 232);
   --tt-cool-3: oklch(0.32 0.040 232);
   --tt-cool-4: oklch(0.28 0.022 232);
+}
+
+// the dark set goes on twice: for a visitor who chose it, and for one who left the theme to
+// their own system while the system is dark. the server cannot know the second, so the browser
+// decides it here before the first paint, and no script runs to get it right.
+// the toggle's icon in components/Header/ThemeToggle uses the same two selectors
+[data-theme='dark'] {
+  @include dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='system'] {
+    @include dark;
+  }
 }
 
 // the reading modes of the typing line. the attribute goes on the line's own column rather

@@ -54,8 +54,9 @@ of the two themes. There is exactly one exception and it is not a stylesheet —
 `--tt-track` ·
 `--tt-raise` · `--tt-rule` ·
 `--tt-key` · `--tt-shadow`, plus the fonts, the radii, the column width and a six-step space
-scale. One set of names, two sets of values: light on `:root`, dark under `[data-theme='dark']`.
-Two of those are not flat colours: `--tt-shadow` is a whole `box-shadow` value (the modal, the
+scale. One set of names, two sets of values: light on `:root`, and dark written once as the
+`dark` mixin and applied twice — under `[data-theme='dark']`, and under `[data-theme='system']`
+inside `@media (prefers-color-scheme: dark)`. Two of those are not flat colours: `--tt-shadow` is a whole `box-shadow` value (the modal, the
 day picker, a drop-down), and `--tt-raise` is the selected capsule on a track. `--tt-ok` is the
 one role that is ours rather than the design's — the hits/typos readout needs a green, and the
 design only specifies the four states a *character* can be in.
@@ -279,6 +280,21 @@ the head. The write goes through `processSetUserSettings`, so it lands in `tt_an
 anonymous visitor and in `user_settings.theme` for a signed-in one; `ThemeSync` in `app/root.tsx`
 is the dom write that keeps the attribute right after a toggle, because `<html>` is above the
 tree React re-renders. `components/Header/ThemeToggle` is the one control.
+
+**`system` is the third value and the default, and the browser decides it rather than the
+server.** It follows the visitor's own light-or-dark setting, which no request carries, so the
+server writes `data-theme="system"` and the media query in `_tokens.scss` picks the set before
+the first paint — still no flash and no script. Two consequences:
+
+- **Anything that must be right on the first paint has to be decided in css.** That is why the
+  toggle draws both the moon and the sun and its stylesheet hides one, with the same two
+  selectors the dark set goes on. Its label comes from `useSystemScheme`
+  (`components/useSystemScheme.ts`), whose server answer is a guess, and is put right as the page
+  hydrates.
+- **The toggle flips what is on screen and only leaves `system` for the theme the system is not
+  showing.** A click landing on the one the system shows stores `system` again, so two clicks
+  undo one and there is no third state to look for. A row that held `light` before `system`
+  existed keeps it, since nothing says whether it was chosen.
 
 ## The auth screen
 

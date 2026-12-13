@@ -43,13 +43,14 @@ export const shouldRevalidate = () => false;
 // rather than out of the store because this component sits above StoreContext; the store is
 // what carries it afterwards, and ThemeSync below is the bridge.
 //
-// the data may be absent: an error thrown before the loader ran still renders this shell
+// the data may be absent: an error thrown before the loader ran still renders this shell, and
+// then follows the visitor's system like a first visit does
 export const Layout = ({ children }: { children: ReactNode }) => {
   const data = useRouteLoaderData<typeof loader>('root');
   const locale = useLocale();
 
   return (
-    <html lang={locale} data-theme={data?.state.user.theme ?? 'light'}>
+    <html lang={locale} data-theme={data?.state.user.theme ?? 'system'}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
