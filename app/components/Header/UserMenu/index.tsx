@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import Link from '../../Link';
+import Link from 'components/Link';
 import { useSelector } from 'store/react';
 import PersonalMenu from './PersonalMenu';
 

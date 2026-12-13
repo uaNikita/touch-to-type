@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
-import Link from '../../../Link';
+import Link from 'components/Link';
 import { useSelector } from 'store/react';
 import { barePath } from 'utils/locale';
 
