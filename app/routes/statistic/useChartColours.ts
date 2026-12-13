@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react';
-import { subscribeToSystemScheme } from 'components/useSystemScheme';
 
 // the charts' colours, read out of the design system at run time.
 //
@@ -72,7 +71,9 @@ const subscribe = (changed: () => void) => {
     attributeFilter: ['data-theme'],
   });
 
-  const unsubscribe = subscribeToSystemScheme(update);
+  const system = window.matchMedia('(prefers-color-scheme: dark)');
+
+  system.addEventListener('change', update);
 
   // the first read is here rather than in the snapshot, which has to be a plain getter
   update();
@@ -80,7 +81,7 @@ const subscribe = (changed: () => void) => {
   return () => {
     observer.disconnect();
 
-    unsubscribe();
+    system.removeEventListener('change', update);
   };
 };
 

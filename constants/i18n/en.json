@@ -8,8 +8,10 @@
   },
   "header": {
     "theme": {
-      "light": "Switch to the light theme",
-      "dark": "Switch to the dark theme"
+      "name": "Theme",
+      "system": "Match your system",
+      "light": "Light",
+      "dark": "Dark"
     },
     "signIn": "Sign in",
     "settings": "Settings",

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import Logo from 'components/Logo';
 import NavLink from 'components/NavLink';
 import UserMenu from './UserMenu';
-import ThemeToggle from './ThemeToggle';
+import ThemeSwitch from './ThemeSwitch';
 import { options, sections } from '../sections';
 
 import styles from './header.module.scss';
@@ -38,7 +38,7 @@ const Header = () => {
 
       <span className={styles.spacer} />
 
-      <ThemeToggle />
+      <ThemeSwitch />
 
       {/* the gear carries no label in the row — its name is there for a screen reader alone */}
       <NavLink

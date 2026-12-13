@@ -29,6 +29,18 @@
   }
 }
 
+// an icon in place of a label. the box is px, like every icon box: it frames a drawing rather
+// than text, and a 16px drawing in it makes a 26 × 32 target, over the 24px floor
+.option.icon {
+  display: inline-flex;
+  padding: 5px 8px;
+  svg {
+    width: 16px;
+    height: 16px;
+    vertical-align: 0;
+  }
+}
+
 .option.active {
   color: var(--tt-ink);
   background: var(--tt-raise);

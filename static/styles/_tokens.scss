@@ -429,8 +429,7 @@
 
 // the dark set goes on twice: for a visitor who chose it, and for one who left the theme to
 // their own system while the system is dark. the server cannot know the second, so the browser
-// decides it here before the first paint, and no script runs to get it right.
-// the toggle's icon in components/Header/ThemeToggle uses the same two selectors
+// decides it here before the first paint, and no script runs to get it right
 [data-theme='dark'] {
   @include dark;
 }

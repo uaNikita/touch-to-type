@@ -1398,7 +1398,7 @@ guarantee in the same one place for free.
   the section is left out while either is empty. A production server that is open with neither
   set says so on start-up, beside the client-ip warning.
 - `components/NavLink.tsx`, `components/Link.tsx`, `components/sections.tsx`,
-  `components/useLocale.ts`, `components/useSystemScheme.ts` and `components/useTypingLoop.ts` sit
+  `components/useLocale.ts` and `components/useTypingLoop.ts` sit
   directly in `app/components/` rather than in a directory of their own — the
   one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
 - **The multiplayer race lives in memory** — see the `## Race mode` pointer above. Closing it is

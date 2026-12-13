@@ -2,9 +2,13 @@ import classNames from 'classnames';
 
 import styles from './segmented.module.scss';
 
+import type { LucideIcon } from 'lucide-react';
+
 interface Option<T extends string | number | boolean> {
   value: T;
   label: string;
+  // drawn in place of the label, which then becomes the option's name and its tooltip
+  Icon?: LucideIcon;
 }
 
 interface SegmentedProps<T extends string | number | boolean> {
@@ -22,17 +26,20 @@ const Segmented = <T extends string | number | boolean>({
   value, options, onChange, name,
 }: SegmentedProps<T>) => (
   <span className={styles.root} role="group" aria-label={name}>
-    {options.map(option => (
+    {options.map(({ value: option, label, Icon }) => (
       <button
-        key={String(option.value)}
+        key={String(option)}
         type="button"
-        aria-pressed={option.value === value}
+        aria-pressed={option === value}
+        aria-label={Icon && label}
+        title={Icon && label}
         className={classNames(styles.option, {
-          [styles.active]: option.value === value,
+          [styles.active]: option === value,
+          [styles.icon]: Icon,
         })}
-        onClick={() => onChange(option.value)}
+        onClick={() => onChange(option)}
       >
-        {option.label}
+        {Icon ? <Icon /> : label}
       </button>
     ))}
   </span>

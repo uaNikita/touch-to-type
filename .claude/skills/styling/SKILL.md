@@ -279,22 +279,16 @@ the glass with the labels.
 the head. The write goes through `processSetUserSettings`, so it lands in `tt_anonymous_state` for an
 anonymous visitor and in `user_settings.theme` for a signed-in one; `ThemeSync` in `app/root.tsx`
 is the dom write that keeps the attribute right after a toggle, because `<html>` is above the
-tree React re-renders. `components/Header/ThemeToggle` is the one control.
+tree React re-renders. `components/Header/ThemeSwitch` is the one control — `Segmented` with an
+icon per position, system · light · dark.
 
 **`system` is the third value and the default, and the browser decides it rather than the
 server.** It follows the visitor's own light-or-dark setting, which no request carries, so the
 server writes `data-theme="system"` and the media query in `_tokens.scss` picks the set before
-the first paint — still no flash and no script. Two consequences:
-
-- **Anything that must be right on the first paint has to be decided in css.** That is why the
-  toggle draws both the moon and the sun and its stylesheet hides one, with the same two
-  selectors the dark set goes on. Its label comes from `useSystemScheme`
-  (`components/useSystemScheme.ts`), whose server answer is a guess, and is put right as the page
-  hydrates.
-- **The toggle flips what is on screen and only leaves `system` for the theme the system is not
-  showing.** A click landing on the one the system shows stores `system` again, so two clicks
-  undo one and there is no third state to look for. A row that held `light` before `system`
-  existed keeps it, since nothing says whether it was chosen.
+the first paint — still no flash and no script. **Anything that must be right on the first paint
+has to be decided in css for the same reason**: the switch can be drawn on the server because
+it shows the *stored* value, never which colours that value came out as. A row that held `light`
+before `system` existed keeps it, since nothing says whether it was chosen.
 
 ## The auth screen
 
