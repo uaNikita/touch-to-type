@@ -309,13 +309,21 @@ Two messages, `email-verification` and `password-reset`, compiled **synchronousl
 and both taking better-auth's `url` verbatim. `server/email-templates/index.mts` says why
 synchronously, and why nothing mails a password any more.
 
+**A message is written in the language of the page that asked for it, and the link is how it
+knows.** better-auth puts the form's `callbackURL` into the `url` it hands the callback, and
+every form passes a path in its own locale (`localePath`), so `localeOf` over that path is the
+answer — no column, and nothing to read off the request. The words — subject, preheader, every
+sentence, the footer — are `server/email-templates/words.mts`, one set per locale; the
+templates are markup with holes in it. A form that asks for a mail without a `callbackURL`
+gets english.
+
 **A message is two files and the chrome is two more, and both axes are deliberate.**
 `layout.{html,txt}` is the chrome — the mark, the hairline, the footer and the dark-theme
 block — so that what is the same in every message is written once; `<name>.{html,txt}` is
 only what sits inside it. And every message exists in **both** html and plain text, sent
 together as `EmailContent`, because html alone is one more reason for a spam filter to hold
-a transactional mail. The two halves are written rather than generated from one another, so
-the wording is a thing to keep in step by hand.
+a transactional mail. The two halves are written rather than generated from one another, and
+both read their sentences out of `words.mts`, so the wording cannot drift between them.
 
 **`server/email-templates/theme.mts` is the one place in the tree allowed to hold a colour
 outside `_tokens.scss`**, and the templates hold none: a mail client resolves no custom

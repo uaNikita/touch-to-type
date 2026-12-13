@@ -58,7 +58,6 @@ export const auth = betterAuth({
       await sendMail({
         from,
         to: user.email,
-        subject: 'Reset your password',
         ...emailTemplates.passwordReset({ url }),
       });
     },
@@ -97,7 +96,6 @@ export const auth = betterAuth({
       await sendMail({
         from,
         to: user.email,
-        subject: 'Confirm your email address',
         ...emailTemplates.emailVerification({ url }),
       });
     },

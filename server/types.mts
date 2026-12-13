@@ -31,15 +31,18 @@ export type SessionHandler = (
 export type FieldErrors = Record<string, string>;
 
 // what one message is: the same words twice, because a transactional mail sent as html
-// alone is a mail a spam filter has one more reason to hold — and nodemailer wants both
-// halves under exactly these two names, so a call site can spread this straight into it
+// alone is a mail a spam filter has one more reason to hold — and nodemailer wants the
+// subject and both halves under exactly these names, so a call site can spread this
+// straight into it
 export interface EmailContent {
+  subject: string;
   html: string;
   text: string;
 }
 
-// lodash templates, compiled once from server/email-templates/*.{html,txt}
-export type EmailTemplate = (data?: Record<string, unknown>) => EmailContent;
+// lodash templates, compiled once from server/email-templates/*.{html,txt}. `url` is the link
+// better-auth hands its callbacks, and the language is read off it
+export type EmailTemplate = (data: { url: string }) => EmailContent;
 
 // not optional: email-templates/index.mts compiles both of them synchronously at import, so
 // there is no window in which one is missing. it used to read them asynchronously, and the
