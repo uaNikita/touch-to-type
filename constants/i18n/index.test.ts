@@ -47,6 +47,12 @@ describe.each(LOCALES.filter(locale => locale !== DEFAULT_LOCALE))('%s', locale 
   const ordinal = new Intl.PluralRules(locale, { type: 'ordinal' }).resolvedOptions()
     .pluralCategories.map(form => `ordinal_${form}`);
 
+  // a plural form may leave the number out ("One letter") only where it can stand for nothing
+  // but one. russian's `one` is 21 and 31 as well, so "одна буква" there would be wrong at 21
+  const rules = new Intl.PluralRules(locale);
+  const oneIsOnlyOne = [...Array(1000).keys()].every(n => n === 1 || rules.select(n) !== 'one');
+  const mayDrop = (value: string, form: string) => value === 'count' && form === 'one' && oneIsOnlyOne;
+
   // what a key has to have in this language: its plain string, or every plural form the language
   // names — cardinal or ordinal, whichever the english is
   const formsFor = (english: Map<string, string>) => {
@@ -75,12 +81,11 @@ describe.each(LOCALES.filter(locale => locale !== DEFAULT_LOCALE))('%s', locale 
       const values = new Set(english.flatMap(text => [...valuesIn(text)]));
       const tags = new Set(english.flatMap(text => [...tagsIn(text)]));
 
-      return [...(target.get(base) ?? new Map<string, string>())].filter(([, text]) => {
+      return [...(target.get(base) ?? new Map<string, string>())].filter(([form, text]) => {
         const own = valuesIn(text);
         const ownTags = tagsIn(text);
-        // a plural form may leave the number out ("одна буква"), and nothing else
-        const stray = [...own].some(value => !values.has(value) && value !== 'count');
-        const dropped = [...values].some(value => !own.has(value) && value !== 'count');
+        const stray = [...own].some(value => !values.has(value));
+        const dropped = [...values].some(value => !own.has(value) && !mayDrop(value, form));
 
         const retagged = ownTags.size !== tags.size || [...tags].some(tag => !ownTags.has(tag));
 
