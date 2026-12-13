@@ -14,7 +14,9 @@ import styles from './footer.module.scss';
 // the same page in the other language — and with more than two, in every other one. the name is
 // written in that language and marked as such, for somebody who can only read that one, and the
 // link is react-router's own: ours would keep the visitor in the locale they are leaving. each
-// brings its own dot, since a locale not offered yet draws nothing at all
+// brings its own dot, since a locale not offered yet draws nothing at all. it reloads the
+// document rather than navigating inside it, so the server builds the page over again in the
+// new language — including the layout a visitor who has not chosen one is handed
 const LocaleSwitch = () => {
   const { pathname, search, hash } = useLocation();
   const current = localeOf(pathname);
@@ -28,6 +30,7 @@ const LocaleSwitch = () => {
         to={localePath(locale, barePath(pathname)) + search + hash}
         lang={locale}
         hrefLang={locale}
+        reloadDocument
       >
         {LOCALE_NAMES[locale]}
       </RouterLink>

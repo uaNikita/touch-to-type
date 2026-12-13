@@ -462,6 +462,8 @@ and the chain that gets it there has three links:
      better-auth session behind the request's own headers. There is no auth cookie of ours —
      the session cookie is better-auth's, and httpOnly;
    - builds initial state with `mergeState` (`utils/index.ts`), merging `defaults` ←
+     the page's language's layout (`DEFAULT_KEYBOARD` in `constants/i18n`, so a first visit to
+     `/ru` opens on the russian board and course) ←
      `tt_anonymous_state` (LZString-compressed JSON of anonymous user state). Arrays replace
      rather than merge. The leading `{}` in `objectsToMerge` is what keeps the store from
      *being* `defaults` when nothing overrides it. **The cookie is read through `decode` in
@@ -677,7 +679,8 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
   react-router's `Link`), `useLocaleNavigate` and `localeRedirect`. Anything comparing the
   pathname compares `barePath(pathname)`, or every page under `/ru` matches `/`. `useLocale()`
   reads the locale off the url, on the server and in the browser alike; `utils/locale.ts` has the
-  rest, and the footer's switcher is the one link that crosses locales on purpose. **A locale is
+  rest, and the footer's switcher is the one link that crosses locales on purpose — with
+  `reloadDocument`, so the server builds the page again in the new language. **A locale is
   served before it is offered**: `OFFERED` there is what the switcher lists and what search
   engines may index, and a locale joins it once its pages are written rather than once they
   answer — until then they are the english pages under another prefix.

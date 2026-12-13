@@ -6,10 +6,12 @@ import {
   ANONYMOUS_ID, ANONYMOUS_STATE, COOKIE_MAX_AGE_MS, newAnonymousId,
 } from 'constants/cookies';
 import { defaults } from 'constants/defaultState';
+import { DEFAULT_KEYBOARD } from 'constants/i18n';
 import { createAppStore, serialize } from 'store';
 import { init, setData } from 'store/bootstrap';
 import { mergeState } from 'utils';
 import { decode } from 'utils/anonymousState';
+import { localeOf } from 'utils/locale';
 
 import { getSessionUser } from './controllers/api/authenticate.mts';
 import { hydrationPayload } from './controllers/api/user.mts';
@@ -25,8 +27,13 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
   const authUser = await getSessionUser(req.headers);
 
   // the leading {} keeps the result from being `defaults` itself when nothing else is
-  // merged over it — the store must never alias the module-level constant
-  const objectsToMerge: [Partial<StoreData>, ...object[]] = [{}, defaults];
+  // merged over it — the store must never alias the module-level constant. the page's language
+  // picks the layout next, under the cookie and the account, which both say what was chosen
+  const objectsToMerge: [Partial<StoreData>, ...object[]] = [
+    {},
+    defaults,
+    { user: { keyboard: DEFAULT_KEYBOARD[localeOf(req.path)] } },
+  ];
 
   // the same reader the browser uses, which is the point of it being exported: a cookie that
   // did not come out of anonymousState.ts is a visitor's own to send, and the two halves have

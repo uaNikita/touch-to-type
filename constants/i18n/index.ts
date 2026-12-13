@@ -1,6 +1,7 @@
 import { createInstance, type i18n } from 'i18next';
 
 import { DEFAULT_LOCALE, LOCALES, type Locale } from 'utils/locale';
+import type { KeyboardName } from '../languages/types';
 
 import en from './en.json';
 import ru from './ru.json';
@@ -55,3 +56,8 @@ export const fixed = (locale: Locale, value: number, digits: number) => value.to
 // the unit a speed is read out in. russian tutors count characters a minute, and somebody used
 // to one would read words a minute as a fifth of their speed. every run is still kept in wpm
 export const SPEED_UNIT: Record<Locale, 'wpm' | 'cpm'> = { en: 'wpm', ru: 'cpm' };
+
+// the layout a visitor is handed before they have chosen one, and so the Learn course they start
+// on: somebody who opened /ru came to type russian. only a default — a layout the visitor picked
+// is in their cookie, and an account's is in its settings, and both are laid over this
+export const DEFAULT_KEYBOARD: Record<Locale, KeyboardName> = { en: 'english', ru: 'russian' };

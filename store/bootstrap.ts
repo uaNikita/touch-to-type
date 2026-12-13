@@ -1,7 +1,9 @@
 import type { StoreApi } from 'zustand/vanilla';
 
 import { newAnonymousId } from 'constants/cookies';
+import { DEFAULT_KEYBOARD } from 'constants/i18n';
 import { anonymousState } from 'utils';
+import { localeOf } from 'utils/locale';
 import type { KeyboardName } from 'constants/languages/types';
 
 import { actionsFor } from './actions';
@@ -85,12 +87,17 @@ export const clearAppData = (store: StoreApi<Store>) => {
   anonymousState.clear();
 
   const {
-    clearFetchState, clearMainState, clearUserState, setFetchState,
+    clearFetchState, clearMainState, clearUserState, setFetchState, setUserState,
   } = store.getState();
 
   clearFetchState();
   clearMainState();
   clearUserState();
+
+  // back to what a first visit gets, which on /ru is the russian layout rather than the english
+  // one `defaults` holds. only ever in the browser — a sign-out or a lost session — so the
+  // address bar is what says which language the page is in. not saved: it is a default
+  setUserState({ keyboard: DEFAULT_KEYBOARD[localeOf(window.location.pathname)] });
 
   // a fresh id rather than none. only a full page load mints one otherwise, and until then the
   // race socket refused the visitor — /race sat on its loader for good after a sign-out
