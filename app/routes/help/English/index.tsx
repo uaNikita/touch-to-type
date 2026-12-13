@@ -397,7 +397,7 @@ const English = () => {
           so the score is roughly twenty-five times your speed, trimmed by accuracy — the scale
           below is the two above multiplied together. The arrow beside it is the part worth
           watching.
-          <Bands low="750" high="1,550" />
+          <Bands low="950" high="1,960" />
         </li>
         <li>
           <strong>Passages</strong> is Practice only, and it is the odd one out: not a reading of
