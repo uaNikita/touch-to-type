@@ -31,11 +31,17 @@ button and no paragraph explaining the mode to somebody who has already chosen i
 it at length.
 
 The one answer that is not a race — no texts in a language, or a race the visitor is somehow
-already in — draws the mode's name, the server's own wording and a **Try again** button. That is
+already in — draws the mode's name, the reason in the visitor's language and a **Try again** button. That is
 the only button in the section before the flag: with the asking done on arrival, a refused
 visitor would otherwise be left on a page that has stopped and offers nothing. The ask is guarded
 by a ref rather than by an empty dependency array, because `useQuickStart`'s `start` is a new
 function every render.
+
+**A refusal crosses the wire as a name, never as a sentence** — `RACE_REFUSALS` in
+`constants/race.ts`, for `quick start`, `get race` and `type` alike — and the page words it
+under `race.refusals` through `routes/race/refusal.ts`. The server knows no visitor's language,
+and the browser does. A name the page does not know gets a generic line rather than being shown
+as it came.
 
 Socket.IO on namespace `/races`. The handshake asks `getSessionUser` for a better-auth session
 and falls back to the `tt_anonymous_id` cookie for someone watching without an account

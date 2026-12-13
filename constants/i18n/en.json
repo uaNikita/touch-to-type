@@ -257,6 +257,16 @@
     "start": "Start a race",
     "again": "Race again",
     "tryAgain": "Try again",
+    "refusals": {
+      "gone": "The server no longer has that race.",
+      "alreadyRacing": "You are already in a race.",
+      "noTexts": "No texts to race on yet.",
+      "notTyping": "Something arrived that was not typing.",
+      "notRunning": "That race is not running.",
+      "allTyped": "You have already typed all of it.",
+      "mismatch": "That does not match the text.",
+      "generic": "The race could not go on just now."
+    },
     "inLanguage": {
       "english": "Races are in English for now, so that everybody lines up in the same room.",
       "russian": "Races are in Russian for now, so that everybody lines up in the same room."

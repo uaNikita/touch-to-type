@@ -7,6 +7,7 @@ import { accuracyOf } from 'constants/metrics';
 import { rank } from 'constants/race';
 import { useSelector } from 'store/react';
 
+import raceRefusal from '../refusal';
 import useRacerName from '../useRacerName';
 import type { RaceUser } from '../types';
 
@@ -96,7 +97,7 @@ const Results = ({
         </p>
       )}
 
-      {error && <p className={styles.error}>{error}.</p>}
+      {error && <p className={styles.error}>{raceRefusal(t, error)}</p>}
     </div>
   );
 };

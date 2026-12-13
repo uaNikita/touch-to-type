@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 
 import _ from 'lodash';
 
-import type { Adjective } from '../../../../constants/race.ts';
+import type { Adjective, RaceRefusal } from '../../../../constants/race.ts';
 import type Race from './Race.mts';
 import type { RaceSocket, RacerOptions } from './types.mts';
 
@@ -100,10 +100,10 @@ class Racer {
   // a chunk that landed from one still in flight and had to assume the best — which left it
   // unable to offer a refused chunk again. it also left an ack registered per keystroke for
   // the whole race, none of which socket.io ever resolves
-  type(string: unknown, typos: unknown, callback?: (error?: string) => void) {
+  type(string: unknown, typos: unknown, callback?: (error?: RaceRefusal) => void) {
     const { race } = this;
 
-    const reject = (error: string) => callback?.(error);
+    const reject = (error: RaceRefusal) => callback?.(error);
     const accept = () => callback?.();
 
     // a reported number rather than an observed one, so the most this can do is refuse a value
@@ -113,13 +113,13 @@ class Racer {
     }
 
     if (typeof string !== 'string') {
-      reject('Something arrived that was not typing');
+      reject('notTyping');
     }
     else if (race.status !== 'ongoing') {
-      reject('That race is not running');
+      reject('notRunning');
     }
     else if (!this.rest.length) {
-      reject('You have already typed all of it');
+      reject('allTyped');
     }
     else {
       const neededString = string.length > this.rest.length
@@ -144,7 +144,7 @@ class Racer {
         accept();
       }
       else {
-        reject('That does not match the text');
+        reject('mismatch');
       }
     }
   }

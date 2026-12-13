@@ -20,6 +20,7 @@ import TypingText from 'components/TypingText';
 
 import Lanes from './Lanes';
 import Results from './Results';
+import raceRefusal from './refusal';
 import useQuickStart from './useQuickStart';
 
 import type {
@@ -484,7 +485,7 @@ class Track extends Component<TrackProps, TrackState> {
     if (error) {
       return (
         <div className={styles.refused}>
-          <p className={styles.error}>{error}.</p>
+          <p className={styles.error}>{raceRefusal(t, error)}</p>
 
           <Button onClick={startAgain}>
             {t('race.start')}
@@ -647,7 +648,7 @@ const Race = () => {
         <ModeHead mode="race">{t('race.tagline')}</ModeHead>
 
         <div className={styles.refused}>
-          <p className={styles.error}>{error}.</p>
+          <p className={styles.error}>{raceRefusal(t, error)}</p>
 
           <Button onClick={start}>
             {t('race.tryAgain')}

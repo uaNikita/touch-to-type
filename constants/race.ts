@@ -15,6 +15,15 @@ export const RACE_ID_BYTES = 8;
 
 export const RACE_ID_LENGTH = RACE_ID_BYTES * 2;
 
+// what the server answers a race request it will not grant with — a name rather than a sentence,
+// because the server knows no visitor's language: the page words it under `race.refusals`. none
+// is RACE_ID_LENGTH long, which is how the quick-start answer tells one from a race id
+export const RACE_REFUSALS = [
+  'gone', 'alreadyRacing', 'noTexts', 'notTyping', 'notRunning', 'allTyped', 'mismatch',
+] as const;
+
+export type RaceRefusal = typeof RACE_REFUSALS[number];
+
 // the forty animals a racer can be, and the same names the drawings in constants/animals.json
 // carry: a racer's name says which animal they are, so the picture and the name are one thing
 // rather than two that can disagree. the list is deliberately shape-diverse — a silhouette has

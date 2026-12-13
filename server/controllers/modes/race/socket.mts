@@ -4,6 +4,7 @@ import { parseCookie } from 'cookie';
 
 import { ANONYMOUS_ID } from '../../../../constants/cookies.ts';
 import { RACE_ID_BYTES, RACE_LANGUAGE } from '../../../../constants/race.ts';
+import type { RaceRefusal } from '../../../../constants/race.ts';
 import { saveRaceResults } from '../../../queries/race.mts';
 import { pickText } from '../../../queries/texts.mts';
 import log, { errorFields } from '../../../utils/log.mts';
@@ -104,12 +105,12 @@ racesNamespace
       // has already added them by the time the id comes back — so the only thing that branch
       // ever did was let a shared url put a stranger into a race, at any status: three quarters
       // through it, or after the flag. putting somebody in a race is `quick start`'s job alone
-      .on('get race', (id: string, fn: (data: RacerData | string) => void) => {
+      .on('get race', (id: string, fn: (data: RacerData | RaceRefusal) => void) => {
         const race = findById(id);
         const racer = race?.getRacer(socket);
 
         if (!race || !racer) {
-          fn('The server no longer has that race');
+          fn('gone');
 
           return;
         }
@@ -120,8 +121,11 @@ racesNamespace
       // constant for why one room beats two. it used to arrive over the wire and be checked
       // here, which is a refusal and a validator this no longer needs
       .on('quick start', async (fn: (data: string) => void) => {
+        // the answer is a race id or one of these, and the type only checks the second
+        const refuse: (refusal: RaceRefusal) => void = fn;
+
         if (findByParticipant(socket.participant)) {
-          fn('You are already in a race');
+          refuse('alreadyRacing');
 
           return;
         }
@@ -137,7 +141,7 @@ racesNamespace
           // a race with no text is one nobody can finish — the callback already carries the
           // other refusals
           if (!text) {
-            fn('No texts to race on yet');
+            refuse('noTexts');
 
             return;
           }
@@ -145,7 +149,7 @@ racesNamespace
           // the same visitor's second press — another tab, a double click — got past the check
           // above while the first was waiting on the text, and would race against themselves
           if (findByParticipant(socket.participant)) {
-            fn('You are already in a race');
+            refuse('alreadyRacing');
 
             return;
           }
