@@ -54,6 +54,12 @@ export const fixed = (locale: Locale, value: number, digits: number) => value.to
   { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false },
 );
 
+// a day as a reader writes it: 8 December 2026, 8 декабря 2026 г.
+export const dateOf = (locale: Locale, date: Date) => date.toLocaleDateString(
+  INTL[locale],
+  { day: 'numeric', month: 'long', year: 'numeric' },
+);
+
 // the unit a speed is read out in. russian tutors count characters a minute, and somebody used
 // to one would read words a minute as a fifth of their speed. every run is still kept in wpm
 export const SPEED_UNIT: Record<Locale, 'wpm' | 'cpm'> = { en: 'wpm', ru: 'cpm' };

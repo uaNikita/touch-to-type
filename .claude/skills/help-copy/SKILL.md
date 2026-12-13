@@ -162,7 +162,10 @@ modes that read them out, and where the reason practice has no score is written 
 account carries is `server/schema.mts` and `server/authSchema.mts` said out loud, the three
 cookies are `constants/cookies.ts`, and what a racer's screen shows of you is what `RacerView`
 actually carries — so **a column that holds something about a person is a paragraph on that
-page**, and adding one without touching it is how the page comes to be untrue. It is in the app's
+page**, and adding one without touching it is how the page comes to be untrue. It is written per
+language the way `/help` is (`English/` and `Russian/` beside the route module), so that
+paragraph is one to write in each; the date at its foot is `CHANGED` in the route module, written
+once and formatted per language, so it cannot move in one and not the other. It is in the app's
 own voice rather than a lawyer's for the same reason `/help` is, and it absorbs the one thing a
 terms page would have said (an account used to attack the site gets closed) rather than being
 two pages. The footer is the only link to it. **There is no *Terms* and no cookie banner, and
