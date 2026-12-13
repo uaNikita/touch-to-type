@@ -611,5 +611,63 @@
         "description": "The address is mistyped, or such a page no longer exists. Head back to the tutor and carry on typing."
       }
     }
+  },
+  "guide": {
+    "title": "How to learn to type",
+    "lead": "What the research on learning to type says works, in short.",
+    "groups": {
+      "type": "How to type",
+      "practise": "How to practise",
+      "often": "How often",
+      "time": "Over time"
+    },
+    "cards": {
+      "looking": {
+        "title": "Look down at first, then stop",
+        "text": "While a key is new, a glance at your fingers helps you learn the reach. Then stop looking, even if it is slower for a while: looking always pays off sooner, which is why it is so hard to quit."
+      },
+      "hands": {
+        "title": "Trust your hands",
+        "text": "Don’t memorise the layout. Rest your index fingers on the two keys with small bumps and let the feel guide you. Think of the word, not of which finger types it."
+      },
+      "fingers": {
+        "title": "One key, one finger",
+        "text": "Press each key with the same finger every time, even when a neighbour feels quicker. That consistency is what the fastest typists share, however many fingers they use."
+      },
+      "words": {
+        "title": "Real words, new text",
+        "text": "Real words and fresh text train your fingers faster than rows of letters or the same text again. That is why lessons here are built from words, with drills of letter pairs in between."
+      },
+      "pace": {
+        "title": "Speed and accuracy apart",
+        "text": "To get faster, type a little faster than is comfortable and accept the mistakes; then slow down a touch and clean them up. Push in Practice — it doesn’t touch your Learn scores."
+      },
+      "goals": {
+        "title": "Just past your best",
+        "text": "Aim one or two words a minute above your best, not “as fast as I can”. A near goal works better, and straining for top speed only tenses your hands."
+      },
+      "sessions": {
+        "title": "A little every day",
+        "text": "An hour a day beats long sittings: learners needed about 35 hours that way, against 50 in long blocks. Pause between lessons too — much of the progress happens in the pauses."
+      },
+      "rest": {
+        "title": "Stop when you are tired",
+        "text": "When the mistakes start piling up, stop for the day. Tiredness hides your skill but doesn’t take it away — it will be there tomorrow."
+      },
+      "body": {
+        "title": "Look after your hands",
+        "text": "Take a five-minute break every hour: it eases the eyes, neck and shoulders without slowing you down. Fold the keyboard’s feet away to keep your wrists straight, and if anything aches, stop."
+      },
+      "plateaus": {
+        "title": "When progress stalls",
+        "text": "Speed grows fast at first and then slower — that is normal. If it stops for weeks, change something: push the pace, or work on the keys you miss most. A dip often comes just before a jump."
+      },
+      "keeping": {
+        "title": "Type blind everywhere",
+        "text": "Touch type in messages and email too. Unused, the skill loses about 30% of its speed within months, and everyday typing is where people slip back into looking."
+      }
+    },
+    "start": "Start a lesson",
+    "how": "How the app works"
   }
 }

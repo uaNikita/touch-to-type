@@ -10,8 +10,9 @@ import ru from './ru.json';
 // {{name}} for a value, and a plural as one key per CLDR category (`_one`, `_few`, `_many`,
 // `_other`) — which a translator or a translation service can open without knowing react.
 // english is the source: every other file must hold the same keys, which index.test.ts checks.
-// long pages are not here at all — /help, /guide and /privacy are written per locale, since a
-// page of prose translated key by key reads like it
+// long pages are not here at all — /help and /privacy are written per locale, since a page of
+// prose with links and figures inside it, translated key by key, reads like it. /guide is here,
+// because its cards are two to four plain lines each
 export const resources = {
   en: { translation: en },
   ru: { translation: ru },

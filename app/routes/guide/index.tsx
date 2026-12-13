@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   CalendarDays, Coffee, Eye, Gauge, Hand, MessageSquareText, Moon, Pointer, Target, TrendingUp,
   WholeWord, type LucideIcon,
@@ -40,137 +40,69 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, 'guide');
 
 // the order the page reads in, which is also roughly the order a learner needs them: at the
 // keyboard first, then how to practise, how often, and what happens over the weeks
-const GROUPS = ['How to type', 'How to practise', 'How often', 'Over time'] as const;
+const GROUPS = ['type', 'practise', 'often', 'time'] as const;
 
 // how to practise, rather than how the app works — that is /help, and the two link to each other.
 // a card per piece of advice: the advice and why it works better than the other way, in two to
 // four lines, under an icon that says which part of the craft it is about. short on purpose, and
 // grouped rather than railed — eleven cards fit on a screen or two, so a contents list down the
 // side would be longer than what it points at. a card names its group rather than a group listing
-// its cards, so a card can't be left out of the page while the advice still links to it
+// its cards, so a card can't be left out of the page while the advice still links to it.
+//
+// the words are under `guide` in the message files rather than in a page per language, as /help
+// is: a card is two to four plain lines with nothing inside them, which is a short string
 interface Card {
   group: typeof GROUPS[number];
   icon: LucideIcon;
-  title: string;
-  text: ReactNode;
 }
 
 const CARDS: Record<GuideSection, Card> = {
-  looking: {
-    group: 'How to type',
-    icon: Eye,
-    title: 'Look down at first, then stop',
-    text: 'While a key is new, a glance at your fingers helps you learn the reach. Then stop '
-      + 'looking, even if it is slower for a while: looking always pays off sooner, which is '
-      + 'why it is so hard to quit.',
-  },
-  hands: {
-    group: 'How to type',
-    icon: Hand,
-    title: 'Trust your hands',
-    text: 'Don’t memorise the layout. Rest your index fingers on the two keys with small bumps '
-      + 'and let the feel guide you. Think of the word, not of which finger types it.',
-  },
-  fingers: {
-    group: 'How to type',
-    icon: Pointer,
-    title: 'One key, one finger',
-    text: 'Press each key with the same finger every time, even when a neighbour feels '
-      + 'quicker. That consistency is what the fastest typists share, however many fingers '
-      + 'they use.',
-  },
-  words: {
-    group: 'How to type',
-    icon: WholeWord,
-    title: 'Real words, new text',
-    text: 'Real words and fresh text train your fingers faster than rows of letters or the '
-      + 'same text again. That is why lessons here are built from words, with drills of letter '
-      + 'pairs in between.',
-  },
-  pace: {
-    group: 'How to practise',
-    icon: Gauge,
-    title: 'Speed and accuracy apart',
-    text: 'To get faster, type a little faster than is comfortable and accept the mistakes; '
-      + 'then slow down a touch and clean them up. Push in Practice — it doesn’t touch your '
-      + 'Learn scores.',
-  },
-  goals: {
-    group: 'How to practise',
-    icon: Target,
-    title: 'Just past your best',
-    text: 'Aim one or two words a minute above your best, not “as fast as I can”. A near goal '
-      + 'works better, and straining for top speed only tenses your hands.',
-  },
-  sessions: {
-    group: 'How often',
-    icon: CalendarDays,
-    title: 'A little every day',
-    text: 'An hour a day beats long sittings: learners needed about 35 hours that way, against '
-      + '50 in long blocks. Pause between lessons too — much of the progress happens in the '
-      + 'pauses.',
-  },
-  rest: {
-    group: 'How often',
-    icon: Moon,
-    title: 'Stop when you are tired',
-    text: 'When the mistakes start piling up, stop for the day. Tiredness hides your skill but '
-      + 'doesn’t take it away — it will be there tomorrow.',
-  },
-  body: {
-    group: 'How often',
-    icon: Coffee,
-    title: 'Look after your hands',
-    text: 'Take a five-minute break every hour: it eases the eyes, neck and shoulders without '
-      + 'slowing you down. Fold the keyboard’s feet away to keep your wrists straight, and if '
-      + 'anything aches, stop.',
-  },
-  plateaus: {
-    group: 'Over time',
-    icon: TrendingUp,
-    title: 'When progress stalls',
-    text: 'Speed grows fast at first and then slower — that is normal. If it stops for weeks, '
-      + 'change something: push the pace, or work on the keys you miss most. A dip often comes '
-      + 'just before a jump.',
-  },
-  keeping: {
-    group: 'Over time',
-    icon: MessageSquareText,
-    title: 'Type blind everywhere',
-    text: 'Touch type in messages and email too. Unused, the skill loses about 30% of its speed '
-      + 'within months, and everyday typing is where people slip back into looking.',
-  },
+  looking: { group: 'type', icon: Eye },
+  hands: { group: 'type', icon: Hand },
+  fingers: { group: 'type', icon: Pointer },
+  words: { group: 'type', icon: WholeWord },
+  pace: { group: 'practise', icon: Gauge },
+  goals: { group: 'practise', icon: Target },
+  sessions: { group: 'often', icon: CalendarDays },
+  rest: { group: 'often', icon: Moon },
+  body: { group: 'often', icon: Coffee },
+  plateaus: { group: 'time', icon: TrendingUp },
+  keeping: { group: 'time', icon: MessageSquareText },
 };
 
 const ENTRIES = Object.entries(CARDS) as [GuideSection, Card][];
 
-const Guide = () => (
-  <section className={styles.guide}>
-    <h1 id="top" className={styles.title}>How to learn to type</h1>
+const Guide = () => {
+  const { t } = useTranslation();
 
-    <p className="prose-lead">What the research on learning to type says works, in short.</p>
+  return (
+    <section className={styles.guide}>
+      <h1 id="top" className={styles.title}>{t('guide.title')}</h1>
 
-    {GROUPS.map(group => (
-      <section key={group} className={styles.group}>
-        <h2 className={styles.kicker}>{group}</h2>
+      <p className="prose-lead">{t('guide.lead')}</p>
 
-        <div className={styles.cards}>
-          {ENTRIES.filter(([, card]) => card.group === group).map(([id, card]) => (
-            <article key={id} id={id} className={styles.card}>
-              <span className={styles.icon} aria-hidden="true"><card.icon /></span>
-              <h3>{card.title}</h3>
-              <p>{card.text}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-    ))}
+      {GROUPS.map(group => (
+        <section key={group} className={styles.group}>
+          <h2 className={styles.kicker}>{t(`guide.groups.${group}`)}</h2>
 
-    <p className={styles.door}>
-      <Button to="/">Start a lesson</Button>
-      <Link to="/help">How the app works</Link>
-    </p>
-  </section>
-);
+          <div className={styles.cards}>
+            {ENTRIES.filter(([, card]) => card.group === group).map(([id, card]) => (
+              <article key={id} id={id} className={styles.card}>
+                <span className={styles.icon} aria-hidden="true"><card.icon /></span>
+                <h3>{t(`guide.cards.${id}.title`)}</h3>
+                <p>{t(`guide.cards.${id}.text`)}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+
+      <p className={styles.door}>
+        <Button to="/">{t('guide.start')}</Button>
+        <Link to="/help">{t('guide.how')}</Link>
+      </p>
+    </section>
+  );
+};
 
 export default Guide;
