@@ -560,7 +560,7 @@
       },
       "privacy": {
         "title": "Privacy — {{site}}",
-        "description": "What this app keeps about you — an address if you make an account, and a record of which keys you miss. No analytics, no advertising, no tracking."
+        "description": "What this app keeps about you — an address if you make an account, and a record of which keys you miss. No advertising, and nothing is sold."
       },
       "authorization": {
         "title": "Authorization — {{site}}",
