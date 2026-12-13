@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router';
+import { useTranslation } from 'react-i18next';
 
 import { useActions, useSelector } from 'store/react';
 import Button from 'components/Button';
@@ -14,6 +15,7 @@ interface SignOutState {
 
 const SignOut = () => {
   const { logOut } = useActions();
+  const { t } = useTranslation();
 
   const signedIn = useSelector(({ user }) => Boolean(user.email));
 
@@ -29,14 +31,13 @@ const SignOut = () => {
   if (signedIn && !asked) {
     return (
       <AuthPage
-        label="Sign out"
-        title="Sign out here?"
-        intro={'Your level, your letter scores and your settings stay on the account, so signing '
-          + 'back in anywhere picks them up again.'}
-        nav={<AuthNav to="/">Back to typing</AuthNav>}
+        label={t('auth.signOut.label')}
+        title={t('auth.signOut.ask.title')}
+        intro={t('auth.signOut.ask.intro')}
+        nav={<AuthNav to="/">{t('auth.signOut.backToTyping')}</AuthNav>}
       >
         <div className="auth-page__actions">
-          <Button onClick={logOut}>Sign out</Button>
+          <Button onClick={logOut}>{t('auth.signOut.submit')}</Button>
         </div>
       </AuthPage>
     );
@@ -44,20 +45,16 @@ const SignOut = () => {
 
   return (
     <AuthPage
-      label="Sign out"
-      title="Signed out"
-      intro={'Your level, your letter scores and your settings are on the account rather '
-        + 'than in this browser. Sign back in anywhere and they come with you.'}
-      nav={<AuthNav to="/authorization/sign-in">Sign in</AuthNav>}
+      label={t('auth.signOut.label')}
+      title={t('auth.signOut.done.title')}
+      intro={t('auth.signOut.done.intro')}
+      nav={<AuthNav to="/authorization/sign-in">{t('auth.signOut.signIn')}</AuthNav>}
     >
       <div className="auth-page__actions">
-        <Button to="/">Back to typing</Button>
+        <Button to="/">{t('auth.signOut.backToTyping')}</Button>
       </div>
 
-      <p className="auth-page__note">
-        You can keep typing without an account — this browser will remember the settings and
-        the level, and nothing else.
-      </p>
+      <p className="auth-page__note">{t('auth.signOut.note')}</p>
     </AuthPage>
   );
 };

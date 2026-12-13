@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import auth from '../../../../server/auth.mts';
 import { getSessionUserFromRequest } from '../../../../server/controllers/api/authenticate.mts';
 
@@ -26,21 +28,22 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   return { hasPassword: accounts.some(({ providerId }) => providerId === 'credential') };
 };
 
-const Account = ({ loaderData: { hasPassword } }: Route.ComponentProps) => (
-  <>
-    {hasPassword ? <ChangePassword /> : (
-      <section className={styles.google}>
-        <h3 className={styles.title}>Password</h3>
+const Account = ({ loaderData: { hasPassword } }: Route.ComponentProps) => {
+  const { t } = useTranslation();
 
-        <p>
-          You sign in with Google, so there is no password here to change — Google holds that
-          one, and this app never sees it.
-        </p>
-      </section>
-    )}
+  return (
+    <>
+      {hasPassword ? <ChangePassword /> : (
+        <section className={styles.google}>
+          <h3 className={styles.title}>{t('settings.password.googleTitle')}</h3>
 
-    <DeleteAccount hasPassword={hasPassword} />
-  </>
-);
+          <p>{t('settings.password.google')}</p>
+        </section>
+      )}
+
+      <DeleteAccount hasPassword={hasPassword} />
+    </>
+  );
+};
 
 export default Account;

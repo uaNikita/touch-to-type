@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { FormProvider } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import Link from 'components/Link';
 import { useLocale, useLocaleNavigate } from 'components/useLocale';
@@ -10,7 +11,8 @@ import { validateEmail, validateField } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
-import setServerErrors from 'components/Form/setServerErrors';
+import setServerErrors, { refusalOf } from 'components/Form/setServerErrors';
+import type { Refusal } from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
 import AuthPage, { AuthNav, confirmationLanding } from 'components/AuthPage';
@@ -55,24 +57,6 @@ export const loader = async ({ request }: Route.LoaderArgs) => ({
   ...await arrivalOf(request),
 });
 
-// what the page says over the form when the visitor came from the email, rather than to sign in
-const arrivalCopy: Record<Exclude<Arrival, 'signed-in'>, { title: string; intro: string }> = {
-  confirmed: {
-    title: 'Your address is confirmed',
-    intro: 'Sign in with it and the password you chose, and you go straight into a lesson.',
-  },
-  expired: {
-    title: 'That link has expired',
-    intro: 'A confirmation link works for an hour. Sign in below, and if the address still '
-      + 'needs confirming you can have a new link sent straight away.',
-  },
-  broken: {
-    title: 'That link did not work',
-    intro: 'Part of it may have gone missing on the way. Sign in below, and if the address '
-      + 'still needs confirming you can have a new link sent straight away.',
-  },
-};
-
 // the form lives here rather than in components/, like sign-up and restore-access beside it.
 // it was a component for as long as the header rendered it in a drop-down as well; the header
 // links here now, so this page is the only place it is drawn
@@ -83,11 +67,8 @@ interface SignInValues {
 
 // better-auth answers with the account and sets the session cookie itself; there is no pair
 // to carry back. a refusal carries a code — EMAIL_NOT_VERIFIED is the one this form handles
-interface SignInResponse {
+interface SignInResponse extends Refusal {
   user?: { id: string };
-  code?: string;
-  message?: string;
-  errors?: ValidationErrors;
 }
 
 const validate = (values: SignInValues): ValidationErrors => ({
@@ -104,6 +85,7 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
 
   const navigate = useLocaleNavigate();
   const locale = useLocale();
+  const { t } = useTranslation();
 
   const [accountIsNotActive, setAccountIsNotActive] = useState(false);
   const [submittedVerifyLink, setSubmittedVerifyLink] = useState(false);
@@ -160,7 +142,7 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
             setServerErrors(setError, res.data.errors);
           }
           else {
-            setRefusal(res.data?.message ?? 'That address and password do not go together.');
+            setRefusal(refusalOf(t, res.data));
           }
         }
       });
@@ -173,7 +155,7 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
     // fetchJSON only speaks up when the request never arrived. a refusal — the rate limit, most
     // likely — comes back as an answer, and "check your inbox" over it was a promise of a mail
     // that was never sent
-    return fetchJSON('/api/auth/send-verification-email', {
+    return fetchJSON<Refusal>('/api/auth/send-verification-email', {
       body: {
         email,
         callbackURL: localePath(locale, confirmationLanding),
@@ -184,7 +166,7 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
           setSubmittedVerifyLink(true);
         }
         else {
-          setRefusal(res.data?.message ?? 'That did not go through. Try again in a moment.');
+          setRefusal(refusalOf(t, res.data));
         }
       })
       .finally(() => setSendingVerifyLink(false));
@@ -192,17 +174,18 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
 
   const onSubmit = handleSubmit(submit);
 
-  let title = 'Welcome back';
-  let intro = 'Your level, your letter scores and everything you have set about the keyboard '
-    + 'pick up exactly where you left them.';
+  let title = t('auth.signIn.title');
+  let intro = t('auth.signIn.intro');
 
+  // what the page says over the form when the visitor came from the email, rather than to sign in
   if (arrival && arrival !== 'signed-in') {
-    ({ title, intro } = arrivalCopy[arrival]);
+    title = t(`auth.signIn.${arrival}.title`);
+    intro = t(`auth.signIn.${arrival}.intro`);
   }
 
   let nav: ReactNode = (
-    <AuthNav note="New here?" to="/authorization/sign-up">
-      Create an account
+    <AuthNav note={t('auth.signIn.newHere')} to="/authorization/sign-up">
+      {t('auth.signIn.createAccount')}
     </AuthNav>
   );
 
@@ -213,15 +196,20 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
           name="email"
           component={RenderField}
           type="email"
-          label="Email"
-          placeholder="you@example.com"
+          label={t('form.email')}
+          placeholder={t('form.emailPlaceholder')}
         />
 
         <div className="auth-page__field">
-          <Field name="password" component={RenderField} type="password" label="Password" />
+          <Field
+            name="password"
+            component={RenderField}
+            type="password"
+            label={t('form.password')}
+          />
 
           <Link className="auth-page__field-link" to="/authorization/restore-access">
-            Forgot password?
+            {t('auth.signIn.forgot')}
           </Link>
         </div>
 
@@ -233,7 +221,7 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
           disabled={!isValid}
           isLoader={isSubmitting}
         >
-          Sign in
+          {t('auth.signIn.submit')}
         </Button>
 
         {google && <GoogleButton />}
@@ -245,10 +233,8 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
   // that brought them here hydrated the store with the account — so there is nothing to submit
   // and the only thing left to offer is the way into a lesson
   if (arrival === 'signed-in') {
-    title = 'You’re in';
-    intro = 'The address is confirmed, and you are signed in. From here on your level and '
-      + 'settings are kept with the account, and every lesson and passage you finish shows '
-      + 'up in Stats.';
+    title = t('auth.signIn.signedIn.title');
+    intro = t('auth.signIn.signedIn.intro');
 
     // signed in, so there is no counterpart to offer: neither form is a way on from here
     nav = undefined;
@@ -256,7 +242,7 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
     content = (
       <>
         <div className="auth-page__sent">
-          <span className="auth-page__kicker">Account</span>
+          <span className="auth-page__kicker">{t('auth.account')}</span>
 
           <span className="auth-page__sent-value">{arrivedAs}</span>
         </div>
@@ -264,33 +250,31 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
         <hr className="auth-page__hr" />
 
         <div className="auth-page__actions">
-          <Button to="/">Start a lesson</Button>
+          <Button to="/">{t('auth.signIn.startLesson')}</Button>
         </div>
       </>
     );
   }
   else if (submittedVerifyLink) {
-    title = 'Check your inbox';
-    intro = 'Follow the link in the email: it confirms the address and signs you in. If it '
-      + 'does not arrive in a few minutes, look in spam.';
+    title = t('auth.inbox.title');
+    intro = t('auth.inbox.intro');
 
     content = (
       <div className="auth-page__sent">
-        <span className="auth-page__kicker">Sent to</span>
+        <span className="auth-page__kicker">{t('auth.sentTo')}</span>
 
         <span className="auth-page__sent-value">{email}</span>
       </div>
     );
   }
   else if (accountIsNotActive) {
-    title = 'Confirm your email first';
-    intro = 'The account is there — it just needs the address confirmed before it will let '
-      + 'you in. We can send that link again.';
+    title = t('auth.signIn.unconfirmed.title');
+    intro = t('auth.signIn.unconfirmed.intro');
 
     content = (
       <>
         <div className="auth-page__sent">
-          <span className="auth-page__kicker">Account</span>
+          <span className="auth-page__kicker">{t('auth.account')}</span>
 
           <span className="auth-page__sent-value">{email}</span>
         </div>
@@ -301,7 +285,7 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
 
         <div className="auth-page__actions">
           <Button onClick={sendVerifyLink} isLoader={sendingVerifyLink}>
-            Send the link again
+            {t('auth.signIn.sendAgain')}
           </Button>
         </div>
       </>
@@ -310,7 +294,7 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
 
   return (
     <AuthPage
-      label="Sign in"
+      label={t('auth.signIn.label')}
       title={title}
       intro={intro}
       nav={nav}

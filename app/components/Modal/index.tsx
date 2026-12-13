@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 
 import { X } from 'lucide-react';
@@ -25,9 +26,10 @@ const Modal = ({
   nonCloseable,
   onClose,
   className,
-  label = 'Confirm',
+  label,
   closeButton: withCloseButton = true,
 }: ModalProps) => {
+  const { t } = useTranslation();
   const props: { onClick?: MouseEventHandler } = {};
   let closeButton = null;
 
@@ -40,7 +42,7 @@ const Modal = ({
       <button
         type="button"
         className="icon-button modal__close"
-        aria-label="Close"
+        aria-label={t('form.close')}
         {...props}
       >
         <X />
@@ -91,7 +93,7 @@ const Modal = ({
         ref={content}
         role="dialog"
         aria-modal="true"
-        aria-label={label}
+        aria-label={label ?? t('form.confirm')}
         tabIndex={-1}
       >
         {closeButton}

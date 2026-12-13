@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useActions } from 'store/react';
 import Button from 'components/Button';
@@ -35,6 +36,7 @@ const Mark = () => (
 const GoogleButton = () => {
   const { fetchJSON } = useActions();
   const locale = useLocale();
+  const { t } = useTranslation();
 
   // the press and the browser leaving are two different moments, and there is a round trip in
   // between. without this the button sits there looking unpressed for the whole of it
@@ -49,7 +51,7 @@ const GoogleButton = () => {
         callbackURL: localePath(locale, '/'),
         // where google sends somebody who changed their mind at the consent screen. without
         // it they land on better-auth's own error page, which is not a page of this app
-        errorCallbackURL: '/authorization/sign-in',
+        errorCallbackURL: localePath(locale, '/authorization/sign-in'),
       },
     })
       .then(res => {
@@ -67,13 +69,13 @@ const GoogleButton = () => {
 
   return (
     <>
-      <div className="auth-page__or"><span>or</span></div>
+      <div className="auth-page__or"><span>{t('auth.or')}</span></div>
 
       <Button className="auth-page__google" onClick={go} isLoader={leaving}>
         <span className="auth-page__google-label">
           <Mark />
 
-          Continue with Google
+          {t('auth.google')}
         </span>
       </Button>
     </>

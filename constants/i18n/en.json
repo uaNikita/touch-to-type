@@ -376,5 +376,171 @@
       "title": "How long you kept typing",
       "series": "Durability"
     }
+  },
+  "form": {
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "newPassword": "New password",
+    "passwordNote_one": "{{count}}+ with a capital and a number",
+    "passwordNote_other": "{{count}}+ with a capital and a number",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "close": "Close",
+    "confirm": "Confirm"
+  },
+  "validation": {
+    "required": "Please fill this in",
+    "email": "That does not look like an email address",
+    "passwordLength_one": "Must be at least {{count}} character",
+    "passwordLength_other": "Must be at least {{count}} characters",
+    "passwordMix": "Needs a capital letter, a small one and a number",
+    "date": "Try YYYY-MM-DD, like 2018-05-15",
+    "mismatch": "The two passwords don’t match",
+    "phrase": "That is not the phrase — type it exactly as shown"
+  },
+  "refusals": {
+    "generic": "That did not go through. Try again in a moment.",
+    "INVALID_EMAIL_OR_PASSWORD": "That address and password do not go together.",
+    "INVALID_PASSWORD": "That is not this account’s password.",
+    "INVALID_EMAIL": "That does not look like an email address.",
+    "USER_ALREADY_EXISTS": "There is already an account with this address. Sign in, or reset the password.",
+    "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "There is already an account with this address. Sign in, or reset the password.",
+    "PASSWORD_TOO_SHORT": "That password is too short.",
+    "PASSWORD_TOO_LONG": "That password is too long.",
+    "INVALID_TOKEN": "This link has expired or has already been used. Ask for a new one.",
+    "TOKEN_EXPIRED": "This link has expired or has already been used. Ask for a new one.",
+    "SESSION_EXPIRED": "For this you need to have signed in today. Sign out, sign back in, and try again.",
+    "EMAIL_ALREADY_VERIFIED": "This address is already confirmed, so you can sign in."
+  },
+  "messages": {
+    "failed": "Something went wrong at our end. Try that again.",
+    "signedOut": "You have been signed out. Sign in again to pick up where you were.",
+    "passwordChanged": "Your password has been changed.",
+    "accountDeleted": "Your account has been deleted."
+  },
+  "auth": {
+    "or": "or",
+    "google": "Continue with Google",
+    "sentTo": "Sent to",
+    "account": "Account",
+    "backToSignIn": "Back to sign in",
+    "inbox": {
+      "title": "Check your inbox",
+      "intro": "Follow the link in the email: it confirms the address and signs you in. If it does not arrive in a few minutes, look in spam."
+    },
+    "signIn": {
+      "label": "Sign in",
+      "title": "Welcome back",
+      "intro": "Your level, your letter scores and everything you have set about the keyboard pick up exactly where you left them.",
+      "newHere": "New here?",
+      "createAccount": "Create an account",
+      "forgot": "Forgot password?",
+      "submit": "Sign in",
+      "confirmed": {
+        "title": "Your address is confirmed",
+        "intro": "Sign in with it and the password you chose, and you go straight into a lesson."
+      },
+      "expired": {
+        "title": "That link has expired",
+        "intro": "A confirmation link works for an hour. Sign in below, and if the address still needs confirming you can have a new link sent straight away."
+      },
+      "broken": {
+        "title": "That link did not work",
+        "intro": "Part of it may have gone missing on the way. Sign in below, and if the address still needs confirming you can have a new link sent straight away."
+      },
+      "signedIn": {
+        "title": "You’re in",
+        "intro": "The address is confirmed, and you are signed in. From here on your level and settings are kept with the account, and every lesson and passage you finish shows up in Stats."
+      },
+      "startLesson": "Start a lesson",
+      "unconfirmed": {
+        "title": "Confirm your email first",
+        "intro": "The account is there — it just needs the address confirmed before it will let you in. We can send that link again."
+      },
+      "sendAgain": "Send the link again"
+    },
+    "signUp": {
+      "label": "Create an account",
+      "title": "Start typing",
+      "intro": "Two fields, then straight into a lesson. Everything else waits in settings until you want it.",
+      "points": {
+        "lessons": "Lessons that unlock the alphabet a letter at a time",
+        "practice": "Real passages to practise on, one after another",
+        "races": "Races against up to four other typists"
+      },
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "submit": "Create account"
+    },
+    "restore": {
+      "label": "Forgot password",
+      "title": "Reset your password",
+      "intro": "Enter the address you signed up with and we will send a link to set a new password. Nothing changes until you follow it.",
+      "submit": "Send the link",
+      "sentIntro": "The link works once and expires in an hour. If it does not arrive in a few minutes, look in spam.",
+      "sendAgain": "Send it again",
+      "another": "Use another address"
+    },
+    "reset": {
+      "label": "Reset password",
+      "title": "Choose a new password",
+      "intro": "This is the last step. The old one stops working the moment you save this, and the link you followed cannot be used again.",
+      "save": "Save",
+      "incomplete": {
+        "title": "This link is incomplete",
+        "intro": "The part of the address that proves the link is yours did not come through. Copy the whole link out of the email, or ask for a new one."
+      },
+      "askNew": "Ask for a new link",
+      "done": {
+        "title": "That is your password now",
+        "intro": "Sign in with it and you are back where you were."
+      },
+      "signIn": "Sign in"
+    },
+    "signOut": {
+      "label": "Sign out",
+      "ask": {
+        "title": "Sign out here?",
+        "intro": "Your level, your letter scores and your settings stay on the account, so signing back in anywhere picks them up again."
+      },
+      "submit": "Sign out",
+      "backToTyping": "Back to typing",
+      "done": {
+        "title": "Signed out",
+        "intro": "Your level, your letter scores and your settings are on the account rather than in this browser. Sign back in anywhere and they come with you."
+      },
+      "signIn": "Sign in",
+      "note": "You can keep typing without an account — this browser will remember the settings and the level, and nothing else."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "tabs": {
+      "profile": "Profile",
+      "account": "Account"
+    },
+    "profile": {
+      "name": "Name",
+      "bio": "Bio"
+    },
+    "password": {
+      "title": "Change password",
+      "old": "Old password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "submit": "Update password",
+      "googleTitle": "Password",
+      "google": "You sign in with Google, so there is no password here to change — Google holds that one, and this app never sees it."
+    },
+    "delete": {
+      "title": "Delete account",
+      "open": "Delete account",
+      "sure": "Are you sure you want to do this?",
+      "phrase": "delete my account",
+      "verify": "To verify, type “{{phrase}}”",
+      "password": "Confirm your password",
+      "submit": "Delete my account"
+    }
   }
 }

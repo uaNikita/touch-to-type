@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FormProvider } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { useActions } from 'store/react';
 import { useLocale } from 'components/useLocale';
@@ -8,7 +9,8 @@ import { PASSWORD_MIN_LENGTH, validateEmail, validatePassword } from 'utils/vali
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
-import setServerErrors from 'components/Form/setServerErrors';
+import setServerErrors, { refusalOf } from 'components/Form/setServerErrors';
+import type { Refusal } from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
 import AuthPage, { AuthNav, confirmationLanding } from 'components/AuthPage';
@@ -31,12 +33,6 @@ interface SignUpValues {
   password: string;
 }
 
-// nothing is read off a successful signup — a refusal is the only body that matters
-interface SignUpResponse {
-  errors?: ValidationErrors;
-  message?: string;
-}
-
 const validate = (values: SignUpValues): ValidationErrors => ({
   ...validateEmail('email', values.email),
   ...validatePassword('password', values.password),
@@ -45,15 +41,12 @@ const validate = (values: SignUpValues): ValidationErrors => ({
 // what the account is for, in the order somebody meets it. each of the three is a mode that
 // exists — a line here that the app cannot back up is the first thing to make the rest of
 // the page look like advertising
-const points = [
-  'Lessons that unlock the alphabet a letter at a time',
-  'Real passages to practise on, one after another',
-  'Races against up to four other typists',
-];
+const points = ['lessons', 'practice', 'races'] as const;
 
 const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
   const { fetchJSON } = useActions();
   const locale = useLocale();
+  const { t } = useTranslation();
 
   const [submitted, setSubmitted] = useState(false);
   const [refusal, setRefusal] = useState<string>();
@@ -79,7 +72,8 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
 
     // better-auth requires a name. the form does not ask for one — the address's local part
     // stands in until the visitor sets a real one on /settings/profile
-    return fetchJSON<SignUpResponse>('/api/auth/sign-up/email', {
+    // nothing is read off a successful signup — a refusal is the only body that matters
+    return fetchJSON<Refusal>('/api/auth/sign-up/email', {
       body: { ...values, name: values.email.split('@')[0], callbackURL: localePath(locale, confirmationLanding) },
     })
       .then(res => {
@@ -90,7 +84,7 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
           setServerErrors(setError, res.data.errors);
         }
         else {
-          setRefusal(res.data?.message ?? 'That did not go through. Try again in a moment.');
+          setRefusal(refusalOf(t, res.data));
         }
       });
   };
@@ -100,14 +94,13 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
   if (submitted) {
     return (
       <AuthPage
-        label="Create an account"
-        title="Check your inbox"
-        intro={'Follow the link in the email: it confirms the address and signs you in. If it '
-          + 'does not arrive in a few minutes, look in spam.'}
-        nav={<AuthNav to="/authorization/sign-in">Back to sign in</AuthNav>}
+        label={t('auth.signUp.label')}
+        title={t('auth.inbox.title')}
+        intro={t('auth.inbox.intro')}
+        nav={<AuthNav to="/authorization/sign-in">{t('auth.backToSignIn')}</AuthNav>}
       >
         <div className="auth-page__sent">
-          <span className="auth-page__kicker">Sent to</span>
+          <span className="auth-page__kicker">{t('auth.sentTo')}</span>
 
           <span className="auth-page__sent-value">{email}</span>
         </div>
@@ -117,20 +110,21 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
 
   return (
     <AuthPage
-      label="Create an account"
-      title="Start typing"
-      intro={'Two fields, then straight into a lesson. Everything else waits in settings '
-        + 'until you want it.'}
+      label={t('auth.signUp.label')}
+      title={t('auth.signUp.title')}
+      intro={t('auth.signUp.intro')}
       aside={(
         <div className="auth-page__points">
           {points.map(point => (
-            <span key={point} className="auth-page__point">{point}</span>
+            <span key={point} className="auth-page__point">
+              {t(`auth.signUp.points.${point}`)}
+            </span>
           ))}
         </div>
       )}
       nav={(
-        <AuthNav note="Already have an account?" to="/authorization/sign-in">
-          Sign in
+        <AuthNav note={t('auth.signUp.haveAccount')} to="/authorization/sign-in">
+          {t('auth.signUp.signIn')}
         </AuthNav>
       )}
     >
@@ -140,17 +134,22 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
             name="email"
             component={RenderField}
             type="email"
-            label="Email"
-            placeholder="you@example.com"
+            label={t('form.email')}
+            placeholder={t('form.emailPlaceholder')}
           />
 
           <div className="auth-page__field">
-            <Field name="password" component={RenderField} type="password" label="Password" />
+            <Field
+              name="password"
+              component={RenderField}
+              type="password"
+              label={t('form.password')}
+            />
 
             {/* the rule, where somebody meets it rather than after they have tripped over
                 it. the three parts are validatePassword's own — see utils/validation */}
             <span className="auth-page__field-note">
-              {`${PASSWORD_MIN_LENGTH}+ with a capital and a number`}
+              {t('form.passwordNote', { count: PASSWORD_MIN_LENGTH })}
             </span>
           </div>
 
@@ -162,7 +161,7 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
             disabled={!isValid}
             isLoader={isSubmitting}
           >
-            Create account
+            {t('auth.signUp.submit')}
           </Button>
 
           {google && <GoogleButton />}

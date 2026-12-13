@@ -1,4 +1,5 @@
-import { Component } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Button from 'components/Button';
 import Modal from 'components/Modal';
@@ -6,59 +7,28 @@ import DeleteAccountModal from './DeleteAccountModal';
 
 import styles from './delete-account.module.scss';
 
-interface DeleteAccountProps {
-  hasPassword: boolean;
-}
+const DeleteAccount = ({ hasPassword }: { hasPassword: boolean }) => {
+  const [modal, setModal] = useState(false);
 
-interface DeleteAccountState {
-  modal: boolean;
-}
+  const { t } = useTranslation();
 
-class DeleteAccount extends Component<DeleteAccountProps, DeleteAccountState> {
-  state = {
-    modal: false,
-  };
+  return (
+    <div>
+      <h3 className={styles.title}>
+        {t('settings.delete.title')}
+      </h3>
 
-  handleClickButton = () => (
-    this.setState({
-      modal: true,
-    })
+      <Button onClick={() => setModal(true)}>
+        {t('settings.delete.open')}
+      </Button>
+
+      {modal && (
+        <Modal onClose={() => setModal(false)} label={t('settings.delete.title')}>
+          <DeleteAccountModal hasPassword={hasPassword} />
+        </Modal>
+      )}
+    </div>
   );
-
-  handlerCloseModal = () => (
-    this.setState({
-      modal: false,
-    })
-  );
-
-  render() {
-    const {
-      props: {
-        hasPassword,
-      },
-      state: {
-        modal,
-      },
-    } = this;
-
-    return (
-      <div>
-        <h3 className={styles.title}>
-          Delete Account
-        </h3>
-
-        <Button onClick={this.handleClickButton}>
-          Delete account
-        </Button>
-
-        {modal && (
-          <Modal onClose={this.handlerCloseModal} label="Delete account">
-            <DeleteAccountModal hasPassword={hasPassword} />
-          </Modal>
-        )}
-      </div>
-    );
-  }
-}
+};
 
 export default DeleteAccount;

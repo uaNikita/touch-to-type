@@ -1,4 +1,5 @@
 import { FormProvider } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { useActions } from 'store/react';
 import { validateField, validatePassword } from 'utils/validation';
@@ -18,18 +19,13 @@ interface ChangePasswordValues {
   confirmNewPassword: string;
 }
 
-// nothing is read off a successful change — a refusal is the only body that matters
-interface ChangePasswordResponse extends Refusal {
-  code?: string;
-}
-
 const validate = (values: ChangePasswordValues): ValidationErrors => {
   const errors: ValidationErrors = {};
 
   const { new_password: newPassword, confirmNewPassword } = values;
 
   if (newPassword !== confirmNewPassword) {
-    errors.confirmNewPassword = 'Password does not match';
+    errors.confirmNewPassword = 'mismatch';
   }
 
   return {
@@ -43,6 +39,7 @@ const validate = (values: ChangePasswordValues): ValidationErrors => {
 
 const ChangePassword = () => {
   const { fetchJSON, setGlobalMessage } = useActions();
+  const { t } = useTranslation();
 
   const methods = useAppForm<ChangePasswordValues>(validate);
 
@@ -64,16 +61,18 @@ const ChangePassword = () => {
       newPassword: values.new_password,
     };
 
-    return fetchJSON<ChangePasswordResponse>('/api/auth/change-password', { body })
+    // nothing is read off a successful change — a refusal is the only body that matters
+    return fetchJSON<Refusal>('/api/auth/change-password', { body })
       .then(res => {
         if (res.ok) {
-          setGlobalMessage('Your password has been changed.');
+          setGlobalMessage(t('messages.passwordChanged'));
 
           reset();
         }
         else {
           showRefusal(
             setError,
+            t,
             res.data,
             res.data?.code === 'INVALID_PASSWORD' ? 'old_password' : 'new_password',
           );
@@ -85,28 +84,28 @@ const ChangePassword = () => {
     <FormProvider {...methods}>
       <form className={styles.root} onSubmit={handleSubmit(submit)}>
         <h3 className={styles.title}>
-          Change password
+          {t('settings.password.title')}
         </h3>
 
         <Field
           name="old_password"
           component={RenderField}
           type="password"
-          label="Old password"
+          label={t('settings.password.old')}
         />
 
         <Field
           name="new_password"
           component={RenderField}
           type="password"
-          label="New password"
+          label={t('settings.password.new')}
         />
 
         <Field
           name="confirmNewPassword"
           component={RenderField}
           type="password"
-          label="Confirm new password"
+          label={t('settings.password.confirm')}
         />
 
         <Button
@@ -115,7 +114,7 @@ const ChangePassword = () => {
           disabled={!isValid}
           isLoader={isSubmitting}
         >
-          Update password
+          {t('settings.password.submit')}
         </Button>
       </form>
     </FormProvider>

@@ -125,6 +125,9 @@ are decisions:
 - **Every form reading a better-auth answer goes through `showRefusal`**
   (`components/Form/setServerErrors.ts`), because better-auth refuses with `{ code, message }`
   rather than our `{ field: message }` map, and a form that looked only for `errors` stayed silent.
+  Its message is english and written for a developer, so **a refusal is worded by its `code`**
+  (`refusalOf`, over `refusals.*` in the message files), and a code not on that list gets the
+  generic line rather than better-auth's own.
   **`PASSWORD_MIN_LENGTH` in `utils/validation.ts` is handed to better-auth too**, so the form's
   rule and the server's are one number.
 

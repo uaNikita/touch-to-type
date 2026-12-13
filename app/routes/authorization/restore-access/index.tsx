@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FormProvider } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { useActions } from 'store/react';
 import { useLocale } from 'components/useLocale';
@@ -30,6 +31,7 @@ const validate = (values: RestoreAccessValues): ValidationErrors => ({
 const RestoreAccess = () => {
   const { fetchJSON } = useActions();
   const locale = useLocale();
+  const { t } = useTranslation();
 
   const [submitted, setSubmitted] = useState(false);
 
@@ -62,26 +64,25 @@ const RestoreAccess = () => {
         // back to the form for a refusal, since that is where the address can be fixed — and
         // "send it again" lands here too
         if (!res.ok) {
-          showRefusal(setError, res.data, 'email');
+          showRefusal(setError, t, res.data, 'email');
         }
       });
   };
 
   const onSubmit = handleSubmit(send);
 
-  const nav = <AuthNav to="/authorization/sign-in">Back to sign in</AuthNav>;
+  const nav = <AuthNav to="/authorization/sign-in">{t('auth.backToSignIn')}</AuthNav>;
 
   if (submitted) {
     return (
       <AuthPage
-        label="Forgot password"
-        title="Check your inbox"
-        intro={'The link works once and expires in an hour. If it does not arrive in a few '
-          + 'minutes, look in spam.'}
+        label={t('auth.restore.label')}
+        title={t('auth.inbox.title')}
+        intro={t('auth.restore.sentIntro')}
         nav={nav}
       >
         <div className="auth-page__sent">
-          <span className="auth-page__kicker">Sent to</span>
+          <span className="auth-page__kicker">{t('auth.sentTo')}</span>
 
           <span className="auth-page__sent-value">{email}</span>
         </div>
@@ -92,11 +93,11 @@ const RestoreAccess = () => {
           {/* the same request over again, for a link that never turned up. going back to
               the form is the other way out, and it is the one that takes a typo with it */}
           <Button onClick={onSubmit} isLoader={isSubmitting}>
-            Send it again
+            {t('auth.restore.sendAgain')}
           </Button>
 
           <button type="button" className="link" onClick={() => setSubmitted(false)}>
-            Use another address
+            {t('auth.restore.another')}
           </button>
         </div>
       </AuthPage>
@@ -105,10 +106,9 @@ const RestoreAccess = () => {
 
   return (
     <AuthPage
-      label="Forgot password"
-      title="Reset your password"
-      intro={'Enter the address you signed up with and we will send a link to set a new '
-        + 'password. Nothing changes until you follow it.'}
+      label={t('auth.restore.label')}
+      title={t('auth.restore.title')}
+      intro={t('auth.restore.intro')}
       nav={nav}
     >
       <FormProvider {...methods}>
@@ -117,8 +117,8 @@ const RestoreAccess = () => {
             name="email"
             component={RenderField}
             type="email"
-            label="Email"
-            placeholder="you@example.com"
+            label={t('form.email')}
+            placeholder={t('form.emailPlaceholder')}
           />
 
           <Button
@@ -127,7 +127,7 @@ const RestoreAccess = () => {
             disabled={!isValid}
             isLoader={isSubmitting}
           >
-            Send the link
+            {t('auth.restore.submit')}
           </Button>
         </form>
       </FormProvider>

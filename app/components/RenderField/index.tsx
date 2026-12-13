@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import type { InputHTMLAttributes, MouseEvent, ReactNode } from 'react';
 import classNames from 'classnames';
+import { Translation } from 'react-i18next';
 
 import type { FieldInput, FieldMeta } from 'components/Form/types';
 import { Eye, EyeOff } from 'lucide-react';
@@ -132,14 +133,19 @@ class RenderField extends Component<RenderFieldProps, RenderFieldState> {
           control = (
             <>
               <input {...controlProps} />
-              <button
-                type="button"
-                className="icon-button field__eye"
-                onClick={this.passwordHandleClick}
-                aria-label="Show/hide password"
-              >
-                {showPassword ? <EyeOff /> : <Eye />}
-              </button>
+              {/* a class has no hooks, so the words come through the render prop */}
+              <Translation>
+                {t => (
+                  <button
+                    type="button"
+                    className="icon-button field__eye"
+                    onClick={this.passwordHandleClick}
+                    aria-label={t(showPassword ? 'form.hidePassword' : 'form.showPassword')}
+                  >
+                    {showPassword ? <EyeOff /> : <Eye />}
+                  </button>
+                )}
+              </Translation>
             </>
           );
         }

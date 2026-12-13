@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router';
 import { FormProvider } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { useActions } from 'store/react';
 import { PASSWORD_MIN_LENGTH, validatePassword } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
-import setServerErrors from 'components/Form/setServerErrors';
+import { showRefusal } from 'components/Form/setServerErrors';
+import type { Refusal } from 'components/Form/setServerErrors';
 import RenderField from 'components/RenderField';
 import Button from 'components/Button';
 import AuthPage, { AuthNav } from 'components/AuthPage';
@@ -28,17 +30,13 @@ interface ResetValues {
   password: string;
 }
 
-interface ResetResponse {
-  errors?: ValidationErrors;
-  message?: string;
-}
-
 const validate = (values: ResetValues): ValidationErrors => ({
   ...validatePassword('password', values.password),
 });
 
 const VerifyPage = () => {
   const { fetchJSON } = useActions();
+  const { t } = useTranslation();
 
   const { search } = useLocation();
   const token = new URLSearchParams(search.slice(1)).get('token');
@@ -54,35 +52,31 @@ const VerifyPage = () => {
   } = methods;
 
   const submit = (values: ResetValues) => (
-    fetchJSON<ResetResponse>('/api/auth/reset-password', {
+    fetchJSON<Refusal>('/api/auth/reset-password', {
       body: { newPassword: values.password, token },
     })
       .then(res => {
         if (res.ok) {
           setDone(true);
         }
-        else if (res.data?.errors) {
-          setServerErrors(setError, res.data.errors);
-        }
         else {
-          setError('password', { message: res.data?.message ?? 'This link has expired' });
+          showRefusal(setError, t, res.data, 'password');
         }
       })
   );
 
-  const nav = <AuthNav to="/authorization/sign-in">Back to sign in</AuthNav>;
+  const nav = <AuthNav to="/authorization/sign-in">{t('auth.backToSignIn')}</AuthNav>;
 
   if (!token) {
     return (
       <AuthPage
-        label="Reset password"
-        title="This link is incomplete"
-        intro={'The part of the address that proves the link is yours did not come through. '
-          + 'Copy the whole link out of the email, or ask for a new one.'}
+        label={t('auth.reset.label')}
+        title={t('auth.reset.incomplete.title')}
+        intro={t('auth.reset.incomplete.intro')}
         nav={nav}
       >
         <div className="auth-page__actions">
-          <Button to="/authorization/restore-access">Ask for a new link</Button>
+          <Button to="/authorization/restore-access">{t('auth.reset.askNew')}</Button>
         </div>
       </AuthPage>
     );
@@ -91,13 +85,13 @@ const VerifyPage = () => {
   if (done) {
     return (
       <AuthPage
-        label="Reset password"
-        title="That is your password now"
-        intro="Sign in with it and you are back where you were."
+        label={t('auth.reset.label')}
+        title={t('auth.reset.done.title')}
+        intro={t('auth.reset.done.intro')}
         nav={nav}
       >
         <div className="auth-page__actions">
-          <Button to="/authorization/sign-in">Sign in</Button>
+          <Button to="/authorization/sign-in">{t('auth.reset.signIn')}</Button>
         </div>
       </AuthPage>
     );
@@ -105,10 +99,9 @@ const VerifyPage = () => {
 
   return (
     <AuthPage
-      label="Reset password"
-      title="Choose a new password"
-      intro={'This is the last step. The old one stops working the moment you save this, and '
-        + 'the link you followed cannot be used again.'}
+      label={t('auth.reset.label')}
+      title={t('auth.reset.title')}
+      intro={t('auth.reset.intro')}
       nav={nav}
     >
       <FormProvider {...methods}>
@@ -118,11 +111,11 @@ const VerifyPage = () => {
               name="password"
               component={RenderField}
               type="password"
-              label="New password"
+              label={t('form.newPassword')}
             />
 
             <span className="auth-page__field-note">
-              {`${PASSWORD_MIN_LENGTH}+ with a capital and a number`}
+              {t('form.passwordNote', { count: PASSWORD_MIN_LENGTH })}
             </span>
           </div>
 
@@ -132,7 +125,7 @@ const VerifyPage = () => {
             disabled={!isValid}
             isLoader={isSubmitting}
           >
-            Save
+            {t('auth.reset.save')}
           </Button>
         </form>
       </FormProvider>

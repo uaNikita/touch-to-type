@@ -1,4 +1,5 @@
 import { FormProvider } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import _ from 'lodash';
 
 import { useActions, useSelector } from 'store/react';
@@ -33,6 +34,7 @@ const AsyncField = ({ name, ...rest }: AsyncFieldProps) => {
   const saved = useSelector(({ user }) => user[name]);
 
   const { fetchJSON, setUserState } = useActions();
+  const { t } = useTranslation();
 
   // an account needs a name, and a bio is allowed to be emptied again
   const methods = useAppForm<AsyncFieldValues>(
@@ -58,7 +60,7 @@ const AsyncField = ({ name, ...rest }: AsyncFieldProps) => {
           setUserState({ [name]: value });
         }
         else {
-          showRefusal(setError, res.data, name);
+          showRefusal(setError, t, res.data, name);
         }
       });
   };
@@ -68,7 +70,7 @@ const AsyncField = ({ name, ...rest }: AsyncFieldProps) => {
     onBlur: handleSubmit(submit),
     component: RenderField,
     loader: true,
-    label: _.upperFirst(name),
+    label: t(`settings.profile.${name}`),
     ...rest,
   };
 

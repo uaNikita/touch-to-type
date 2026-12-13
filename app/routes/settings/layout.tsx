@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from 'react-router';
+import { useTranslation } from 'react-i18next';
 
 import Link from 'components/Link';
 import { copy, pageMeta } from 'constants/meta';
@@ -10,21 +11,16 @@ import type { Route } from './+types/layout';
 
 const base = '/settings';
 
-interface MenuLink {
-  pathname: string;
-  text: string;
-}
-
-const menuLinks: MenuLink[] = [
+const menuLinks = [
   {
     pathname: '/profile',
-    text: 'Profile',
+    text: 'profile',
   },
   {
     pathname: '/account',
-    text: 'Account',
+    text: 'account',
   },
-];
+] as const;
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, copy.settings);
 
@@ -41,6 +37,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 
 const SettingsLayout = () => {
   const location = useLocation();
+  const { t } = useTranslation();
 
   const links = menuLinks.map(({ pathname, text }) => {
     const re = new RegExp(`^${base}${pathname}$`);
@@ -48,12 +45,12 @@ const SettingsLayout = () => {
     return re.test(barePath(location.pathname))
       ? (
         <span key={pathname} className="submenu-link submenu-link_selected">
-          {text}
+          {t(`settings.tabs.${text}`)}
         </span>
       )
       : (
         <Link key={pathname} className="submenu-link" to={`${base}${pathname}`}>
-          {text}
+          {t(`settings.tabs.${text}`)}
         </Link>
       );
   });
@@ -62,7 +59,7 @@ const SettingsLayout = () => {
     <div className="sub-layout">
       <nav className="sub-layout__menu">
         {/* the section's name, and the page's only heading — the same shape /options has */}
-        <h1 className="sub-layout__title">Settings</h1>
+        <h1 className="sub-layout__title">{t('settings.title')}</h1>
 
         {links}
       </nav>

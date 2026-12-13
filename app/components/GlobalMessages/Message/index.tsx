@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import classNames from 'classnames';
+import { useTranslation } from 'react-i18next';
 
 import { useActions } from 'store/react';
 import { Megaphone, X } from 'lucide-react';
@@ -13,6 +14,7 @@ const GlobalMessage = ({ message }: { message: string }) => {
   const [entered, setEntered] = useState(false);
 
   const { setGlobalMessage } = useActions();
+  const { t } = useTranslation();
 
   const close = useCallback(() => setGlobalMessage(false), [setGlobalMessage]);
 
@@ -40,7 +42,7 @@ const GlobalMessage = ({ message }: { message: string }) => {
           type="button"
           onClick={close}
           className={classNames('icon-button', styles.close)}
-          aria-label="Close"
+          aria-label={t('form.close')}
         >
           <X />
         </button>

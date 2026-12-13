@@ -2,15 +2,23 @@ import _ from 'lodash';
 import Cookies from 'js-cookie';
 
 import { ANONYMOUS_ID, browserAttributes } from 'constants/cookies';
+import { i18nFor } from 'constants/i18n';
 import { defaults } from 'constants/defaultState';
 import type { FetchState } from 'constants/defaultState';
 import { requestJSON } from 'utils/api';
+import { localeOf } from 'utils/locale';
 import type { FetchResponse, RequestParams, ResponseData } from 'utils/api';
 
 import { clearAppData, init } from '../bootstrap';
 import type { Slice, SliceApi } from '../types';
 
 const initialState = (): FetchState => ({ ...defaults.fetch });
+
+// the store has no tree to read a locale off. these only ever speak in the browser — requestJSON
+// does nothing during a render — so the address bar is what says which language
+const say = (key: 'messages.failed' | 'messages.signedOut') => (
+  i18nFor(localeOf(window.location.pathname)).t(key)
+);
 
 export interface FetchActions {
   setFetchState: (state: Partial<FetchState>) => void;
@@ -56,7 +64,7 @@ export default (
     params?: RequestParams,
   ): Promise<FetchResponse<T>> => requestJSON<T>(url, params)
     .catch(error => {
-      get().setGlobalMessage('Something went wrong at our end. Try that again.');
+      get().setGlobalMessage(say('messages.failed'));
 
       throw error;
     })
@@ -66,9 +74,7 @@ export default (
       // signed the visitor out of the anonymous state they still had while they were only
       // mistyping a password, and said so in a message about a session they never had
       if (response.status === 401 && !url.startsWith('/api/auth/')) {
-        get().setGlobalMessage(
-          'You have been signed out. Sign in again to pick up where you were.',
-        );
+        get().setGlobalMessage(say('messages.signedOut'));
 
         clearAppData(store);
       }

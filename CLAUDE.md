@@ -635,8 +635,8 @@ than in `store/react.tsx` because react is not its only caller — `store/bootst
 a mode's clear action and has to get the same bag. Every domain that moves out is one line
 beside those two; `useActions()` keeps whatever has not moved yet.
 
-**Most components are functions; five classes are left, and none has a container** —
-`RenderField`, `Slider`, `DeleteAccount`, `DayPickerField` and `Track`. `Track`,
+**Most components are functions; four classes are left, and none has a container** —
+`RenderField`, `Slider`, `DayPickerField` and `Track`. `Track`,
 in `routes/race`, is the one that should stay a class: it is imperative in a way hooks would only
 disguise — a socket that carries the whole race state, and
 handlers that must read it as it stands at the keystroke. The file therefore holds two
@@ -816,8 +816,11 @@ uses `components/Form/Field` for each input:
 
 - `useAppForm` runs in `mode: 'onChange'`, because every submit button is disabled through
   `!formState.isValid` and that would otherwise stay stale until the first submit attempt.
-- Validators in `utils/validation.ts` return a flat `{ field: message }` map and the forms
+- Validators in `utils/validation.ts` return a flat `{ field: rule }` map and the forms
   compose them with object spread. `useAppForm` adapts that to a resolver; keep the shape.
+  **A rule is a name, not a sentence** (`required`, `passwordLength`, …) — `useAppForm` words it
+  under `validation.*` in the visitor's language, which keeps the module free of i18n: the server
+  imports it for `PASSWORD_MIN_LENGTH`.
 - `components/Form/Field` translates react-hook-form's `field`/`fieldState`/`formState` into the
   `input`/`meta` pair `components/RenderField` still expects, so `RenderField` is untouched by the
   migration. It also carries `normalize`, the `(event, newValue)` `onChange` signature, and a
