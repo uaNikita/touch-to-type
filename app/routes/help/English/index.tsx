@@ -74,7 +74,7 @@ const English = () => {
         </li>
         <li>
           <strong>The keyboard on screen is a step ahead of your hands.</strong> It lights the key
-          you need next in gold, colours the finger that owns it, and flashes red when you miss.
+          you need next in blue, colours the finger that owns it, and flashes red when you miss.
           Try not to look at your real keyboard. That is the whole trick, and it is the only part
           that is genuinely hard. <Link to={guideHref('looking')}>When a glance down is fine</Link>.
         </li>
@@ -89,7 +89,7 @@ const English = () => {
 
         <figcaption>
           That is your own board rather than a picture of one — the layout you are on, drawn the
-          way you have it set. No key is lit on it because nothing is being typed here: the gold
+          way you have it set. No key is lit on it because nothing is being typed here: the blue
           one turns up the moment a lesson does.
         </figcaption>
       </figure>
@@ -318,8 +318,8 @@ const English = () => {
           open for fifteen seconds — you can watch the count — and then goes with whoever is in it,
           which for now is usually just you. Somebody arriving cuts that short rather than
           extending it: the room has a race in it now, so it waits five seconds for stragglers and
-          goes. Alone it is a lap against the clock: you get your speed, your errors and your
-          time, and no cup for beating nobody.
+          goes. Alone it is a lap against the clock: you get your speed and your errors,
+          and no cup for beating nobody.
         </p>
 
         <p>
