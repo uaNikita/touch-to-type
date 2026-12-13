@@ -97,14 +97,14 @@ Server→client: `registered`, `move` (status + optional counter/users), `error`
 
 **`type` carries a typo count beside the characters, and it is the one number on the wire that is
 reported rather than observed.** A typo never leaves the browser as text — the client sends only
-what was right — so the count is the only way the *rest of the field* can be shown an error
-column at all, which the design's lanes have. It sits between the string and the ack because
+what was right — so the count is the only way the *rest of the field* can be shown a racer's
+errors at all — from that racer's finish, in their lane's caption. It sits between the string and the ack because
 socket.io wants the ack last. What it is **not** is a record — nothing is decided by it, and a
 session is still written by the client that counted the keystrokes.
 
 **Which means the client's `sendTyped` has to test the count as well as the characters.** It is
 a `_.throttle`, and it bailed out on an empty chunk — so a burst of typos, which moves no characters, went nowhere and
-the Errors column on everybody else's screen sat still until the racer got the key right. The
+the errors everybody else's screen shows sat still until the racer got the key right. The
 guard is now "no characters *and* no typo since the last ack", and both `sentText` and
 `sentTypos` move only on the ack. Both halves of that are load-bearing: an empty chunk is
 something `Racer.type` accepts, so testing the characters alone would let the follow-up call
@@ -243,20 +243,32 @@ longest for the countdown appeared to have taken that long over the text. `time`
 also how a finisher is told from a racer still going, so it replaced both fields rather than
 joining them.
 
-**The lanes are the screen, and waiting, racing and finishing are what happens in them.** That is
-the design (`design/race.dc.html`) and it is what the mode is built on now: one table —
-place · racer · progress · speed · errors — that never changes shape, so nothing about it moves at
-the gun or at the flag. `app/routes/race/Lanes/` is all three states, and four things in
-it are decisions rather than markup:
+**The lanes are the screen, and waiting, racing and finishing are what happens in them.**
+`app/routes/race/Lanes/` is all three states. Each lane is a road across the whole column with the
+animal on it and a caption under it — place · name · speed · errors — and nothing about it moves
+at the gun or at the flag. It was a table with a header, a rule under every row and a hairline
+road beside the name, which put two parallel lines in every row and five lines and six dashes in a
+two-lane lobby; it read as a ladder. What it is now, and why:
 
-- **A lane is a hairline with a fill on it**, and no more than that. No dashed road and no
-  chequered flags: at three lanes to a screen they are the loudest thing on it, and the fill
-  already says where everybody is.
+- **No header and no rules; the road is the only line.** The unit sits beside its figure
+  (`61 WPM`, `4 errors`), so a column needs no heading, and the figures keep a shared `min-width`
+  so they still stand in columns. A caption sits *under* its road with the animal's height above
+  it, which is what keeps it reading as that lane's rather than the one above. An empty cell is
+  empty, never a dash.
+- **The road spans the whole column**, about half as long again as a road squeezed between a
+  name and three figures — the position of an animal is the thing a glance mid-race reads, and a
+  longer common scale shows a smaller gap. It is a 4px band in `--tt-track` with the fill inside
+  it rather than a hairline: with no other line in the field, it is the one thing a lane is drawn
+  with. Still no dashed road and no chequered flags.
+- **Mid-race a lane says as little as it can.** The visitor is reading the text and glances at
+  the lanes to ask who is ahead, which the animals already answer. So a lane shows its speed,
+  your own lane your errors as well (nothing else on the screen counts them), and a racer's place
+  and errors turn up with that racer's own finish. The flag brings back whatever is still held.
 - **Every lane has a colour, and it is the racer's rather than the row's.** `--tt-racer-1…4` are
   four hues at rule weight, spread around the wheel and away from gold's ~85, all at one
   lightness so no lane shouts over the caret — the same convention the finger `-line` set
   follows. The lane wears one custom property, `--lane`: the animal takes it whole and the road
-  under it is `color-mix`ed back to 55%, because the drawing is what the eye is meant to find
+  under it is `color-mix`ed into the band at 60%, because the drawing is what the eye is meant to find
   and a rule as loud as it would make every lane two things to look at. **Yours is gold whichever
   lane it is**, and that rule is written after the four so it wins on source order — the same
   "a state outranks a finger" shape the keypad uses. The index is a `data-lane` attribute and it
@@ -276,9 +288,8 @@ it are decisions rather than markup:
 - **The cup goes up with a racer's own finish, not with the flag.** A place is final the moment
   they cross the line — anybody still typing can only finish later, and `rank` puts a later time
   behind an earlier one — so the news is worth having then rather than after the last lane comes
-  in. The room for it in the place column is reserved at the gun (`.placed`, which is why the
-  class is on `started` rather than on `finished`): cups arrive one racer at a time, and a column
-  widening under them would move every lane on the screen mid-word.
+  in. The place slot in the caption is a cup and a digit wide from the start: cups arrive one
+  racer at a time, and a slot widening under them would move names mid-word.
 
 **Speed is a lane's own number, and the race's clock is what makes that possible.** `RacerData`
 carries `elapsed` — how long ago the gun went off — and the client anchors its own clock to it.

@@ -1,58 +1,100 @@
-// the lanes, in the three states a race has. the columns are fixed so that nothing moves
-// between them: the same table waits, runs and reports, and the design is built on that —
-// four hairline rows read as a race where a bordered panel reads as a table.
+// the lanes, in the three states a race has. nothing in them moves between the states: the same
+// lanes wait, run and report. no rules and no header — the road is the only line a lane has,
+// so nothing runs parallel to it and turns the field into a ladder.
 
-// the same column the name above and the line below stand in, so the first character of a
-// racer's name lines up with the first character of the text
+// the same column the name above and the line below stand in, so the road starts where the
+// first character of the text does
 .lanes {
   width: var(--tt-col-width);
   margin: var(--tt-space-5) auto 0;
-}
-
-.lane {
-  padding: var(--tt-space-3) 0;
-  display: grid;
-  // place · racer · track · speed · errors. the widths are em rather than the mock's px, so a
-  // visitor who has set a larger browser font gets wider columns instead of a clipped name
-  grid-template-columns: 2.6em 12em 1fr 5.2em 4.4em;
-  gap: var(--tt-space-3);
-  align-items: center;
-  border-bottom: 1px solid var(--tt-rule);
   font-size: var(--tt-text-sm);
   color: var(--tt-chrome);
 }
 
-// room for a cup beside the number, from the gun rather than from the first finish: a cup goes up
-// with each racer's own line-crossing, and a column that widened under them would move every lane
-.placed .lane {
-  grid-template-columns: 4.4em 12em 1fr 5.2em 4.4em;
+// the room above the road is the animal's, so the caption of the lane above sits a whole
+// drawing away from this road and close to its own — which road a caption belongs to is then
+// never a question
+.lane {
+  padding-top: var(--mark);
+  margin-bottom: var(--tt-space-3);
+
+  // how wide the drawing is, and how thick the road it stands on
+  --mark: 36px;
+  --road: 4px;
 }
 
-.head {
-  padding: 0 0 var(--tt-space-2);
+// a band rather than a hairline: with no other line in the field it is the one thing a lane is
+// drawn with, and the fill reads inside it as progress does everywhere else
+.track {
+  height: var(--road);
+  position: relative;
+  display: block;
+  border-radius: calc(var(--road) / 2);
+  background: var(--tt-track);
 }
 
-.label {
-  font-size: var(--tt-text-2xs);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--tt-chrome);
+// the road behind the animal, in the animal's own colour. mixed into the band rather than drawn
+// at full strength: the drawing is what the eye is meant to find, and a fill as loud as it would
+// make every lane two things to look at. the colour itself is the lane's, from _tokens.scss
+.fill {
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--lane, var(--tt-chrome)) 60%, var(--tt-track));
 }
 
+// placed inside the track rather than centred on the point, so the animal is whole at both ends
+// and its nose cannot claim a progress the fill below it does not show
+.mark {
+  width: var(--mark);
+  height: var(--mark);
+  position: absolute;
+  // a land animal's feet are 2 of the drawing's 24 units above its frame, so the frame hangs
+  // that far below the top of the road for them to land on it. the birds are drawn higher up
+  bottom: calc(var(--road) - var(--mark) / 12);
+  display: block;
+  color: var(--lane, var(--tt-chrome));
+  // matched to how often the server broadcasts progress, and linear rather than eased: a lane's
+  // next position arrives every 500ms, so anything shorter animates for a moment and then sits
+  // still for the rest of the tick, which reads as a twitch rather than as movement
+  transition: left 500ms linear;
+}
+
+.animal {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+// a min-height, so the figures arriving at the gun push nothing down
+.caption {
+  min-height: 1.5em;
+  padding-top: var(--tt-space-2);
+  display: flex;
+  gap: var(--tt-space-3);
+  align-items: center;
+}
+
+// as wide as a cup and a digit from the start, so a cup going up mid-race moves no name
 .pos {
+  flex: 0 0 2.6em;
   display: flex;
   gap: var(--tt-space-1);
   align-items: center;
-  font-size: var(--tt-text-lg);
   font-variant-numeric: tabular-nums;
 }
 
-.cup {
+// two classes, so the size wins over `.lucide`'s whichever sheet loads first
+.pos .cup {
   flex: 0 0 auto;
+  width: 1.2em;
+  height: 1.2em;
 }
 
-// three metals, and the cup is the only coloured thing on the row: the table has already said
-// who came in where, so nothing is laid over it
+// three metals, and the cup is the only coloured thing in a caption: the place beside it has
+// already said who came in where, so nothing else is laid over it
 .gold {
   color: var(--tt-gold);
 }
@@ -66,6 +108,8 @@
 }
 
 .name {
+  flex: 1 1 auto;
+  min-width: 0;
   font-style: italic;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -81,59 +125,22 @@
   font-style: normal;
 }
 
-// a hairline, and the whole of the road. the flag and the dashes went with the mock: at four
-// lanes to a screen the chequered blocks at each end were the loudest thing on it
-.track {
-  height: 1px;
-  position: relative;
-  // a quarter of the mark below the row's middle, so the animal standing on the road is what
-  // sits level with the name. a road through the middle would put the tall ones into the lane
-  // above
-  top: calc(var(--mark) / 4);
-  background: var(--tt-rule);
-
-  // how wide the drawing on it is. the mark is placed inside the track rather than centred on
-  // the point, so the animal is whole at both ends and its nose cannot claim a progress the
-  // fill below it does not show
-  --mark: 36px;
-}
-
-// the road behind the animal, in the animal's own colour. mixed towards the ground rather than
-// drawn at full strength: the drawing is what the eye is meant to find, and a rule as loud as it
-// would make every lane two things to look at. the mix is the drawing decision — the colour
-// itself is the lane's and comes from _tokens.scss
-.fill {
-  height: 3px;
-  position: absolute;
-  top: -1px;
-  left: 0;
-  background: color-mix(in srgb, var(--lane, var(--tt-track)) 55%, transparent);
-}
-
-.mark {
-  width: var(--mark);
-  height: var(--mark);
-  position: absolute;
-  // a land animal's feet are 2 of the drawing's 24 units above its frame, so the frame hangs
-  // that far below the road for them to land on it. the birds are drawn higher up the frame
-  bottom: calc(var(--mark) / -12);
-  display: block;
-  color: var(--lane, var(--tt-chrome));
-  // matched to how often the server broadcasts progress, and linear rather than eased: a lane's
-  // next position arrives every 500ms, so anything shorter animates for a moment and then sits
-  // still for the rest of the tick, which reads as a twitch rather than as movement
-  transition: left 500ms linear;
-}
-
-.animal {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
+// a min-width rather than a width, so a long figure in a long unit grows instead of clipping —
+// and the same min-width on every lane, so the figures stand in columns without a header
 .figure {
+  min-width: 7em;
+  flex: 0 0 auto;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+// the unit stands in for a column header, so it is set the way a header would be
+.unit {
+  margin-left: var(--tt-space-1);
+  font-size: var(--tt-text-2xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tt-muted);
 }
 
 // a per cent where a speed would be: they stopped along the way, and there is no time to
@@ -153,22 +160,18 @@
 
 // and yours is gold, whichever lane it is — so this comes after the four above, which it ties
 // with on specificity. it is the one thing on a track that has to be findable without reading
-// anything, and the ink on the row says the same thing a second way
+// anything, and the ink in the caption says the same thing a second way
 .lane.you {
   --lane: var(--tt-gold);
   color: var(--tt-ink);
 }
 
 // a seat nobody is in yet. the lane is drawn before anyone sits in it, so a racer arriving
-// fills a row that was already there instead of pushing the text down the page
+// fills a lane that was already there instead of pushing the text down the page
 .open {
   color: var(--tt-muted);
-  .name {
-    color: var(--tt-muted);
-  }
-}
 
-.empty {
-  background: none;
-  border-top: 1px dashed var(--tt-rule);
+  .track {
+    opacity: 0.5;
+  }
 }

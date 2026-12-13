@@ -297,10 +297,12 @@ const English = () => {
 
         <p>
           Your animal runs along its own lane as you type, each one in its own colour — and yours
-          is the gold one, so you never have to hunt for it. Beside every lane is where that racer
-          is placed, how fast they are going and how many keys they have got wrong: the same three
-          things all the way through, so nothing about the table moves at the gun or at the flag.
-          Up to five of you can be in one race, and there is an empty lane waiting from the start.
+          is the gold one, so you never have to hunt for it. While the race is on, a lane says how
+          fast that racer is going and little else: who is ahead is wherever the animals are, and
+          your eyes belong on the text. Your own errors are there from the gun. A place, and
+          everybody else’s errors, turn up the moment that racer crosses the line, and the flag
+          brings back the rest. Up to five of you can be in one race, and there is an empty lane
+          waiting from the start.
         </p>
 
         <p>

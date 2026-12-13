@@ -276,11 +276,9 @@
       "russian": "Your keyboard is set to Russian — <switch>switch it</switch>, and your system layout with it, or the letters will not land."
     },
     "lanes": {
-      "place": "Pos",
-      "racer": "Racer",
-      "progress": "Progress",
       "speed": "wpm",
-      "errors": "Errors",
+      "errors_one": "error",
+      "errors_other": "errors",
       "left": "left",
       "open": "Open"
     },
