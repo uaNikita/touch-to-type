@@ -1,12 +1,12 @@
 ---
 name: help-copy
-description: The voice user-facing copy is written in here — the /help page, mode taglines, hints, empty states, notices. Warm, second person, honest, motivating without cheering; the reference is app/routes/help/index.tsx. Use whenever you write or edit a sentence a visitor reads rather than types, explain a feature on screen, word an empty state or a limitation — even when the request is just "add a line explaining X". It also carries how /help and /privacy are built: the section ids that are a contract with the mode names, the rail that lists them, and the rule that a column holding something about a person is a paragraph on /privacy.
+description: The voice user-facing copy is written in here — the /help page, mode taglines, hints, empty states, notices. Warm, second person, honest, motivating without cheering; the reference is app/routes/help/English/index.tsx. Use whenever you write or edit a sentence a visitor reads rather than types, explain a feature on screen, word an empty state or a limitation — even when the request is just "add a line explaining X". It also carries how /help and /privacy are built: the section ids that are a contract with the mode names, the rail that lists them, and the rule that a column holding something about a person is a paragraph on /privacy.
 ---
 
 # Help copy — write as the friend who already knows the app
 
 This is about how it sounds, not how it is built. The voice is the one in
-`app/routes/help/index.tsx`; when a rule below and that page disagree, the page wins and this
+`app/routes/help/English/index.tsx`; when a rule below and that page disagree, the page wins and this
 file is what needs updating.
 
 ## Core principle: a friend explaining, not a product describing itself
@@ -138,9 +138,17 @@ the visitor's language. So `app/routes/help/`'s section ids (those three, plus `
 `numbers` · `settings` · `stats` · `account`) are a contract with the modes rather than
 decoration. Rename a section on one side only and the link still resolves — it just lands at the
 top of the page. `components/Contents` is the rail down the side, and it
-draws whatever list the page hands it — `SECTIONS` at the top of the route module, beside the
+draws whatever list the page hands it — `sections` at the top of each language's body, beside the
 markup it describes, and only kept in step with it by hand: a section added to one and not the
-other is invisible in the rail. It is also the one
+other is invisible in the rail.
+
+**The page is written once per language, not translated key by key** — `English/` and
+`Russian/` beside the route module, which picks one by the url. Prose with links and figures
+inside its sentences reads translated when it is cut into keys, and each language says things the
+other need not: the russian page puts its own course first and gives speed in characters a
+minute. What they share is the ids, and `Bands`, `ModeMap` and the mode taglines, which are
+short strings under `help` in the message files. **A fact changed is a sentence to change in
+both.** It is also the one
 page written to be *read*: friendly rather than
 terse, and every number in it (five letters at level one, 28 levels (z at 22), mastery at 85, a hundred touches a letter, half a second a reach, 100–200
 characters a passage, 90% accuracy worth ~three quarters of the score) is the number

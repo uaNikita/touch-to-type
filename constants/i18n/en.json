@@ -669,5 +669,24 @@
     },
     "start": "Start a lesson",
     "how": "How the app works"
+  },
+  "contents": {
+    "label": "On this page"
+  },
+  "help": {
+    "modes": {
+      "learn": "the alphabet, a letter at a time",
+      "practice": "real sentences, one after another",
+      "race": "the same text, against other people",
+      "shared": "the same passages"
+    },
+    "bands": {
+      "work": "worth working on",
+      "good": "good",
+      "excellent": "excellent",
+      "under": ": under {{value}}",
+      "between": ": {{low}}–{{high}}",
+      "above": ": {{value}} and above"
+    }
   }
 }

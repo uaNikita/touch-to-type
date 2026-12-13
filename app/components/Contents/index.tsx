@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import classnames from 'classnames';
 
 import Link from '../Link';
@@ -83,11 +84,12 @@ const useCurrentSection = (sections: Section[]) => {
 // this" is a real question, and the room beside a column of prose is what a 1440px layout has
 // spare. `.prose-page` and `.prose-rail` in static/styles/components/_prose.scss are the frame
 const Contents = ({ sections }: ContentsProps) => {
+  const { t } = useTranslation();
   const current = useCurrentSection(sections);
 
   return (
-    <nav className={styles.contents} aria-label="On this page">
-      <p className={styles.label}>On this page</p>
+    <nav className={styles.contents} aria-label={t('contents.label')}>
+      <p className={styles.label}>{t('contents.label')}</p>
 
       {sections.map(({ id, label, nested }) => (
         <Link

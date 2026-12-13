@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronRight } from 'lucide-react';
 
 import Link from 'components/Link';
@@ -8,35 +9,34 @@ import styles from './mode-map.module.scss';
 // on each other in that order, and that the last two are handed the same passages — which is
 // the one thing about them a visitor cannot see from either mode's own screen.
 //
-// the taglines are the mode headings' own, word for word, and the names link down to them, so
-// the diagram doubles as this section's contents.
+// the taglines are the mode headings' own — both read `help.modes` — and the names link down to
+// them, so the diagram doubles as this section's contents.
 //
 // it is markup rather than a picture on purpose: real text follows the type scale, both themes
-// and any future translation for free, and there is no asset to keep in step with the modes it
-// describes
-const MODES = [
-  { id: 'learn', name: 'Learn', what: 'the alphabet, a letter at a time' },
-  { id: 'practice', name: 'Practice', what: 'real sentences, one after another' },
-  { id: 'race', name: 'Race', what: 'the same text, against other people' },
-];
+// and every language for free, and there is no asset to keep in step with the modes it describes
+const MODES = ['learn', 'practice', 'race'] as const;
 
-const ModeMap = () => (
-  <figure className={styles.map}>
-    {MODES.map(({ id, name, what }, index) => (
-      <Fragment key={id}>
-        {/* between Learn and Practice alone — see the stylesheet for why the other pair is
-            tied by the bracket instead */}
-        {index === 1 && <ChevronRight className={styles.arrow} aria-hidden="true" />}
+const ModeMap = () => {
+  const { t } = useTranslation();
 
-        <Link to={`#${id}`} className={styles.mode}>
-          <span className={styles.name}>{name}</span>
-          <span className={styles.what}>{what}</span>
-        </Link>
-      </Fragment>
-    ))}
+  return (
+    <figure className={styles.map}>
+      {MODES.map((id, index) => (
+        <Fragment key={id}>
+          {/* between Learn and Practice alone — see the stylesheet for why the other pair is
+              tied by the bracket instead */}
+          {index === 1 && <ChevronRight className={styles.arrow} aria-hidden="true" />}
 
-    <span className={styles.shared}>the same passages</span>
-  </figure>
-);
+          <Link to={`#${id}`} className={styles.mode}>
+            <span className={styles.name}>{t(`nav.${id}`)}</span>
+            <span className={styles.what}>{t(`help.modes.${id}`)}</span>
+          </Link>
+        </Fragment>
+      ))}
+
+      <span className={styles.shared}>{t('help.modes.shared')}</span>
+    </figure>
+  );
+};
 
 export default ModeMap;
