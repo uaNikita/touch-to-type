@@ -1511,6 +1511,25 @@ describe('persisting an anonymous visitor', () => {
     expect(store.getState().learn.progress.russian.level).toBe(1);
   });
 
+  // a session that expired mid-lesson: the 401 wipes everything the visitor held, and the app
+  // has to come back up on the layout it was reset to rather than on an empty board
+  it('loads the keys and a lesson again after a lost session', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(null, { status: 401 }))));
+
+    const store = makeStore();
+
+    init(store);
+    store.getState().setUserState({ email: 'someone@example.com' });
+
+    await store.getState().fetchJSON('/api/learn');
+
+    const state = store.getState();
+
+    expect(state.user.email, 'signed out').toBeNull();
+    expect(state.main.keys.length, 'the board has its keys').toBeGreaterThan(20);
+    expect(state.learn.lesson.rest, 'and there is a lesson to type').not.toBe('');
+  });
+
   it('sends a setting to the server instead, for a signed-in visitor', async () => {
     // stubbed because the saves are relative urls: the browser resolves those against its own
     // origin and node's fetch — which is what jsdom leaves in place — rejects them outright

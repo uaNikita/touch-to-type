@@ -76,7 +76,11 @@ export default (
       if (response.status === 401 && !url.startsWith('/api/auth/')) {
         get().setGlobalMessage(say('messages.signedOut'));
 
+        // and back up again, as a sign-out does: wiped and left there, the board had no keys
+        // and Learn no lesson until the page was reloaded
         clearAppData(store);
+
+        init(store);
       }
 
       return response;
