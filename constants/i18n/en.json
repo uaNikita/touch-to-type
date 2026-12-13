@@ -445,7 +445,8 @@
       "mode": "Mode",
       "keyboard": "Keyboard",
       "from": "From",
-      "to": "To"
+      "to": "To",
+      "datePattern": "YYYY-MM-DD"
     },
     "noData": "No data",
     "space": "Space",

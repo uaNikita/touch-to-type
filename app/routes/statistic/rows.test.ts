@@ -72,22 +72,30 @@ describe('dateFormatFor', () => {
   it('closes an open end of the range with the sessions themselves', () => {
     const starts = [new Date(2026, 10, 26, 15, 52), new Date(2026, 10, 27, 11, 23)];
 
-    expect(dateFormatFor({}, starts)).toBe('MMM dd, HH:mm');
-    expect(dateFormatFor({ from: new Date(2025, 11, 1) }, starts)).toBe('yyyy MMM dd, HH:mm');
-    expect(dateFormatFor({ to: new Date(2026, 10, 26) }, [starts[0]])).toBe('HH:mm');
+    expect(dateFormatFor({}, starts, 'en')).toBe('MMM dd, HH:mm');
+    expect(dateFormatFor({ from: new Date(2025, 11, 1) }, starts, 'en')).toBe('yyyy MMM dd, HH:mm');
+    expect(dateFormatFor({ to: new Date(2026, 10, 26) }, [starts[0]], 'en')).toBe('HH:mm');
   });
 
   it('spells the year out when there is nothing to close an open end with', () => {
-    expect(dateFormatFor({}, [])).toBe('yyyy MMM dd, HH:mm');
+    expect(dateFormatFor({}, [], 'en')).toBe('yyyy MMM dd, HH:mm');
+  });
+
+  it('puts the day first in russian, and leaves the time alone', () => {
+    const from = new Date(2026, 0, 1);
+
+    expect(dateFormatFor({ from, to: new Date(2027, 0, 1) }, [], 'ru')).toBe('d MMM yyyy, HH:mm');
+    expect(dateFormatFor({ from, to: new Date(2026, 1, 1) }, [], 'ru')).toBe('d MMM, HH:mm');
+    expect(dateFormatFor({ from, to: new Date(2026, 0, 1) }, [], 'ru')).toBe('HH:mm');
   });
 
   it('says only as much of the date as the range needs', () => {
     const from = new Date(2026, 0, 1);
 
-    expect(dateFormatFor({ from, to: new Date(2027, 0, 1) }, [])).toBe('yyyy MMM dd, HH:mm');
-    expect(dateFormatFor({ from, to: new Date(2026, 1, 1) }, [])).toBe('MMM dd, HH:mm');
-    expect(dateFormatFor({ from, to: new Date(2026, 0, 2) }, [])).toBe('MMM dd, HH:mm');
-    expect(dateFormatFor({ from, to: new Date(2026, 0, 1) }, [])).toBe('HH:mm');
+    expect(dateFormatFor({ from, to: new Date(2027, 0, 1) }, [], 'en')).toBe('yyyy MMM dd, HH:mm');
+    expect(dateFormatFor({ from, to: new Date(2026, 1, 1) }, [], 'en')).toBe('MMM dd, HH:mm');
+    expect(dateFormatFor({ from, to: new Date(2026, 0, 2) }, [], 'en')).toBe('MMM dd, HH:mm');
+    expect(dateFormatFor({ from, to: new Date(2026, 0, 1) }, [], 'en')).toBe('HH:mm');
   });
 });
 
@@ -114,7 +122,12 @@ describe('serverRows', () => {
           mode: 'practice',
         },
       ],
-    }, 'yyyy MMM dd, HH:mm');
+    }, 'yyyy MMM dd, HH:mm', 'en');
+
+    // the month's name is the locale's, so the same label reads in russian too
+    expect(serverRows({ characters: [], sessions: [{
+      startedAt: new Date(january), endedAt: new Date(january + 60 * 1000), hits: 5, typos: 0, mode: 'learn',
+    }] }, 'd MMM, HH:mm', 'ru').sessions[0].date).toBe('10 янв., 10:00');
 
     expect(answered.characters).toStrictEqual([{ character: 'a', hits: 15, typos: 0, totalMs: 3000 }]);
 
@@ -142,6 +155,7 @@ describe('toSessionRows', () => {
         start: january, end: january + 30 * 1000, hits: 31, typos: 0, mode: 'learn',
       }],
       'HH:mm',
+      'en',
     );
 
     // 31 keys are 30 gaps, so half a minute of them is six words, twelve a minute
@@ -163,6 +177,7 @@ describe('toSessionRows', () => {
         },
       ],
       'HH:mm',
+      'en',
     );
 
     expect(rows[0].speed_practice).toBe(20);
@@ -186,6 +201,7 @@ describe('toSessionRows', () => {
         },
       ],
       'HH:mm',
+      'en',
     );
 
     expect(typed.accuracy).toBe(90);

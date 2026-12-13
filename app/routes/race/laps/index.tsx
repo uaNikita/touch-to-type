@@ -2,8 +2,10 @@ import { format } from 'date-fns';
 import { Trans, useTranslation } from 'react-i18next';
 
 import Link from 'components/Link';
+import { useLocale } from 'components/useLocale';
 import { pageMeta } from 'constants/meta';
 import Animal from 'components/Animal';
+import { DATE_LOCALES } from 'utils/dates';
 
 import { getSessionUserFromRequest } from '../../../../server/controllers/api/authenticate.mts';
 import { getLaps } from '../../../../server/queries/race.mts';
@@ -77,6 +79,7 @@ const Empty = () => {
 
 const Laps = ({ loaderData }: Route.ComponentProps) => {
   const { t } = useTranslation();
+  const locale = useLocale();
 
   // the page's name, over whichever of the three things below it has to draw. it is the same
   // heading in all three because they are the same page: your races, or the reason there are
@@ -113,7 +116,7 @@ const Laps = ({ loaderData }: Route.ComponentProps) => {
             <Animal name={animal} className={styles.animal} />
 
             <span className={styles.when}>
-              {format(new Date(finishedAt), 'd MMM, HH:mm')}
+              {format(new Date(finishedAt), 'd MMM, HH:mm', { locale: DATE_LOCALES[locale] })}
             </span>
 
             <span className={styles.time}>

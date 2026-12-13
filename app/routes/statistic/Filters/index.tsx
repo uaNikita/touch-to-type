@@ -8,6 +8,7 @@ import { validateDate } from 'utils/validation';
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
 import RenderField from 'components/RenderField';
+import { useLocale } from 'components/useLocale';
 import DayPickerField from '../DayPickerField';
 import { MODES } from '../rows';
 
@@ -54,6 +55,7 @@ const Filters = (props: FiltersProps) => {
 
   const methods = useAppForm<FilterValues>(validate, { defaultValues });
   const { t } = useTranslation();
+  const locale = useLocale();
 
   const withAll = (options: ReactElement[]) => [
     <option key="all" value="">{t('statistic.filters.all')}</option>,
@@ -101,6 +103,8 @@ const Filters = (props: FiltersProps) => {
         <DayPickerField
           name="from"
           label={t('statistic.filters.from')}
+          placeholder={t('statistic.filters.datePattern')}
+          locale={locale}
           setValue={methods.setValue}
           onChange={onChangeFrom}
         />
@@ -108,6 +112,8 @@ const Filters = (props: FiltersProps) => {
         <DayPickerField
           name="to"
           label={t('statistic.filters.to')}
+          placeholder={t('statistic.filters.datePattern')}
+          locale={locale}
           setValue={methods.setValue}
           onChange={onChangeTo}
         />

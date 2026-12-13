@@ -12,6 +12,8 @@ import { format } from 'date-fns';
 
 import type { UserMode } from 'constants/defaultState';
 import { accuracyOf, wpmOf } from 'constants/metrics';
+import { DATE_LOCALES } from 'utils/dates';
+import type { Locale } from 'utils/locale';
 
 export interface CharacterRow {
   character: string;
@@ -137,29 +139,42 @@ export const filterFrom = (params: URLSearchParams): Filter => ({
 // an open end of the filter is closed by the sessions themselves: spelling the year out on
 // every label just because nobody picked a range made them too long to sit side by side.
 // date-fns tokens, not the dayjs ones this used to carry: lowercase yyyy and dd
-export const dateFormatFor = ({ from, to }: Filter, starts: Date[]): string => {
+//
+// the three spellings are per language, since the order is: english puts the month first and
+// russian the day, and only the order differs — the month's name comes from the locale
+const AXIS_FORMATS: Record<Locale, Record<'year' | 'day' | 'time', string>> = {
+  en: { year: 'yyyy MMM dd, HH:mm', day: 'MMM dd, HH:mm', time: 'HH:mm' },
+  ru: { year: 'd MMM yyyy, HH:mm', day: 'd MMM, HH:mm', time: 'HH:mm' },
+};
+
+export const dateFormatFor = ({ from, to }: Filter, starts: Date[], locale: Locale): string => {
+  const formats = AXIS_FORMATS[locale];
   const times = starts.map(start => start.getTime());
   const first = from ?? (times.length ? new Date(Math.min(...times)) : undefined);
   const last = to ?? (times.length ? new Date(Math.max(...times)) : undefined);
 
   if (!first || !last || last.getFullYear() !== first.getFullYear()) {
-    return 'yyyy MMM dd, HH:mm';
+    return formats.year;
   }
 
   // a bare day number says nothing on its own, so a range of days names the month too
   if (last.getMonth() !== first.getMonth() || last.getDate() !== first.getDate()) {
-    return 'MMM dd, HH:mm';
+    return formats.day;
   }
 
-  return 'HH:mm';
+  return formats.time;
 };
 
 // speed, accuracy and durability are arithmetic on the four fields above, which is why the
 // server answers those four and stops there
-export const toSessionRows = (totals: Totals[], dateFormat: string): SessionRow[] => totals.map(
+export const toSessionRows = (
+  totals: Totals[],
+  dateFormat: string,
+  locale: Locale,
+): SessionRow[] => totals.map(
   ({ start, end, hits, typos, mode }) => {
     const row: SessionRow = {
-      date: format(start, dateFormat),
+      date: format(start, dateFormat, { locale: DATE_LOCALES[locale] }),
       durability: end - start,
     };
 
@@ -246,6 +261,7 @@ export interface ServerSession {
 export const serverRows = (
   { characters, sessions }: { characters: CharacterRow[]; sessions: ServerSession[] },
   dateFormat: string,
+  locale: Locale,
 ): Rows => ({
   characters,
   sessions: toSessionRows(
@@ -257,5 +273,6 @@ export const serverRows = (
       typos: session.typos,
     })),
     dateFormat,
+    locale,
   ),
 });

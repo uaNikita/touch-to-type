@@ -19,6 +19,7 @@ import {
 } from 'recharts';
 
 import Link from 'components/Link';
+import { useLocale } from 'components/useLocale';
 import { useFigures } from 'components/Metrics/hints';
 import { pageMeta } from 'constants/meta';
 import Filters from './Filters';
@@ -209,6 +210,7 @@ const SignInRequired = () => {
 const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']> }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation();
+  const locale = useLocale();
   const label = labelOf(t);
 
   // the rows carry words per minute, and a locale that reads characters gets them as those
@@ -236,8 +238,9 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
   // nothing to wait on and no loader to draw
   const rows = useMemo(() => serverRows(
     data,
-    dateFormatFor(filter, data.sessions.map(session => new Date(session.startedAt))),
-  ), [data, filter]);
+    dateFormatFor(filter, data.sessions.map(session => new Date(session.startedAt)), locale),
+    locale,
+  ), [data, filter, locale]);
 
   const keys = useMemo(() => keyRows(data.characters, data.confusions), [data]);
 

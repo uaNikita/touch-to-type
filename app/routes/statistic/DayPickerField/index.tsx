@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import Field from 'components/Form/Field';
 import { DayPicker } from 'react-day-picker';
+import { enUS, ru } from 'react-day-picker/locale';
 import {
   format, isValid, parse, startOfDay,
 } from 'date-fns';
@@ -8,15 +9,25 @@ import classNames from 'classnames';
 
 import RenderField from 'components/RenderField';
 import type { FieldInput, FieldMeta } from 'components/Form/types';
+import type { Locale } from 'utils/locale';
 
 import styles from './day-picker-field.module.scss';
 
 // setValue and onChange are methods rather than properties so their parameters compare
 // bivariantly: react-hook-form types setValue's first argument as the form's own field
 // paths, which a plain `string` here would otherwise be rejected against
+// day-picker's own locales rather than date-fns' bare ones: they carry the calendar's labels for
+// a screen reader too, and the first day of the week
+const PICKER_LOCALES = { en: enUS, ru };
+
 interface DayPickerFieldProps {
   name: string;
   label: string;
+
+  // how the field spells the pattern it wants, which is still yyyy-MM-dd in every language
+  placeholder: string;
+
+  locale: Locale;
   setValue(name: string, value: string): void;
   onChange(day?: Date): void;
 }
@@ -117,7 +128,10 @@ class DayPickerField extends Component<DayPickerFieldProps, DayPickerFieldState>
 
   render() {
     const {
-      props,
+      props: {
+        locale,
+        ...props
+      },
       state: {
         day,
         show,
@@ -134,7 +148,6 @@ class DayPickerField extends Component<DayPickerFieldProps, DayPickerFieldState>
         <Field
           {...props}
           component={RenderField}
-          placeholder="YYYY-MM-DD"
           onFocus={this.handleFocus}
           onChange={this.handleChange}
           onUpdate={this.handleUpdate}
@@ -159,6 +172,7 @@ class DayPickerField extends Component<DayPickerFieldProps, DayPickerFieldState>
             <div className={styles.popup}>
               <DayPicker
                 mode="single"
+                locale={PICKER_LOCALES[locale]}
                 selected={day}
                 defaultMonth={day}
                 onSelect={this.handleDayClick}
