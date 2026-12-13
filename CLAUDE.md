@@ -579,7 +579,8 @@ store/          index.ts (factory), react.tsx (StoreContext, useSelector, useAct
 constants/      i18n/ (the words on screen, a json per locale), defaultState.ts,
                 meta.ts (page copy + the meta tag builder), learn.ts (the progression), lessonKinds.ts (what kinds of lesson Learn deals, and
                 how often), metrics.ts (what a finished run is reported as),
-                texts.ts (the catalogue's bounds), tips.ts (the advice and the quotes),
+                texts.ts (the catalogue's bounds), tips.ts (the advice's order and links) +
+                quotes/ (a list of quotes per language),
                 guide.ts (/guide's sections, which the advice links into), race.ts +
                 animals.json (the forty drawings, which only components/Animal reads),
                 and the per-language keyboard data.

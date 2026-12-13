@@ -13,12 +13,12 @@ import styles from './advice.module.scss';
 //
 // advice that a study backs ends on a link to the section of /guide that names it: the advice
 // is the friend beside you, and the guide is where they got it from
-const Advice = ({ text, why }: AdviceProps) => {
+const Advice = ({ id, why }: AdviceProps) => {
   const { t } = useTranslation();
 
   return (
     <p className={styles.root}>
-      {text}
+      {t(`advice.items.${id}`)}
       {why && (
         <>
           {' '}

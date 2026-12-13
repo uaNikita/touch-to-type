@@ -47,7 +47,7 @@ clock and the thing that decides whether a run exists is why the latch belongs b
   beats none, so the opt-out is gone from `TypingSurface` and from `TypingText` with it.
   Recovering is unchanged and belongs to the loop rather than to the veil — a click, or Enter.
 - **`veilNote` is something to read on the veil, above the way back** — Learn and Practice
-  pass a quote from `constants/tips.ts`. It adds to the veil and never replaces it; the old
+  pass a quote from `constants/quotes/`, in the page's language. It adds to the veil and never replaces it; the old
   `veil` prop that switched it off is the one not to bring back.
 - **The veil also puts the hands on the keyboard.** `TypingSurface` sets `main.veiled` while
   it is up and clears it on the way down or out, and `components/Keypad` draws `Keypad/Hands` —

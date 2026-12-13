@@ -12,6 +12,7 @@ import { tipFor } from 'store/slices/modes/learn';
 import Loader from 'components/Loader';
 import Actions from 'components/TypingActions';
 import Keypad from 'components/Keypad';
+import { useLocale } from 'components/useLocale';
 import ModeHead from 'components/ModeHead';
 import TypingText from 'components/TypingText';
 import Metrics from './Metrics';
@@ -42,6 +43,7 @@ export const ErrorBoundary = () => {
 
 const Practice = () => {
   const { t } = useTranslation();
+  const locale = useLocale();
 
   const {
     id, typed, rest, keyboard, tip,
@@ -129,7 +131,7 @@ const Practice = () => {
         rest={rest}
         onType={typeCharacter}
         onAway={discountAway}
-        veilNote={quoteAt(tip)}
+        veilNote={t('surface.quote', quoteAt(locale, tip))}
       >
         {waiting}
       </TypingText>

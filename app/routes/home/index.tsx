@@ -9,6 +9,7 @@ import { languageOf } from 'constants/languages';
 import Actions from 'components/TypingActions';
 import Keypad from 'components/Keypad';
 import ModeHead from 'components/ModeHead';
+import { useLocale } from 'components/useLocale';
 import TypingText from 'components/TypingText';
 import Advice from './Advice';
 import Metrics from './Metrics';
@@ -41,6 +42,7 @@ const Learn = () => {
 
   const { setGlobalMessage } = useActions();
   const { t } = useTranslation();
+  const locale = useLocale();
 
   // a lesson that is not words says so as it opens, in the toast that takes itself away — so a
   // line of `ed ed ed` is never a surprise. said here rather than when the lesson is built,
@@ -94,7 +96,7 @@ const Learn = () => {
         rest={rest}
         onType={typeCharacter}
         onAway={discountAway}
-        veilNote={quoteAt(tip)}
+        veilNote={t('surface.quote', quoteAt(locale, tip))}
       />
 
       <Keypad />

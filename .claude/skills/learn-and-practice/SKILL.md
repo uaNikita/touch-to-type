@@ -117,7 +117,8 @@ was in the flow there — the advice runs from two lines to four, and every extr
 line being typed down. **It is out of the flow now, and that is the point of it**: pinned to the
 top of the name's row, a longer one hangs into the empty room on the right of the figures and
 nothing moves. Below 64rem the figures reach that room, so there it goes back into the row. `constants/tips.ts`
-holds it, in the order a first visit meets it. Advice a study backs carries `why`, a section of
+holds it, in the order a first visit meets it — the ids and the links, with the words under
+`advice.items` in the message files, so a piece of advice is the same one in every language. Advice a study backs carries `why`, a section of
 `/guide`, and ends on a link there — see the `help-copy` skill for what that page promises. `learn.tip` is the count, and it is not
 persisted: until a lesson is finished this sitting, `tipFor` takes the letters landed so far
 over about what a lesson holds, which is roughly the lessons finished, and then counts one per
@@ -129,8 +130,9 @@ read out every lesson.
 
 **A quote is on the veil, in Practice as well**, through `TypingText`'s `veilNote` — a visitor
 who has stepped away from the line is the one with a moment to read. The quotes are a second
-list in the same file, walked by the same count, and only quotes whose authors are on record
-for them. The two were one list shown in both places at first, with the bar's copy hidden
+list, walked by the same count, and only quotes whose authors are on record for them — one
+list per language in `constants/quotes/`, since a line is kept only in a form its readers can
+trust, so the russian list is shorter than the english one. The two were one list shown in both places at first, with the bar's copy hidden
 under the veil; a different thing in each place is what was asked for. Practice keeps no count
 of its own: it reads `tipFor(learn)` plus the passages finished this sitting.
 
