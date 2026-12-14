@@ -8,16 +8,64 @@
 //   keyboard, the charts, the racers, the medals, the shadows — everything checked against a
 //   ground rather than chosen for one palette — and the formulas the rest is made with.
 // - **a palette** is the eight a theme is recognised by: bg, surface, ink, chrome, muted,
-//   accent, error and ok. everything else that follows the palette is a formula in the base,
-//   so a palette may override one where the design wants a hand-picked value — ours do for
-//   the four whose formula only comes within a step or two of the colour that was drawn.
+//   accent, error and ok — and the hue its next key glows in. everything else that follows the
+//   palette is a formula in the base, so a palette may override one where the design wants a
+//   hand-picked value — ours do for the four whose formula only comes within a step or two of
+//   the colour that was drawn.
 //
-// gold is the accent of both of ours, and it is line and text and never a large fill; the
-// typing surface sits on the ground with nothing behind it.
+// a visitor picks one palette for the light theme and one for the dark, and ours is the default
+// of each. the others are well-known editor themes, taken from their own sources, with a colour
+// moved in lightness only — never in hue — wherever it read too faintly here;
+// constants/palettes.test.ts holds every palette to the same contrast, so one that does not is a
+// failing test rather than a page that is hard to read.
 //
-// the light set sits on :root rather than on [data-theme="light"] as well, so a document that
+// the accent is line and text and never a large fill; the typing surface sits on the ground
+// with nothing behind it.
+//
+// the light set sits on :root rather than on [data-theme="light"] alone, so a document that
 // never got the attribute still has a full set. the dark set is applied twice at the end of
 // the file — see there
+
+@use 'sass:color';
+@use 'sass:map';
+@use 'sass:math';
+@use 'sass:meta';
+@use 'sass:string';
+
+// a colour's oklch channels as plain numbers — lightness 0–1, hue in degrees
+@function oklch-l($colour) {
+  @return math.div(color.channel($colour, 'lightness', $space: oklch), 100%);
+}
+
+@function oklch-c($colour) {
+  @return color.channel($colour, 'chroma', $space: oklch);
+}
+
+@function oklch-h($colour) {
+  @return math.div(color.channel($colour, 'hue', $space: oklch), 1deg);
+}
+
+@function thousandths($n) {
+  @return math.div(math.round($n * 1000), 1000);
+}
+
+// a colour on the board. the keyboard was drawn against our own ground, and a cap is an object
+// only for as long as it keeps its distance from the page — 0.101 darker than the sheet in the
+// light theme, 0.249 lighter than the room in the dark. so every lightness here is the one it was
+// drawn at, moved by however far the palette's ground is from ours: on Dracula's, 0.074 lighter,
+// the whole board moves up 0.074 and stands exactly as far off the page as it does on ours.
+//
+// `--tt-board-shift` is 0 for ours, which is what keeps the numbers below the ones in their
+// comments
+@function board($l, $c, $h, $alpha: null) {
+  $lightness: 'calc(#{$l} + var(--tt-board-shift))';
+
+  @if $alpha {
+    @return string.unquote('oklch(#{$lightness} #{$c} #{$h} / #{$alpha})');
+  }
+
+  @return string.unquote('oklch(#{$lightness} #{$c} #{$h})');
+}
 
 @mixin light-base {
   // which of its two built-in palettes the browser draws with — the scrollbars, the native
@@ -94,27 +142,30 @@
   // read as more colour on it than on a flat tile. these are the values at which the two boards
   // look equally painted. the label still clears 8.5:1, so it is a key with colour in it rather
   // than a panel
-  --tt-fing-1: oklch(0.80 0.118 48);    // left index
-  --tt-fing-2: oklch(0.80 0.118 88);    // right index
-  --tt-fing-3: oklch(0.80 0.118 130);   // middle
-  --tt-fing-4: oklch(0.80 0.118 175);   // ring
-  --tt-fing-5: oklch(0.80 0.118 222);   // pinky
+  --tt-fing-1: #{board(0.80, 0.118, 48)};    // left index
+  --tt-fing-2: #{board(0.80, 0.118, 88)};    // right index
+  --tt-fing-3: #{board(0.80, 0.118, 130)};   // middle
+  --tt-fing-4: #{board(0.80, 0.118, 175)};   // ring
+  --tt-fing-5: #{board(0.80, 0.118, 222)};   // pinky
   // the same five at a weight that reads as a rule under a letter rather than as a wash behind
   // it. one chroma again, and the ceiling here is high enough that the arc keeps its full spread
-  --tt-fing-1-line: oklch(0.63 0.105 48);
-  --tt-fing-2-line: oklch(0.63 0.105 88);
-  --tt-fing-3-line: oklch(0.63 0.105 130);
-  --tt-fing-4-line: oklch(0.63 0.105 175);
-  --tt-fing-5-line: oklch(0.63 0.105 222);
+  --tt-fing-1-line: #{board(0.63, 0.105, 48)};
+  --tt-fing-2-line: #{board(0.63, 0.105, 88)};
+  --tt-fing-3-line: #{board(0.63, 0.105, 130)};
+  --tt-fing-4-line: #{board(0.63, 0.105, 175)};
+  --tt-fing-5-line: #{board(0.63, 0.105, 222)};
 
-  // the key you are about to press, on the three flat treatments — the same indigo `classic`
+  // the key you are about to press, on the three flat treatments — the same hue `classic`
   // paints its deepest cap with, so the four keyboards answer that question the same way. it is
-  // **not** gold: gold is the caret's, and the board pointing at a key in the line's own colour
-  // made the two compete rather than agree. the three weights follow gold's own pattern, since
-  // they do the same three jobs: a rule, a label, and the wash behind them
-  --tt-next: oklch(0.520 0.170 265);
-  --tt-next-text: oklch(0.470 0.160 265);
-  --tt-next-tint: oklch(0.945 0.018 265);
+  // **not** the accent: the accent is the caret's, and the board pointing at a key in the line's
+  // own colour made the two compete rather than agree. the three weights follow the accent's own
+  // pattern, since they do the same three jobs: a rule, a label, and the wash behind them.
+  //
+  // the hue is the palette's — our indigo at 265, or whichever violet a palette is known by,
+  // since violet is the one hue the fingers leave free besides the wrong key's red
+  --tt-next: #{board(0.520, 0.170, var(--tt-next-hue))};
+  --tt-next-text: #{board(0.470, 0.160, var(--tt-next-hue))};
+  --tt-next-tint: #{board(0.945, 0.018, var(--tt-next-hue))};
 
   // the classic keycap. the other three treatments paint a key with the roles above; this one
   // draws an *object* — a lit top-left corner, a face turning away from the light, the rolled
@@ -123,13 +174,14 @@
   // the whole of the 3D, and the one thing not to invert when editing one.
   //
   // the ramp is the board at the lightness it was drawn at, to three decimals, with a hair of
-  // warmth added so it stands beside --tt-bg and --tt-surface rather than beside nothing.
-  --tt-cap-top: oklch(0.861 0.006 60);
-  --tt-cap-bottom: oklch(0.754 0.006 60);   // …and a *pressed* cap's wall, which is the wall vanishing
-  --tt-cap-highlight: oklch(0.916 0.006 60);
-  --tt-cap-edge: oklch(0.770 0.006 60);
-  --tt-cap-skirt: oklch(0.722 0.006 60);
-  --tt-cap-wall: oklch(0.583 0.006 60);
+  // the ground's own tint added so it stands beside --tt-bg and --tt-surface rather than beside
+  // nothing — on ours that is a hair of warmth, 0.006 at hue 60.
+  --tt-cap-top: #{board(0.861, var(--tt-cap-chroma), var(--tt-cap-hue))};
+  --tt-cap-bottom: #{board(0.754, var(--tt-cap-chroma), var(--tt-cap-hue))};   // …and a *pressed* cap's wall, which is the wall vanishing
+  --tt-cap-highlight: #{board(0.916, var(--tt-cap-chroma), var(--tt-cap-hue))};
+  --tt-cap-edge: #{board(0.770, var(--tt-cap-chroma), var(--tt-cap-hue))};
+  --tt-cap-skirt: #{board(0.722, var(--tt-cap-chroma), var(--tt-cap-hue))};
+  --tt-cap-wall: #{board(0.583, var(--tt-cap-chroma), var(--tt-cap-hue))};
   --tt-cap-drop: rgba(0, 0, 0, 0.8);    // what it casts
   --tt-cap-sunk: rgba(0, 0, 0, 0.3);    // pressed: that lit corner, now in shadow
   --tt-cap-seat: rgba(0, 0, 0, 0.05);   // pressed: the near-nothing left of the drop
@@ -155,37 +207,39 @@
   // srgb gives amber only 0.078 at this lightness where it gives green 0.191, so painting every
   // hue as loud as it can go makes a board where the middle finger shouts and the index does
   // not. one number is what keeps the arc reading as one set
-  --tt-cap-left-index-top: oklch(0.861 0.078 48);
-  --tt-cap-left-index-bottom: oklch(0.754 0.078 48);
-  --tt-cap-right-index-top: oklch(0.861 0.078 88);
-  --tt-cap-right-index-bottom: oklch(0.754 0.078 88);
-  --tt-cap-middle-top: oklch(0.861 0.078 130);
-  --tt-cap-middle-bottom: oklch(0.754 0.078 130);
-  --tt-cap-ring-top: oklch(0.861 0.078 175);
-  --tt-cap-ring-bottom: oklch(0.754 0.078 175);
-  --tt-cap-pinky-top: oklch(0.861 0.078 222);
-  --tt-cap-pinky-bottom: oklch(0.754 0.078 222);
+  --tt-cap-left-index-top: #{board(0.861, 0.078, 48)};
+  --tt-cap-left-index-bottom: #{board(0.754, 0.078, 48)};
+  --tt-cap-right-index-top: #{board(0.861, 0.078, 88)};
+  --tt-cap-right-index-bottom: #{board(0.754, 0.078, 88)};
+  --tt-cap-middle-top: #{board(0.861, 0.078, 130)};
+  --tt-cap-middle-bottom: #{board(0.754, 0.078, 130)};
+  --tt-cap-ring-top: #{board(0.861, 0.078, 175)};
+  --tt-cap-ring-bottom: #{board(0.754, 0.078, 175)};
+  --tt-cap-pinky-top: #{board(0.861, 0.078, 222)};
+  --tt-cap-pinky-bottom: #{board(0.754, 0.078, 222)};
 
   // the two states are the loudest caps on the board, which is what the quiet arc above buys,
-  // and between them they answer two different questions. **neither is gold** — gold is the
-  // caret's, and neither the key you are about to press nor the one you got wrong is chrome.
+  // and between them they answer two different questions. **neither is the accent** — the
+  // accent is the caret's, and neither the key you are about to press nor the one you got wrong
+  // is chrome.
   //
-  // the next key is an indigo cap that stays *inside* the ramp: denser than any finger but no
+  // the next key is a violet cap that stays *inside* the ramp: denser than any finger but no
   // lighter than the board, which is what lets it keep the shared lit corner. a cap brighter than
   // that corner turns it into a shadow inside the key and the whole thing reads as already
   // pressed — the near-white version of this did exactly that.
   //
-  // hue 265 continues the finger arc past its cool end rather than standing apart from it, and
+  // our 265 continues the finger arc past its cool end rather than standing apart from it, and
   // the loudness is chroma: 0.126 against the arc's 0.078, at one step below its lightness
-  --tt-cap-next-top: oklch(0.740 0.126 265);
-  --tt-cap-next-bottom: oklch(0.633 0.160 265);
+  --tt-cap-next-top: #{board(0.740, 0.126, var(--tt-next-hue))};
+  --tt-cap-next-bottom: #{board(0.633, 0.160, var(--tt-next-hue))};
 
   // the mistyped key is the one colour on the board that is not a finger, and it is the red
-  // classic was drawn with, kept to the byte. it is also the only cap that is *down* without
-  // being held: colour says what happened and the geometry says it a second time, so the two
-  // together carry it even where one of them cannot be seen
-  --tt-wrong-top: #ffa5a5;
-  --tt-wrong-bottom: #ff4d4d;
+  // classic was drawn with, kept to the byte on our ground and moved with any other — which is why
+  // it is the two hexes it was drawn as, lifted by the board's shift. it is also the only cap that
+  // is *down* without being held: colour says what happened and the geometry says it a second
+  // time, so the two together carry it even where one of them cannot be seen
+  --tt-wrong-top: oklch(from #ffa5a5 calc(l + var(--tt-board-shift)) c h);
+  --tt-wrong-bottom: oklch(from #ff4d4d calc(l + var(--tt-board-shift)) c h);
 
   // a fill this bright wants dark type, in every treatment that uses it. here that is the ink the
   // whole board already carries; on the dark board it is the ground, and the two mean the same
@@ -195,16 +249,19 @@
   // to be told apart at a glance, and the drawing on each of them is a line at 36px rather than
   // a wash behind text — so these are at rule weight, like the finger `-line` set above.
   //
-  // four rather than five because the fifth lane is yours and yours is gold, which is the one
-  // thing on a track that has to be findable without reading anything. the hues are spread
-  // right around the wheel and deliberately away from gold's ~85, and they are all at one
+  // four rather than five because the fifth lane is yours and yours is the accent, which is the
+  // one thing on a track that has to be findable without reading anything. the hues are spread
+  // right around the wheel and deliberately away from our gold's 74, and they are all at one
   // lightness for the same reason the fingers are: no lane is allowed to shout over the caret.
+  //
+  // a palette with another accent turns all four with it (`--tt-racer-turn`), so each lane keeps
+  // the distance it has from yours on ours — GitHub's blue would otherwise be racer three's.
   // the lane's rule under the animal is the same colour mixed towards the ground — see
   // `--lane` in the race's own stylesheet, where how far is a drawing decision
-  --tt-racer-1: oklch(0.58 0.14 25);    // warm red
-  --tt-racer-2: oklch(0.56 0.11 155);   // green
-  --tt-racer-3: oklch(0.57 0.12 240);   // blue
-  --tt-racer-4: oklch(0.57 0.13 320);   // magenta
+  --tt-racer-1: oklch(0.58 0.14 calc(25 + var(--tt-racer-turn)));    // warm red
+  --tt-racer-2: oklch(0.56 0.11 calc(155 + var(--tt-racer-turn)));   // green
+  --tt-racer-3: oklch(0.57 0.12 calc(240 + var(--tt-racer-turn)));   // blue
+  --tt-racer-4: oklch(0.57 0.13 calc(320 + var(--tt-racer-turn)));   // magenta
 
   // the temperature treatment: left hand warm, right hand cool, and the strength of the
   // finger is saturation — index densest, pinky nearly the ground. which hand to move is
@@ -214,14 +271,14 @@
   // at one lightness: on a real board, at 50px a key, the middle two were the same colour.
   // lightness carries part of the ramp here so the steps separate without any of them turning
   // into a fill — a wash that reads as a panel is exactly what the system forbids
-  --tt-warm-1: oklch(0.86 0.073 32);
-  --tt-warm-2: oklch(0.89 0.055 32);
-  --tt-warm-3: oklch(0.92 0.038 32);
-  --tt-warm-4: oklch(0.95 0.022 32);
-  --tt-cool-1: oklch(0.86 0.080 232);
-  --tt-cool-2: oklch(0.89 0.060 232);
-  --tt-cool-3: oklch(0.92 0.042 232);
-  --tt-cool-4: oklch(0.95 0.024 232);
+  --tt-warm-1: #{board(0.86, 0.073, 32)};
+  --tt-warm-2: #{board(0.89, 0.055, 32)};
+  --tt-warm-3: #{board(0.92, 0.038, 32)};
+  --tt-warm-4: #{board(0.95, 0.022, 32)};
+  --tt-cool-1: #{board(0.86, 0.080, 232)};
+  --tt-cool-2: #{board(0.89, 0.060, 232)};
+  --tt-cool-3: #{board(0.92, 0.042, 232)};
+  --tt-cool-4: #{board(0.95, 0.024, 232)};
 }
 
 @mixin dark-base {
@@ -261,23 +318,23 @@
   // enough to read on paper is a lamp on a dark page. the chroma goes the other way from the
   // light half's and that is the gamut rather than a decision — at 0.34 the weakest hue of the
   // five still has 0.059 to give where at 0.94 amber had 0.032
-  --tt-fing-1: oklch(0.34 0.042 48);
-  --tt-fing-2: oklch(0.34 0.042 88);
-  --tt-fing-3: oklch(0.34 0.042 130);
-  --tt-fing-4: oklch(0.34 0.042 175);
-  --tt-fing-5: oklch(0.34 0.042 222);
-  --tt-fing-1-line: oklch(0.71 0.105 48);
-  --tt-fing-2-line: oklch(0.71 0.105 88);
-  --tt-fing-3-line: oklch(0.71 0.105 130);
-  --tt-fing-4-line: oklch(0.71 0.105 175);
-  --tt-fing-5-line: oklch(0.71 0.105 222);
+  --tt-fing-1: #{board(0.34, 0.042, 48)};
+  --tt-fing-2: #{board(0.34, 0.042, 88)};
+  --tt-fing-3: #{board(0.34, 0.042, 130)};
+  --tt-fing-4: #{board(0.34, 0.042, 175)};
+  --tt-fing-5: #{board(0.34, 0.042, 222)};
+  --tt-fing-1-line: #{board(0.71, 0.105, 48)};
+  --tt-fing-2-line: #{board(0.71, 0.105, 88)};
+  --tt-fing-3-line: #{board(0.71, 0.105, 130)};
+  --tt-fing-4-line: #{board(0.71, 0.105, 175)};
+  --tt-fing-5-line: #{board(0.71, 0.105, 222)};
 
   // the next key, lifted to this ground the way every other role is. the tint changes kind
   // rather than value, as --tt-accent-tint does: an opaque near-white wash on paper, the colour
   // itself at 16% here
-  --tt-next: oklch(0.720 0.130 265);
-  --tt-next-text: oklch(0.790 0.100 265);
-  --tt-next-tint: oklch(0.720 0.130 265 / 0.16);
+  --tt-next: #{board(0.720, 0.130, var(--tt-next-hue))};
+  --tt-next-text: #{board(0.790, 0.100, var(--tt-next-hue))};
+  --tt-next-tint: #{board(0.720, 0.130, var(--tt-next-hue), 0.16)};
 
   // the same cap on this ground. the structure is one translation — every dark lightness is its
   // light one less 0.398 in oklch — so each step inside the cap keeps the exact size it has on
@@ -291,12 +348,12 @@
   // wall 0.186 · GROUND 0.214 · skirt 0.325 · bottom 0.357 · edge 0.373 · top 0.463 · lit corner
   // 0.518 — so the wall dips below the page, which is what turns the 1px of ground showing
   // through the skirt into a seat shadow where on paper it is a bright gap
-  --tt-cap-top: oklch(0.463 0.006 60);
-  --tt-cap-bottom: oklch(0.357 0.006 60);
-  --tt-cap-highlight: oklch(0.518 0.006 60);
-  --tt-cap-edge: oklch(0.373 0.006 60);
-  --tt-cap-skirt: oklch(0.325 0.006 60);
-  --tt-cap-wall: oklch(0.186 0.006 60);
+  --tt-cap-top: #{board(0.463, var(--tt-cap-chroma), var(--tt-cap-hue))};
+  --tt-cap-bottom: #{board(0.357, var(--tt-cap-chroma), var(--tt-cap-hue))};
+  --tt-cap-highlight: #{board(0.518, var(--tt-cap-chroma), var(--tt-cap-hue))};
+  --tt-cap-edge: #{board(0.373, var(--tt-cap-chroma), var(--tt-cap-hue))};
+  --tt-cap-skirt: #{board(0.325, var(--tt-cap-chroma), var(--tt-cap-hue))};
+  --tt-cap-wall: #{board(0.186, var(--tt-cap-chroma), var(--tt-cap-hue))};
   // the alphas are calibrated rather than carried across, because a black over a dark ground has
   // much less room: at 0.8 it drops 0.652 of lightness on paper and 0.099 here, and 0.9 is all
   // there is — which is why the lift lives in the lit corner instead. the two pressed marks go
@@ -311,27 +368,28 @@
   // weakest hue's ceiling at this lightness. it lands at 0.062 rather than the light board's
   // 0.078 — a dark cap has less room before a hue turns to mud — and the difference is what
   // makes the two boards look like the same keyboard under two lamps rather than two keyboards
-  --tt-cap-left-index-top: oklch(0.463 0.062 48);
-  --tt-cap-left-index-bottom: oklch(0.357 0.062 48);
-  --tt-cap-right-index-top: oklch(0.463 0.062 88);
-  --tt-cap-right-index-bottom: oklch(0.357 0.062 88);
-  --tt-cap-middle-top: oklch(0.463 0.062 130);
-  --tt-cap-middle-bottom: oklch(0.357 0.062 130);
-  --tt-cap-ring-top: oklch(0.463 0.062 175);
-  --tt-cap-ring-bottom: oklch(0.357 0.062 175);
-  --tt-cap-pinky-top: oklch(0.463 0.062 222);
-  --tt-cap-pinky-bottom: oklch(0.357 0.062 222);
+  --tt-cap-left-index-top: #{board(0.463, 0.062, 48)};
+  --tt-cap-left-index-bottom: #{board(0.357, 0.062, 48)};
+  --tt-cap-right-index-top: #{board(0.463, 0.062, 88)};
+  --tt-cap-right-index-bottom: #{board(0.357, 0.062, 88)};
+  --tt-cap-middle-top: #{board(0.463, 0.062, 130)};
+  --tt-cap-middle-bottom: #{board(0.357, 0.062, 130)};
+  --tt-cap-ring-top: #{board(0.463, 0.062, 175)};
+  --tt-cap-ring-bottom: #{board(0.357, 0.062, 175)};
+  --tt-cap-pinky-top: #{board(0.463, 0.062, 222)};
+  --tt-cap-pinky-bottom: #{board(0.357, 0.062, 222)};
 
-  // the same indigo, the same idea: inside the ramp, under the lit corner at 0.518, loud by
+  // the same violet, the same idea: inside the ramp, under the lit corner at 0.518, loud by
   // chroma rather than by lightness. it sits one step above the cap's own face here where on
   // paper it sits one below — the room is on the other side of the board, and what matters is
   // only that the corner stays the lightest thing on the key.
   //
-  // the one number to know before editing it: the pinky's steel blue is 43° away on the wheel,
+  // the one number to know before editing it: the pinky's steel blue is 43° from our 265,
   // and under deuteranopia the two tops come within ΔE 3.1. the light is what separates them,
-  // so if this hue ever moves, it moves *away* from 222 rather than towards it
-  --tt-cap-next-top: oklch(0.500 0.130 265);
-  --tt-cap-next-bottom: oklch(0.394 0.170 265);
+  // so a palette's next key only ever moves *away* from 222 — every one of theirs sits between
+  // 265 and 305, and the test holds them there
+  --tt-cap-next-top: #{board(0.500, 0.130, var(--tt-next-hue))};
+  --tt-cap-next-bottom: #{board(0.394, 0.170, var(--tt-next-hue))};
 
   // the mistyped key, re-checked against this ground rather than darkened from the light one. it
   // keeps its hue and the cap's own 0.107 of falloff and sits *above* the cap ramp, since hue is
@@ -340,35 +398,78 @@
   //
   // **not chosen by eye, and not to be changed by eye.** what caps it is the label: a cap this
   // bright takes the dark type below, and the bottom stop is what binds, at 4.6:1
-  --tt-wrong-top: oklch(0.737 0.125 27);
-  --tt-wrong-bottom: oklch(0.630 0.185 27);
+  --tt-wrong-top: #{board(0.737, 0.125, 27)};
+  --tt-wrong-bottom: #{board(0.630, 0.185, 27)};
 
   --tt-wrong-ink: var(--tt-bg);
 
   // the same four hues lifted to the dark ground's lightness rather than inverted, which is
   // what the finger set above does and for the same reason
-  --tt-racer-1: oklch(0.74 0.13 25);
-  --tt-racer-2: oklch(0.73 0.10 155);
-  --tt-racer-3: oklch(0.73 0.11 240);
-  --tt-racer-4: oklch(0.73 0.12 320);
-  --tt-warm-1: oklch(0.40 0.085 32);
-  --tt-warm-2: oklch(0.36 0.062 32);
-  --tt-warm-3: oklch(0.32 0.042 32);
-  --tt-warm-4: oklch(0.28 0.024 32);
-  --tt-cool-1: oklch(0.40 0.080 232);
-  --tt-cool-2: oklch(0.36 0.058 232);
-  --tt-cool-3: oklch(0.32 0.040 232);
-  --tt-cool-4: oklch(0.28 0.022 232);
+  --tt-racer-1: oklch(0.74 0.13 calc(25 + var(--tt-racer-turn)));
+  --tt-racer-2: oklch(0.73 0.10 calc(155 + var(--tt-racer-turn)));
+  --tt-racer-3: oklch(0.73 0.11 calc(240 + var(--tt-racer-turn)));
+  --tt-racer-4: oklch(0.73 0.12 calc(320 + var(--tt-racer-turn)));
+  --tt-warm-1: #{board(0.40, 0.085, 32)};
+  --tt-warm-2: #{board(0.36, 0.062, 32)};
+  --tt-warm-3: #{board(0.32, 0.042, 32)};
+  --tt-warm-4: #{board(0.28, 0.024, 32)};
+  --tt-cool-1: #{board(0.40, 0.080, 232)};
+  --tt-cool-2: #{board(0.36, 0.058, 232)};
+  --tt-cool-3: #{board(0.32, 0.040, 232)};
+  --tt-cool-4: #{board(0.28, 0.022, 232)};
+}
+
+// our two grounds, which the keyboard was drawn against — so they are also what every other
+// palette's ground is measured from
+$light-ground: #f3f2f2;
+$dark-ground: #1a1918;
+
+// what a palette's colours decide about the rest, worked out here once rather than written out
+// by hand per palette:
+//
+// - **the board's shift** — how far the palette's ground is from ours in lightness, which
+//   `board()` above moves the whole keyboard by;
+// - **the cap's tint** — half the ground's chroma, at the ground's hue and never past 0.03, so a
+//   cap on Solarized's teal is a teal grey rather than a warm one. a ground with next to no
+//   colour in it (ours, GitHub's white, Gruvbox's grey) keeps the hair of warmth the cap was
+//   drawn with;
+// - **the next key's hue** — a number, or one of the palette's own colours to take it from;
+// - **the racers' turn** — how far the accent sits from our gold's 74, which the four lanes turn
+//   by so that none of them comes to wear yours
+@mixin follows($ground, $bg, $accent, $next) {
+  $chroma: oklch-c($bg);
+
+  --tt-board-shift: #{thousandths(oklch-l($bg) - oklch-l($ground))};
+
+  @if $chroma < 0.01 {
+    --tt-cap-chroma: 0.006;
+    --tt-cap-hue: 60;
+  }
+  @else {
+    --tt-cap-chroma: #{thousandths(math.min(0.03, $chroma * 0.5))};
+    --tt-cap-hue: #{math.round(oklch-h($bg))};
+  }
+
+  @if meta.type-of($next) == 'color' {
+    --tt-next-hue: #{math.round(oklch-h($next))};
+  }
+  @else {
+    --tt-next-hue: #{$next};
+  }
+
+  --tt-racer-turn: #{math.round(oklch-h($accent) - 74)};
 }
 
 // our two palettes. the eight first, then the overrides — each of those is a formula in the
 // base that lands within a step or two of the value drawn here, and the drawn one is kept
 @mixin light-palette {
-  --tt-bg: #f3f2f2;          // ground
+  --tt-bg: #{$light-ground}; // ground
   --tt-surface: #eae9e9;     // cards, tables — not the field
   --tt-ink: #201f1d;         // typed text, headings
   --tt-chrome: #605d5d;      // nav links, secondary chrome
-  --tt-muted: #7d7979;       // captions, kickers
+  // captions, kickers, what has been typed. it was #7d7979, which is 3.8:1 on this ground and
+  // the one colour of ours the palettes' contrast test refused
+  --tt-muted: #726e6e;
   --tt-accent: #b68235;      // caret, progress, outlines
   // a red rather than the brick this was: at hue 37 and gold's own chroma it was 4 ΔE from
   // --tt-medal-bronze (0.9 under protanopia) and read as one more warm decorative colour. hue 25 at
@@ -380,10 +481,12 @@
   --tt-accent-tint: #fff3e4;
   --tt-track: #d7d3d3;       // progress track
   --tt-raise: #fbfafa;       // the selected capsule on a track
+
+  @include follows($light-ground, $light-ground, #b68235, 265);
 }
 
 @mixin dark-palette {
-  --tt-bg: #1a1918;
+  --tt-bg: #{$dark-ground};
   --tt-surface: #232120;
   --tt-ink: #f3f2f2;
   --tt-chrome: #bab6b6;
@@ -394,11 +497,100 @@
 
   --tt-track: #444141;
   --tt-raise: #35322f;
+
+  @include follows($dark-ground, $dark-ground, #e1ad66, 265);
+}
+
+// the palettes a visitor can pick instead of ours, one for the light theme and one for the dark.
+// each is the theme's own colours mapped onto our eight — `ink` is what the theme sets its text
+// in, `chrome` and `muted` its quieter greys — and a value the note calls *was* is the theme's
+// own moved in lightness only, to clear the contrast constants/palettes.test.ts asks of every
+// palette. the base's formulas do the rest, which is why none of these overrides anything.
+//
+// `next` is the hue the next key glows in, and where a theme is known by a violet that is where
+// its violet goes: the next key is the biggest patch of colour on the page, and violet is the one
+// hue the fingers leave free besides the wrong key's red. the caret then takes the theme's second
+// colour. the keys are the values `user.lightPalette` and `user.darkPalette` hold
+// (SETTING_VALUES in constants/defaultState), so renaming one is a migration
+$light-palettes: (
+  // primer, which github.com is drawn with: its light theme's text, muted text and accent, and
+  // the violet a merged pull request wears for the next key. it passes as drawn
+  github: (
+    bg: #ffffff, surface: #f6f8fa, ink: #1f2328, chrome: #59636e, muted: #59636e,
+    accent: #0969da, error: #d1242f, ok: #1a7f37, next: #8250df,
+  ),
+  // catppuccin latte. mauve is the flavour's accent and goes to the next key, so the caret takes
+  // teal — the one of its others that clears 3:1 on this ground. muted was #6c6f85, ok #40a02b
+  catppuccin: (
+    bg: #eff1f5, surface: #e6e9ef, ink: #4c4f69, chrome: #5c5f77, muted: #696c82,
+    accent: #179299, error: #d20f39, ok: #187f00, next: #8839ef,
+  ),
+  // solarized light, with base02 as the ink: base00, its own body text, is 4.1:1 on base3. the
+  // caret is magenta, since its yellow sits a hair under 3:1 and ours and gruvbox already wear
+  // one. muted was #657b83, error #dc322f, ok #859900
+  solarized: (
+    bg: #fdf6e3, surface: #eee8d5, ink: #073642, chrome: #586e75, muted: #5f747c,
+    accent: #d33682, error: #d72d2b, ok: #677900, next: #6c71c4,
+  ),
+  // gruvbox light. its purple is nearer a red and its blue is the ring finger's teal, so the next
+  // key keeps our indigo. muted was #7c6f64, ok #79740e
+  gruvbox: (
+    bg: #fbf1c7, surface: #ebdbb2, ink: #3c3836, chrome: #504945, muted: #786b60,
+    accent: #b57614, error: #9d0006, ok: #757005, next: 265,
+  ),
+);
+
+$dark-palettes: (
+  // primer's dark theme, and it passes as drawn
+  github: (
+    bg: #0d1117, surface: #151b23, ink: #f0f6fc, chrome: #9198a1, muted: #9198a1,
+    accent: #4493f8, error: #f85149, ok: #3fb950, next: #ab7df8,
+  ),
+  // catppuccin mocha, as drawn: mauve on the next key, peach on the caret
+  catppuccin: (
+    bg: #1e1e2e, surface: #313244, ink: #cdd6f4, chrome: #bac2de, muted: #a6adc8,
+    accent: #fab387, error: #f38ba8, ok: #a6e3a1, next: #cba6f7,
+  ),
+  // gruvbox dark, whose purple is a red here too, so the next key is ours. error was #fb4934
+  gruvbox: (
+    bg: #282828, surface: #3c3836, ink: #ebdbb2, chrome: #d5c4a1, muted: #a89984,
+    accent: #fabd2f, error: #ff4f39, ok: #b8bb26, next: 265,
+  ),
+  // solarized dark, with base2 as the ink. error was #dc322f
+  solarized: (
+    bg: #002b36, surface: #073642, ink: #eee8d5, chrome: #93a1a1, muted: #839496,
+    accent: #b58900, error: #fa5149, ok: #859900, next: #6c71c4,
+  ),
+  // dracula. purple is the theme, so it is the next key; pink takes the caret. its comment grey,
+  // which is both chrome and muted here, was #6272a4 — 3.0:1 on its own background
+  dracula: (
+    bg: #282a36, surface: #343746, ink: #f8f8f2, chrome: #7f90c4, muted: #7f90c4,
+    accent: #ff79c6, error: #ff5555, ok: #50fa7b, next: #bd93f9,
+  ),
+);
+
+@mixin palette($ground, $palette) {
+  @each $role in (bg, surface, ink, chrome, muted, accent, error, ok) {
+    --tt-#{$role}: #{map.get($palette, $role)};
+  }
+
+  @include follows(
+    $ground, map.get($palette, bg), map.get($palette, accent), map.get($palette, next)
+  );
+}
+
+// the light set on [data-theme='light'] as well as :root, and that is not for the document,
+// which already has it: it is what lets any element say which theme it is in. the swatches on
+// /options/appearance are each drawn in the palette they offer by carrying the same two
+// attributes the document does, and every token re-declared on the swatch is what lets its
+// keyboard and its next key follow its own palette rather than the page's
+:root,
+[data-theme='light'] {
+  @include light-base;
+  @include light-palette;
 }
 
 :root {
-  @include light-base;
-  @include light-palette;
 
   --tt-font-display: 'Inter', system-ui, sans-serif;
   --tt-font-text: 'Inter', system-ui, sans-serif;
@@ -476,6 +668,15 @@
   @include dark-palette;
 }
 
+// a light palette sits on its own attribute and is written whatever the theme. it only shows
+// while the light set is in force, because everything it declares the dark set declares again
+// further down, at the same specificity
+@each $name, $palette in $light-palettes {
+  [data-light-palette='#{$name}'] {
+    @include palette($light-ground, $palette);
+  }
+}
+
 // the dark set goes on twice: for a visitor who chose it, and for one who left the theme to
 // their own system while the system is dark. the server cannot know the second, so the browser
 // decides it here before the first paint, and no script runs to get it right
@@ -486,6 +687,22 @@
 @media (prefers-color-scheme: dark) {
   [data-theme='system'] {
     @include dark;
+  }
+}
+
+// and the dark palettes twice for the same reason, each over the dark set it replaces the eight
+// of. two attributes rather than one, so these outrank everything above
+@each $name, $palette in $dark-palettes {
+  [data-theme='dark'][data-dark-palette='#{$name}'] {
+    @include palette($dark-ground, $palette);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  @each $name, $palette in $dark-palettes {
+    [data-theme='system'][data-dark-palette='#{$name}'] {
+      @include palette($dark-ground, $palette);
+    }
   }
 }
 

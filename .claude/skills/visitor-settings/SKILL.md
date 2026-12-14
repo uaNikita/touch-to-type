@@ -10,15 +10,18 @@ How things are *drawn* is the `styling` skill; where a setting is stored and val
 skill. What follows is the controls themselves. When a rule here and `CLAUDE.md` disagree, say so
 rather than guessing — one of the two is stale.
 
-**`/options` has two tabs, one per thing there is to set.** `/options/keypad` is the keyboard —
+**`/options` has three tabs, one per thing there is to set.** `/options/keypad` is the keyboard —
 the layout (`keyboard`) and how much the drawing of it gives away (`design` · `labels` ·
 `fingerColours` · `nextKey` · `sound`); `/options/text` is the line (`font` · `weight` ·
 `whitespace` + `whitespaceMark` · `caret` · `caretMovement`) **and the metronome**, which is
 not about how the line looks but is the other thing set while typing, and had no other home
-once its button left the bar. Both apply as they are pressed — they are settings, not a form, so there is
-nothing to submit and `components/Segmented` is a group of buttons rather than a field. Each
-page ends in the real component reading the real store, so a setting is seen rather than
-described.
+once its button left the bar; `/options/appearance` is the colours of the whole page (`theme`,
+`lightPalette`, `darkPalette`). All apply as they are pressed — they are settings, not a form, so
+there is nothing to submit and `components/Segmented` is a group of buttons rather than a field.
+The first two pages end in the real component reading the real store, so a setting is seen
+rather than described; the third needs no preview, because the page is one, and each palette's
+swatch is drawn in that palette by carrying the attributes `<html>` does — the `styling` skill
+says how.
 
 **`nextKey` is on or off, and on does not mean always lit.** A key the visitor already knows —
 `isKnown` in `constants/learn.ts`: every unit it asks for at the threshold, and the space — waits
@@ -36,8 +39,10 @@ the one setting here that reaches further than its own paint — it calls `getKe
 `startNewLesson`, because the keys the whole app types against and the language a lesson is
 spelled from both follow it.
 
-**Neither page owns its settings.** `components/LineSettings` and `components/KeypadSettings`
-are the groups, and the pages are one of two ways in. The other is the design's own:
+**Neither of the first two pages owns its settings.** `components/LineSettings` and
+`components/KeypadSettings` are the groups, and the pages are one of two ways in. (The appearance
+tab's group is the page's own: a palette is chosen once rather than while typing, so it has no
+gear, and the theme's other way in is the header's switch.) The other is the design's own:
 `components/ContextualSettings` — a gear at the edge of the column, beside the thing it
 changes, opening the same group in place. `TypingText` and `Keypad` each render one, so all
 three modes have both without knowing anything about it, and the two previews above are the one

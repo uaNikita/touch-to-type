@@ -24,7 +24,9 @@ type TempState = Record<string, unknown>;
 // what the app writes into the cookie, and so all a cookie is allowed to bring back: the
 // settings, and the learn progress in every course
 const WRITTEN = {
-  user: _.pick(defaults.user, ['keyboard', 'theme', 'metronome', 'line', 'keypad']),
+  user: _.pick(defaults.user, [
+    'keyboard', 'theme', 'lightPalette', 'darkPalette', 'metronome', 'line', 'keypad',
+  ]),
   learn: _.pick(defaults.learn, ['progress']),
 };
 

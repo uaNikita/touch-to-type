@@ -35,7 +35,7 @@ import {
 } from '../constants/defaultState.ts';
 
 import type {
-  KeypadSettings, LineSettings, Theme, UserMode,
+  DarkPalette, KeypadSettings, LightPalette, LineSettings, Theme, UserMode,
 } from '../constants/defaultState.ts';
 import { KEYBOARD_NAMES, LANGUAGE_NAMES } from '../constants/languages/types.ts';
 
@@ -93,6 +93,13 @@ export const userSettings = pgTable('user_settings', {
   // light or dark, and it belongs here rather than in the browser: the server puts it on
   // <html> as it renders, so a signed-in visitor never gets one frame of the other theme
   theme: text('theme').$type<Theme>().notNull().default(defaults.user.theme),
+
+  // and which palette each of the two themes wears, for the same reason: both go on <html>
+  // beside the theme before the first byte
+  lightPalette: text('light_palette').$type<LightPalette>().notNull()
+    .default(defaults.user.lightPalette),
+  darkPalette: text('dark_palette').$type<DarkPalette>().notNull()
+    .default(defaults.user.darkPalette),
 
   // there is no `mode` here any more. it held which mode the visitor was last in, written only
   // by the Start buttons, and the one thing that ever read it was a highlight on the home page's
@@ -152,6 +159,11 @@ export const userSettings = pgTable('user_settings', {
   // take. it is refused here as well as in the controller: the two are not one guard — one is
   // what this app writes, the other is what the column is allowed to hold
   check('user_settings_theme', oneOf(table.theme, SETTING_VALUES.theme)),
+  check(
+    'user_settings_light_palette',
+    oneOf(table.lightPalette, SETTING_VALUES.lightPalette),
+  ),
+  check('user_settings_dark_palette', oneOf(table.darkPalette, SETTING_VALUES.darkPalette)),
   check('user_settings_line_font', oneOf(table.lineFont, SETTING_VALUES.lineFont)),
   check('user_settings_line_weight', oneOf(table.lineWeight, SETTING_VALUES.lineWeight)),
   check(

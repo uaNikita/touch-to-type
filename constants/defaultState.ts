@@ -88,6 +88,12 @@ export interface Metronome {
 // the layouts the app ships, which constants/languages already owns
 export const SETTING_VALUES = {
   theme: ['system', 'light', 'dark'],
+  // which colours each theme wears: ours, or a well-known editor theme. each name is a rule in
+  // _tokens.scss, and constants/palettes.test.ts fails on a name here with no rule there, or the
+  // other way round. a family keeps one name in both lists — catppuccin is latte in the one and
+  // mocha in the other — and github is the only one besides ours that is in both
+  lightPalette: ['default', 'github', 'catppuccin', 'solarized', 'gruvbox'],
+  darkPalette: ['default', 'github', 'catppuccin', 'gruvbox', 'solarized', 'dracula'],
   lineFont: ['sans', 'serif', 'mono'],
   lineWeight: [400, 600],
   lineWhitespaceMark: ['bar', 'bullet'],
@@ -102,6 +108,12 @@ export const SETTING_VALUES = {
 // the server cannot know that one, so the stylesheet decides it with a media query rather
 // than anything here — see _tokens.scss
 export type Theme = typeof SETTING_VALUES.theme[number];
+
+// the palette each theme is painted in, set apart from the theme itself: which of the two is on
+// is the visitor's system's business or the header's, and what each looks like is a choice made
+// once, on /options/appearance. both go on <html> beside `data-theme`
+export type LightPalette = typeof SETTING_VALUES.lightPalette[number];
+export type DarkPalette = typeof SETTING_VALUES.darkPalette[number];
 
 // how the typing line is drawn. the interface stays on Inter whatever this says — the line is
 // the one thing on the page the visitor reads for minutes at a time, and it is theirs to set.
@@ -148,6 +160,8 @@ export interface UserState {
   bio: string | null;
   keyboard: KeyboardName;
   theme: Theme;
+  lightPalette: LightPalette;
+  darkPalette: DarkPalette;
   line: LineSettings;
   keypad: KeypadSettings;
   metronome: Metronome;
@@ -270,6 +284,10 @@ export const defaults: DefaultState = {
     keyboard: 'english',
 
     theme: 'system',
+
+    lightPalette: 'default',
+
+    darkPalette: 'default',
 
     line: {
       font: 'sans',

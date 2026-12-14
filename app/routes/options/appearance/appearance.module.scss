@@ -1,0 +1,8 @@
+// one column rather than the two the other tabs' groups are laid out in: a row of palettes is
+// wider than half a page, and the theme above them reads better as the first of three questions
+// than as the left half of one
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-5);
+}

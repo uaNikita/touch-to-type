@@ -9,8 +9,8 @@ import { useSyncExternalStore } from 'react';
 //
 // the stylesheet is an external system that react does not own, and `data-theme` on <html> is
 // what changes the answer — so this is a subscription rather than an effect that writes state:
-// `useSyncExternalStore` over a MutationObserver on that one attribute, and over the system's
-// own setting, which `system` follows. it also means nothing
+// `useSyncExternalStore` over a MutationObserver on that attribute and the two palettes beside
+// it, and over the system's own setting, which `system` follows. it also means nothing
 // here depends on `ThemeSync` in app/root.tsx having run first, which an effect would have.
 const FALLBACK = {
   hits: '#5d9669',
@@ -19,7 +19,7 @@ const FALLBACK = {
   practice: '#b68028',
   race: '#8d559a',
   grid: 'rgba(32, 31, 29, 0.16)',
-  axis: '#7d7979',
+  axis: '#726e6e',
 };
 
 export type ChartColours = typeof FALLBACK;
@@ -68,7 +68,9 @@ const subscribe = (changed: () => void) => {
 
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['data-theme'],
+    // the palettes as well: the series are the base's, but the grid and the axis are the rule and
+    // the muted grey, and those are the palette's
+    attributeFilter: ['data-theme', 'data-light-palette', 'data-dark-palette'],
   });
 
   const system = window.matchMedia('(prefers-color-scheme: dark)');

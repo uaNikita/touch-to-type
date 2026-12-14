@@ -497,6 +497,14 @@ const English = () => {
         the system says.
       </p>
 
+      <p>
+        What each of the two looks like is yours to pick under{' '}
+        <Link to="/options/appearance">Appearance</Link>: our own colours, or one of a few
+        well-known editor themes — GitHub, Catppuccin, Solarized and Gruvbox, and Dracula for the
+        dark. Wherever one of their colours was too faint to read comfortably, it is a shade
+        darker or lighter here, so each of them reads as clearly as ours.
+      </p>
+
       <h2 id="stats">What your statistics tell you</h2>
 
       <p>

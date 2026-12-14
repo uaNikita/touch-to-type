@@ -69,9 +69,34 @@ accent**, so that a palette with another one reads right; the first-place cup is
 `--tt-medal-gold` rather than the accent for the same reason — it is a metal beside silver and
 bronze, and must not turn blue with the caret.
 
-Light is `:root` (`light-base` + `light-palette`); dark is the `dark` mixin, applied twice —
-under `[data-theme='dark']`, and under `[data-theme='system']` inside
-`@media (prefers-color-scheme: dark)`. Two of those are not flat colours: `--tt-shadow` is a whole `box-shadow` value (the modal, the
+Light is `:root` and `[data-theme='light']` (`light-base` + `light-palette`); dark is the `dark`
+mixin, applied twice — under `[data-theme='dark']`, and under `[data-theme='system']` inside
+`@media (prefers-color-scheme: dark)`.
+
+**A visitor picks one palette for each theme, and ours is the default of both.** The others are
+`$light-palettes` and `$dark-palettes` in the same file — GitHub, Catppuccin, Solarized and
+Gruvbox in each, Dracula in the dark — each the editor theme's own colours mapped onto the eight,
+plus `next`, the hue its next key glows in. They ride on `<html>` as `data-light-palette` and
+`data-dark-palette` beside `data-theme`, so the stylesheet answers whichever theme is in force:
+a light palette is one attribute and loses to the dark set at equal specificity, a dark one is
+two and wins. **Where a theme's colour read too faintly it was moved in lightness and never in
+hue**, and `constants/palettes.test.ts` compiles the file and holds every palette — ours too — to
+7:1 for the ink, 4.5:1 for chrome, muted, error, ok and the accent at text size, 3:1 for the
+accent and each chart fill, with the caret, the error and the next key kept apart. A new palette
+is an entry in one of the two maps and a value in `SETTING_VALUES` (a migration, since a column
+checks it), and the test says whether it may ship.
+
+**What a palette decides beyond its eight is worked out, not written** — `follows()`, from the
+ground and the accent: `--tt-board-shift` (how far its ground is from ours in lightness), the cap's
+tint, the next key's hue, and `--tt-racer-turn`. **The keyboard follows the ground**: every board
+colour is written through `board()` at the lightness it was drawn at on our ground and moved by
+the shift, so a cap stands exactly as far off Dracula's lighter ground as off ours — without it
+the dark caps sank into a lighter room. The racers turn with the accent so that no lane comes to
+wear yours. The selectors are attributes rather than `:root` on purpose: the swatches on
+`/options/appearance` carry the same two attributes, so each is drawn in the palette it offers
+by the real tokens.
+
+Two of those are not flat colours: `--tt-shadow` is a whole `box-shadow` value (the modal, the
 day picker, a drop-down), and `--tt-raise` is the selected capsule on a track. `--tt-ok` is the
 one role that is ours rather than the design's — the hits/typos readout needs a green, and the
 design only specifies the four states a *character* can be in.
@@ -232,11 +257,14 @@ that is what makes the *hand* legible before the letter is read. Don't reach for
 either; every set has a dark half.
 
 **`--tt-next` · `--tt-next-text` · `--tt-next-tint` is the key you are about to press**, and it is
-indigo rather than gold on all four treatments. Gold is the caret's: the board pointing at a key
-in the line's own colour made the two compete rather than agree, and it is the one accent a
-visitor asked to be rid of here. It is still the app's everywhere else — the caret, the header's
-underline, the logo, a focused field. The three weights follow gold's own pattern because they do
-the same three jobs: a rule, a label, and the wash behind them.
+violet rather than the accent on all four treatments — our indigo at 265, or the violet a palette
+is known by (Dracula's purple, Catppuccin's mauve), between 265 and 305. The accent is the
+caret's: the board pointing at a key in the line's own colour made the two compete rather than
+agree, and it is the one accent a visitor asked to be rid of here. It is still the app's
+everywhere else — the caret, the header's underline, the logo, a focused field. Violet because it
+is the one hue the fingers leave free besides the wrong key's red, and it only ever moves away
+from the pinky's 222. The three weights follow the accent's own pattern because they do the same
+three jobs: a rule, a label, and the wash behind them.
 
 Four treatments over one geometry, all in `keypad.module.scss` and all painting the same board:
 `classic` (the 3D cap), `plain` (no key at all — the letter stands on its finger's rule),
@@ -293,9 +321,11 @@ the glass with the labels.
 `app/root.tsx` put `data-theme` on `<html>` as it renders — no flash, and no blocking script in
 the head. The write goes through `processSetUserSettings`, so it lands in `tt_anonymous_state` for an
 anonymous visitor and in `user_settings.theme` for a signed-in one; `ThemeSync` in `app/root.tsx`
-is the dom write that keeps the attribute right after a toggle, because `<html>` is above the
-tree React re-renders. `components/Header/ThemeSwitch` is the one control — `Segmented` with an
-icon per position, system · light · dark.
+is the dom write that keeps the attributes right after a switch, because `<html>` is above the
+tree React re-renders. `components/Header/ThemeSwitch` is the control in the header — `Segmented`
+with an icon per position, system · light · dark — and `/options/appearance` has the same three
+in words above the two palettes. `user.lightPalette` and `user.darkPalette` travel exactly the
+way the theme does, as two more attributes on `<html>`.
 
 **`system` is the third value and the default, and the browser decides it rather than the
 server.** It follows the visitor's own light-or-dark setting, which no request carries, so the

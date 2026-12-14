@@ -57,6 +57,8 @@ const payload = (
     bio: authUser.bio ?? null,
     keyboard: settings.keyboard,
     theme: settings.theme,
+    lightPalette: settings.lightPalette,
+    darkPalette: settings.darkPalette,
     // the columns are flat and the store is not, so the two nested branches are built back up
     // here. it is the one place that mapping is written down in this direction — `patch` below
     // is the other way round
@@ -126,12 +128,14 @@ const isFlag = (value: unknown) => value === undefined || typeof value === 'bool
 // on exactly that reasoning, and the reasoning covers all of them
 const patch: SessionHandler = (req, res, next) => {
   const {
-    keyboard, theme, metronome, line, keypad,
+    keyboard, theme, lightPalette, darkPalette, metronome, line, keypad,
   } = req.body ?? {};
 
   const settings = {
     keyboard,
     theme,
+    lightPalette,
+    darkPalette,
     metronomeOn: metronome?.on,
     metronomeInterval: metronome?.interval,
     lineFont: line?.font,

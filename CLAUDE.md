@@ -35,7 +35,7 @@ zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL 
 Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
 Russian typewriter layout).
 
-~15k lines of code (plus ~3k of scss), and **nine test files**. None renders a component, and
+~15k lines of code (plus ~3k of scss), and **ten test files**. None renders a component, and
 only `Race.test.mts` reaches server code. What each guards, and why that needs a test:
 
 - `store/index.test.ts` — the store's actions, which SSR never reaches and only the browser
@@ -60,6 +60,10 @@ only `Race.test.mts` reaches server code. What each guards, and why that needs a
 - `constants/i18n/index.test.ts` — that every locale says everything english says, in every
   plural form its language has and with the same values in it, which nothing else notices until
   a visitor reads a key name where a word should be.
+- `constants/palettes.test.ts` — that every palette a visitor can pick is in the stylesheet and
+  reads: it compiles `_tokens.scss` and holds each, ours included, to the contrast the text and
+  the accent need. A colour too faint is otherwise something nobody notices except the visitor
+  squinting at it. It runs in node rather than jsdom, since sass-embedded starts a process.
 
 Nothing else is covered: no component renders, no route, no live socket. Verification outside
 them is still manual — run the app, or at minimum `npm run lint`.
@@ -426,7 +430,7 @@ Two kinds of head content, and the split is what it always was:
 
 | what | where | why |
 |---|---|---|
-| `charset`, `viewport`, `data-theme` on `<html>` | `app/root.tsx`'s `Layout` | never varies by route |
+| `charset`, `viewport`, `data-theme` and the two palettes on `<html>` | `app/root.tsx`'s `Layout` | never varies by route |
 | `title`, `description`, `og:*`, `twitter:card`, `canonical`, the `hreflang` alternates | `pageMeta` | per route, and must follow client-side navigation |
 
 `canonical` and `og:url` are absolute, so `pageMeta` needs the public origin, and it reads it
@@ -794,9 +798,11 @@ is the drawings the tree imports and nothing else.
   light on `:root`, dark under `[data-theme='dark']` — and under `[data-theme='system']` while
   the visitor's own system is dark, which is the default. Each set is a *base* (what a light or
   dark ground needs: the keyboard, the charts, the formulas) and a *palette* of eight, with
-  `--tt-accent` among them — the skill has the split. There is exactly one exception and it is
-  not a stylesheet: `server/email-templates/theme.mts`, because an inbox resolves no custom
-  property.
+  `--tt-accent` among them — the skill has the split. **A visitor picks one palette per theme**
+  on `/options/appearance` — ours, or an editor theme from `$light-palettes` / `$dark-palettes` —
+  and `constants/palettes.test.ts` holds every one to the same contrast. There is exactly one
+  exception and it is not a stylesheet: `server/email-templates/theme.mts`, because an inbox
+  resolves no custom property (and mail stays in our palette).
 - **The same rule holds for size.** Every interface size comes from the nine-step type scale
   (`--tt-text-2xs` … `--tt-text-4xl`) and the six-step space scale (`--tt-space-1…6`), both in
   rem from the 16px browser root, so a visitor who has set a larger default gets a larger
@@ -1243,10 +1249,11 @@ Every number in `/help` is the number a constant actually uses, so a threshold c
 sentence to change.
 
 **What a visitor can set is the `visitor-settings` skill.** Two of its rules are here:
-**neither options page owns its settings** — `components/LineSettings` and
+**neither the keyboard tab nor the line tab owns its settings** — `components/LineSettings` and
 `components/KeypadSettings` are the groups, and the pages are one of two ways in, the other
 being the gear beside the thing it changes — and **a setting applies as it is pressed**, so
-there is nothing to submit and nothing is a form.
+there is nothing to submit and nothing is a form. The third tab, appearance, is the theme and
+the two palettes, and has no gear.
 
 ## Learn and Practice
 

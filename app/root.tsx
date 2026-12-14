@@ -43,14 +43,23 @@ export const shouldRevalidate = () => false;
 // rather than out of the store because this component sits above StoreContext; the store is
 // what carries it afterwards, and ThemeSync below is the bridge.
 //
+// the two palettes ride beside it the same way: each names the colours one theme wears, and the
+// stylesheet picks whichever the theme in force asks for.
+//
 // the data may be absent: an error thrown before the loader ran still renders this shell, and
-// then follows the visitor's system like a first visit does
+// then follows the visitor's system in our own colours, like a first visit does
 export const Layout = ({ children }: { children: ReactNode }) => {
   const data = useRouteLoaderData<typeof loader>('root');
   const locale = useLocale();
+  const user = data?.state.user;
 
   return (
-    <html lang={locale} data-theme={data?.state.user.theme ?? 'system'}>
+    <html
+      lang={locale}
+      data-theme={user?.theme ?? 'system'}
+      data-light-palette={user?.lightPalette ?? 'default'}
+      data-dark-palette={user?.darkPalette ?? 'default'}
+    >
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -79,14 +88,18 @@ export const Layout = ({ children }: { children: ReactNode }) => {
 };
 
 // <html> is above the tree react re-renders here, so switching the theme is a dom write rather
-// than a prop. the attribute the server wrote is already right on the first paint; this is what
-// keeps it right after the toggle
+// than a prop. the attributes the server wrote are already right on the first paint; this is
+// what keeps them right after the switch, or a palette picked on /options/appearance
 const ThemeSync = () => {
-  const theme = useSelector(({ user }) => user.theme);
+  const { theme, lightPalette, darkPalette } = useSelector(({ user }) => ({
+    theme: user.theme,
+    lightPalette: user.lightPalette,
+    darkPalette: user.darkPalette,
+  }));
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    Object.assign(document.documentElement.dataset, { theme, lightPalette, darkPalette });
+  }, [theme, lightPalette, darkPalette]);
 
   return null;
 };

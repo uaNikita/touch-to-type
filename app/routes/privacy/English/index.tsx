@@ -74,8 +74,9 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
         kept too, if you write one.
       </li>
       <li>
-        <strong>What you have set</strong>: the keyboard layout, the theme, how the line and the
-        board on screen are drawn, and the metronome.
+        <strong>What you have set</strong>: the keyboard layout, the theme and the palette each
+        of its two halves wears, how the line and the board on screen are drawn, and the
+        metronome.
       </li>
       <li>
         <strong>Your progress through Learn</strong>, kept apart for English and for Russian:

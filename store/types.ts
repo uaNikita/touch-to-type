@@ -2,8 +2,10 @@ import type { StoreApi } from 'zustand/vanilla';
 
 import type {
   Confusion,
+  DarkPalette,
   DefaultState,
   KeypadSettings,
+  LightPalette,
   LineSettings,
   Metronome,
   Press,
@@ -85,6 +87,8 @@ export interface UserResponse {
     bio?: string | null;
     keyboard: KeyboardName;
     theme: Theme;
+    lightPalette: LightPalette;
+    darkPalette: DarkPalette;
     line: LineSettings;
     keypad: KeypadSettings;
     metronome: Metronome;

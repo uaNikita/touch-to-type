@@ -14,7 +14,9 @@ import { eq } from 'drizzle-orm';
 import db from '../database.mts';
 import { userSettings } from '../schema.mts';
 
-import type { KeypadSettings, LineSettings, Theme } from '../../constants/defaultState.ts';
+import type {
+  DarkPalette, KeypadSettings, LightPalette, LineSettings, Theme,
+} from '../../constants/defaultState.ts';
 import type { KeyboardName } from '../../constants/languages/types.ts';
 
 type Settings = typeof userSettings.$inferSelect;
@@ -24,6 +26,8 @@ type Settings = typeof userSettings.$inferSelect;
 export interface SettingsPatch {
   keyboard?: KeyboardName;
   theme?: Theme;
+  lightPalette?: LightPalette;
+  darkPalette?: DarkPalette;
   metronomeOn?: boolean;
   metronomeInterval?: number;
   lineFont?: LineSettings['font'];
@@ -52,7 +56,7 @@ const pick = <T extends object>(source: T, keys: readonly (keyof T)[]) => {
 };
 
 const SETTINGS_KEYS = [
-  'keyboard', 'theme', 'metronomeOn', 'metronomeInterval',
+  'keyboard', 'theme', 'lightPalette', 'darkPalette', 'metronomeOn', 'metronomeInterval',
   'lineFont', 'lineWeight', 'lineWhitespace', 'lineWhitespaceMark', 'lineCaret',
   'lineCaretMovement',
   'keypadDesign', 'keypadLabels', 'keypadFingerColours', 'keypadNextKey', 'keypadSound',

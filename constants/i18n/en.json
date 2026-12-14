@@ -121,7 +121,7 @@
       "sound": "Under the sliders beside the keyboard there is a Keystroke sound, a click for every key that lands. Hearing a key go in is one less reason to look down at it.",
       "lineLook": "The line can be set the way you read best: another font, a heavier weight, a different caret. They are under the sliders beside the line.",
       "whitespace": "If the marks between words distract you, Whitespace, under the sliders beside the line, can hide them.",
-      "theme": "Light or dark, whichever is easier on your eyes. The page starts out the way your system is set, and the switch is in the header.",
+      "theme": "Light or dark, whichever is easier on your eyes. The page starts out the way your system is set, and the switch is in the header. Options → Appearance has a few palettes for each.",
       "missShown": "After a miss, the keyboard on the screen shows the key you hit. With Next key on, it also shows the one the line was waiting for.",
       "hintOff": "Now and then, try a lesson with one of the keyboard’s hints switched off under the sliders beside it. If it goes nearly as well, leave it off.",
       "fingerColours": "The Finger colours on the screen keyboard are a map. Once you know which finger owns a key without looking at the colour, the map has done its job.",
@@ -371,7 +371,8 @@
   "options": {
     "tabs": {
       "keypad": "Keyboard",
-      "text": "Typing text"
+      "text": "Typing text",
+      "appearance": "Appearance"
     },
     "sample": "the quick brown fox jumps over the lazy dog",
     "on": "On",
@@ -444,6 +445,35 @@
     "sound": {
       "title": "Keystroke sound",
       "hint": "A short click on every correct character."
+    },
+    "theme": {
+      "title": "Theme",
+      "hint": "Match your system follows your computer’s own light or dark setting, and changes when it does. The same switch is in the header."
+    },
+    "lightPalette": {
+      "title": "Light palette",
+      "hint": "The colours the page wears while the theme is light. Each is a well-known editor theme, and wherever one of its colours was too faint to read comfortably, it is a shade darker here."
+    },
+    "darkPalette": {
+      "title": "Dark palette",
+      "hint": "The colours the page wears while the theme is dark, whether you chose it above or your system did. Wherever one of the original colours was too faint, it is a shade lighter here."
+    },
+    "palette": {
+      "light": {
+        "default": "{{site}}",
+        "github": "GitHub",
+        "catppuccin": "Catppuccin Latte",
+        "solarized": "Solarized",
+        "gruvbox": "Gruvbox"
+      },
+      "dark": {
+        "default": "{{site}}",
+        "github": "GitHub",
+        "catppuccin": "Catppuccin Mocha",
+        "gruvbox": "Gruvbox",
+        "solarized": "Solarized",
+        "dracula": "Dracula"
+      }
     }
   },
   "statistic": {
@@ -705,7 +735,7 @@
       },
       "options": {
         "title": "Options — {{site}}",
-        "description": "The keyboard layout and how much the board on screen gives away, plus how the typing line is drawn."
+        "description": "The keyboard layout and how much the board on screen gives away, how the typing line is drawn, and the colours of the page."
       },
       "statistic": {
         "title": "Stats — {{site}}",

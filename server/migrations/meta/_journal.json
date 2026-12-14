@@ -134,6 +134,13 @@
       "when": 1797197696579,
       "tag": "0018_theme_system",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797242931695,
+      "tag": "0019_palettes",
+      "breakpoints": true
     }
   ]
 }

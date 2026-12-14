@@ -11,9 +11,9 @@ import type { Route } from './+types/layout';
 
 const base = '/options';
 
-// the two things there are to set: the keyboard and the line. the layout used to be a third
-// page beside them, which split one question in half — which keys exist and how they are
-// drawn are both about the board under the visitor's hands
+// the three things there are to set: the keyboard, the line, and the colours of the whole page.
+// the layout used to be a page beside them, which split one question in half — which keys exist
+// and how they are drawn are both about the board under the visitor's hands
 const menuLinks = [
   {
     url: '/keypad',
@@ -22,6 +22,10 @@ const menuLinks = [
   {
     url: '/text',
     text: 'text',
+  },
+  {
+    url: '/appearance',
+    text: 'appearance',
   },
 ] as const;
 
@@ -49,8 +53,8 @@ const OptionsLayout = () => {
   return (
     <div className="sub-layout">
       <nav className="sub-layout__menu">
-        {/* the section's name, and the page's only heading: the two tabs below say which half
-            of it you are on, and neither of the pages under them has a title of its own */}
+        {/* the section's name, and the page's only heading: the tabs below say which part of it
+            you are on, and none of the pages under them has a title of its own */}
         <h1 className="sub-layout__title">{t('nav.options')}</h1>
 
         {links}

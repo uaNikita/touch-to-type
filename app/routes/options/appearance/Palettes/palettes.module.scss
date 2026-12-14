@@ -1,0 +1,99 @@
+// a row of swatches, each a small scene in its own palette: a word with the caret in it, and
+// three keys with the next one lit. the frame round a swatch and the name under it are the
+// page's — they sit outside the element carrying the palette's attributes, which is what lets
+// the chosen one be ringed in the page's own accent rather than in the swatch's
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tt-space-3);
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--tt-font-text);
+  font-size: var(--tt-text-xs);
+  text-align: left;
+  color: var(--tt-chrome);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--tt-ink);
+
+    .frame {
+      border-color: var(--tt-key);
+    }
+  }
+}
+
+// the ring is a border on a frame of the page's, 3px off the swatch, so the chosen palette is
+// circled rather than recoloured. px, like every hairline: it frames a drawing
+.frame {
+  display: block;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+}
+
+.option.active {
+  color: var(--tt-ink);
+
+  .frame {
+    border-color: var(--tt-accent);
+  }
+}
+
+// everything from here in is the palette's: the swatch carries its attributes, so every token
+// below resolves to its value rather than the page's
+.swatch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-2);
+  width: 7.5rem;
+  padding: var(--tt-space-3);
+  border-radius: 6px;
+  background: var(--tt-bg);
+  color: var(--tt-ink);
+  // its own rule, so a white swatch on a white page still has an edge
+  box-shadow: inset 0 0 0 1px var(--tt-rule);
+}
+
+.word {
+  font-family: var(--tt-font-text);
+  font-size: var(--tt-text-lg);
+  line-height: 1;
+}
+
+.typed {
+  color: var(--tt-muted);
+}
+
+// the block caret: the letter takes the ground, as it does on the line
+.caret {
+  border-radius: 2px;
+  color: var(--tt-bg);
+  background: var(--tt-accent);
+}
+
+// three classic caps, the middle one the next key. px, as the keyboard is: a drawing of keys
+// rather than text
+.keys {
+  display: flex;
+  gap: 4px;
+}
+
+.key {
+  width: 18px;
+  height: 12px;
+  border-radius: 3px;
+  border-bottom: 4px solid var(--tt-cap-wall);
+  background-image: linear-gradient(to bottom, var(--tt-cap-top), var(--tt-cap-bottom));
+}
+
+.next {
+  background-image: linear-gradient(to bottom, var(--tt-cap-next-top), var(--tt-cap-next-bottom));
+}
