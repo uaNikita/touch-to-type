@@ -46,9 +46,13 @@ const step = (mastery: number) => {
 // letters that do have touches behind them, so a new one joins the row at the level the row is
 // already at rather than as a hole in it.
 //
-// never below the first gold step, and that is the half that matters — a letter nobody has been
-// asked for yet cannot be a weakness, so it is never drawn as the red one. it is also what a
-// first visit gets, where there is nothing to average at all. the card stays honest
+// never below the first accent step — a letter nobody has been asked for yet cannot be a
+// weakness, so it is never drawn as the red one. it is also what a first visit gets, where there
+// is nothing to average at all.
+//
+// and never on the top one, since an untyped letter is exactly what holds the level back. the
+// moment a letter opens is the moment every other letter has passed the threshold, so without
+// this ceiling the new one was drawn as mastered every single time
 const seededMastery = (letters: LetterMastery[]) => {
   const scored = letters.filter(letter => letter.typed > 0);
 
@@ -58,7 +62,7 @@ const seededMastery = (letters: LetterMastery[]) => {
 
   const average = scored.reduce((sum, letter) => sum + letter.mastery, 0) / scored.length;
 
-  return Math.max(LV2, Math.round(average));
+  return Math.min(LV3, Math.max(LV2, Math.round(average)));
 };
 
 // only what the bar cannot show: that something other than accuracy is keeping the score under
