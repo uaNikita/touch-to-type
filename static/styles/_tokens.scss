@@ -1,38 +1,55 @@
 // the design system, and the only place a colour is written down. every rule below this
 // file in main.scss reaches for a var from here — a literal hex anywhere else is a bug,
-// because it can only be right in one of the two themes.
+// because it can only be right in one theme.
 //
-// the roles are the design's: one set of names, two sets of values. gold is line and text
-// and never a large fill; the typing surface sits on the ground with nothing behind it.
+// a theme is two layers, and they are the two kinds of mixin below.
 //
-// the light values are the defaults and sit on :root rather than on [data-theme="light"] as
-// well, so a document that never got the attribute still has a full set. the dark values are
-// a mixin, applied twice at the end of the file — see there
+// - **a base** is what a light or a dark ground needs whatever palette stands on it: the
+//   keyboard, the charts, the racers, the medals, the shadows — everything checked against a
+//   ground rather than chosen for one palette — and the formulas the rest is made with.
+// - **a palette** is the eight a theme is recognised by: bg, surface, ink, chrome, muted,
+//   accent, error and ok. everything else that follows the palette is a formula in the base,
+//   so a palette may override one where the design wants a hand-picked value — ours do for
+//   the four whose formula only comes within a step or two of the colour that was drawn.
+//
+// gold is the accent of both of ours, and it is line and text and never a large fill; the
+// typing surface sits on the ground with nothing behind it.
+//
+// the light set sits on :root rather than on [data-theme="light"] as well, so a document that
+// never got the attribute still has a full set. the dark set is applied twice at the end of
+// the file — see there
 
-:root {
+@mixin light-base {
   // which of its two built-in palettes the browser draws with — the scrollbars, the native
   // form controls, the text caret. it is a token rather than a `color-scheme` on each of the
   // two selectors below for the reason every colour here is one: the theme is one set of
   // names with two sets of values, and this is one of the values. `_base.scss` reads it
   --tt-color-scheme: light;
 
-  --tt-bg: #f3f2f2;          // ground
-  --tt-surface: #eae9e9;     // cards, tables — not the field
-  --tt-ink: #201f1d;         // typed text, headings
-  --tt-ahead: #7d7979;       // text not yet typed
-  --tt-chrome: #605d5d;      // nav links, secondary chrome
-  --tt-muted: #7d7979;       // captions, kickers
-  --tt-gold: #b68235;        // caret, progress, outlines
-  --tt-gold-text: #7d5411;   // gold at text size, where the outline weight is too light
-  --tt-gold-tint: #fff3e4;   // hover wash
-  --tt-silver: #83807c;      // second place — the cup on a race lane, and gold is first
-  --tt-bronze: #8a5334;      // …and third
-  // a red rather than the brick this was: at hue 37 and gold's own chroma it was 4 ΔE from
-  // --tt-bronze (0.9 under protanopia) and read as one more warm decorative colour. hue 25 at
-  // 0.16 says error; the lightness is unchanged, so it still shouts at nobody
-  --tt-error: #af3433;       // mistyped character, and a wrong key on the board
-  --tt-ok: #3f6b4a;          // the one green: a delta going the right way
-  --tt-track: #d7d3d3;       // progress track
+  // what follows a palette rather than being part of it. the lines and the scrollbar are the
+  // ink at an alpha, so they are right on the ground and on a surface alike; the rest is a
+  // mix of two of the eight, at the share that comes closest to what was drawn for ours
+  --tt-ahead: var(--tt-muted);  // text not yet typed — the same grey as the captions
+  --tt-accent-text: color-mix(in oklch, var(--tt-accent) 65%, var(--tt-ink));  // accent at text size
+  --tt-accent-tint: color-mix(in oklch, var(--tt-accent) 12%, white);  // hover wash
+  --tt-track: color-mix(in srgb, var(--tt-ink) 14%, var(--tt-bg));  // progress track
+  --tt-raise: color-mix(in srgb, var(--tt-bg) 30%, white);  // the selected capsule on a track
+  --tt-rule: color-mix(in srgb, var(--tt-ink) 16%, transparent);
+  --tt-key: color-mix(in srgb, var(--tt-ink) 22%, transparent);
+  // the scrollbar's thumb, at rest and under the pointer. an alpha over the ink rather than a
+  // flat grey on purpose: a scrolling box here can stand on the ground or on a surface, and one
+  // colour has to be right on both. the track is left transparent — see `_base.scss`
+  --tt-scroll: color-mix(in srgb, var(--tt-ink) 30%, transparent);
+  --tt-scroll-hover: color-mix(in srgb, var(--tt-ink) 52%, transparent);
+  --tt-shadow: 0 14px 30px color-mix(in srgb, var(--tt-ink) 7%, transparent);
+  --tt-scrim: rgba(0, 0, 0, 0.4);  // the page behind an open modal
+
+  // the three metals of a race's result. gold is ours twice over — it is also the accent — and
+  // it has a token of its own here so that a palette with another accent does not recolour the
+  // first-place cup while the second and third stay metal
+  --tt-medal-gold: #b68235;        // first place — the cup on a race lane
+  --tt-medal-silver: #83807c;      // …second
+  --tt-medal-bronze: #8a5334;      // …and third
 
   // the bars on /statistic. they are tokens rather than literals in the component for the
   // reason every other colour is one — a hex can only be right in one of the two themes, and
@@ -55,71 +72,6 @@
   --tt-chart-learn: oklch(0.64 0.16 265);
   --tt-chart-practice: oklch(0.64 0.12 75);
   --tt-chart-race: oklch(0.54 0.12 320);
-  --tt-rule: rgba(32, 31, 29, 0.16);
-  --tt-key: rgba(32, 31, 29, 0.22);
-  // the scrollbar's thumb, at rest and under the pointer. an alpha over the ink rather than a
-  // flat grey on purpose: a scrolling box here can stand on the ground or on a surface, and one
-  // colour has to be right on both. the track is left transparent — see `_base.scss`
-  --tt-scroll: rgba(32, 31, 29, 0.3);
-  --tt-scroll-hover: rgba(32, 31, 29, 0.52);
-  --tt-shadow: 0 14px 30px rgba(32, 31, 29, 0.07);
-  --tt-scrim: rgba(0, 0, 0, 0.4);  // the page behind an open modal
-  --tt-raise: #fbfafa;       // the selected capsule on a track
-
-  --tt-font-display: 'Inter', system-ui, sans-serif;
-  --tt-font-text: 'Inter', system-ui, sans-serif;
-  --tt-font-line: 'Inter', system-ui, sans-serif;          // the typing line, sans mode
-  --tt-font-line-serif: 'Source Serif 4', Georgia, serif;  // …its serif mode
-  --tt-font-line-mono: 'Source Code Pro', ui-monospace, monospace;  // …and its mono mode
-
-  // what the line multiplies its own size by. 1 for the two proportional faces; the mono
-  // rule below is the only thing that ever changes it
-  --tt-line-scale: 1;
-  // and how wide the box standing in for a space is, since the mark replaces the character
-  // rather than sitting under it. 0.34em is about what Inter and Source Serif 4 advance a
-  // space by — one number for the two of them, because neither is on a grid to break
-  --tt-line-space: 0.34em;
-
-  // the type scale: rem from the 16px browser root, ~1.2 between steps. **every interface size
-  // comes from here** — a literal px font-size is as much a bug as a literal hex. rem rather
-  // than px is the whole point: a visitor who has set a larger default in their browser gets a
-  // larger interface, which a tutor of all things has no business overriding.
-  //
-  // the one exception is the typing line, which is a px size because it is the visitor's own
-  // setting to make and is measured against the words, not against the chrome
-  --tt-text-2xs: 0.688rem;   // 11px — labels, kickers
-  --tt-text-xs: 0.813rem;    // 13px — hints, captions
-  --tt-text-sm: 0.938rem;    // 15px — controls, rows, nav
-  --tt-text-md: 1rem;        // 16px — body
-  --tt-text-lg: 1.25rem;     // 20px — card and group heads
-  --tt-text-xl: 1.5rem;      // 24px — screen titles
-  --tt-text-2xl: 1.875rem;   // 30px — live figures
-  --tt-text-3xl: 2.25rem;    // 36px — large figures
-  --tt-text-4xl: 3.5rem;     // 56px — result figure
-
-  --tt-radius: 4px;
-  --tt-radius-key: 5px;
-
-  // the column every line of text stands in — the typing line, the figures above it and the
-  // curriculum caps between them, so all three line up on the first character. a gutter rather
-  // than the 640–880px clamp it was: the line follows the window now, and a min-width wider
-  // than a phone used to push the whole page sideways.
-  //
-  // `min()` rather than the flat 10rem, because a flat one is a share of the window rather
-  // than a margin once the window is small: 160px off a 375px phone left a 215px column, which
-  // is the same page pushed sideways by the other end. above ~1334px this is still exactly
-  // 10rem, so nothing about the desktop drawing moves — and it needs no breakpoint to say so
-  --tt-col-gutter: min(10rem, 12vw);
-  --tt-col-width: calc(100% - var(--tt-col-gutter));
-
-  // the row at the top of every page — the header, and the logo row the five pages outside it
-  // draw instead of one. it is one number because a visitor moving between the two must not
-  // see the hairline jump: the header's height was an accident of the padding on its nav links
-  // (18/16 over a 15px line, plus the 2px underline) and the auth row's of the logo plus 18,
-  // which left them 8px apart and the two logos 4px. rem rather than px for the reason the
-  // scales above are: the row holds text, so a visitor who has set a larger default font wants
-  // a taller row rather than the same one with the words pressed against the rule
-  --tt-top-row: 4rem;
 
   // the finger inks. one arc read outwards from the middle of the board — amber under the index
   // fingers, then ochre, warm green, jade, and a steel blue at the pinkies on both edges — so the
@@ -270,40 +222,29 @@
   --tt-cool-2: oklch(0.89 0.060 232);
   --tt-cool-3: oklch(0.92 0.042 232);
   --tt-cool-4: oklch(0.95 0.024 232);
-
-  // the air, and it is in rem for the same reason the type scale is: this is the space
-  // *between text*, and a visitor who has set a larger default font is asking for a larger
-  // interface rather than the same one with the words closer together. it was px, which left
-  // the type growing and the gaps around it standing still.
-  //
-  // what stays in px is everything that serves the drawing rather than the text — hairlines,
-  // radii, icon boxes, the three keyboards. a 1px rule at a 20px root would be 1.25px, and on
-  // a fractional device ratio that is a smudge rather than a line
-  --tt-space-1: 0.25rem;     // 4px
-  --tt-space-2: 0.5rem;      // 8px
-  --tt-space-3: 0.875rem;    // 14px
-  --tt-space-4: 1.375rem;    // 22px
-  --tt-space-5: 2rem;        // 32px
-  --tt-space-6: 3rem;        // 48px
 }
 
-@mixin dark {
+@mixin dark-base {
   --tt-color-scheme: dark;
 
-  --tt-bg: #1a1918;
-  --tt-surface: #232120;
-  --tt-ink: #f3f2f2;
-  --tt-ahead: #9b9797;
-  --tt-chrome: #bab6b6;
-  --tt-muted: #9b9797;
-  --tt-gold: #e1ad66;
-  --tt-gold-text: #e1ad66;
-  --tt-gold-tint: rgba(225, 173, 102, 0.14);
-  --tt-silver: #bab6b0;
-  --tt-bronze: #bd7f52;
-  --tt-error: #df6862;
-  --tt-ok: #7fae8b;
-  --tt-track: #444141;
+  // the same formulas on this ground. the alphas are a little lower than the light ones, since
+  // a light line on a dark page carries further; the accent's two are exact here rather than
+  // close, because the drawn values were the accent itself and the accent at 14%
+  --tt-ahead: var(--tt-muted);
+  --tt-accent-text: var(--tt-accent);
+  --tt-accent-tint: color-mix(in srgb, var(--tt-accent) 14%, transparent);
+  --tt-track: color-mix(in srgb, var(--tt-ink) 19%, var(--tt-bg));
+  --tt-raise: color-mix(in srgb, var(--tt-ink) 8%, var(--tt-surface));
+  --tt-rule: color-mix(in srgb, var(--tt-ink) 14%, transparent);
+  --tt-key: color-mix(in srgb, var(--tt-ink) 20%, transparent);
+  --tt-scroll: color-mix(in srgb, var(--tt-ink) 26%, transparent);
+  --tt-scroll-hover: color-mix(in srgb, var(--tt-ink) 46%, transparent);
+  --tt-shadow: 0 14px 30px rgba(0, 0, 0, 0.36);
+  --tt-scrim: rgba(0, 0, 0, 0.6);  // darker, or a dark page barely dims under it
+
+  --tt-medal-gold: #e1ad66;
+  --tt-medal-silver: #bab6b0;
+  --tt-medal-bronze: #bd7f52;
 
   // the bars, re-checked against this ground rather than lightened from the light ones. the
   // lightness spread flips here — hits and race go lighter than their partners — because the
@@ -315,13 +256,6 @@
   --tt-chart-learn: oklch(0.62 0.16 265);
   --tt-chart-practice: oklch(0.62 0.12 75);
   --tt-chart-race: oklch(0.8 0.12 320);
-  --tt-rule: rgba(243, 242, 242, 0.14);
-  --tt-key: rgba(243, 242, 242, 0.2);
-  --tt-scroll: rgba(243, 242, 242, 0.26);
-  --tt-scroll-hover: rgba(243, 242, 242, 0.46);
-  --tt-shadow: 0 14px 30px rgba(0, 0, 0, 0.36);
-  --tt-scrim: rgba(0, 0, 0, 0.6);  // darker, or a dark page barely dims under it
-  --tt-raise: #35322f;
 
   // the same arc hue for hue, held to this ground's lightness rather than inverted: a wash light
   // enough to read on paper is a lamp on a dark page. the chroma goes the other way from the
@@ -339,7 +273,7 @@
   --tt-fing-5-line: oklch(0.71 0.105 222);
 
   // the next key, lifted to this ground the way every other role is. the tint changes kind
-  // rather than value, as --tt-gold-tint does: an opaque near-white wash on paper, the colour
+  // rather than value, as --tt-accent-tint does: an opaque near-white wash on paper, the colour
   // itself at 16% here
   --tt-next: oklch(0.720 0.130 265);
   --tt-next-text: oklch(0.790 0.100 265);
@@ -425,6 +359,121 @@
   --tt-cool-2: oklch(0.36 0.058 232);
   --tt-cool-3: oklch(0.32 0.040 232);
   --tt-cool-4: oklch(0.28 0.022 232);
+}
+
+// our two palettes. the eight first, then the overrides — each of those is a formula in the
+// base that lands within a step or two of the value drawn here, and the drawn one is kept
+@mixin light-palette {
+  --tt-bg: #f3f2f2;          // ground
+  --tt-surface: #eae9e9;     // cards, tables — not the field
+  --tt-ink: #201f1d;         // typed text, headings
+  --tt-chrome: #605d5d;      // nav links, secondary chrome
+  --tt-muted: #7d7979;       // captions, kickers
+  --tt-accent: #b68235;      // caret, progress, outlines
+  // a red rather than the brick this was: at hue 37 and gold's own chroma it was 4 ΔE from
+  // --tt-medal-bronze (0.9 under protanopia) and read as one more warm decorative colour. hue 25 at
+  // 0.16 says error; the lightness is unchanged, so it still shouts at nobody
+  --tt-error: #af3433;       // mistyped character, and a wrong key on the board
+  --tt-ok: #3f6b4a;          // the one green: a delta going the right way
+
+  --tt-accent-text: #7d5411; // the accent at text size, where the outline weight is too light
+  --tt-accent-tint: #fff3e4;
+  --tt-track: #d7d3d3;       // progress track
+  --tt-raise: #fbfafa;       // the selected capsule on a track
+}
+
+@mixin dark-palette {
+  --tt-bg: #1a1918;
+  --tt-surface: #232120;
+  --tt-ink: #f3f2f2;
+  --tt-chrome: #bab6b6;
+  --tt-muted: #9b9797;
+  --tt-accent: #e1ad66;
+  --tt-error: #df6862;
+  --tt-ok: #7fae8b;
+
+  --tt-track: #444141;
+  --tt-raise: #35322f;
+}
+
+:root {
+  @include light-base;
+  @include light-palette;
+
+  --tt-font-display: 'Inter', system-ui, sans-serif;
+  --tt-font-text: 'Inter', system-ui, sans-serif;
+  --tt-font-line: 'Inter', system-ui, sans-serif;          // the typing line, sans mode
+  --tt-font-line-serif: 'Source Serif 4', Georgia, serif;  // …its serif mode
+  --tt-font-line-mono: 'Source Code Pro', ui-monospace, monospace;  // …and its mono mode
+
+  // what the line multiplies its own size by. 1 for the two proportional faces; the mono
+  // rule below is the only thing that ever changes it
+  --tt-line-scale: 1;
+  // and how wide the box standing in for a space is, since the mark replaces the character
+  // rather than sitting under it. 0.34em is about what Inter and Source Serif 4 advance a
+  // space by — one number for the two of them, because neither is on a grid to break
+  --tt-line-space: 0.34em;
+
+  // the type scale: rem from the 16px browser root, ~1.2 between steps. **every interface size
+  // comes from here** — a literal px font-size is as much a bug as a literal hex. rem rather
+  // than px is the whole point: a visitor who has set a larger default in their browser gets a
+  // larger interface, which a tutor of all things has no business overriding.
+  //
+  // the one exception is the typing line, which is a px size because it is the visitor's own
+  // setting to make and is measured against the words, not against the chrome
+  --tt-text-2xs: 0.688rem;   // 11px — labels, kickers
+  --tt-text-xs: 0.813rem;    // 13px — hints, captions
+  --tt-text-sm: 0.938rem;    // 15px — controls, rows, nav
+  --tt-text-md: 1rem;        // 16px — body
+  --tt-text-lg: 1.25rem;     // 20px — card and group heads
+  --tt-text-xl: 1.5rem;      // 24px — screen titles
+  --tt-text-2xl: 1.875rem;   // 30px — live figures
+  --tt-text-3xl: 2.25rem;    // 36px — large figures
+  --tt-text-4xl: 3.5rem;     // 56px — result figure
+
+  --tt-radius: 4px;
+  --tt-radius-key: 5px;
+
+  // the column every line of text stands in — the typing line, the figures above it and the
+  // curriculum caps between them, so all three line up on the first character. a gutter rather
+  // than the 640–880px clamp it was: the line follows the window now, and a min-width wider
+  // than a phone used to push the whole page sideways.
+  //
+  // `min()` rather than the flat 10rem, because a flat one is a share of the window rather
+  // than a margin once the window is small: 160px off a 375px phone left a 215px column, which
+  // is the same page pushed sideways by the other end. above ~1334px this is still exactly
+  // 10rem, so nothing about the desktop drawing moves — and it needs no breakpoint to say so
+  --tt-col-gutter: min(10rem, 12vw);
+  --tt-col-width: calc(100% - var(--tt-col-gutter));
+
+  // the row at the top of every page — the header, and the logo row the five pages outside it
+  // draw instead of one. it is one number because a visitor moving between the two must not
+  // see the hairline jump: the header's height was an accident of the padding on its nav links
+  // (18/16 over a 15px line, plus the 2px underline) and the auth row's of the logo plus 18,
+  // which left them 8px apart and the two logos 4px. rem rather than px for the reason the
+  // scales above are: the row holds text, so a visitor who has set a larger default font wants
+  // a taller row rather than the same one with the words pressed against the rule
+  --tt-top-row: 4rem;
+
+  // the air, and it is in rem for the same reason the type scale is: this is the space
+  // *between text*, and a visitor who has set a larger default font is asking for a larger
+  // interface rather than the same one with the words closer together. it was px, which left
+  // the type growing and the gaps around it standing still.
+  //
+  // what stays in px is everything that serves the drawing rather than the text — hairlines,
+  // radii, icon boxes, the three keyboards. a 1px rule at a 20px root would be 1.25px, and on
+  // a fractional device ratio that is a smudge rather than a line
+  --tt-space-1: 0.25rem;     // 4px
+  --tt-space-2: 0.5rem;      // 8px
+  --tt-space-3: 0.875rem;    // 14px
+  --tt-space-4: 1.375rem;    // 22px
+  --tt-space-5: 2rem;        // 32px
+  --tt-space-6: 3rem;        // 48px
+}
+
+@mixin dark {
+  @include dark-base;
+  @include dark-palette;
 }
 
 // the dark set goes on twice: for a visitor who chose it, and for one who left the theme to

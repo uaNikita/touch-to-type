@@ -25,7 +25,7 @@
   color: var(--tt-chrome);
   transition: border-color 0.15s linear, color 0.15s linear;
   .button:hover & {
-    border-color: var(--tt-gold);
+    border-color: var(--tt-accent);
     color: var(--tt-ink);
   }
 }

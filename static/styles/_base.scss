@@ -73,12 +73,12 @@ body {
 }
 
 ::selection {
-  background: var(--tt-gold-tint);
+  background: var(--tt-accent-tint);
   color: var(--tt-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--tt-gold);
+  outline: 2px solid var(--tt-accent);
   outline-offset: 2px;
 }
 
@@ -89,9 +89,9 @@ a, .link {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   transition: color 0.15s linear;
-  color: var(--tt-gold-text);
+  color: var(--tt-accent-text);
   &:hover {
-    color: var(--tt-gold);
+    color: var(--tt-accent);
   }
 }
 

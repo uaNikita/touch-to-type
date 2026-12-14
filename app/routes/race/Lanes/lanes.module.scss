@@ -96,15 +96,15 @@
 // three metals, and the cup is the only coloured thing in a caption: the place beside it has
 // already said who came in where, so nothing else is laid over it
 .gold {
-  color: var(--tt-gold);
+  color: var(--tt-medal-gold);
 }
 
 .silver {
-  color: var(--tt-silver);
+  color: var(--tt-medal-silver);
 }
 
 .bronze {
-  color: var(--tt-bronze);
+  color: var(--tt-medal-bronze);
 }
 
 .name {
@@ -162,7 +162,7 @@
 // with on specificity. it is the one thing on a track that has to be findable without reading
 // anything, and the ink in the caption says the same thing a second way
 .lane.you {
-  --lane: var(--tt-gold);
+  --lane: var(--tt-accent);
   color: var(--tt-ink);
 }
 

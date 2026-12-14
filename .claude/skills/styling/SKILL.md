@@ -49,14 +49,29 @@ first in the manifest, and a literal hex anywhere else is a bug: it can only be 
 of the two themes. There is exactly one exception and it is not a stylesheet —
 `server/email-templates/theme.mts`, because an inbox resolves no custom property; see
 [the `server` skill](../server/SKILL.md). The roles come from `design/touchtotype.css` — `--tt-bg` · `--tt-surface`
-· `--tt-ink` · `--tt-ahead` · `--tt-chrome` · `--tt-muted` · `--tt-gold` · `--tt-gold-text` ·
-`--tt-gold-tint` · `--tt-silver` · `--tt-bronze` · `--tt-racer-1…4` · `--tt-error` · `--tt-ok` ·
-`--tt-track` ·
-`--tt-raise` · `--tt-rule` ·
+· `--tt-ink` · `--tt-ahead` · `--tt-chrome` · `--tt-muted` · `--tt-accent` · `--tt-accent-text` ·
+`--tt-accent-tint` · `--tt-medal-gold` · `--tt-medal-silver` · `--tt-medal-bronze` ·
+`--tt-racer-1…4` · `--tt-error` · `--tt-ok` · `--tt-track` · `--tt-raise` · `--tt-rule` ·
 `--tt-key` · `--tt-shadow`, plus the fonts, the radii, the column width and a six-step space
-scale. One set of names, two sets of values: light on `:root`, and dark written once as the
-`dark` mixin and applied twice — under `[data-theme='dark']`, and under `[data-theme='system']`
-inside `@media (prefers-color-scheme: dark)`. Two of those are not flat colours: `--tt-shadow` is a whole `box-shadow` value (the modal, the
+scale.
+
+**A theme is a base and a palette, and they are the two kinds of mixin in that file.** The
+*palette* is the eight a theme is recognised by — `bg` · `surface` · `ink` · `chrome` · `muted` ·
+`accent` · `error` · `ok`. The *base* (`light-base`, `dark-base`) is everything about a light or
+a dark ground whatever palette stands on it: the keyboard, the charts, the racers, the medals,
+the shadows — all checked against a ground rather than chosen for a palette — and the formulas
+everything else that follows a palette is made with: `--tt-rule`, `--tt-key` and the scrollbar
+are the ink at an alpha, the accent's text and tint and `--tt-track` / `--tt-raise` are a
+`color-mix()` of two of the eight. A palette may override a formula, and ours do for the four
+whose formula only lands within a step or two of the drawn value
+(`light-palette`, `dark-palette`). **The accent is gold in both of ours and is called the
+accent**, so that a palette with another one reads right; the first-place cup is
+`--tt-medal-gold` rather than the accent for the same reason — it is a metal beside silver and
+bronze, and must not turn blue with the caret.
+
+Light is `:root` (`light-base` + `light-palette`); dark is the `dark` mixin, applied twice —
+under `[data-theme='dark']`, and under `[data-theme='system']` inside
+`@media (prefers-color-scheme: dark)`. Two of those are not flat colours: `--tt-shadow` is a whole `box-shadow` value (the modal, the
 day picker, a drop-down), and `--tt-raise` is the selected capsule on a track. `--tt-ok` is the
 one role that is ours rather than the design's — the hits/typos readout needs a green, and the
 design only specifies the four states a *character* can be in.

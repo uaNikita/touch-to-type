@@ -18,27 +18,27 @@
     &range {
       position: absolute;
       border-radius: 6px;
-      background-color: var(--tt-gold);
+      background-color: var(--tt-accent);
     }
     &thumb {
       display: block;
       width: 14px;
       height: 14px;
-      border: 2px solid var(--tt-gold);
+      border: 2px solid var(--tt-accent);
       border-radius: 50%;
       background-color: var(--tt-bg);
       cursor: grab;
       transition: box-shadow 0.15s linear;
       &:hover {
-        box-shadow: 0 0 0 4px var(--tt-gold-tint);
+        box-shadow: 0 0 0 4px var(--tt-accent-tint);
       }
       &:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 4px var(--tt-gold-tint);
+        box-shadow: 0 0 0 4px var(--tt-accent-tint);
       }
       &:active {
         cursor: grabbing;
-        box-shadow: 0 0 0 4px var(--tt-gold-tint);
+        box-shadow: 0 0 0 4px var(--tt-accent-tint);
       }
     }
     // sits below the track, so a consumer has to reserve room under the slider for it

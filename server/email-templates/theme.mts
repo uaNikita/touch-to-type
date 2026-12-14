@@ -12,8 +12,8 @@ export interface MailTheme {
   ink: string;
   chrome: string;
   muted: string;
-  gold: string;
-  goldText: string;
+  accent: string;
+  accentText: string;
   rule: string;
 }
 
@@ -22,8 +22,8 @@ export const light: MailTheme = {
   ink: '#201f1d',
   chrome: '#605d5d',
   muted: '#7d7979',
-  gold: '#b68235',
-  goldText: '#7d5411',
+  accent: '#b68235',
+  accentText: '#7d5411',
   // --tt-rule is rgba(32, 31, 29, 0.16), flattened onto the ground above: a client that
   // cannot composite an alpha channel would otherwise draw the hairline black
   rule: '#d1d0d0',
@@ -37,10 +37,10 @@ export const dark: MailTheme = {
   ink: '#f3f2f2',
   chrome: '#bab6b6',
   muted: '#9b9797',
-  gold: '#e1ad66',
-  // the one token whose two halves are the same colour: --tt-gold-text is gold itself on a
-  // dark ground, where on a light one it has to go down to #7d5411 to carry text
-  goldText: '#e1ad66',
+  accent: '#e1ad66',
+  // the one token whose two halves are the same colour: --tt-accent-text is the accent itself
+  // on a dark ground, where on a light one it has to go down to #7d5411 to carry text
+  accentText: '#e1ad66',
   rule: 'rgba(243, 242, 242, 0.14)',
 };
 

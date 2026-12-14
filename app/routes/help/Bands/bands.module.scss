@@ -5,11 +5,11 @@
 }
 
 .good {
-  --band: color-mix(in srgb, var(--tt-gold) 48%, transparent);
+  --band: color-mix(in srgb, var(--tt-accent) 48%, transparent);
 }
 
 .excellent {
-  --band: var(--tt-gold);
+  --band: var(--tt-accent);
 }
 
 // one track, the two cut-offs standing on the joins like marks on an axis

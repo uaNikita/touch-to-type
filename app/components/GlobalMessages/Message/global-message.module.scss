@@ -38,7 +38,7 @@
   flex: none;
   width: 22px;
   font-size: 18px;
-  color: var(--tt-gold-text);
+  color: var(--tt-accent-text);
   transform: scale(0);
   transition: transform .3s linear;
 }
@@ -59,7 +59,7 @@
   position: absolute;
   bottom: 0;
   left: 0;
-  background: var(--tt-gold);
+  background: var(--tt-accent);
   transition: width 5s linear .1s;
 }
 

@@ -30,7 +30,7 @@
   text-decoration: none;
   &:hover {
     color: var(--tt-ink);
-    background-color: var(--tt-gold-tint);
+    background-color: var(--tt-accent-tint);
   }
 }
 
@@ -43,6 +43,6 @@
 // gold at text size for the label — the outline weight is too light to read as type — and gold
 // proper on the rule beside it
 .link.current {
-  border-left-color: var(--tt-gold);
-  color: var(--tt-gold-text);
+  border-left-color: var(--tt-accent);
+  color: var(--tt-accent-text);
 }

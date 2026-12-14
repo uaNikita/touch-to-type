@@ -792,7 +792,9 @@ is the drawings the tree imports and nothing else.
 - **`_tokens.scss` is the only place a colour is written down**, and a literal hex anywhere else
   is a bug: it can only be right in one of the two themes. One set of names, two sets of values —
   light on `:root`, dark under `[data-theme='dark']` — and under `[data-theme='system']` while
-  the visitor's own system is dark, which is the default. There is exactly one exception and it is
+  the visitor's own system is dark, which is the default. Each set is a *base* (what a light or
+  dark ground needs: the keyboard, the charts, the formulas) and a *palette* of eight, with
+  `--tt-accent` among them — the skill has the split. There is exactly one exception and it is
   not a stylesheet: `server/email-templates/theme.mts`, because an inbox resolves no custom
   property.
 - **The same rule holds for size.** Every interface size comes from the nine-step type scale

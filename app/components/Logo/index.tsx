@@ -21,7 +21,7 @@ const Mark = () => (
     aria-hidden="true"
     focusable="false"
   >
-    <rect x="18" y="18" width="64" height="64" rx="14" fill="none" stroke="var(--tt-gold)" strokeWidth="8" />
+    <rect x="18" y="18" width="64" height="64" rx="14" fill="none" stroke="var(--tt-accent)" strokeWidth="8" />
     <rect x="46" y="34" width="8" height="32" rx="4" fill="var(--tt-ink)" />
   </svg>
 );

@@ -102,20 +102,20 @@ $slide: 90ms ease-out;
   --caret-width: 2.4px;
 
   margin-left: calc(var(--caret-width) / -2);
-  border-left: var(--caret-width) solid var(--tt-gold);
+  border-left: var(--caret-width) solid var(--tt-accent);
   animation: caret 1.2s ease-in-out infinite;
 }
 
 .caretBlock {
-  background: var(--tt-gold);
+  background: var(--tt-accent);
 }
 
 .caretBox {
-  border: 2px solid var(--tt-gold);
+  border: 2px solid var(--tt-accent);
 }
 
 .caretUnderline {
-  border-bottom: 3px solid var(--tt-gold);
+  border-bottom: 3px solid var(--tt-accent);
 }
 
 // the letter on the block: the layer holds no letter, so the character takes the colour itself
@@ -167,7 +167,7 @@ $slide: 90ms ease-out;
 // nothing left to type. this is the one caret that is not a character, so it keeps the
 // hairline it has always been rather than one of the four shapes
 .caretEnd {
-  outline: 1px solid var(--tt-gold);
+  outline: 1px solid var(--tt-accent);
 }
 
 // the marks are always in the markup and only ever hidden, so switching the setting does not
