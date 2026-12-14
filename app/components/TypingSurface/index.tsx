@@ -5,6 +5,7 @@ import { useActions } from 'store/react';
 import useTypingLoop from 'components/useTypingLoop';
 
 import type { ReactNode } from 'react';
+import type { Notice } from 'components/useTypingLoop';
 
 import styles from './typing-surface.module.scss';
 
@@ -40,8 +41,20 @@ const TypingSurface = ({
 }: TypingSurfaceProps) => {
   const { t } = useTranslation();
 
-  const { surfaceProps, veiled } = useTypingLoop(onType, { enabled, label, onAway });
+  const { surfaceProps, veiled, notice } = useTypingLoop(onType, { enabled, label, onAway });
   const { setVeiled } = useActions();
+
+  const describe = (said: Notice) => {
+    if (said.kind === 'capsLock') {
+      return t('surface.capsLock');
+    }
+
+    const { character } = said;
+
+    return said.side === 'left'
+      ? t('surface.leftShift', { character })
+      : t('surface.rightShift', { character });
+  };
 
   // the keypad puts the hands on the home row while the veil is up, and it is a sibling of this
   // box rather than inside it. the cleanup is what takes them away again, on unveiling or on
@@ -59,6 +72,14 @@ const TypingSurface = ({
   return (
     <div {...surfaceProps} className={className}>
       {children}
+
+      {/* why the line just turned a keystroke away. the region is there before anything is said
+          in it, which is what gets a screen reader to read out what is said later */}
+      {onType && (
+        <span className={styles.notice} role="status">
+          {notice && describe(notice)}
+        </span>
+      )}
 
       {/* over the thing it is about rather than beside it: that is where the visitor is looking
           when nothing they type appears. the click and the Enter that focus it back belong to

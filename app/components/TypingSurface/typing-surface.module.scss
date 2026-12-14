@@ -51,3 +51,19 @@
   max-width: 56ch;
   color: var(--tt-muted);
 }
+
+// over the line rather than on it: the column leaves air above the words, so the note sits there
+// and covers nothing the visitor is about to type. it is the line's own size it undoes — the
+// face, the size and the spacing are the interface's, and bold is the line's setting, not this.
+// red because it is the one thing on screen saying why a keystroke did not land
+.notice {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  margin-bottom: var(--tt-space-3);
+  font-family: var(--tt-font-text);
+  font-size: var(--tt-text-sm);
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--tt-error);
+}

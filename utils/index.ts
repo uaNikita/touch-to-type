@@ -40,6 +40,25 @@ export const getIdsFromCharacter = (keys: Key[], character: string | null | unde
   return ids;
 };
 
+export type ShiftSide = 'left' | 'right';
+
+// the Shift a character is typed with: the one on the other hand from its key, which is the
+// pair getIdsFromCharacter lights. null for a character some key types without Shift, and for
+// one whose key has no hand to be opposite to
+export const shiftFor = (keys: Key[], character: string): ShiftSide | null => {
+  if (keys.some(({ key }) => key === character)) {
+    return null;
+  }
+
+  const hand = keys.find(({ shiftKey }) => shiftKey === character)?.hand;
+
+  if (hand === 'left') {
+    return 'right';
+  }
+
+  return hand === 'right' ? 'left' : null;
+};
+
 type PlainObject = Record<string, unknown>;
 
 // deep merge for the store, in place of immutable's mergeDeep. two things it does that

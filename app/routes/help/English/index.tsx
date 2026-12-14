@@ -55,7 +55,7 @@ const English = () => {
         <Link to="/guide">How to learn to type</Link>.
       </p>
 
-      <h2 id="basics">Four things that are true everywhere</h2>
+      <h2 id="basics">Five things that are true everywhere</h2>
 
       <p>Wherever you type in the app, the same small contract holds.</p>
 
@@ -71,6 +71,14 @@ const English = () => {
           are quietly ignored too, and a key held down counts once, so nothing you press by
           accident becomes a mistake. Tab is the one exception: it steps out of the line, the
           way it does on any page, and Enter brings you back.
+        </li>
+        <li>
+          <strong>Shift belongs to the other hand.</strong> A capital, or a mark that sits above
+          another on its key, like ? or !, takes the Shift on the far side from that key: the
+          right Shift for A, the left one for P. Press the wrong one and the line simply waits,
+          without counting a mistake, and a note above it says which Shift it wants. The same note
+          tells you when Caps Lock is on — the line takes nothing until it is off, because every
+          letter would come out in the wrong case.
         </li>
         <li>
           <strong>The keyboard on screen is a step ahead of your hands.</strong> It lights the key

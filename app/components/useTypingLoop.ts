@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { useActions } from 'store/react';
+import { useActions, useSelector } from 'store/react';
+import { shiftFor } from 'utils';
 
+import type { ShiftSide } from 'utils';
 import type {
   AriaRole,
   FocusEvent as ReactFocusEvent,
@@ -12,6 +14,17 @@ import type {
 type OnType = (character: string) => void;
 
 type FocusState = null | 'in' | 'chrome' | 'out';
+
+// why a keystroke was turned away rather than typed, which the surface puts into words over the
+// line. both are a keystroke made the wrong way rather than a wrong key, so neither is a typo
+export type Notice =
+  | { kind: 'capsLock' }
+  | { kind: 'shift'; side: ShiftSide; character: string };
+
+// one object, so that setting it again on every keystroke while Caps Lock stays on is no change
+const CAPS_LOCK: Notice = { kind: 'capsLock' };
+
+const SHIFT_SIDES: Partial<Record<string, ShiftSide>> = { ShiftLeft: 'left', ShiftRight: 'right' };
 
 // the gear beside the surface and the panel it opens, which `components/ContextualSettings`
 // marks when it is passed `typingChrome`. they are the settings of the very thing being typed,
@@ -45,6 +58,7 @@ interface SurfaceProps {
   role?: AriaRole;
   'aria-label'?: string;
   onKeyDown?: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
+  onKeyUp?: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
   onFocus?: () => void;
   onBlur?: (e: ReactFocusEvent<HTMLDivElement>) => void;
 }
@@ -60,10 +74,12 @@ const elsewhere = (target: EventTarget | null) => !(target instanceof Element)
 const editable = (target: EventTarget | null) => !(target instanceof Element)
   || !!target.closest('input, textarea, select, [contenteditable]');
 
-// the four fields a keystroke is read through, which a native event and a React one both have.
+// the fields a keystroke is read through, which a native event and a React one both have.
 // the loop reads keystrokes from its own element and, while the settings beside the line hold
 // the focus, from the document — so the reading has to be the same one in both places
-type Keystroke = Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'repeat'>;
+type Keystroke = Pick<
+  KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'repeat' | 'shiftKey' | 'getModifierState'
+>;
 
 // what a keystroke types, or nothing at all. `e.key` is the character the visitor's layout
 // produces, which is what a typing tutor is asking about — it replaced `e.which` on a
@@ -137,7 +153,67 @@ const useTypingLoop = (
   // latch with this lifetime would leave every passage after the first with no clock at all
   const startTyping = useCallback(() => setStartTypingTime(Date.now()), [setStartTypingTime]);
 
+  const keys = useSelector(({ main }) => main.keys);
+
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  // which Shift keys are down, as their own keydown and keyup said. `shiftKey` on a keystroke
+  // says only that one is, and the rule below is about which
+  const shifts = useRef(new Set<ShiftSide>());
+
+  // keeps up with the two modifiers the rule below reads. every key event reports both, the
+  // Caps Lock key's own included, and nothing else does
+  const watchModifiers = (e: ReactKeyboardEvent<HTMLDivElement>, down: boolean) => {
+    // a Shift let go of while the focus was elsewhere never sent its keyup here
+    if (!e.shiftKey) {
+      shifts.current.clear();
+    }
+
+    const side = SHIFT_SIDES[e.code];
+
+    if (side && down) {
+      shifts.current.add(side);
+    }
+    else if (side) {
+      shifts.current.delete(side);
+    }
+
+    const capsLock = e.getModifierState('CapsLock');
+
+    setNotice(current => {
+      if (capsLock) {
+        return CAPS_LOCK;
+      }
+
+      return current?.kind === 'capsLock' ? null : current;
+    });
+  };
+
+  // a keystroke made the wrong way rather than a wrong key. it is turned away before the mode
+  // hears of it, so it is no typo and moves nothing, and the notice says what to do instead.
+  //
+  // Caps Lock flips the case of every letter, so while it is on nothing types at all: letting a
+  // digit through would only make the next letter's refusal look random. a character that takes
+  // Shift needs the one on the other hand from its key — unless no Shift was seen going down
+  // (sticky keys, or one held since before the focus arrived), which leaves nothing to judge
+  const refusalOf = (e: Keystroke, character: string): Notice | null => {
+    if (e.getModifierState('CapsLock')) {
+      return CAPS_LOCK;
+    }
+
+    const side = shiftFor(keys, character);
+    const held = shifts.current;
+
+    if (!side || !held.size || held.has(side)) {
+      return null;
+    }
+
+    return { kind: 'shift', side, character };
+  };
+
   const keyDownHandler = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    watchModifiers(e, true);
+
     if (!onType || !enabled || elsewhere(e.target)) {
       return;
     }
@@ -151,6 +227,14 @@ const useTypingLoop = (
     // space would scroll the page out from under the line
     if (character === ' ') {
       e.preventDefault();
+    }
+
+    const refusal = refusalOf(e, character);
+
+    setNotice(refusal);
+
+    if (refusal) {
+      return;
     }
 
     startTyping();
@@ -169,6 +253,7 @@ const useTypingLoop = (
       role: 'application' as AriaRole,
       'aria-label': label,
       onKeyDown: keyDownHandler,
+      onKeyUp: (e: ReactKeyboardEvent<HTMLDivElement>) => watchModifiers(e, false),
       onFocus: () => {
         if (leftAt.current !== null) {
           away(Date.now() - leftAt.current);
@@ -188,6 +273,11 @@ const useTypingLoop = (
         if (!chrome) {
           leftAt.current = Date.now();
         }
+
+        // a Shift released out there sends its keyup out there too. Caps Lock stays as it was
+        // said, since it is still on until a key event says otherwise
+        shifts.current.clear();
+        setNotice(current => (current?.kind === 'shift' ? null : current));
 
         setFocus(chrome ? 'chrome' : 'out');
       },
@@ -232,6 +322,14 @@ const useTypingLoop = (
       }
 
       surface.current?.focus();
+
+      // the Shift rule has nothing to go on here — the Shift went down in the panel — but Caps
+      // Lock is on the keystroke itself
+      if (e.getModifierState('CapsLock')) {
+        setNotice(CAPS_LOCK);
+
+        return;
+      }
 
       startTyping();
 
@@ -280,6 +378,8 @@ const useTypingLoop = (
     // waiting for the first keystroke is the confusing half of what it used to say — it was in
     // the server markup of every page load, since focus is a browser fact and a render has none
     veiled: typable && focus === 'out',
+    // why the last keystroke was turned away, until one is not
+    notice,
   };
 };
 

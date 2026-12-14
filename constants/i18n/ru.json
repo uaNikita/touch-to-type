@@ -37,7 +37,10 @@
     "line": "Строка для печати",
     "lineSettings": "Как выглядит текст",
     "keypadSettings": "Подсказки на клавиатуре",
-    "quote": "«{{text}}» — {{author}}"
+    "quote": "«{{text}}» — {{author}}",
+    "capsLock": "Включён Caps Lock, поэтому строка не принимает нажатия. Выключите его и продолжайте.",
+    "leftShift": "Для {{character}} нажмите левый Shift: Shift всегда берёт другая рука.",
+    "rightShift": "Для {{character}} нажмите правый Shift: Shift всегда берёт другая рука."
   },
   "advice": {
     "why": "Исследования",

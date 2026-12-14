@@ -153,6 +153,21 @@ arrives as ctrl+alt on windows and does type — and nor is `e.repeat`: a held k
 itself, and counted, a wrong key held for a second was thirty typos. Tab is not swallowed: it
 leaves the surface like anywhere else, which is the veil, and Enter brings the visitor back.
 
+**Two keystrokes are turned away before the mode hears of them, and neither is a typo.** They are
+about how a key was pressed rather than what the lesson asked for — the same kind of thing as a
+repeat or a shortcut — which is why they are the loop's and not each mode's:
+
+- **Caps Lock on refuses every character**, read off the keystroke itself through
+  `getModifierState`. A digit let through would only make the next letter's refusal look random.
+- **A character that takes Shift refuses the Shift on its own key's side** — `shiftFor` in
+  `utils/index.ts`, the same pair `getIdsFromCharacter` lights. Which Shift is down is kept from
+  each one's own keydown and keyup (`e.code`), since `shiftKey` says only that one is. No Shift
+  seen going down — sticky keys, or one held since before the focus arrived — leaves nothing to
+  judge, and the character types. The `'chrome'` path checks Caps Lock alone for that reason.
+
+A refusal moves no clock and no tally. `notice` is what the surface writes over the line, in the
+air the column leaves above it, until a keystroke types. `/help#basics` states both rules.
+
 There is no base class a mode's typing area extends; all three are function components.
 
 All three modes are the `index.tsx` of the route that answers them — `routes/home` for learn,
