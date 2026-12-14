@@ -459,6 +459,11 @@
       "hint": "The colours the page wears while the theme is dark, whether you chose it above or your system did. Wherever one of the original colours was too faint, it is a shade lighter here."
     },
     "palette": {
+      "sample": {
+        "line": "the five boxing wizards jump quickly",
+        "speed": "64",
+        "unit": "wpm"
+      },
       "light": {
         "default": "{{site}}",
         "github": "GitHub",

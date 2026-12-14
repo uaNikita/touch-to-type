@@ -1,17 +1,21 @@
-// a row of swatches, each a small scene in its own palette: a word with the caret in it, and
-// three keys with the next one lit. the frame round a swatch and the name under it are the
-// page's — they sit outside the element carrying the palette's attributes, which is what lets
-// the chosen one be ringed in the page's own accent rather than in the swatch's
+// a grid of swatches, each the app in miniature in its own palette. the frame round a swatch and
+// the name under it are the page's — they sit outside the element carrying the palette's
+// attributes, which is what lets the chosen one be ringed in the page's own accent rather than
+// in the swatch's
+// the whole width, said outright: the group is laid out as a shrink-to-fit child, and a grid
+// sized by its content counts its columns off the widest line in it
 .root {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--tt-space-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  width: 100%;
+  gap: var(--tt-space-4) var(--tt-space-3);
 }
 
 .option {
   display: flex;
   flex-direction: column;
   gap: var(--tt-space-1);
+  min-width: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -36,7 +40,7 @@
   display: block;
   padding: 3px;
   border: 2px solid transparent;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 .option.active {
@@ -48,24 +52,113 @@
 }
 
 // everything from here in is the palette's: the swatch carries its attributes, so every token
-// below resolves to its value rather than the page's
+// below resolves to its value rather than the page's. the words in it are sized from the type
+// scale like any text; the drawn parts — the logo, the switch, the keys — are px, as the
+// keyboard itself is
 .swatch {
   display: flex;
   flex-direction: column;
-  gap: var(--tt-space-2);
-  width: 7.5rem;
+  gap: var(--tt-space-3);
   padding: var(--tt-space-3);
-  border-radius: 6px;
+  overflow: hidden;
+  border-radius: 8px;
   background: var(--tt-bg);
   color: var(--tt-ink);
   // its own rule, so a white swatch on a white page still has an edge
   box-shadow: inset 0 0 0 1px var(--tt-rule);
 }
 
-.word {
-  font-family: var(--tt-font-text);
+// the header: the logo, the section you are in underlined in the accent, the next one in chrome,
+// and the theme switch on its track. the hairline under it is the header's own
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--tt-space-2);
+  padding-bottom: var(--tt-space-2);
+  border-bottom: 1px solid var(--tt-rule);
+  font-size: var(--tt-text-2xs);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--tt-chrome);
+}
+
+.logo {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--tt-accent);
+  border-radius: 3px;
+}
+
+.section {
+  color: var(--tt-ink);
+  text-decoration: underline 1.5px var(--tt-accent);
+  text-underline-offset: 4px;
+}
+
+.toggle {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  border-radius: 5px;
+  background: var(--tt-surface);
+
+  > span {
+    width: 9px;
+    height: 7px;
+    border-radius: 3px;
+  }
+
+  > .raised {
+    background: var(--tt-raise);
+  }
+}
+
+// a run's readout: the figure in ink, the speed's trend in chrome and the accuracy's in the
+// error colour, as Metrics draws them
+.readout {
+  display: flex;
+  gap: var(--tt-space-3);
+  white-space: nowrap;
+}
+
+.figure {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--tt-font-display);
+  font-weight: 500;
   font-size: var(--tt-text-lg);
   line-height: 1;
+  font-feature-settings: 'tnum';
+}
+
+.unit, .chrome, .error {
+  font-family: var(--tt-font-text);
+  font-weight: 400;
+  font-size: var(--tt-text-2xs);
+}
+
+.unit, .chrome {
+  color: var(--tt-chrome);
+}
+
+.error {
+  color: var(--tt-error);
+}
+
+// the line runs on past the edge, fading out, as a lesson runs on past what fits. the mask
+// reads only how opaque its colours are, so the two keywords are an alpha rather than a colour
+.line {
+  font-family: var(--tt-font-line);
+  font-size: var(--tt-text-md);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, black 70%, transparent);
 }
 
 .typed {
@@ -79,21 +172,53 @@
   background: var(--tt-accent);
 }
 
-// three classic caps, the middle one the next key. px, as the keyboard is: a drawing of keys
-// rather than text
-.keys {
+// two rows of the default treatment, `wash`: a hue per finger, the next key a tint with a ring,
+// the typo the board's own red pressed in — the same tokens keypad.module.scss paints with
+.board {
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+}
+
+// half a key in, as the home row sits under the top one
+.home {
+  grid-template-columns: repeat(9, 1fr);
+  padding: 0 5%;
 }
 
 .key {
-  width: 18px;
-  height: 12px;
+  height: 14px;
+  border: 1px solid var(--tt-key);
   border-radius: 3px;
-  border-bottom: 4px solid var(--tt-cap-wall);
-  background-image: linear-gradient(to bottom, var(--tt-cap-top), var(--tt-cap-bottom));
+
+  &[data-finger='1'] { background: var(--tt-fing-1); }
+  &[data-finger='2'] { background: var(--tt-fing-2); }
+  &[data-finger='3'] { background: var(--tt-fing-3); }
+  &[data-finger='4'] { background: var(--tt-fing-4); }
+  &[data-finger='5'] { background: var(--tt-fing-5); }
+
+  // a state outranks a finger, as on the board, so it repeats the attribute's weight
+  &.next[data-finger] {
+    border-color: var(--tt-next);
+    background: var(--tt-next-tint);
+    box-shadow: inset 0 0 0 1px var(--tt-next);
+  }
+
+  &.wrong[data-finger] {
+    border-color: transparent;
+    background: var(--tt-wrong-bottom);
+    box-shadow: inset 0 2px 3px var(--tt-key-sunk);
+  }
 }
 
-.next {
-  background-image: linear-gradient(to bottom, var(--tt-cap-next-top), var(--tt-cap-next-bottom));
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
