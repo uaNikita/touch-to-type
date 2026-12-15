@@ -1,7 +1,7 @@
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import {
   CAPITALS, COURSES, MARK_IDS, MASTERY_SAMPLES, MASTERY_THRESHOLD, REACH_TARGET_MS,
@@ -19,51 +19,29 @@ interface ProgressProps {
   letters: LetterMastery[];
 }
 
-// where the three lower steps begin. the top one is `MASTERY_THRESHOLD` rather than a round
-// number, so a letter reaching solid gold and a letter no longer holding the level back are the
-// same event — the visitor never has to be told which of the two a colour meant
-const LV3 = 60;
-const LV2 = 40;
+// how much accent a cap carries below the threshold: a trace at a score of nothing, up to about
+// half at the one just under it. the ceiling is the half the old third step stood at, the most
+// the ink on the cap still reads through
+const FILL_FLOOR = 8;
+const FILL_CEILING = 48;
 
-// the design's four steps, which the keyboard heat map uses for the same quantity
-const step = (mastery: number) => {
+// a cap is filled in proportion to its score, so each letter reads as a rating of its own rather
+// than as one of a few verdicts. the one step left is the threshold, where the cap goes solid:
+// reaching it is the letter no longer holding the level back, and that is the one event worth
+// telling apart from a letter merely scoring well
+const fillOf = (mastery: number): CSSProperties | undefined => {
   if (mastery >= MASTERY_THRESHOLD) {
-    return styles.lv4;
+    return undefined;
   }
 
-  if (mastery >= LV3) {
-    return styles.lv3;
-  }
+  const fill = FILL_FLOOR + (FILL_CEILING - FILL_FLOOR) * (mastery / MASTERY_THRESHOLD);
 
-  if (mastery >= LV2) {
-    return styles.lv2;
-  }
-
-  return styles.lv1;
+  return { '--fill': `${Math.round(fill)}%` } as CSSProperties;
 };
 
-// what an unlocked letter is drawn at until it has been typed: how the visitor is scoring on the
-// letters that do have touches behind them, so a new one joins the row at the level the row is
-// already at rather than as a hole in it.
-//
-// never below the first accent step — a letter nobody has been asked for yet cannot be a
-// weakness, so it is never drawn as the red one. it is also what a first visit gets, where there
-// is nothing to average at all.
-//
-// and never on the top one, since an untyped letter is exactly what holds the level back. the
-// moment a letter opens is the moment every other letter has passed the threshold, so without
-// this ceiling the new one was drawn as mastered every single time
-const seededMastery = (letters: LetterMastery[]) => {
-  const scored = letters.filter(letter => letter.typed > 0);
-
-  if (!scored.length) {
-    return LV2;
-  }
-
-  const average = scored.reduce((sum, letter) => sum + letter.mastery, 0) / scored.length;
-
-  return Math.min(LV3, Math.max(LV2, Math.round(average)));
-};
+const capOf = (mastery: number) => (
+  mastery >= MASTERY_THRESHOLD ? styles.mastered : styles.rated
+);
 
 // only what the bar cannot show: that something other than accuracy is keeping the score under
 // the threshold — the mileage while it is short, and after that the time, but only once the
@@ -156,8 +134,8 @@ const Card = ({
 };
 
 // the curriculum as a row of keycaps, filled by how well each letter is typed. that fill is the
-// whole of what the row says at a glance: how far along you are is how much gold there is, and
-// which level you are on is how many caps are not dashed.
+// whole of what the row says at a glance: how far along you are is how much of the row is
+// filled, and which level you are on is how many caps are not dashed.
 //
 // the locked letters stay, dashed and in order, because seeing what is coming is half of what
 // makes a progression feel like one. the numbers behind a cap are on a card under the pointer
@@ -167,7 +145,6 @@ const Progress = ({ language, level, letters }: ProgressProps) => {
   const { order } = COURSES[language];
   const unlocked = lettersForLevel(level, language);
   const next = nextLetter(level, language);
-  const seeded = seededMastery(letters);
 
   const letterNodes = order.map(character => {
     if (!unlocked.includes(character)) {
@@ -192,9 +169,14 @@ const Progress = ({ language, level, letters }: ProgressProps) => {
 
     const record = letters.find(letter => letter.character === character);
 
+    // a letter not typed yet is drawn at a score of nothing, where every letter starts. a low
+    // score is not a weakness, and it is the one nothing can fall below, so whatever its first
+    // lesson earns, the cap only ever fills. it was drawn at the row's average once, and the first
+    // lesson then took it down: `MASTERY_SAMPLES` touches are what a full score needs, and that
+    // lesson gives it far fewer
     if (!record?.typed) {
       return (
-        <li key={character} className={classNames(styles.letter, step(seeded))}>
+        <li key={character} className={classNames(styles.letter, capOf(0))} style={fillOf(0)}>
           {face(character)}
           <Card character={character} aside={<span className={styles.label}>{t('progress.new')}</span>}>
             {t('progress.notTyped', { threshold: MASTERY_THRESHOLD })}
@@ -204,7 +186,11 @@ const Progress = ({ language, level, letters }: ProgressProps) => {
     }
 
     return (
-      <li key={character} className={classNames(styles.letter, step(record.mastery))}>
+      <li
+        key={character}
+        className={classNames(styles.letter, capOf(record.mastery))}
+        style={fillOf(record.mastery)}
+      >
         {face(character)}
         <Card
           character={character}

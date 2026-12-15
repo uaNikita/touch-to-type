@@ -1,12 +1,12 @@
 // the design's letter block: one keycap per letter of the curriculum, filled by how well it is
-// typed, sitting under the lesson's figures and above the line being typed. gold is the
+// typed, sitting under the lesson's figures and above the line being typed. the accent is the
 // progress colour throughout — the caret, the caps and the metronome's slider are the same
-// accent, and it is the only one on the page.
+// colour, and it is the only one on the page.
 //
-// what a colour means is on a card under every cap, and the two ends of the scale are told
-// apart by more than hue: the weakest letters carry the error tint, a locked one is dashed.
-// the three gold steps between them differ by fill alone, which is what the design specifies —
-// don't add a fourth without re-checking that they still separate
+// the fill is each letter's rating rather than a verdict on it, so no cap is the error colour:
+// a low score is where a letter starts, not a mistake. what the score is, and what is holding
+// it, is on a card under every cap. a locked letter is the one cap with no fill, dashed and in
+// muted ink
 .letters {
   width: var(--tt-col-width);
   display: flex;
@@ -31,28 +31,16 @@
   transition: background-color .2s linear, border-color .2s linear;
 }
 
-// the four steps. `color-mix` over `transparent` rather than over the ground, so a cap sits on
-// whatever is behind it and the scale holds in both themes without a second set of values.
-//
-// only the fill carries the step — the outline stays the quiet key colour it starts as, the
-// way the keyboard heat map's own four levels do
-.letter.lv1 {
-  border-color: transparent;
-  background-color: color-mix(in srgb, var(--tt-error) 22%, transparent);
-}
-
-.letter.lv2 {
-  border-color: transparent;
-  background-color: color-mix(in srgb, var(--tt-accent) 20%, transparent);
-}
-
-.letter.lv3 {
-  border-color: transparent;
-  background-color: color-mix(in srgb, var(--tt-accent) 48%, transparent);
+// below the threshold: as much accent as the score earns, which the component hands over as
+// `--fill`. `color-mix` over `transparent` rather than over the ground, so a cap sits on
+// whatever is behind it and holds in every palette without a second set of values. the cap
+// keeps the quiet key outline, which is what still draws it at the faint end of the scale
+.letter.rated {
+  background-color: color-mix(in srgb, var(--tt-accent) var(--fill), transparent);
 }
 
 // mastered: the letter is no longer what holds the level back
-.letter.lv4 {
+.letter.mastered {
   border-color: transparent;
   background-color: var(--tt-accent);
   color: var(--tt-bg);
@@ -113,7 +101,8 @@
   color: var(--tt-muted);
 }
 
-// the score against the 80 it needs. gold as a line, the way every progress fill here is
+// the score against the threshold it needs. the accent as a line, the way every progress fill
+// here is
 .bar {
   position: relative;
   height: 3px;
