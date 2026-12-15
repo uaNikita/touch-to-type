@@ -246,8 +246,9 @@ const English = () => {
 
         <p>
           The row of caps above the line is the whole course, marks and all: what is open, what is
-          still locked and waiting, and how each one is going. Hover any one of them for its exact
-          score. Above the caps, at the end of every lesson, three numbers land — <b>speed</b>,{' '}
+          still locked and waiting, and how each one is going. A dot marks a letter still under 85:
+          nothing new opens until every dot is gone, and your lessons lean on the dotted ones.
+          Hover any one of them for its exact score. Above the caps, at the end of every lesson, three numbers land — <b>speed</b>,{' '}
           <b>accuracy</b> and a <b>score</b>. <Link to="#numbers">What each of them means</Link>
           {' '}is written out below.
         </p>

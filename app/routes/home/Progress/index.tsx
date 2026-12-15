@@ -19,29 +19,9 @@ interface ProgressProps {
   letters: LetterMastery[];
 }
 
-// how much accent a cap carries below the threshold: a trace at a score of nothing, up to about
-// half at the one just under it. the ceiling is the half the old third step stood at, the most
-// the ink on the cap still reads through
-const FILL_FLOOR = 8;
-const FILL_CEILING = 48;
-
-// a cap is filled in proportion to its score, so each letter reads as a rating of its own rather
-// than as one of a few verdicts. the one step left is the threshold, where the cap goes solid:
-// reaching it is the letter no longer holding the level back, and that is the one event worth
-// telling apart from a letter merely scoring well
-const fillOf = (mastery: number): CSSProperties | undefined => {
-  if (mastery >= MASTERY_THRESHOLD) {
-    return undefined;
-  }
-
-  const fill = FILL_FLOOR + (FILL_CEILING - FILL_FLOOR) * (mastery / MASTERY_THRESHOLD);
-
-  return { '--fill': `${Math.round(fill)}%` } as CSSProperties;
-};
-
-const capOf = (mastery: number) => (
-  mastery >= MASTERY_THRESHOLD ? styles.mastered : styles.rated
-);
+// a cap carries as much of the accent as its score, so each letter reads as a rating of its own
+// rather than as one of a few verdicts
+const fillOf = (mastery: number) => ({ '--fill': `${Math.round(mastery)}%` }) as CSSProperties;
 
 // only what the bar cannot show: that something other than accuracy is keeping the score under
 // the threshold — the mileage while it is short, and after that the time, but only once the
@@ -87,10 +67,12 @@ interface CardProps {
   // a unit typed with Shift held is never timed, so it has no time coming either
   shifted?: boolean;
   children?: string | null;
+  // what is waiting on this letter, said after whatever holds it
+  waiting?: string | null;
 }
 
 const Card = ({
-  character, aside, record, shifted = false, children,
+  character, aside, record, shifted = false, children, waiting,
 }: CardProps) => {
   const { t } = useTranslation();
   const mark = MARK_IDS[character];
@@ -129,13 +111,14 @@ const Card = ({
       )}
 
       {children && <p className={styles.note}>{children}</p>}
+      {waiting && <p className={styles.note}>{waiting}</p>}
     </div>
   );
 };
 
-// the curriculum as a row of keycaps, filled by how well each letter is typed. that fill is the
-// whole of what the row says at a glance: how far along you are is how much of the row is
-// filled, and which level you are on is how many caps are not dashed.
+// the curriculum as a row of keycaps, filled by how well each letter is typed. at a glance the row
+// says three things: how far along you are is how much of it is filled, which level you are on is
+// how many caps are not dashed, and what is still under the threshold is the dots.
 //
 // the locked letters stay, dashed and in order, because seeing what is coming is half of what
 // makes a progression feel like one. the numbers behind a cap are on a card under the pointer
@@ -145,6 +128,21 @@ const Progress = ({ language, level, letters }: ProgressProps) => {
   const { order } = COURSES[language];
   const unlocked = lettersForLevel(level, language);
   const next = nextLetter(level, language);
+
+  // a letter under the threshold is what the next letter waits for and what the lessons lean on.
+  // the fill cannot say which letters those are — 80 and 90 look alike — so each carries a dot.
+  // once everything is open nothing waits any more, and the lessons still lean on them
+  const holding = (mastery: number) => mastery < MASTERY_THRESHOLD;
+
+  const waitingOn = (mastery: number) => {
+    if (!holding(mastery)) {
+      return null;
+    }
+
+    return next
+      ? t('progress.holding', { threshold: MASTERY_THRESHOLD })
+      : t('progress.drilled', { threshold: MASTERY_THRESHOLD });
+  };
 
   const letterNodes = order.map(character => {
     if (!unlocked.includes(character)) {
@@ -176,10 +174,18 @@ const Progress = ({ language, level, letters }: ProgressProps) => {
     // lesson gives it far fewer
     if (!record?.typed) {
       return (
-        <li key={character} className={classNames(styles.letter, capOf(0))} style={fillOf(0)}>
+        <li
+          key={character}
+          className={classNames(styles.letter, styles.rated, holding(0) && styles.holding)}
+          style={fillOf(0)}
+        >
           {face(character)}
-          <Card character={character} aside={<span className={styles.label}>{t('progress.new')}</span>}>
-            {t('progress.notTyped', { threshold: MASTERY_THRESHOLD })}
+          <Card
+            character={character}
+            aside={<span className={styles.label}>{t('progress.new')}</span>}
+            waiting={waitingOn(0)}
+          >
+            {t('progress.notTyped')}
           </Card>
         </li>
       );
@@ -188,7 +194,9 @@ const Progress = ({ language, level, letters }: ProgressProps) => {
     return (
       <li
         key={character}
-        className={classNames(styles.letter, capOf(record.mastery))}
+        className={classNames(
+          styles.letter, styles.rated, holding(record.mastery) && styles.holding,
+        )}
         style={fillOf(record.mastery)}
       >
         {face(character)}
@@ -197,6 +205,7 @@ const Progress = ({ language, level, letters }: ProgressProps) => {
           aside={record.mastery}
           record={record}
           shifted={character === CAPITALS || takesShift(keys, character)}
+          waiting={waitingOn(record.mastery)}
         >
           {noteFor(t, record)}
         </Card>

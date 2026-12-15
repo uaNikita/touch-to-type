@@ -210,7 +210,9 @@
     "new": "new",
     "opensAt": "Opens at level {{level}}.",
     "opensNext": "Opens when every letter before it reaches {{threshold}}.",
-    "notTyped": "Not typed yet. Your lessons lean on it until it reaches {{threshold}}.",
+    "notTyped": "Not typed yet.",
+    "holding": "Nothing new opens until this one reaches {{threshold}}.",
+    "drilled": "Your lessons lean on it until it reaches {{threshold}}.",
     "heldBySamples_one": "Held down until you have typed it {{count}} time — {{left}} to go.",
     "heldBySamples_other": "Held down until you have typed it {{count}} times — {{left}} to go.",
     "heldByTime": "Held down by its time: about {{ms}} ms to reach, where under {{target}} counts in full."
