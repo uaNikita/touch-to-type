@@ -14,7 +14,8 @@ import _ from 'lodash';
 import { ANONYMOUS_STATE, browserAttributes } from 'constants/cookies';
 import { defaults } from 'constants/defaultState';
 import { isKeyboardName } from 'constants/languages/types';
-import { rescore } from 'constants/learn';
+import type { LanguageName } from 'constants/languages/types';
+import { rescoreProgress } from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
 
 // a slice of the store, kept opaque here: this module only compresses whatever it is
@@ -110,11 +111,19 @@ const sane = (state: TempState): TempState => {
   return state;
 };
 
-// a score the cookie kept may have been worked out under older rules — see `rescore`
+// a progress the cookie kept may have been worked out under older rules — see `rescoreProgress`.
+// `fit` has already left only the courses `defaults` has, so a key here is a language
 const current = (state: TempState): TempState => {
-  coursesIn(state).forEach(course => {
+  const progress = (state.learn as TempState | undefined)?.progress as Record<string, TempState>;
+
+  _.forEach(progress, (course, language) => {
     if (course.letters) {
-      course.letters = rescore(course.letters as LetterMastery[]);
+      const { level, letters } = rescoreProgress({
+        level: (course.level as number | undefined) ?? 1,
+        letters: course.letters as LetterMastery[],
+      }, language as LanguageName);
+
+      Object.assign(course, { level, letters });
     }
   });
 

@@ -13,7 +13,7 @@ import _ from 'lodash';
 import db from '../database.mts';
 import { learnLetters, learnProgress } from '../schema.mts';
 
-import { applyLesson, rescore } from '../../constants/learn.ts';
+import { applyLesson, rescoreProgress } from '../../constants/learn.ts';
 import type {
   LearnProgress, LetterMastery, LetterTally, ProgressByLanguage,
 } from '../../constants/learn.ts';
@@ -42,13 +42,13 @@ const courseFrom = (
   levels: { language: LanguageName; level: number }[],
   letters: (LetterMastery & { language: LanguageName })[],
   language: LanguageName,
-): LearnProgress => ({
+): LearnProgress => rescoreProgress({
   level: levels.find(row => row.language === language)?.level ?? 1,
-  // the stored column catches up at the next lesson, which upserts the whole set
-  letters: rescore(letters
+  // the stored columns catch up at the next lesson, which upserts the whole set
+  letters: letters
     .filter(row => row.language === language)
-    .map(row => _.omit(row, 'language'))),
-});
+    .map(row => _.omit(row, 'language')),
+}, language);
 
 // every course, which is what the hydration payload carries: the layout can change on any page,
 // and the course it switches to has to be in hand already

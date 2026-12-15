@@ -264,6 +264,15 @@ const levelAfter = (progress: LearnProgress, language: LanguageName): number => 
   return level;
 };
 
+// a saved progress as it is read: every score worked out again (see `rescore`), and the level
+// with them. a rule change can lift the last score under the threshold over it, and then every
+// open letter is done while the next one stays shut until a lesson comes round
+export const rescoreProgress = (progress: LearnProgress, language: LanguageName): LearnProgress => {
+  const letters = rescore(progress.letters);
+
+  return { letters, level: levelAfter({ ...progress, letters }, language) };
+};
+
 const foldTally = (previous: LetterMastery | undefined, tally: LetterTally): LetterMastery => {
   const typed = (previous?.typed ?? 0) + tally.typed;
   const mistakes = (previous?.mistakes ?? 0) + tally.mistakes;

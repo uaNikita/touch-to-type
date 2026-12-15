@@ -26,6 +26,7 @@ import {
   masteryOf,
   nextLetter,
   rescore,
+  rescoreProgress,
   takesShift,
   unitsOf,
 } from './learn';
@@ -188,6 +189,18 @@ describe('mastery', () => {
 
     expect(rescore([saved]))
       .toEqual([{ ...saved, mastery: Math.round(100 * 40 / MASTERY_SAMPLES) }]);
+  });
+
+  // otherwise a score lifted over the threshold leaves every open letter done and the next one
+  // shut until a lesson comes round
+  it('works the level out again with the scores, and never lowers it', () => {
+    const under = (character: string): LetterMastery => ({
+      character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 0,
+    });
+    const saved = { level: 1, letters: unlockedAt(1).map(under) };
+
+    expect(rescoreProgress(saved, 'english').level).toBe(2);
+    expect(rescoreProgress({ level: 3, letters: [] }, 'english').level).toBe(3);
   });
 });
 
