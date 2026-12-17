@@ -55,8 +55,17 @@ saved progress comes in by, `getLearnProgress` and the cookie's `decode`, so new
 force from the next page. The column itself catches up at the next lesson, which upserts the
 whole set.
 
-**A level is complete when every letter it has unlocked reaches `MASTERY_THRESHOLD`, and that is
-all.** No keystroke quota. **A letter's score is its accuracy times how readily it is reached** —
+**The next letter opens once no more than `WEAK_ALLOWED` (1) of the open ones are under
+`MASTERY_THRESHOLD`, and that is all.** No keystroke quota. It was none, and then one slow letter
+held the whole course while the lessons went over letters already known. With one allowed, two are
+being learnt at a time; a lesson that clears both opens two. How much quicker that is depends on
+how far two new letters slow each other down, which nobody has measured — the constant's comment
+has the reasoning, and why it is not more. Opening them in batches was simulated
+and dropped: a batch waits for its slowest letter, so it saves little and a new letter comes round
+two to three times less often. **So the last level no longer means every letter is learnt** — one may
+still be under the threshold when the last mark opens, and `/help` says so.
+
+**A letter's score is its accuracy times how readily it is reached** —
 the time a timed reach takes against `REACH_TARGET_MS`, costing nothing under it and the score in
 proportion over it. Speed is in it on purpose and was not always: a visitor who looks for every
 key can type a lesson without one miss, so accuracy alone could not tell touch typing from
@@ -86,11 +95,12 @@ here, where they can only go stale.
 enough for one lesson to pass, the lesson that opens a letter — forty-odd touches of it — passed
 it every time, so the next lesson opened another letter, and an accurate visitor went from level
 2 to 22 in twenty-one lessons of nothing but combinations. The numbers in `learn.ts` are set,
-by simulating the climb, so that each letter takes about five lessons, rare or common, and the
-alphabet about a hundred and ten at perfect accuracy. A learner missing one key in ten takes
-about twice that, and one near the threshold stalls — which is the threshold doing its job. That
-simulation predates the reach, which adds nothing for a visitor already under the target and holds
-back one who is not until they are.
+by simulating the climb, so that a letter typed clean takes about five lessons from opening to passing, rare or common,
+and the whole course about eighty in english and a hundred in russian — if letters learnt
+together do not slow each other down. A learner who starts each
+letter slow and missing one key in four, and settles at one in twenty-five, takes about twice
+that. One letter that never gets near the threshold no longer stalls the course; two do, which is
+the threshold doing its job.
 
 **A letter opening is marked by a card** — `routes/home/NewLetter`, a modal with the letter as a
 cap, where it sits on the board, the finger that reaches it and a few words it brings. It is a

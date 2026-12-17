@@ -4,8 +4,8 @@
 //
 // what is pinned here is the behaviour the mode is designed around: a score that eases in
 // rather than being earned in two keystrokes, one that follows recent lessons rather than the
-// whole history, and a level that goes up when every letter is over the line and never comes
-// back down.
+// whole history, and a level that goes up while no more than one letter is under the line and
+// never comes back down.
 
 import _ from 'lodash';
 import { describe, expect, it } from 'vitest';
@@ -19,6 +19,7 @@ import {
   MASTERY_THRESHOLD,
   REACH_CEILING_MS,
   REACH_TARGET_MS,
+  WEAK_ALLOWED,
   applyLesson,
   isKnown,
   lettersForLevel,
@@ -114,7 +115,7 @@ describe('the two courses', () => {
     const russianLetters = lettersForLevel(1, 'russian');
     const done = applyLesson(start, clean(russianLetters), 'russian');
 
-    expect(done.level).toBe(2);
+    expect(done.level).toBeGreaterThan(1);
     expect(applyLesson(start, clean(russianLetters), 'english').level).toBe(1);
   });
 
@@ -191,13 +192,13 @@ describe('mastery', () => {
       .toEqual([{ ...saved, mastery: Math.round(100 * 40 / MASTERY_SAMPLES) }]);
   });
 
-  // otherwise a score lifted over the threshold leaves every open letter done and the next one
-  // shut until a lesson comes round
+  // otherwise a score lifted over the threshold leaves the next letter shut until a lesson comes
+  // round
   it('works the level out again with the scores, and never lowers it', () => {
     const under = (character: string): LetterMastery => ({
       character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 0,
     });
-    const saved = { level: 1, letters: unlockedAt(1).map(under) };
+    const saved = { level: 1, letters: unlockedAt(1).slice(WEAK_ALLOWED).map(under) };
 
     expect(rescoreProgress(saved, 'english').level).toBe(2);
     expect(rescoreProgress({ level: 3, letters: [] }, 'english').level).toBe(3);
@@ -286,17 +287,27 @@ describe('the reach', () => {
 });
 
 describe('progression', () => {
-  it('unlocks the next letter only when every letter of the level is over the line', () => {
-    const [first, ...rest] = unlockedAt(1);
+  it('unlocks the next letter once no more than one is under the line', () => {
+    const [first, second, ...rest] = unlockedAt(1);
 
     const partial = apply(start, clean(rest));
 
-    expect(partial.level, 'one letter is still untouched').toBe(1);
+    expect(partial.level, 'two letters are still untouched').toBe(1);
 
-    const complete = apply(partial, clean([first]));
+    const opened = apply(partial, clean([second]));
 
-    expect(complete.level).toBe(2);
-    expect(unlockedAt(complete.level)).toContain(nextLetter(1, 'english'));
+    expect(opened.level, 'one still is, and it does not hold the next one').toBe(2);
+    expect(unlockedAt(opened.level)).toContain(nextLetter(1, 'english'));
+
+    // the new letter is under the line as well, so now two are and nothing more opens
+    expect(apply(opened, clean(rest)).level).toBe(2);
+    expect(apply(opened, clean([first])).level, 'either of the two lets the next one in').toBe(3);
+  });
+
+  it('opens as many at once as a lesson has made room for', () => {
+    const { level } = apply(start, clean(unlockedAt(1)));
+
+    expect(level, 'nothing was left under the line').toBe(2 + WEAK_ALLOWED);
   });
 
   it('never takes a level back when a letter slips', () => {
@@ -338,6 +349,6 @@ describe('progression', () => {
     );
 
     expect(masteryOf(lopsided.letters, weak)).toBe(0);
-    expect(levelProgress(lopsided, 'english')).toBe(Math.round((100 * rest.length) / (rest.length + 1)));
+    expect(levelProgress({ ...lopsided, level: 1 }, 'english')).toBe(Math.round((100 * rest.length) / (rest.length + 1)));
   });
 });

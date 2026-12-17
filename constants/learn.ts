@@ -3,10 +3,10 @@
 // the same arithmetic optimistically so the bar moves before the request lands. one module
 // rather than two implementations that drift.
 //
-// this is deliberately small. a level is complete when every letter it has unlocked reaches
-// MASTERY_THRESHOLD, and that is the whole progression rule — no keystroke quotas. a letter's
-// score is how reliably it is hit and how readily it is reached: accuracy alone cannot tell a
-// finger that knows the way from eyes that went looking for the key.
+// this is deliberately small. the next letter opens once no more than WEAK_ALLOWED of the open
+// ones are under MASTERY_THRESHOLD, and that is the whole progression rule — no keystroke quotas.
+// a letter's score is how reliably it is hit and how readily it is reached: accuracy alone cannot
+// tell a finger that knows the way from eyes that went looking for the key.
 
 import type { Key, LanguageName } from './languages/types';
 
@@ -86,6 +86,20 @@ export const unitsOf = (character: string): string[] => {
 // what a letter has to reach, out of 100, before it stops holding the level back. it was 80, and
 // a letter missed one time in five is not one a visitor knows yet
 export const MASTERY_THRESHOLD = 85;
+
+// how many open letters may still be under the threshold when the next one opens. it was none, so
+// one slow letter held the whole course while the lessons went over letters already known. with
+// one allowed there are two being learnt at a time.
+//
+// why not more: several things learnt at once slow each other down, and nobody has measured by how
+// much for a key. in a simulated climb one is quicker than none while an extra letter costs the
+// others less than about a fifth of their pace; past one there is little left to gain, and more to
+// lose if it costs more. small sets of words are learnt sooner and large ones kept longer (Zhi et
+// al., 2023), which is the other reason it is not none.
+//
+// the copy says this number in words, "no more than one": `progress` and the steadyFirst tip in
+// constants/i18n, and /help
+export const WEAK_ALLOWED = 1;
 
 // how much of the new lesson's accuracy replaces what came before it. high enough that a bad
 // run shows immediately, low enough that one shaky lesson does not undo a week — and it is
@@ -245,11 +259,13 @@ export const levelProgress = (
   return Math.round((total / (unlocked.length * MASTERY_THRESHOLD)) * 100);
 };
 
-const isComplete = (progress: LearnProgress, language: LanguageName) => (
-  lettersForLevel(progress.level, language).every(
-    character => masteryOf(progress.letters, character) >= MASTERY_THRESHOLD,
-  )
-);
+const opensNext = ({ level, letters }: LearnProgress, language: LanguageName): boolean => {
+  const weak = lettersForLevel(level, language).filter(
+    character => masteryOf(letters, character) < MASTERY_THRESHOLD,
+  );
+
+  return weak.length <= WEAK_ALLOWED;
+};
 
 // a level is never taken back. mastery moves in both directions — that is the point of
 // weighting recent lessons — and a letter slipping under the threshold should mean the next
@@ -257,7 +273,7 @@ const isComplete = (progress: LearnProgress, language: LanguageName) => (
 const levelAfter = (progress: LearnProgress, language: LanguageName): number => {
   let { level } = progress;
 
-  while (level < COURSES[language].maxLevel && isComplete({ ...progress, level }, language)) {
+  while (level < COURSES[language].maxLevel && opensNext({ ...progress, level }, language)) {
     level += 1;
   }
 
@@ -265,8 +281,8 @@ const levelAfter = (progress: LearnProgress, language: LanguageName): number => 
 };
 
 // a saved progress as it is read: every score worked out again (see `rescore`), and the level
-// with them. a rule change can lift the last score under the threshold over it, and then every
-// open letter is done while the next one stays shut until a lesson comes round
+// with them. a rule change can be all the next letter was waiting for, and it would otherwise stay
+// shut until a lesson comes round
 export const rescoreProgress = (progress: LearnProgress, language: LanguageName): LearnProgress => {
   const letters = rescore(progress.letters);
 

@@ -220,18 +220,22 @@ const English = () => {
 
         <p>
           New letters need mileage: the score is held down until you have typed the letter a
-          hundred times. That is about five lessons for each new one, and it is meant to be — a
-          letter you have typed a hundred times is one your fingers know, not one you got lucky
-          with.
+          hundred times. Typed clean, that is about five lessons for each new one, and more with
+          mistakes. It is meant to be — a letter you have typed a hundred times is one your
+          fingers know, not one you got lucky with.
         </p>
 
         <p>
-          <strong>Reach 85 on every letter you have unlocked, and the next letter opens.</strong>
+          <strong>
+            The next letter opens once no more than one of your open letters is under 85.
+          </strong>
           {' '}
-          That is the entire condition. Clean typing does most of the work, and the time only
+          That is the entire condition. So most of the time you are learning two letters at once,
+          and one stubborn letter doesn’t hold up the rest: your lessons keep working on it while
+          new ones arrive. Clean typing does most of the work, and the time only
           asks that no letter still needs looking for: typed without a miss, a letter passes at
-          up to about 590 milliseconds, and a little less for every miss. If one is holding you
-          up for its time, hover it — its card says so. Passing 85 changes the keyboard too: from
+          up to about 590 milliseconds, and a little less for every miss. If one is held down
+          by its time, hover it — its card says so. Passing 85 changes the keyboard too: from
           then on that key lights up only if you pause on it for a second, so you get the chance
           to find it without being shown.
         </p>
@@ -247,7 +251,9 @@ const English = () => {
         <p>
           The row of caps above the line is the whole course, marks and all: what is open, what is
           still locked and waiting, and how each one is going. A dot marks a letter still under 85:
-          nothing new opens until every dot is gone, and your lessons lean on the dotted ones.
+          the next one opens when no more than one dot is left, and your lessons lean on the
+          dotted ones. The last level means everything is open, not that everything is learned —
+          that is when the last dot goes.
           Hover any one of them for its exact score. Above the caps, at the end of every lesson, three numbers land — <b>speed</b>,{' '}
           <b>accuracy</b> and a <b>score</b>. <Link to="#numbers">What each of them means</Link>
           {' '}is written out below.

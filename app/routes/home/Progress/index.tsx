@@ -129,7 +129,8 @@ const Progress = ({ language, level, letters }: ProgressProps) => {
   const unlocked = lettersForLevel(level, language);
   const next = nextLetter(level, language);
 
-  // a letter under the threshold is what the next letter waits for and what the lessons lean on.
+  // the letters under the threshold are what the next one waits for, until no more than
+  // WEAK_ALLOWED of them are left, and what the lessons lean on.
   // the fill cannot say which letters those are — 80 and 90 look alike — so each carries a dot.
   // once everything is open nothing waits any more, and the lessons still lean on them
   const holding = (mastery: number) => mastery < MASTERY_THRESHOLD;
