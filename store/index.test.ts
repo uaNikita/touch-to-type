@@ -19,7 +19,7 @@ import { ANONYMOUS_STATE } from 'constants/cookies';
 import { anonymousState, generateLearnLesson, mergeState } from 'utils';
 import {
   COMBINATION_REPEATS, COMBINATION_ROUNDS, FIRST_LINES, FOCUS_SHARE, LAST_LINES, LINE_CHARS,
-  focusOf, linesFor, wordsForLetters,
+  combinationsForLetters, focusOf, linesFor, wordsForLetters,
 } from 'utils/generateLearnLesson';
 import { sessionFrom } from 'utils/session';
 
@@ -32,7 +32,7 @@ import {
   LESSON_LETTERS, createLearnActions, lessonFor, lessonMetrics, tipFor,
 } from './slices/modes/learn';
 import type { AppStore, Store } from './types';
-import type { LearnProgress } from 'constants/learn';
+import type { LearnProgress, LetterMastery } from 'constants/learn';
 import type { RequestParams } from 'utils/api';
 
 // the same seed a first-time visitor gets
@@ -706,12 +706,18 @@ describe('the learn mode', () => {
 // connected prose once there is enough open to write it
 describe('the learn mode’s kinds of lesson', () => {
   // the line wraps at a space and keeps the space at the end of the line it closes, so this is
-  // the number of lines a lesson takes at LINE_CHARS to a line
-  const linesOf = (text: string) => text.split(' ').reduce(({ line, used }, token) => (
+  // where a lesson ends at LINE_CHARS to a line: on which one, and how much of it is taken
+  const endOf = (text: string) => text.split(' ').reduce(({ line, used }, token) => (
     used + token.length + 1 > LINE_CHARS
       ? { line: line + 1, used: token.length + 1 }
       : { line, used: used + token.length + 1 }
-  ), { line: 1, used: 0 }).line;
+  ), { line: 1, used: 0 });
+
+  const linesOf = (text: string) => endOf(text).line;
+
+  const mastered = (letters: string[]) => letters.map(character => ({
+    character, typed: 100, mistakes: 0, accuracy: 1, timed: 20, ms: 400, mastery: 100,
+  }));
 
   it('deals combinations one time in three until prose can be written, and one in five after', () => {
     LANGUAGE_NAMES.forEach(language => {
@@ -745,9 +751,7 @@ describe('the learn mode’s kinds of lesson', () => {
           language,
           keys: keysOf(language),
           letters,
-          mastery: letters.filter(letter => letter !== weak).map(character => ({
-            character, typed: 100, mistakes: 0, accuracy: 1, timed: 20, ms: 400, mastery: 100,
-          })),
+          mastery: mastered(letters.filter(letter => letter !== weak)),
           previous,
           maxChars: LINE_CHARS * LAST_LINES,
         });
@@ -790,31 +794,152 @@ describe('the learn mode’s kinds of lesson', () => {
     });
   });
 
-  it.each(LANGUAGE_NAMES)('builds %s combinations out of unlocked letters, each join typed four times running', language => {
+  // the joins a letter or a mark is in, commonest first. a mark that sits after a word is in none
+  const joinsOf = (language: LanguageName, letters: string[], unit: string) => (
+    combinationsForLetters(language, keysOf(language), letters, [unit])
+  );
+
+  const carries = (join: string, unit: string) => [...join].flatMap(unitsOf).includes(unit);
+
+  // every way a combinations lesson is dealt: with nothing weak, with everything, with each letter
+  // weak in turn, and with the newest letter or two just opened
+  it.each(LANGUAGE_NAMES)('types each of the %s joins four times running and brings every one back', language => {
     _.range(1, COURSES[language].maxLevel + 1).forEach(level => {
       const letters = lettersForLevel(level, language);
       const allowed = new Set([...letters, ' ']);
+      const lines = linesFor(level, language);
 
-      _.times(10, () => {
+      const deals = [
+        { name: 'nothing weak', mastery: mastered(letters), opened: [], asks: [] },
+        // the newest is the focus when all of them are as weak
+        { name: 'all weak', mastery: [], opened: [], asks: _.takeRight(letters) },
+        ...letters.map(weak => ({
+          name: `${weak} weak`, mastery: mastered(_.without(letters, weak)), opened: [], asks: [weak],
+        })),
+        ...[1, 2].map(count => ({
+          name: `${count} opened`,
+          mastery: mastered(_.dropRight(letters, count)),
+          opened: _.takeRight(letters, count),
+          asks: _.takeRight(letters, count),
+        })),
+      ];
+
+      deals.forEach(({ name, mastery, opened, asks }: {
+        name: string; mastery: LetterMastery[]; opened: string[]; asks: string[];
+      }) => {
         const text = generateLearnLesson({
-          kind: 'combinations', language, keys: keysOf(language), letters, mastery: [],
+          kind: 'combinations',
+          language,
+          keys: keysOf(language),
+          letters,
+          mastery,
+          opened,
+          maxChars: LINE_CHARS * lines,
         });
 
-        expect(text.length, `level ${level} has joins to drill`).toBeGreaterThan(LINE_CHARS);
-        expect([...text].flatMap(unitsOf).filter(unit => !allowed.has(unit)), `level ${level}`)
+        const what = `${language} level ${level}, ${name}: ${text}`;
+
+        // empty only when what the lesson is about is in no join, and is then dealt as words
+        const carried = asks.filter(unit => joinsOf(language, letters, unit).length);
+
+        if (asks.length && !carried.length) {
+          expect(text, what).toBe('');
+
+          return;
+        }
+
+        expect([...text].flatMap(unitsOf).filter(unit => !allowed.has(unit)), what)
           .toStrictEqual([]);
 
-        const groups = _.chunk(text.split(' '), COMBINATION_REPEATS);
+        // a run is a join and how many times it is typed before another takes over
+        const runs = text.split(' ').reduce<{ join: string; times: number }[]>((all, join) => {
+          const run = all.at(-1);
 
-        groups.forEach((group, index) => {
-          expect(group[0], `never two runs of it together: ${text}`).not.toBe(groups[index + 1]?.[0]);
-          expect(new Set(group).size, `one join to a group: ${group.join(' ')}`).toBe(1);
+          return run?.join === join
+            ? [...all.slice(0, -1), { join, times: run.times + 1 }]
+            : [...all, { join, times: 1 }];
+        }, []);
+
+        const whole = runs.filter(({ times }) => times === COMBINATION_REPEATS);
+        const rounds = _.countBy(whole, 'join');
+        const joins = _.uniq(_.map(runs, 'join'));
+
+        expect(joins.length, `more than one to take turns: ${what}`).toBeGreaterThan(1);
+
+        // a letter just opened brings its commonest join, and a weak one is in half of them — or a
+        // little less, at a long lesson's eleven joins to the five some marks have
+        carried.forEach(unit => {
+          if (opened.length) {
+            expect(joins, `${unit} opens: ${what}`).toContain(joinsOf(language, letters, unit)[0]);
+          }
+          else {
+            expect(
+              joins.filter(join => carries(join, unit)).length / joins.length,
+              `${unit} has its half: ${what}`,
+            ).toBeGreaterThanOrEqual(0.4);
+          }
         });
 
-        // two rounds of them, give or take the longer joins and the short run at the end
-        expect(_.uniqBy(groups, '0').length, `they come round again: ${text}`)
-          .toBeLessThanOrEqual(groups.length / COMBINATION_ROUNDS + 2);
+        // the last may be cut short by the end of the line, and no other
+        expect(runs.slice(0, -1).filter(run => !whole.includes(run)), what).toStrictEqual([]);
+        expect(_.last(runs)!.times, what).toBeLessThanOrEqual(COMBINATION_REPEATS);
+
+        joins.forEach(join => {
+          expect(rounds[join], `${join} comes back: ${what}`)
+            .toBeGreaterThanOrEqual(COMBINATION_ROUNDS);
+        });
+
+        expect(_.max(_.values(rounds))! - _.min(_.values(rounds))!, `evenly: ${what}`)
+          .toBeLessThanOrEqual(2);
+
+        // and what is left at the end is too short for any join but the one just typed
+        const { line, used } = endOf(text);
+
+        expect(line, what).toBe(lines);
+        expect(
+          joins.filter(join => join !== _.last(runs)!.join && used + join.length + 1 <= LINE_CHARS),
+          `room for another: ${what}`,
+        ).toStrictEqual([]);
       });
+    });
+  }, 20_000);
+
+  it('deals words in place of combinations when the weakest is a mark no join carries', () => {
+    const store = makeStore();
+
+    init(store);
+
+    const { learn } = store.getState();
+    const level = EN.order.indexOf(',') - INITIAL_LETTERS + 2;
+    const letters = mastered(_.without(unlockedAt(level), ','));
+    const progress = { ...learn.progress, english: { level, letters } };
+    const kinds = _.times(60, () => lessonFor('english', { ...learn, progress }).kind);
+
+    expect(_.uniq(kinds).sort()).toStrictEqual(['prose', 'words']);
+  });
+
+  // once a small pool has been gone through it starts over, and the piece it ended on is only kept
+  // from coming next: left out of the whole round, it fell behind the others
+  it('goes through a small pool of words evenly', () => {
+    const letters = unlockedAt(1);
+    const pool = wordsForLetters('english', letters);
+
+    _.times(50, () => {
+      const words = generateLearnLesson({
+        kind: 'words',
+        language: 'english',
+        keys: englishKeys,
+        letters,
+        mastery: mastered(letters),
+        maxChars: LINE_CHARS * LAST_LINES,
+      }).split(' ');
+
+      // the last words are whatever still fits, so they are left out of the count
+      const dealt = _.countBy(words.slice(0, -pool.length));
+      const counts = pool.map(word => dealt[word] ?? 0);
+
+      expect(_.max(counts)! - _.min(counts)!, words.join(' ')).toBeLessThanOrEqual(1);
+      expect(words.filter((word, index) => word === words[index + 1])).toStrictEqual([]);
     });
   });
 
@@ -827,7 +952,11 @@ describe('the learn mode’s kinds of lesson', () => {
       const lines = linesFor(level, language);
       const maxChars = LINE_CHARS * lines;
 
-      (['words', 'combinations'] as const).forEach(kind => _.times(10, () => {
+      // nothing is scored here, so the newest is the focus: in no join, it has no drill to deal
+      const drilled = joinsOf(language, letters, _.last(letters)!).length > 0;
+      const kinds = drilled ? ['words', 'combinations'] as const : ['words'] as const;
+
+      kinds.forEach(kind => _.times(10, () => {
         const text = generateLearnLesson({
           kind, language, keys: keysOf(language), letters, mastery: [], maxChars,
         });

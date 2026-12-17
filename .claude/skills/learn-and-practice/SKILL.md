@@ -172,16 +172,21 @@ half of every lesson carries the focus letter** — `focusOf`, the unlocked lett
 through `FOCUS_SHARE`: the focus letter's pieces and the rest are two pools, drawn from by that
 share. Weighting alone gave q about three words a lesson against n's twenty, since seventeen
 words carry q and two hundred carry n; with the share, every letter gets about the same
-practice, and the same number of lessons. A combinations lesson does it too, taking a rare
-letter's joins from the words the way the opening lesson does.
+practice, and the same number of lessons. A combinations lesson gives half its joins
+to the focus as well, by taking turns rather than through `FOCUS_SHARE`, with a rare letter's
+joins taken from the words the way the opening lesson's are. **A focus in no join — a full stop,
+a comma, a question mark, or a capital before the words spelled with one are open — turns the
+lesson into words**, where the mark has its half.
 
 **A lesson is one of the kinds in `constants/lessonKinds.ts`, and three of them are drawn: words,
 combinations and prose.** Each lesson draws its kind at random by `share`, among the kinds whose
 `needs` are open: about one lesson in three is combinations until prose joins, in no fixed order — random rather than a rhythm was
 a decision, not an oversight. The lesson after a letter opens is always `OPENING_KIND`, built only out of joins
 that carry the new letter. A combination lesson is each join typed `COMBINATION_REPEATS` (4) times
-running, over few enough joins that each comes round `COMBINATION_ROUNDS` (2) times — short runs
-that return rather than one of ten, for the reasons beside the constants — drawn from two sources, both cut to the unlocked letters: the language's
+running, over few enough joins that each comes round at least `COMBINATION_ROUNDS` (2) times —
+short runs that return rather than one of ten, for the reasons beside the constants. They are laid
+out in shuffled rounds (`inRounds`) rather than drawn one by one like words, which left some joins
+with a single run and gave others six. The joins come from two sources, both cut to the unlocked letters: the language's
 `learnCombinations` (Norvig's fifty commonest bigrams and trigrams, a list because the word list
 has no counts — russian has no such count to cite, so it takes the fifty and fifty runs its word
 list carries most often, the weaker measure) and the layout's one-finger pairs, which are worked out from `finger`/`hand` and

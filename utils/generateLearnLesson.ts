@@ -74,19 +74,23 @@ export const FIRST_CHARS = LINE_CHARS * FIRST_LINES;
 // a join was typed three times and did not come back; it was ten after that
 export const COMBINATION_REPEATS = 4;
 
-// how many runs of a join a lesson has room for, which is what decides how many joins it takes:
-// two runs of four is about the practice one run of ten was, over more joins
+// how many runs of every join a lesson has room for at the least, which is what decides how many
+// joins it takes: two runs of four is about the practice one run of ten was, over more joins
 export const COMBINATION_ROUNDS = 2;
 
-// how many different joins the lesson after a letter opens is built from. every one carries the
-// new letter, so a few is all there is — d turns up in five of the frequency list's hundred
+// the most joins a letter brings with it, to the lesson after it opens and to one it is the focus
+// of. a few is all there is — d turns up in five of the frequency list's hundred — and a lesson of
+// two lines has room for the four or five commonest
 const OPENING_JOINS = 6;
 
 // the share of a lesson's pieces that carry its focus letter — the unlocked letter going worst.
 // weighting alone was not enough: a word with q in it was drawn five times as often as one
 // without, and with seventeen q words against six hundred others that still left a lesson about
 // three of them, where n, in two hundred words, got twenty. a fixed share gives a rare letter
-// the same practice as a common one
+// the same practice as a common one.
+//
+// combinations do not read it: they take their joins from the two lists in turn, which is half
+// whatever this says (`pickJoins`)
 export const FOCUS_SHARE = 0.5;
 
 // how often a word is dressed in a mark that sits on a word rather than inside it, while nothing
@@ -158,6 +162,13 @@ const pickWeighted = (weights: number[]): number => {
   return weights.length - 1;
 };
 
+// the lines `maxChars` comes to, and how much each holds
+const linesIn = (maxChars: number) => {
+  const lineChars = Math.min(LINE_CHARS, maxChars);
+
+  return { lineChars, lines: Math.ceil(maxChars / lineChars) };
+};
+
 // where the text has got to on the page: which line, and how much of it is taken
 interface Layout {
   line: number;
@@ -213,9 +224,6 @@ const place = (layout: Layout, piece: string, lineChars: number, lines: number):
 // instead of starting over
 interface FillOptions {
   once?: boolean;
-  // given the last piece, names a word to repeat into whatever room is left at the end, as many
-  // times as it fits
-  filler?: (last: string) => string;
   focus?: (piece: string) => boolean;
   decorate?: (piece: string, previous: string | undefined) => string[];
 }
@@ -225,11 +233,10 @@ const fill = (
   weights: number[],
   maxChars: number,
   {
-    once = false, filler, focus, decorate = piece => [piece],
+    once = false, focus, decorate = piece => [piece],
   }: FillOptions = {},
 ): string => {
-  const lineChars = Math.min(LINE_CHARS, maxChars);
-  const lines = Math.ceil(maxChars / lineChars);
+  const { lineChars, lines } = linesIn(maxChars);
 
   const unused = new Set(pool.keys());
   const aside = new Set<number>();
@@ -242,12 +249,12 @@ const fill = (
   let layout: Layout = { line: 1, used: 0 };
   let last = -1;
 
+  const mayFollow = (index: number) => index !== last || pool.length === 1;
+
   for (;;) {
     const open = [focused, others]
-      .map(stratum => stratum.filter(index => (
-        fits(index) && (index !== last || pool.length === 1)
-      )))
-      .filter(stratum => stratum.length);
+      .map(stratum => stratum.filter(fits))
+      .filter(stratum => stratum.some(mayFollow));
 
     if (!open.length) {
       break;
@@ -255,11 +262,14 @@ const fill = (
 
     const stratum = open.length > 1 && Math.random() >= FOCUS_SHARE ? open[1] : open[0];
 
-    if (!stratum.some(index => unused.has(index))) {
+    const isReady = (index: number) => unused.has(index) && mayFollow(index);
+
+    // the last piece starts over with the rest: it may not come next, but it is in the next round
+    if (!stratum.some(isReady)) {
       stratum.forEach(index => unused.add(index));
     }
 
-    const available = stratum.filter(index => unused.has(index));
+    const available = stratum.filter(isReady);
     const index = available[pickWeighted(available.map(i => weights[i]))];
 
     let piece: string | undefined;
@@ -309,21 +319,6 @@ const fill = (
   // a maxChars smaller than the shortest piece in the pool would otherwise answer with nothing
   if (!pieces.length) {
     return pool[0];
-  }
-
-  if (filler) {
-    const word = filler(pieces[pieces.length - 1]);
-    const extra: string[] = [];
-
-    for (let next = place(layout, word, lineChars, lines); next;
-      next = place(layout, word, lineChars, lines)) {
-      extra.push(word);
-      layout = next;
-    }
-
-    if (extra.length) {
-      pieces.push(extra.join(' '));
-    }
   }
 
   return pieces.join(' ');
@@ -533,67 +528,124 @@ const wordsLesson: Generator = ({
   });
 };
 
-// the joins one lesson goes over, drawn by weight: as many as leave each of them its rounds. half
-// carry the focus letter, while there are that many
+const runOf = (join: string) => _.times(COMBINATION_REPEATS, () => join).join(' ');
+
+// the joins one lesson goes over, taken from each list in turn by `pick` — and only as many as the
+// lines hold COMBINATION_ROUNDS runs of. one too long for the room left gives way to a shorter one
 const pickJoins = (
-  joins: string[],
-  weightOf: (join: string) => number,
-  focus: string | null,
+  lists: string[][],
+  pick: (joins: string[]) => string,
   maxChars: number,
 ): string[] => {
-  const left = new Set(joins);
+  const { lineChars, lines } = linesIn(maxChars);
   const picked: string[] = [];
-  let room = maxChars / COMBINATION_ROUNDS;
 
-  while (left.size && room > 0) {
-    const focused = focus ? [...left].filter(join => join.includes(focus)) : [];
-    const others = _.difference([...left], focused);
-    const from = focused.length && (picked.length % 2 === 0 || !others.length) ? focused : others;
-    const join = from[pickWeighted(from.map(weightOf))];
+  // a line can end with a gap just short of the widest join, so that much of each is not counted on
+  const gap = Math.max(...lists.flat().map(join => join.length));
+  let room = (lines * (lineChars - gap)) / COMBINATION_ROUNDS;
 
-    left.delete(join);
+  for (;;) {
+    const open = lists.map(list => list.filter(join => (
+      !picked.includes(join) && (!picked.length || runOf(join).length + 1 <= room)
+    )));
+
+    const turn = picked.length % lists.length;
+    const from = [...open.slice(turn), ...open.slice(0, turn)].find(list => list.length);
+
+    if (!from) {
+      return picked;
+    }
+
+    const join = pick(from);
+
     picked.push(join);
-    room -= (join.length + 1) * COMBINATION_REPEATS;
+    room -= runOf(join).length + 1;
   }
-
-  return picked;
 };
 
-// each join typed COMBINATION_REPEATS times running — `ed ed ed de de de` — and weighted like
-// words are. a lesson for letters just opened is not weighted: every join in it carries them.
-// any other gives half its room to the focus letter, as words do — and since the frequency list
-// has nothing for x or q, its joins are taken from the words, the way the opening lesson's are
+// the joins a run each, round after round and every round in a new order, until the lines are full.
+// in rounds rather than drawn one by one, which gave one join six runs and another a single one.
+//
+// a join does not follow itself, or its two runs would be one long one. and the end of the last
+// line, where no run fits whole, takes a shorter one of whichever join fills it best
+const inRounds = (joins: string[], maxChars: number): string => {
+  const { lineChars, lines } = linesIn(maxChars);
+  const typed: string[] = [];
+  let layout: Layout = { line: 1, used: 0 };
+  let last: string | undefined;
+
+  const mayFollow = (join: string) => join !== last || joins.length === 1;
+
+  const put = (join: string, piece: string): boolean => {
+    const next = place(layout, piece, lineChars, lines);
+
+    if (next) {
+      typed.push(piece);
+      layout = next;
+      last = join;
+    }
+
+    return next !== null;
+  };
+
+  for (let placed = true; placed;) {
+    const round = _.shuffle(joins);
+
+    if (!mayFollow(round[0])) {
+      round.reverse();
+    }
+
+    placed = false;
+
+    for (const join of round) {
+      if (mayFollow(join) && put(join, runOf(join))) {
+        placed = true;
+      }
+    }
+  }
+
+  const room = lineChars - layout.used;
+  const filler = _.minBy(_.shuffle(joins).filter(mayFollow), join => room % (join.length + 1));
+
+  for (let placed = true; filler && placed;) {
+    placed = put(filler, filler);
+  }
+
+  return typed.join(' ');
+};
+
+// each join typed COMBINATION_REPEATS times running — `ed ed ed ed de de de de` — and then again
+// later on. half of them carry the focus letter, as half the words do in a lesson of words: the
+// frequency list has nothing for x or q, so its joins are taken from the words as well. a lesson
+// for letters just opened is made of their joins alone, the commonest of them, shared out between
+// the letters if there are two.
+//
+// a full stop, a comma or a question mark is in no join, nor is a capital until the words that are
+// spelled with one are open. a lesson about one of those comes back empty and is dealt as words,
+// where the mark has its half, rather than as a drill that leaves out what is going worst
 const combinationsLesson: Generator = ({
   language, keys, letters, mastery, opened, maxChars,
 }) => {
-  const focus = opened.length ? null : focusOf(letters, mastery);
+  const joinsWith = (letter: string) => combinationsForLetters(language, keys, letters, [letter]);
 
-  const open = _.uniq([
-    ...combinationsForLetters(language, keys, letters, opened),
-    ...(focus ? combinationsForLetters(language, keys, letters, [focus]) : []),
-  ]);
+  if (opened.length) {
+    const lists = opened.map(joinsWith).filter(list => list.length);
 
-  if (!open.length) {
+    return lists.length ? inRounds(pickJoins(lists, list => list[0], maxChars), maxChars) : '';
+  }
+
+  const focus = focusOf(letters, mastery);
+  const focused = focus ? joinsWith(focus) : [];
+  const joins = _.uniq([...combinationsForLetters(language, keys, letters), ...focused]);
+
+  if (!joins.length || (focus && !focused.length)) {
     return '';
   }
 
-  const weightOf = (join: string) => (opened.length ? 1 : weigh(join, mastery));
-  const joins = opened.length ? open : pickJoins(open, weightOf, focus, maxChars);
-  const pool = joins.map(join => _.times(COMBINATION_REPEATS, () => join).join(' '));
+  const lists = focus ? _.partition(joins, join => unitsIn(join).has(focus)) : [joins];
+  const pick = (list: string[]) => list[pickWeighted(list.map(join => weigh(join, mastery)))];
 
-  // a run of a join seldom lands on the edge of the last line, and the next run will not fit, so
-  // the room left takes a shorter run of another join and the line ends full
-  const filler = (last: string) => {
-    const others = joins.filter(join => join !== last.split(' ')[0]);
-    const from = others.length ? others : joins;
-
-    return from[pickWeighted(from.map(weightOf))];
-  };
-
-  return fill(pool, joins.map(weightOf), maxChars, {
-    filler,
-    focus: focus ? piece => piece.includes(focus) : undefined,
-  });
+  return inRounds(pickJoins(lists, pick, maxChars), maxChars);
 };
 
 // a few passages of the language's prose, drawn by the weak letters in them the way words are. a

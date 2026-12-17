@@ -158,7 +158,8 @@ const English = () => {
           combinations, before it goes into words. A note at the bottom says so as one starts,
           except right after a letter opens, when the letter’s own card is in front of you. Any
           other combinations lesson gives half its joins to your weakest letter, the way a lesson
-          of words does.
+          of words does. When what you miss most is a mark no join carries, like the comma, you
+          get words in its place.
         </p>
 
         <p>
