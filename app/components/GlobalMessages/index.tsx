@@ -5,7 +5,7 @@ import GlobalMessage from './Message';
 const GlobalMessageTransitionGroup = () => {
   const message = useSelector(({ main }) => main.globalMessage);
 
-  return message ? <GlobalMessage key={message} message={message} /> : null;
+  return message ? <GlobalMessage key={message.text} {...message} /> : null;
 };
 
 export default GlobalMessageTransitionGroup;

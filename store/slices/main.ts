@@ -71,7 +71,7 @@ export interface MainActions {
   // mode can move its own run, so the number has to travel between them
   addTouch: (expected: string, actual: string) => number;
   clearSessionStatistic: () => void;
-  setGlobalMessage: (message: string | false) => void;
+  setGlobalMessage: (text: string | false, join?: string) => void;
   setVeiled: (veiled: boolean) => void;
   getKeysFromKeyboard: () => void;
   // the fork between the two ways state is persisted, and it always answers a promise
@@ -218,7 +218,7 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
 
   clearSessionStatistic: () => patch({ sessionStatistic: emptySessionStatistic() }),
 
-  setGlobalMessage: message => patch({ globalMessage: message }),
+  setGlobalMessage: (text, join) => patch({ globalMessage: text !== false && { text, join } }),
 
   setVeiled: veiled => patch({ veiled }),
 

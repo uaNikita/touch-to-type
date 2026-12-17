@@ -5,12 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { useActions } from 'store/react';
 import { Megaphone, X } from 'lucide-react';
 
+import Join from './Join';
+
 import styles from './global-message.module.scss';
 
 // the parent keys this on the message, so a new one remounts and both timers start over.
 // `entered` is what the transition animates against — it is set a frame or two after the
 // mount rather than during it, or there would be nothing to transition from
-const GlobalMessage = ({ message }: { message: string }) => {
+const GlobalMessage = ({ text, join }: { text: string; join?: string }) => {
   const [entered, setEntered] = useState(false);
 
   const { setGlobalMessage } = useActions();
@@ -36,8 +38,8 @@ const GlobalMessage = ({ message }: { message: string }) => {
     // of interrupting, which is right for something that also carries successes
     <div className={classNames(styles.root, { [styles.entered]: entered })} role="status">
       <div className={styles.content}>
-        <Megaphone className={styles.icon} />
-        <span className={styles.text}>{message}</span>
+        {join ? <Join letters={join} /> : <Megaphone className={styles.icon} />}
+        <span className={styles.text}>{text}</span>
         <button
           type="button"
           onClick={close}

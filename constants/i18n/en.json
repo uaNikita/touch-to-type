@@ -147,7 +147,7 @@
     }
   },
   "lessonNotes": {
-    "combinations": "Combinations lesson. The letter combinations you type most, and the ones that trip you up.",
+    "combinations": "No words in this lesson, just letter combinations. Fast typing is built out of them.",
     "exam": "The exam: five lines over a blank keyboard. {{accuracy}}% accuracy and {{ms}} ms a key finish the course."
   },
   "exam": {

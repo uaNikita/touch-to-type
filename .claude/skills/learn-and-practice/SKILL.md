@@ -211,7 +211,9 @@ not written to `typing_sessions`. The reason is that a drill flatters speed — 
 quicker than words — so, mixed in at random, it would move the arrow and `/statistic` with no
 change in the typing. The tiles read the lesson out of `learn.offRecord` with no arrow, until a
 recorded one finishes. A kind that is `announced` has a line said as one opens — `lessonNotes.<kind>` in
-`constants/i18n`, through the global message toast — one line naming the lesson, since a toast is glanced at. The lesson right after a
+`constants/i18n`, through the global message toast — one line naming the lesson, since a toast is glanced at. A combinations lesson's toast draws the
+lesson's own first join as keycaps pressed in turn (`GlobalMessages/Message/Join`) where the others
+have the megaphone. The lesson right after a
 letter opens says nothing: the `NewLetter` card is up then, and a toast under it was one
 announcement too many. The page says it rather than the store, because every document request builds a lesson and only
 `/` should speak for it.

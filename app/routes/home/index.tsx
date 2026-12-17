@@ -54,11 +54,17 @@ const Learn = () => {
   // under the card that says how an exam went
   const fresh = typed === '' && !exam;
 
+  // the first thing a combinations lesson asks for is what its toast draws
+  const join = fresh && kind === 'combinations' ? rest.split(' ')[0] : undefined;
+
   useEffect(() => {
     if (fresh && note) {
-      setGlobalMessage(t(`lessonNotes.${note}`, { accuracy: EXAM_ACCURACY, ms: EXAM_REACH_MS }));
+      setGlobalMessage(
+        t(`lessonNotes.${note}`, { accuracy: EXAM_ACCURACY, ms: EXAM_REACH_MS }),
+        join,
+      );
     }
-  }, [fresh, note, setGlobalMessage, t]);
+  }, [fresh, note, join, setGlobalMessage, t]);
 
   // the lesson in hand was built for the layout that was active when it was built, and its
   // letters are that language's. changing the layout is the one thing that invalidates it —

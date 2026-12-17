@@ -1,0 +1,50 @@
+// keycaps in gold hairlines, the new letter's card drawn small: a face standing on its skirt, which
+// is the whole of what a press moves
+.root {
+  flex: none;
+  overflow: visible;
+  stroke: var(--tt-accent);
+  stroke-width: 1.5;
+}
+
+.arc {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.skirt {
+  fill: var(--tt-accent-tint);
+}
+
+// four presses, like the lesson's four in a row, starting once the toast has come in. they are
+// over before it leaves, so nothing on the page moves for longer than that
+.face {
+  fill: var(--tt-surface);
+  animation: press .9s calc(.6s + var(--turn) * .18s) ease-out 4;
+
+  text {
+    fill: var(--tt-accent-text);
+    stroke: none;
+    font-family: var(--tt-font-display);
+    font-size: 13px;
+    font-weight: 500;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+}
+
+@keyframes press {
+  12% {
+    transform: translateY(3px);
+  }
+
+  30% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face {
+    animation: none;
+  }
+}

@@ -60,7 +60,8 @@ export interface MainState {
   // shift. the keypad lights the ids, and reads the character to know whether to wait first
   charToType: string | null;
   idCharsToType: string[];
-  globalMessage: string | false;
+  // what the toast says. a `join` is drawn beside it as keycaps, in place of the toast's own icon
+  globalMessage: { text: string; join?: string } | false;
   // whether the typing surface is veiled. the surface knows and the keypad draws from it — the
   // hands on the home row — and the two are siblings, so this is the way across
   veiled: boolean;
