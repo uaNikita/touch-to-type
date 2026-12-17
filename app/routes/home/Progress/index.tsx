@@ -98,14 +98,22 @@ const Card = ({
           </div>
 
           <dl className={styles.facts}>
-            <dt>{t('progress.accuracy')}</dt>
-            <dd>{Math.round(record.accuracy * 100)}%</dd>
-            <dt>{t('progress.reach')}</dt>
-            <dd>{timeOf(t, record, shifted)}</dd>
-            <dt>{t('progress.typed')}</dt>
-            <dd>{record.typed}</dd>
-            <dt>{t('progress.missed')}</dt>
-            <dd>{record.mistakes}</dd>
+            <div>
+              <dt>{t('progress.accuracy')}</dt>
+              <dd>{Math.round(record.accuracy * 100)}%</dd>
+            </div>
+            <div>
+              <dt>{t('progress.reach')}</dt>
+              <dd>{timeOf(t, record, shifted)}</dd>
+            </div>
+            <div>
+              <dt>{t('progress.typed')}</dt>
+              <dd>{record.typed}</dd>
+            </div>
+            <div>
+              <dt>{t('progress.missed')}</dt>
+              <dd>{record.mistakes}</dd>
+            </div>
           </dl>
         </>
       )}
@@ -203,7 +211,12 @@ const Progress = ({ language, level, letters }: ProgressProps) => {
         {face(character)}
         <Card
           character={character}
-          aside={record.mastery}
+          aside={(
+            <span>
+              <span className={styles.label}>{`${t('progress.score')} `}</span>
+              {record.mastery}
+            </span>
+          )}
           record={record}
           shifted={character === CAPITALS || takesShift(keys, character)}
           waiting={waitingOn(record.mastery)}

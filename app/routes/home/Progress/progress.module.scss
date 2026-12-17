@@ -98,31 +98,54 @@
   top: calc(100% + 6px);
   left: 50%;
   z-index: 10;
-  width: 15em;
+  // as wide as the figures, which the notes then wrap under — see `.facts ~ .note`
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--tt-space-3));
   height: auto;
   overflow: visible;
   clip-path: none;
   white-space: normal;
   transform: translateX(-50%);
-  padding: var(--tt-space-2) var(--tt-space-3);
+  padding: var(--tt-space-3) var(--tt-space-4);
   border: 1px solid var(--tt-rule);
   border-radius: var(--tt-radius);
   background-color: var(--tt-bg);
   box-shadow: var(--tt-shadow);
+  font-size: var(--tt-text-sm);
+  line-height: 1.5;
   color: var(--tt-ink);
   text-align: left;
   text-transform: none;
+}
+
+// the row starts close to the window's edge, and centred under its first caps the card would hang
+// out of it. anchored, it is centred where there is room and stops at the edge where there is not.
+// `fixed` because an anchor may not be what the card is placed in, and every cap is that for its dot
+@supports (anchor-name: --cap) {
+  .letter:hover {
+    anchor-name: --cap;
+  }
+
+  .letter:hover .card {
+    position: fixed;
+    position-anchor: --cap;
+    inset: anchor(bottom) var(--tt-space-3) auto;
+    justify-self: anchor-center;
+    margin-top: 6px;
+    transform: none;
+  }
 }
 
 .head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: var(--tt-space-4);
   font-size: var(--tt-text-lg);
 }
 
 .label {
-  font-size: var(--tt-text-xs);
+  font-size: var(--tt-text-sm);
   color: var(--tt-muted);
 }
 
@@ -131,7 +154,7 @@
 .bar {
   position: relative;
   height: 3px;
-  margin: var(--tt-space-1) 0 var(--tt-space-2);
+  margin: var(--tt-space-1) 0 var(--tt-space-3);
   border-radius: 2px;
   background-color: var(--tt-rule);
 }
@@ -151,11 +174,19 @@
   background-color: var(--tt-ink);
 }
 
+// a line to a fact rather than two shared columns: the longest label and the longest value are on
+// different lines, and as columns the two together made the card half as wide again
 .facts {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 2px var(--tt-space-3);
+  gap: var(--tt-space-1);
+  min-width: min(19rem, 100vw - 2 * var(--tt-space-3) - 2 * var(--tt-space-4) - 2px);
   margin: 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--tt-space-4);
+  }
 
   dt {
     color: var(--tt-muted);
@@ -167,7 +198,22 @@
   }
 }
 
+// a card that is only a note stops widening here
 .note {
+  max-width: 19rem;
   margin: var(--tt-space-2) 0 0;
-  color: var(--tt-muted);
+}
+
+// under the figures a note takes no width of its own, so it wraps to them rather than stretching
+// the card past them
+.facts ~ .note {
+  width: 0;
+  min-width: 100%;
+}
+
+// the figures are read at a glance and the notes are sentences, so a hairline parts the two
+.facts + .note {
+  margin-top: var(--tt-space-3);
+  padding-top: var(--tt-space-3);
+  border-top: 1px solid var(--tt-rule);
 }
