@@ -179,8 +179,9 @@ letter's joins from the words the way the opening lesson does.
 combinations and prose.** Each lesson draws its kind at random by `share`, among the kinds whose
 `needs` are open: about one lesson in three is combinations until prose joins, in no fixed order — random rather than a rhythm was
 a decision, not an oversight. The lesson after a letter opens is always `OPENING_KIND`, built only out of joins
-that carry the new letter. A combination lesson is each join typed `COMBINATION_REPEATS` (10) times
-running, drawn from two sources, both cut to the unlocked letters: the language's
+that carry the new letter. A combination lesson is each join typed `COMBINATION_REPEATS` (4) times
+running, over few enough joins that each comes round `COMBINATION_ROUNDS` (2) times — short runs
+that return rather than one of ten, for the reasons beside the constants — drawn from two sources, both cut to the unlocked letters: the language's
 `learnCombinations` (Norvig's fifty commonest bigrams and trigrams, a list because the word list
 has no counts — russian has no such count to cite, so it takes the fifty and fifty runs its word
 list carries most often, the weaker measure) and the layout's one-finger pairs, which are worked out from `finger`/`hand` and

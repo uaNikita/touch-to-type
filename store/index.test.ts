@@ -18,8 +18,8 @@ import type { LanguageName } from 'constants/languages/types';
 import { ANONYMOUS_STATE } from 'constants/cookies';
 import { anonymousState, generateLearnLesson, mergeState } from 'utils';
 import {
-  COMBINATION_REPEATS, FIRST_LINES, FOCUS_SHARE, LAST_LINES, LINE_CHARS, focusOf, linesFor,
-  wordsForLetters,
+  COMBINATION_REPEATS, COMBINATION_ROUNDS, FIRST_LINES, FOCUS_SHARE, LAST_LINES, LINE_CHARS,
+  focusOf, linesFor, wordsForLetters,
 } from 'utils/generateLearnLesson';
 import { sessionFrom } from 'utils/session';
 
@@ -790,7 +790,7 @@ describe('the learn mode’s kinds of lesson', () => {
     });
   });
 
-  it.each(LANGUAGE_NAMES)('builds %s combinations out of unlocked letters, each join typed ten times running', language => {
+  it.each(LANGUAGE_NAMES)('builds %s combinations out of unlocked letters, each join typed four times running', language => {
     _.range(1, COURSES[language].maxLevel + 1).forEach(level => {
       const letters = lettersForLevel(level, language);
       const allowed = new Set([...letters, ' ']);
@@ -804,9 +804,16 @@ describe('the learn mode’s kinds of lesson', () => {
         expect([...text].flatMap(unitsOf).filter(unit => !allowed.has(unit)), `level ${level}`)
           .toStrictEqual([]);
 
-        _.chunk(text.split(' '), COMBINATION_REPEATS).forEach(group => {
+        const groups = _.chunk(text.split(' '), COMBINATION_REPEATS);
+
+        groups.forEach((group, index) => {
+          expect(group[0], `never two runs of it together: ${text}`).not.toBe(groups[index + 1]?.[0]);
           expect(new Set(group).size, `one join to a group: ${group.join(' ')}`).toBe(1);
         });
+
+        // two rounds of them, give or take the longer joins and the short run at the end
+        expect(_.uniqBy(groups, '0').length, `they come round again: ${text}`)
+          .toBeLessThanOrEqual(groups.length / COMBINATION_ROUNDS + 2);
       });
     });
   });
