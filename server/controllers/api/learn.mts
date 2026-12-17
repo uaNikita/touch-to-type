@@ -50,11 +50,14 @@ const isTally = (language: LanguageName) => (entry: unknown): entry is LetterTal
 };
 
 // a tab opened before there was a course per language sends no language, and the only course
-// there was then is english's
+// there was then is english's. one opened before the exam says nothing about it.
+//
+// `exam` says which lesson this was and never that it was passed: that is worked out here
 const save: SessionHandler = (req, res, next) => {
-  const { language = 'english', letters } = req.body ?? {};
+  const { language = 'english', letters, exam = false } = req.body ?? {};
 
   if (!LANGUAGE_NAMES.includes(language)
+    || typeof exam !== 'boolean'
     || !Array.isArray(letters)
     || !letters.every(isTally(language))) {
     next(new APIError({
@@ -66,7 +69,7 @@ const save: SessionHandler = (req, res, next) => {
     return;
   }
 
-  saveLearnLesson(req.authUser!.id, language, letters)
+  saveLearnLesson(req.authUser!.id, language, letters, exam)
     .then(progress => res.json(progress))
     .catch(next);
 };

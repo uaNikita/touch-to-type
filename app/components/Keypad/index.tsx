@@ -20,6 +20,9 @@ interface KeypadProps {
   // the gear beside the board. the options page's own preview is the one place it is not
   // wanted: the settings it opens are the ones that page is already showing
   settings?: boolean;
+  // no labels and no next key, whatever the visitor has set: the board then says only what was
+  // pressed. it is what Learn's exam is typed over
+  blank?: boolean;
 }
 
 // the four treatments, and the reason each is a class rather than a value read in javascript:
@@ -40,7 +43,7 @@ const designs: Record<Keypad['design'], string> = {
 // a keyboard chart in view for too long were found worse for it (L. J. West, 1974)
 const HINT_DELAY_MS = 2 * REACH_TARGET_MS;
 
-const KeyPad = ({ settings = true }: KeypadProps) => {
+const KeyPad = ({ settings = true, blank = false }: KeypadProps) => {
   const { t } = useTranslation();
 
   const {
@@ -95,7 +98,7 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
     return () => clearTimeout(timer);
   }, [moment, known]);
 
-  const hinted = keypad.nextKey && (!known || waited);
+  const hinted = keypad.nextKey && !blank && (!known || waited);
 
   // opening the board's own settings veils the line too, and the hands would then sit over the
   // very keys being restyled
@@ -159,7 +162,7 @@ const KeyPad = ({ settings = true }: KeypadProps) => {
         className={classNames(styles.root, designs[keypad.design], {
           // the labels are hidden rather than dropped: a key with no text in it is a key of
           // a different width, and the whole board would reflow when the setting changed
-          [styles.unlabelled]: !keypad.labels,
+          [styles.unlabelled]: !keypad.labels || blank,
           [styles.noFingers]: !keypad.fingerColours,
           [styles.handsOn]: hands,
         })}

@@ -1,7 +1,7 @@
 import type { Socket } from 'socket.io-client';
 
 import type { KeyboardName } from './languages/types';
-import type { LetterTally, ProgressByLanguage } from './learn';
+import type { ExamResult, LetterTally, ProgressByLanguage } from './learn';
 import type { AnnouncedKind, LessonKind, OffRecordRun } from './lessonKinds';
 import type { RunMetrics } from './metrics';
 
@@ -242,6 +242,8 @@ export interface LearnState {
   // the last finished lesson when its kind keeps it out of `history`, and null once a recorded
   // one finishes after it. not persisted: it is the reading of one lesson, nothing more
   offRecord: OffRecordRun | null;
+  // how the exam that has just ended went, until the card that says so is put away
+  exam: ExamResult | null;
   // how far along the learn mode's tips are, counted rather than kept in range: the page
   // takes it modulo however many there are. null until a lesson is finished this sitting — see
   // `tipFor` beside the learn actions. not persisted, and nothing new needs to be
@@ -332,8 +334,8 @@ export const defaults: DefaultState = {
     // progress replaces it the moment /api/user answers; an anonymous one's comes out of the
     // tt_anonymous_state cookie
     progress: {
-      english: { level: 1, letters: [] },
-      russian: { level: 1, letters: [] },
+      english: { level: 1, letters: [], finished: false },
+      russian: { level: 1, letters: [], finished: false },
     },
 
     lesson: {
@@ -355,6 +357,8 @@ export const defaults: DefaultState = {
     history: [],
 
     offRecord: null,
+
+    exam: null,
 
     tip: null,
   },

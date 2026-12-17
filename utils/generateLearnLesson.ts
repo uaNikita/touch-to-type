@@ -14,7 +14,7 @@ import type { Key, LanguageName } from 'constants/languages/types';
 // nonsense that reads like a language rather than words of one. a lesson of words is real words
 // now, filtered to what the visitor has unlocked; a lesson of combinations is the joins between
 // letters the language actually leans on, which is a drill on purpose rather than nonsense by
-// accident.
+// accident; and one of prose is whole sentences, once enough is open to spell them.
 //
 // nothing here decides what is unlocked or what a score means. that is constants/learn.ts, and
 // it is shared with the server so the two cannot disagree.
@@ -29,6 +29,8 @@ interface LessonOptions {
   mastery: LetterMastery[];
   // the letters that have just opened. a combinations lesson is then built around them alone
   opened?: string[];
+  // what the lesson before this one was, so that its texts do not come round twice running
+  previous?: string;
   maxChars?: number;
 }
 
@@ -105,7 +107,7 @@ const unitsIn = (piece: string) => {
   let units = unitsCache.get(piece);
 
   if (!units) {
-    units = new Set([...piece].flatMap(unitsOf));
+    units = new Set([...piece.replaceAll(' ', '')].flatMap(unitsOf));
     unitsCache.set(piece, units);
   }
 
@@ -194,7 +196,11 @@ const place = (layout: Layout, piece: string, lineChars: number, lines: number):
 // a capital knows a sentence has just ended. it answers with the forms the piece may take, most
 // dressed first, and the first that fits is placed: a word with no room for its full stop still
 // has room without it. the last form is the barest, so it is the one that decides "too long"
+//
+// `once` is for pieces that are read rather than drilled: a lesson that ran out of them ends short
+// instead of starting over
 interface FillOptions {
+  once?: boolean;
   // given the last piece, names a word to repeat into whatever room is left at the end, as many
   // times as it fits
   filler?: (last: string) => string;
@@ -207,15 +213,15 @@ const fill = (
   weights: number[],
   maxChars: number,
   {
-    filler, focus, decorate = piece => [piece],
+    once = false, filler, focus, decorate = piece => [piece],
   }: FillOptions = {},
 ): string => {
   const lineChars = Math.min(LINE_CHARS, maxChars);
   const lines = Math.ceil(maxChars / lineChars);
 
   const unused = new Set(pool.keys());
-  const tooLong = new Set<number>();
-  const fits = (index: number) => !tooLong.has(index);
+  const aside = new Set<number>();
+  const fits = (index: number) => !aside.has(index);
 
   // without a focus the first is empty, and the rest is the whole pool
   const [focused, others] = _.partition([...pool.keys()], index => focus?.(pool[index]) ?? false);
@@ -260,12 +266,12 @@ const fill = (
       const barest = pool[index];
 
       if (barest.includes(' ')) {
-        tooLong.add(index);
+        aside.add(index);
       }
       else {
         pool.forEach((other, i) => {
           if (!other.includes(' ') && other.length >= barest.length) {
-            tooLong.add(i);
+            aside.add(i);
           }
         });
       }
@@ -276,6 +282,10 @@ const fill = (
     unused.delete(index);
     pieces.push(piece);
     layout = next;
+
+    if (once) {
+      aside.add(index);
+    }
   }
 
   // a maxChars smaller than the shortest piece in the pool would otherwise answer with nothing
@@ -301,20 +311,27 @@ const fill = (
   return pieces.join(' ');
 };
 
+const corpusOf = (language: LanguageName) => _.find(languages, { name: language });
+
+// the pieces spelled out of these letters and nothing else
+const spelledWith = (letters: string[], pieces: string[]) => {
+  const allowed = new Set(letters);
+
+  return pieces.filter(piece => [...unitsIn(piece)].every(unit => allowed.has(unit)));
+};
+
 // the words this language ships for the mode, kept whole per language so the filter below is
 // the only pass that runs per lesson. the marked ones go through the same filter, so a contraction
 // turns up once the apostrophe is open and not before
 const wordsFor = _.memoize((language: LanguageName) => {
-  const corpus = _.find(languages, { name: language });
+  const corpus = corpusOf(language);
 
   return [...corpus?.learnWords ?? [], ...corpus?.learnMarkedWords ?? []];
 });
 
-export const wordsForLetters = (language: LanguageName, letters: string[]): string[] => {
-  const allowed = new Set(letters);
-
-  return wordsFor(language).filter(word => [...unitsIn(word)].every(unit => allowed.has(unit)));
-};
+export const wordsForLetters = (language: LanguageName, letters: string[]): string[] => (
+  spelledWith(letters, wordsFor(language))
+);
 
 // the pairs one finger has to make twice running — ed, un, ce on qwerty — most common first.
 // worked out from the layout rather than written down, so a layout fingered differently gets its
@@ -534,15 +551,46 @@ const combinationsLesson: Generator = ({
   });
 };
 
+// a few passages of the language's prose, drawn by the weak letters in them the way words are. a
+// mark turns up in a passage as often as it does in print, so this drills it less than words do —
+// and is the nearest a lesson comes to what the typing is for
+const proseLesson: Generator = ({
+  language, letters, mastery, previous, maxChars,
+}) => {
+  const pool = spelledWith(letters, corpusOf(language)?.learnPassages ?? [])
+    .filter(passage => !previous.includes(passage));
+
+  if (!pool.length) {
+    return '';
+  }
+
+  const focus = focusOf(letters, mastery);
+
+  return fill(pool, pool.map(passage => weigh(passage, mastery)), maxChars, {
+    once: true,
+    focus: focus ? passage => unitsIn(passage).has(focus) : undefined,
+  });
+};
+
+// one text out of the language's own, whole: each is written to carry everything the course
+// teaches, which no draw of words can promise
+const examLesson: Generator = ({ language, previous }) => (
+  _.sample(_.without(corpusOf(language)?.learnExams, previous)) ?? ''
+);
+
 // typed over every kind, so a kind added to constants/lessonKinds.ts without a generator here is
 // a compile error rather than a lesson that comes back empty
 const GENERATORS: Record<LessonKind, Generator> = {
   words: wordsLesson,
   combinations: combinationsLesson,
+  prose: proseLesson,
+  exam: examLesson,
 };
 
 const generateLearnLesson = ({
-  kind = 'words', opened = [], maxChars = FIRST_CHARS, ...rest
-}: LessonOptions): string => GENERATORS[kind]({ ...rest, opened, maxChars });
+  kind = 'words', opened = [], previous = '', maxChars = FIRST_CHARS, ...rest
+}: LessonOptions): string => GENERATORS[kind]({
+  ...rest, opened, previous, maxChars,
+});
 
 export default generateLearnLesson;

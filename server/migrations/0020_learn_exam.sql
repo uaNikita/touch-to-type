@@ -1,0 +1,1 @@
+ALTER TABLE "learn_progress" ADD COLUMN "finished" boolean DEFAULT false NOT NULL;

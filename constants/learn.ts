@@ -172,6 +172,9 @@ export interface LetterTally {
 export interface LearnProgress {
   level: number;
   letters: LetterMastery[];
+  // whether the course's exam has been passed, which is never taken back. missing from a progress
+  // saved before there was one, which reads as not yet
+  finished?: boolean;
 }
 
 // a visitor's progress in every course, which is how it is kept: switching layouts is switching
@@ -286,7 +289,52 @@ const levelAfter = (progress: LearnProgress, language: LanguageName): number => 
 export const rescoreProgress = (progress: LearnProgress, language: LanguageName): LearnProgress => {
   const letters = rescore(progress.letters);
 
-  return { letters, level: levelAfter({ ...progress, letters }, language) };
+  return { ...progress, letters, level: levelAfter({ ...progress, letters }, language) };
+};
+
+// what the exam asks for. the letters' own threshold lets a miss in seven through, and at that
+// rate a sentence still holds several: 95 is where /help's scale starts calling accuracy good. the
+// time is the letters' target without the margin their threshold leaves
+export const EXAM_ACCURACY = 95;
+export const EXAM_REACH_MS = REACH_TARGET_MS;
+
+// how an exam went, in the figures it is judged by. `ms` is null when nothing in it was timed
+export interface ExamResult {
+  accuracy: number;
+  ms: number | null;
+  passed: boolean;
+}
+
+// the last level only says everything is open. the course is over when every unit of it is past
+// the threshold and they hold up together, in words, with the board blank — so that is when the
+// exam is dealt, in place of the next lesson. a unit it knocks back under the threshold is drilled
+// first, and then the exam comes round again
+export const isExamDue = (progress: LearnProgress, language: LanguageName): boolean => {
+  const { order, maxLevel } = COURSES[language];
+
+  return !progress.finished
+    && progress.level >= maxLevel
+    && order.every(unit => masteryOf(progress.letters, unit) >= MASTERY_THRESHOLD);
+};
+
+// rounded before it is judged, so that the figure shown is the figure that decided
+export const examResult = (tallies: LetterTally[]): ExamResult => {
+  const total = (field: 'typed' | 'mistakes' | 'timed' | 'totalMs') => tallies.reduce(
+    (sum, tally) => sum + (tally[field] ?? 0),
+    0,
+  );
+
+  const typed = total('typed');
+  const timed = total('timed');
+
+  const accuracy = typed ? Math.round((100 * (typed - total('mistakes'))) / typed) : 0;
+  const ms = timed ? Math.round(total('totalMs') / timed) : null;
+
+  return {
+    accuracy,
+    ms,
+    passed: accuracy >= EXAM_ACCURACY && ms !== null && ms <= EXAM_REACH_MS,
+  };
 };
 
 const foldTally = (previous: LetterMastery | undefined, tally: LetterTally): LetterMastery => {
@@ -331,12 +379,15 @@ const foldTally = (previous: LetterMastery | undefined, tally: LetterTally): Let
 };
 
 // the whole progression step: fold a finished lesson's touches into the scores, then unlock
-// whatever that finished. pure, so the server can persist the result and the browser can show
-// it without either having to ask the other what the rules are
+// whatever that finished. `exam` says the lesson was one, and it counts only if one was due — the
+// server is told which lesson it was and works out for itself what it was worth. pure, so the
+// server can persist the result and the browser can show it without either having to ask the
+// other what the rules are
 export const applyLesson = (
   progress: LearnProgress,
   tallies: LetterTally[],
   language: LanguageName,
+  exam = false,
 ): LearnProgress => {
   const letters = [...progress.letters];
 
@@ -352,7 +403,11 @@ export const applyLesson = (
     }
   });
 
-  const next = { level: progress.level, letters };
+  const next = { ...progress, letters };
+
+  if (exam && isExamDue(progress, language) && examResult(tallies).passed) {
+    next.finished = true;
+  }
 
   return { ...next, level: levelAfter(next, language) };
 };

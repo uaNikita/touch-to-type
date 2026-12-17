@@ -13,6 +13,8 @@ import { describe, expect, it } from 'vitest';
 import {
   CAPITALS,
   COURSES,
+  EXAM_ACCURACY,
+  EXAM_REACH_MS,
   INITIAL_LETTERS,
   LESSON_EVIDENCE,
   MASTERY_SAMPLES,
@@ -21,6 +23,8 @@ import {
   REACH_TARGET_MS,
   WEAK_ALLOWED,
   applyLesson,
+  examResult,
+  isExamDue,
   isKnown,
   lettersForLevel,
   levelProgress,
@@ -327,6 +331,48 @@ describe('progression', () => {
     const everything = drill({ level: english.maxLevel, letters: [] }, clean(english.order), 2);
 
     expect(everything.level).toBe(english.maxLevel);
+  });
+
+  it('is over once an exam that was due is passed, and stays over', () => {
+    const learnt = drill({ level: english.maxLevel, letters: [] }, clean(english.order), 2);
+    const passing = timedAt('e', EXAM_REACH_MS);
+    const sit = (progress: LearnProgress, tallies: LetterTally[]) => (
+      applyLesson(progress, tallies, 'english', true)
+    );
+
+    expect(isExamDue(learnt, 'english')).toBe(true);
+    expect(apply(learnt, passing).finished, 'any other lesson is not one').toBeFalsy();
+    expect(sit(start, passing).finished, 'nor is one sent before it was due').toBeFalsy();
+
+    const finished = sit(learnt, passing);
+
+    expect(finished.finished).toBe(true);
+    expect(isExamDue(finished, 'english')).toBe(false);
+    expect(
+      sit(finished, [{ character: 'e', typed: 10, mistakes: 10 }]).finished,
+      'a bad lesson later does not take it back',
+    ).toBe(true);
+  });
+
+  it('waits for the last letter before the exam, and no longer for the last level', () => {
+    const [weak, ...rest] = english.order;
+    const open = drill({ level: english.maxLevel, letters: [] }, clean(rest), 2);
+
+    expect(open.level).toBe(english.maxLevel);
+    expect(isExamDue(open, 'english'), `${weak} is still under the line`).toBe(false);
+  });
+
+  it('judges an exam by the figures it shows', () => {
+    const of = (mistakes: number, ms: number) => examResult([{
+      character: 'e', typed: 1000, mistakes, timed: 100, totalMs: 100 * ms,
+    }]);
+
+    expect(of(54, EXAM_REACH_MS)).toStrictEqual({
+      accuracy: EXAM_ACCURACY, ms: EXAM_REACH_MS, passed: true,
+    });
+    expect(of(60, EXAM_REACH_MS).passed, 'too many misses').toBe(false);
+    expect(of(0, EXAM_REACH_MS + 1).passed, 'too slow').toBe(false);
+    expect(examResult(clean(['e'])).passed, 'never timed').toBe(false);
   });
 
   it('reports how far through the level the visitor is', () => {

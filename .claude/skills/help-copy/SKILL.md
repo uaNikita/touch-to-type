@@ -150,7 +150,7 @@ minute. What they share is the ids, and `Bands`, `ModeMap` and the mode taglines
 short strings under `help` in the message files. **A fact changed is a sentence to change in
 both.** It is also the one
 page written to be *read*: friendly rather than
-terse, and every number in it (five letters at level one, 28 levels (z at 22), mastery at 85, a hundred touches a letter, half a second a reach, 100–200
+terse, and every number in it (five letters at level one, 28 levels (z at 22), mastery at 85, a hundred touches a letter, half a second a reach, the exam's 95%, 100–200
 characters a passage, 90% accuracy worth ~three quarters of the score) is the number
 `constants/learn.ts`,
 `constants/texts.ts` and `constants/metrics.ts` actually use, so a threshold changed there is a

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { EXAM_ACCURACY, EXAM_REACH_MS } from 'constants/learn';
 import { pageMeta } from 'constants/meta';
 import { useActions, useLearnActions, useSelector } from 'store/react';
 import { tipFor } from 'store/slices/modes/learn';
@@ -12,6 +13,7 @@ import ModeHead from 'components/ModeHead';
 import { useLocale } from 'components/useLocale';
 import TypingText from 'components/TypingText';
 import Advice from './Advice';
+import Exam from './Exam';
 import Metrics from './Metrics';
 import NewLetter from './NewLetter';
 import Progress from './Progress';
@@ -24,16 +26,18 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, 'home');
 // they are on, rather than a grid of tiles asking them to choose one
 const Learn = () => {
   const {
-    language, level, letters, tip, note, typed, rest, keyboard,
+    language, level, letters, tip, kind, note, typed, rest, keyboard, exam,
   } = useSelector(({ learn, user }) => ({
     language: languageOf(user.keyboard),
     level: learn.progress[languageOf(user.keyboard)].level,
     letters: learn.progress[languageOf(user.keyboard)].letters,
     tip: tipFor(learn),
+    kind: learn.lesson.kind,
     note: learn.lesson.note,
     typed: learn.lesson.typed,
     rest: learn.lesson.rest,
     keyboard: user.keyboard,
+    exam: learn.exam,
   }));
 
   const {
@@ -46,12 +50,13 @@ const Learn = () => {
 
   // a lesson that is not words says so as it opens, in the toast that takes itself away — so a
   // line of `ed ed ed` is never a surprise. said here rather than when the lesson is built,
-  // because every page's render builds one and only this page should speak for it
-  const fresh = typed === '';
+  // because every page's render builds one and only this page should speak for it — and not from
+  // under the card that says how an exam went
+  const fresh = typed === '' && !exam;
 
   useEffect(() => {
     if (fresh && note) {
-      setGlobalMessage(t(`lessonNotes.${note}`));
+      setGlobalMessage(t(`lessonNotes.${note}`, { accuracy: EXAM_ACCURACY, ms: EXAM_REACH_MS }));
     }
   }, [fresh, note, setGlobalMessage, t]);
 
@@ -99,9 +104,10 @@ const Learn = () => {
         veilNote={t('surface.quote', quoteAt(locale, tip))}
       />
 
-      <Keypad />
+      <Keypad blank={kind === 'exam'} />
 
       <NewLetter />
+      <Exam />
     </>
   );
 };

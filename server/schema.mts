@@ -196,6 +196,9 @@ export const learnProgress = pgTable('learn_progress', {
   language: text('language').$type<LanguageName>().notNull(),
 
   level: integer('level').notNull().default(1),
+
+  // whether the course's exam has been passed
+  finished: boolean('finished').notNull().default(false),
 }, table => [
   primaryKey({ columns: [table.userId, table.language] }),
   check('learn_progress_language', oneOf(table.language, LANGUAGE_NAMES)),

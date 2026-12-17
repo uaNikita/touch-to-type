@@ -19,7 +19,8 @@ import { FIRST_CHARS, LINE_CHARS, linesFor } from 'utils/generateLearnLesson';
 import { defaults } from 'constants/defaultState';
 import type { LearnState } from 'constants/defaultState';
 import {
-  CAPITALS, REACH_CEILING_MS, applyLesson, lettersForLevel, takesShift, unitsOf,
+  CAPITALS, REACH_CEILING_MS, applyLesson, examResult, isExamDue, lettersForLevel, takesShift,
+  unitsOf,
 } from 'constants/learn';
 import type { LearnProgress, LetterTally, ProgressByLanguage } from 'constants/learn';
 import { LESSON_KINDS, OPENING_KIND, lessonNote, pickLessonKind } from 'constants/lessonKinds';
@@ -49,13 +50,14 @@ export interface Lesson {
 // `startNewLesson` is what puts the answer in the store.
 //
 // the kind is drawn here, unless letters have just opened: then it is the opening kind, built
-// around them. a kind with nothing to draw on is dealt as words instead.
+// around them. nor is it drawn once the course's exam is due, which is then the lesson. a kind
+// with nothing to draw on is dealt as words instead.
 //
 // the keyboard's language rather than its name, the same way practice asks for a text:
 // russian's two layouts type the same russian, and take the same course
 export const lessonFor = (
   keyboard: KeyboardName,
-  { progress }: LearnState,
+  { progress, lesson }: LearnState,
   opened: string[] = [],
 ): Lesson => {
   const layout = _.find(keyboards, { name: keyboard });
@@ -73,10 +75,13 @@ export const lessonFor = (
     letters: lettersForLevel(level, language),
     mastery: letters,
     opened,
+    previous: lesson.typed + lesson.rest,
     maxChars: LINE_CHARS * linesFor(level, language),
   };
 
-  const kind = opened.length ? OPENING_KIND : pickLessonKind(level);
+  const due = isExamDue(progress[language], language);
+  const drawn = due ? 'exam' : pickLessonKind(options.letters);
+  const kind = opened.length ? OPENING_KIND : drawn;
   const text = generateLearnLesson({ ...options, kind });
 
   if (!text && kind !== 'words') {
@@ -198,6 +203,8 @@ export interface LearnActions {
   // a signed-in visitor's last lessons, from typing_sessions, which the arrow is read from
   setHistory: (runs: Run[]) => void;
   setCurrentLesson: (lesson: Lesson) => void;
+  // puts the exam's result away, once its card has been read
+  dismissExam: () => void;
   // pushes this lesson's clock forward past time the surface was not listening
   discountRun: (ms: number) => void;
   // the surface was away for `ms`. the session's clock is the core's and this lesson's is
@@ -231,8 +238,10 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
   const setCourseProgress: LearnActions['setCourseProgress'] = (
     language,
-    { level, letters },
-  ) => patch(learn => ({ progress: { ...learn.progress, [language]: { level, letters } } }));
+    { level, letters, finished },
+  ) => patch(learn => ({
+    progress: { ...learn.progress, [language]: { level, letters, finished } },
+  }));
 
   const setHistory: LearnActions['setHistory'] = runs => patch({
     history: runs.map(lessonMetrics),
@@ -254,6 +263,8 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
   const startNewLesson = () => dealLesson();
 
+  const dismissExam = () => patch({ exam: null });
+
   // a lesson nobody has started typing has no clock to move
   const discountRun = (ms: number) => patch(
     learn => (learn.run.startedAt === null ? {} : {
@@ -274,9 +285,10 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
     // the lesson in hand is always the active layout's: changing it deals a new one
     const language = languageOf(core().user.keyboard);
-    const { level, letters } = courses[language];
+    const { level } = courses[language];
 
     const { recorded } = LESSON_KINDS[kind];
+    const exam = kind === 'exam';
 
     // read before the letters move, since until now the count may be standing in for it
     const tip = tipFor(core().learn);
@@ -299,11 +311,11 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     // applied here as well as on the server so the bar moves with the keystroke that finished
     // the lesson. the server's answer replaces this a moment later, and for a visitor without
     // an account it is the only place the arithmetic happens at all
-    const progress = applyLesson({ level, letters }, tally, language);
+    const progress = applyLesson(courses[language], tally, language, exam);
 
     setCourseProgress(language, progress);
 
-    patch({ tip: tip + 1 });
+    patch({ tip: tip + 1, exam: exam ? examResult(tally) : null });
 
     if (recorded) {
       core().processAddStatistic({ mode: 'learn' });
@@ -323,7 +335,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
     const saved = core().processAction(
       () => anonymousState.path('learn', _.pick(core().learn, ['progress'])),
-      () => core().fetchJSON('/api/learn', { body: { language, letters: tally } })
+      () => core().fetchJSON('/api/learn', { body: { language, letters: tally, exam } })
         .then(response => {
           // ok says the status was a 2xx, not that a body came back in the shape this reads.
           // the optimistic apply above already stands, so an answer that is not progress is
@@ -366,6 +378,8 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     setCurrentLesson,
 
     startNewLesson,
+
+    dismissExam,
 
     discountRun,
 

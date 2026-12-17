@@ -3,6 +3,7 @@ import type { LanguageCorpus } from '../types';
 import russian from './keyboards/russian';
 import russianTypewriter from './keyboards/russianTypewriter';
 import learnMarkedWords from './learnMarkedWords';
+import { exams, passages } from './learnTexts';
 import learnWords from './learnWords.json';
 
 // no learnCombinations: there is no count of russian letter runs as plain as Norvig's english
@@ -21,4 +22,6 @@ export default {
   ],
   learnWords,
   learnMarkedWords,
+  learnPassages: passages,
+  learnExams: exams,
 } satisfies LanguageCorpus;

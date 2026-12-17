@@ -31,6 +31,12 @@ const letterRow = {
   mastery: learnLetters.mastery,
 };
 
+const courseRow = {
+  language: learnProgress.language,
+  level: learnProgress.level,
+  finished: learnProgress.finished,
+};
+
 // either the pool or a transaction on it. `saveLearnLesson` has to read through its own
 // transaction — a read on `db` runs on a different connection and so outside it
 type Queryable = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -39,25 +45,30 @@ type Queryable = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0]
 // defaults describe — so nothing is inserted until there is something to record, and a course
 // never opened has no rows at all
 const courseFrom = (
-  levels: { language: LanguageName; level: number }[],
+  courses: { language: LanguageName; level: number; finished: boolean }[],
   letters: (LetterMastery & { language: LanguageName })[],
   language: LanguageName,
-): LearnProgress => rescoreProgress({
-  level: levels.find(row => row.language === language)?.level ?? 1,
-  // the stored columns catch up at the next lesson, which upserts the whole set
-  letters: letters
-    .filter(row => row.language === language)
-    .map(row => _.omit(row, 'language')),
-}, language);
+): LearnProgress => {
+  const course = courses.find(row => row.language === language);
+
+  return rescoreProgress({
+    level: course?.level ?? 1,
+    finished: course?.finished ?? false,
+    // the stored columns catch up at the next lesson, which upserts the whole set
+    letters: letters
+      .filter(row => row.language === language)
+      .map(row => _.omit(row, 'language')),
+  }, language);
+};
 
 // every course, which is what the hydration payload carries: the layout can change on any page,
 // and the course it switches to has to be in hand already
 export const getLearnProgress = async (
   userId: string,
 ): Promise<ProgressByLanguage> => {
-  const [levels, letters] = await Promise.all([
+  const [courses, letters] = await Promise.all([
     db
-      .select({ language: learnProgress.language, level: learnProgress.level })
+      .select(courseRow)
       .from(learnProgress)
       .where(eq(learnProgress.userId, userId)),
     db
@@ -67,7 +78,7 @@ export const getLearnProgress = async (
   ]);
 
   return Object.fromEntries(LANGUAGE_NAMES.map(language => (
-    [language, courseFrom(levels, letters, language)]
+    [language, courseFrom(courses, letters, language)]
   ))) as ProgressByLanguage;
 };
 
@@ -77,8 +88,8 @@ const getCourseProgress = async (
   language: LanguageName,
   on: Queryable,
 ): Promise<LearnProgress> => {
-  const levels = await on
-    .select({ language: learnProgress.language, level: learnProgress.level })
+  const courses = await on
+    .select(courseRow)
     .from(learnProgress)
     .where(and(eq(learnProgress.userId, userId), eq(learnProgress.language, language)));
 
@@ -87,7 +98,7 @@ const getCourseProgress = async (
     .from(learnLetters)
     .where(and(eq(learnLetters.userId, userId), eq(learnLetters.language, language)));
 
-  return courseFrom(levels, letters, language);
+  return courseFrom(courses, letters, language);
 };
 
 // one lesson's touches, folded in and written back. the whole letter set is upserted rather
@@ -111,6 +122,7 @@ export const saveLearnLesson = async (
   userId: string,
   language: LanguageName,
   tallies: LetterTally[],
+  exam: boolean,
 ): Promise<LearnProgress> => db.transaction(async tx => {
   const course = and(eq(learnProgress.userId, userId), eq(learnProgress.language, language));
 
@@ -125,11 +137,11 @@ export const saveLearnLesson = async (
     .where(course)
     .for('update');
 
-  const next = applyLesson(await getCourseProgress(userId, language, tx), tallies, language);
+  const next = applyLesson(await getCourseProgress(userId, language, tx), tallies, language, exam);
 
   await tx
     .update(learnProgress)
-    .set({ level: next.level })
+    .set({ level: next.level, finished: next.finished })
     .where(course);
 
   if (next.letters.length) {

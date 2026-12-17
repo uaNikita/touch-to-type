@@ -168,6 +168,15 @@ const English = () => {
         </p>
 
         <p>
+          <strong>Near the end, words give way to sentences.</strong>
+          {' '}
+          Once capitals and the full stop are open, two lessons in five are texts: a few short
+          passages, each a small thought of its own, leaning on whatever is still under 85. Two
+          more stay with words and one with combinations. A text asks for a new mark only as often
+          as real writing does, so the words are still where you drill it.
+        </p>
+
+        <p>
           <strong>Lessons grow as you go.</strong> They start at two lines, take a line more for
           each third of the alphabet behind you, and are five lines once the marks open — about
           two minutes at the pace you will have by then. A real page asks you to keep going for
@@ -252,11 +261,21 @@ const English = () => {
           The row of caps above the line is the whole course, marks and all: what is open, what is
           still locked and waiting, and how each one is going. A dot marks a letter still under 85:
           the next one opens when no more than one dot is left, and your lessons lean on the
-          dotted ones. The last level means everything is open, not that everything is learned —
-          that is when the last dot goes.
+          dotted ones.
           Hover any one of them for its exact score. Above the caps, at the end of every lesson, three numbers land — <b>speed</b>,{' '}
           <b>accuracy</b> and a <b>score</b>. <Link to="#numbers">What each of them means</Link>
           {' '}is written out below.
+        </p>
+
+        <p>
+          <strong>The course ends with an exam.</strong> The last level only means everything is
+          open. Once the last dot is gone, the next lesson is the exam: one text, five lines long,
+          with every letter and mark of the course in it, and the keyboard on screen left blank —
+          no letters on the keys and no key lit. Finish it at
+          95% accuracy and half a second a key or quicker, and you have finished the course. Miss
+          it and nothing is lost: whatever fell under 85 gets its lessons, and the exam comes
+          round again, as many times as it takes. It can’t see where your eyes are, so the one
+          thing left to you is not to look down.
         </p>
 
         <p className={styles.go}><Link to="/">Start a lesson</Link></p>

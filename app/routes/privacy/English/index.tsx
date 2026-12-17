@@ -47,9 +47,9 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
 
     <p>
       Nothing you type reaches the server. Your settings and your progress through Learn — the
-      level in each language, and a score for each letter — are compressed into a cookie in this
-      browser
-      called <code>tt_anonymous_state</code>, and it lasts a year. A second
+      level in each language, whether its exam is passed, and a score for each letter — are
+      compressed into a cookie in this browser called <code>tt_anonymous_state</code>, and it
+      lasts a year. A second
       one, <code>tt_anonymous_id</code>, is a random string whose only job is to let a race tell
       you apart from the other people in it. Neither is a login and neither says who you are:
       anyone can write their own.
@@ -80,8 +80,9 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
       </li>
       <li>
         <strong>Your progress through Learn</strong>, kept apart for English and for Russian:
-        the level you have reached in each, and for each letter how often it has been asked for,
-        how often you missed it, how long it usually takes you to reach, and what that comes to.
+        the level you have reached in each, whether you have passed its exam, and for each letter
+        how often it has been asked for, how often you missed it, how long it usually takes you to
+        reach, and what that comes to.
       </li>
       <li>
         <strong>One row per finished run</strong> — a lesson, a passage, a race: which mode,

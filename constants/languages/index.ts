@@ -9,19 +9,23 @@ import russian from './russian/index';
 // own list, tagged with the language they belong to — that tag is the only link between
 // a layout and the words a lesson for it is drawn from.
 //
-// the learn mode's words and combinations are the only corpora anything reads now. russian has
-// no counted combinations, and the lessons make do without (see its index)
+// the learn mode's words, combinations and texts are the only corpora anything reads now. russian
+// has no counted combinations, and the lessons make do without (see its index)
 export const languages: Language[] = [
   {
     name: 'english',
     learnWords: english.learnWords,
     learnMarkedWords: english.learnMarkedWords,
+    learnPassages: english.learnPassages,
+    learnExams: english.learnExams,
     learnCombinations: english.learnCombinations,
   },
   {
     name: 'russian',
     learnWords: russian.learnWords,
     learnMarkedWords: russian.learnMarkedWords,
+    learnPassages: russian.learnPassages,
+    learnExams: russian.learnExams,
   },
 ];
 

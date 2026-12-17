@@ -1268,7 +1268,8 @@ the two palettes, and has no gear.
 - **Lessons are generated in the browser, and progress is decided on the server.** A lesson is a
   rendering decision and needs no round trip; what a lesson was *worth* is a conclusion, and a
   conclusion the client draws is one the client can invent. `POST /api/learn` accepts only the
-  per-letter tally and will not accept a level or a score. The progress rides down with the
+  per-letter tally and whether the lesson was the course's exam, and will not accept a level, a
+  score or a pass. The progress rides down with the
   hydration payload rather than being fetched.
 - **A lesson is `linesFor(level, language)` lines of `LINE_CHARS` (63)** — two at first, five once the
   marks open — counted rather than measured off the page, so a lesson is one size at every width.
@@ -1357,15 +1358,16 @@ on:
 ## Language data
 
 `constants/languages/<lang>/` holds the keyboard layouts and the learn mode's vocabulary:
-`learnWords.json`, letters only, and `learnMarkedWords.ts`, the words with an apostrophe or a
-hyphen inside. `constants/languages/index.ts` aggregates those into `languages` (the word lists)
+`learnWords.json`, letters only, `learnMarkedWords.ts`, the words with an apostrophe or a
+hyphen inside, and `learnTexts.ts`, connected prose for the end of the course. `constants/languages/index.ts` aggregates those into `languages` (the word lists)
 and `keyboards` (layouts tagged with their language), and `languageOf(keyboard)` is the one way
 from a layout to its language. Only english carries `learnCombinations`, a count over running
 text; russian has none to cite, and its combination lessons fall back on the runs its word list
 carries most often.
 
-**Adding a language to Learn is a layout, a word list and a course** — an entry in `COURSES`
-(`constants/learn.ts`), a column value the two learn tables' checks allow, and a line in the
+**Adding a language to Learn is a layout, a word list, its texts and a course** — `learnTexts.ts`
+(the passages its last lessons are built from, and the exams, each carrying every unit of the
+course, which `store/index.test.ts` checks), an entry in `COURSES` (`constants/learn.ts`), a column value the two learn tables' checks allow, and a line in the
 dressing rates (`utils/generateLearnLesson.ts`). Every unit a course teaches must have a key on
 every layout of its language, which `constants/learn.test.ts` checks: the plain russian layout
 had no ё until the course needed it.

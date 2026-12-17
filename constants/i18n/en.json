@@ -147,7 +147,22 @@
     }
   },
   "lessonNotes": {
-    "combinations": "Combinations lesson. The letter combinations you type most, and the ones that trip you up."
+    "combinations": "Combinations lesson. The letter combinations you type most, and the ones that trip you up.",
+    "exam": "The exam: five lines over a blank keyboard. {{accuracy}}% accuracy and {{ms}} ms a key finish the course."
+  },
+  "exam": {
+    "kicker": "The exam",
+    "passed": "You have finished the course",
+    "passedText": "The letters and marks held up together, in a real text, with nothing on screen to show you the way. More texts are in Practice, and the lessons here go on drilling whatever slips.",
+    "missed": "Not this time",
+    "missedAccuracy": "The exam asks for {{accuracy}}% accuracy. Anything that fell under {{threshold}} gets its lessons first, and then the exam comes round again — as many times as it takes.",
+    "missedTime": "Accurate enough, only slower than {{ms}} ms a key. Speed comes with more typing, and the exam comes round again — as many times as it takes.",
+    "accuracy": "Accuracy",
+    "reach": "Time to reach",
+    "percent": "{{value}}%",
+    "ms": "{{value}} ms",
+    "practice": "Open Practice",
+    "next": "Next lesson"
   },
   "practice": {
     "failed": "The next passage did not come through. Reload the page to ask for another one.",

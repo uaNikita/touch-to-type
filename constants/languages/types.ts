@@ -69,6 +69,10 @@ export interface LanguageCorpus {
   learnWords?: string[];
   // words with a mark inside them, an apostrophe or a hyphen, which the list above leaves out
   learnMarkedWords?: string[];
+  // connected prose for the lessons near the end of the course, and what its exam is typed from.
+  // a language without an exam has a course that never ends
+  learnPassages?: string[];
+  learnExams?: string[];
   // the joins between letters the language leans on hardest, counted over running text, which
   // the learn mode's combination lessons are drawn from. a language without a count falls back
   // on the runs its word list carries most often (utils/generateLearnLesson.ts)
@@ -79,5 +83,7 @@ export interface Language {
   name: LanguageName;
   learnWords?: string[];
   learnMarkedWords?: string[];
+  learnPassages?: string[];
+  learnExams?: string[];
   learnCombinations?: string[];
 }

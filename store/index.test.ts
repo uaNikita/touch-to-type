@@ -12,7 +12,7 @@ import {
   lettersForLevel, masteryOf, nextLetter, unitsOf,
 } from 'constants/learn';
 import { pickLessonKind } from 'constants/lessonKinds';
-import { keyboards } from 'constants/languages';
+import { keyboards, languages } from 'constants/languages';
 import { LANGUAGE_NAMES } from 'constants/languages/types';
 import type { LanguageName } from 'constants/languages/types';
 import { ANONYMOUS_STATE } from 'constants/cookies';
@@ -53,7 +53,7 @@ const EN = COURSES.english;
 const unlockedAt = (level: number) => lettersForLevel(level, 'english');
 const englishOf = (store: AppStore) => store.getState().learn.progress.english;
 
-// a lesson's kind is drawn at random, and only words are recorded — so a test about what a
+// a lesson's kind is drawn at random, and combinations are not recorded — so a test about what a
 // recorded lesson leaves behind deals itself one rather than taking the draw
 const dealWords = (store: AppStore) => {
   const { level, letters } = englishOf(store);
@@ -702,13 +702,91 @@ describe('the learn mode', () => {
 });
 
 // the kinds of lesson Learn deals: words twice as often as combinations, combinations built out of
-// unlocked letters alone, and a drill that scores the letters without writing down its speed
-describe('the learn mode’s two kinds of lesson', () => {
-  it('deals combinations one time in three, from the first level on', () => {
-    // the shares are two to one, so the draw tips over two thirds of the way along
-    _.range(1, EN.maxLevel + 1).forEach(level => {
-      expect(pickLessonKind(level, 0.6), `level ${level}`).toBe('words');
-      expect(pickLessonKind(level, 0.7), `level ${level}`).toBe('combinations');
+// unlocked letters alone, a drill that scores the letters without writing down its speed, and
+// connected prose once there is enough open to write it
+describe('the learn mode’s kinds of lesson', () => {
+  // the line wraps at a space and keeps the space at the end of the line it closes, so this is
+  // the number of lines a lesson takes at LINE_CHARS to a line
+  const linesOf = (text: string) => text.split(' ').reduce(({ line, used }, token) => (
+    used + token.length + 1 > LINE_CHARS
+      ? { line: line + 1, used: token.length + 1 }
+      : { line, used: used + token.length + 1 }
+  ), { line: 1, used: 0 }).line;
+
+  it('deals combinations one time in three until prose can be written, and one in five after', () => {
+    LANGUAGE_NAMES.forEach(language => {
+      _.range(1, COURSES[language].maxLevel + 1).forEach(level => {
+        const letters = lettersForLevel(level, language);
+        const drawn = _.countBy(_.times(15), i => pickLessonKind(letters, (i + 0.5) / 15));
+        const prose = letters.includes(CAPITALS) && letters.includes('.');
+
+        expect(drawn, `${language} level ${level}`).toStrictEqual(prose
+          ? { words: 6, combinations: 3, prose: 6 }
+          : { words: 10, combinations: 5 });
+      });
+    });
+  });
+
+  it.each(LANGUAGE_NAMES)('builds %s prose out of whole passages, none of them twice or twice running', language => {
+    const { order, maxLevel } = COURSES[language];
+    const passages = _.find(languages, { name: language })!.learnPassages!;
+    const first = Math.max(order.indexOf(CAPITALS), order.indexOf('.')) - INITIAL_LETTERS + 2;
+
+    _.range(first, maxLevel + 1).forEach(level => {
+      const letters = lettersForLevel(level, language);
+      const allowed = new Set([...letters, ' ']);
+
+      // a letter or a mark under the threshold pulls on the draw, so each takes a turn at it
+      let previous = '';
+
+      [null, ...letters].forEach(weak => {
+        const text = generateLearnLesson({
+          kind: 'prose',
+          language,
+          keys: keysOf(language),
+          letters,
+          mastery: letters.filter(letter => letter !== weak).map(character => ({
+            character, typed: 100, mistakes: 0, accuracy: 1, timed: 20, ms: 400, mastery: 100,
+          })),
+          previous,
+          maxChars: LINE_CHARS * LAST_LINES,
+        });
+
+        const used = passages.filter(passage => text.includes(passage));
+
+        expect([...text].flatMap(unitsOf).filter(unit => !allowed.has(unit)), text)
+          .toStrictEqual([]);
+        expect(_.sumBy(used, 'length') + used.length - 1, `whole, and once each: ${text}`)
+          .toBe(text.length);
+        expect(used.filter(passage => previous.includes(passage))).toStrictEqual([]);
+        expect(linesOf(text), text).toBeGreaterThanOrEqual(LAST_LINES - 1);
+        expect(linesOf(text), text).toBeLessThanOrEqual(LAST_LINES);
+
+        previous = text;
+      });
+    });
+  });
+
+  // random words could leave a letter out, and an exam once came up without a j
+  it.each(LANGUAGE_NAMES)('asks for everything the %s course teaches in every exam', language => {
+    const { order } = COURSES[language];
+    const { learnExams: exams = [] } = _.find(languages, { name: language })!;
+
+    expect(exams.length).toBeGreaterThan(1);
+
+    exams.forEach(text => {
+      const units = new Set([...text.replaceAll(' ', '')].flatMap(unitsOf));
+
+      expect(_.difference(order, [...units]), `left out of: ${text}`).toStrictEqual([]);
+      expect(_.difference([...units], order), `not taught: ${text}`).toStrictEqual([]);
+      expect(linesOf(text), text).toBe(LAST_LINES);
+
+      const next = _.times(20, () => generateLearnLesson({
+        kind: 'exam', language, keys: keysOf(language), letters: order, mastery: [], previous: text,
+      }));
+
+      expect(next, 'the same one does not come twice running').not.toContain(text);
+      expect(_.difference(next, exams)).toStrictEqual([]);
     });
   });
 
@@ -732,14 +810,6 @@ describe('the learn mode’s two kinds of lesson', () => {
       });
     });
   });
-
-  // the line wraps at a space and keeps the space at the end of the line it closes, so this is
-  // the number of lines a lesson takes at LINE_CHARS to a line
-  const linesOf = (text: string) => text.split(' ').reduce(({ line, used }, token) => (
-    used + token.length + 1 > LINE_CHARS
-      ? { line: line + 1, used: token.length + 1 }
-      : { line, used: used + token.length + 1 }
-  ), { line: 1, used: 0 }).line;
 
   // a sweep of 560 lessons in english and 680 in russian, a few milliseconds each, so it gets more
   // than vitest's 5 s default: alone each takes under two, and under a full parallel run one once
@@ -918,6 +988,72 @@ describe('the learn mode’s two kinds of lesson', () => {
   });
 });
 
+// the end of the course. the rules are constants/learn.test.ts's; this is that the lesson is dealt,
+// that the result waits for its card, and what the server is told
+describe('the exam', () => {
+  const everything = () => EN.order.map(character => ({
+    character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 20, ms: 400, mastery: 100,
+  }));
+
+  const atTheExam = () => {
+    const store = makeStore();
+
+    init(store);
+    learnActions(store).setCourseProgress('english', {
+      level: EN.maxLevel, letters: everything(), finished: false,
+    });
+    learnActions(store).startNewLesson();
+
+    return store;
+  };
+
+  const typeIt = (store: AppStore, gap: number) => {
+    store.getState().learn.lesson.rest.split('').forEach(character => {
+      vi.advanceTimersByTime(gap);
+      learnActions(store).typeCharacter(character);
+    });
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+
+    return () => vi.useRealTimers();
+  });
+
+  it('is the next lesson once every letter is learnt, and ends the course when it is passed', () => {
+    const store = atTheExam();
+    const bodies = postedBodies(store);
+
+    store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
+
+    expect(store.getState().learn.lesson).toMatchObject({ kind: 'exam', note: 'exam' });
+
+    typeIt(store, 300);
+
+    const { learn } = store.getState();
+
+    expect(learn.exam).toMatchObject({ accuracy: 100, ms: 300, passed: true });
+    expect(englishOf(store).finished).toBe(true);
+    expect(learn.lesson.kind, 'and it is not dealt again').not.toBe('exam');
+    expect(learn.history, 'it is typed in sentences, so it counts as a run').toHaveLength(1);
+    expect(bodies.some(body => _.isMatch(body as object, { language: 'english', exam: true })))
+      .toBe(true);
+
+    learnActions(store).dismissExam();
+
+    expect(store.getState().learn.exam).toBeNull();
+  });
+
+  it('comes round again when it is typed too slowly', () => {
+    const store = atTheExam();
+
+    typeIt(store, 550);
+
+    expect(store.getState().learn.exam).toMatchObject({ accuracy: 100, passed: false });
+    expect(englishOf(store).finished).toBe(false);
+  });
+});
+
 // the layout decides which keys exist and which language a run is spelled in, so every run in
 // progress is stale the moment it changes. this is the invariant nothing else holds: it was
 // three calls in a component, and practice was added without being added to them
@@ -965,7 +1101,8 @@ describe('changing the layout', () => {
     const { progress } = store.getState().learn;
 
     expect(progress.russian.level, 'the russian course moved on').toBeGreaterThan(1);
-    expect(progress.english, 'the english one did not').toStrictEqual({ level: 1, letters: [] });
+    expect(progress.english, 'the english one did not')
+      .toStrictEqual({ level: 1, letters: [], finished: false });
 
     const stored = anonymousState.get() as { learn: { progress: Record<string, LearnProgress> } };
 
@@ -1483,7 +1620,8 @@ describe('persisting an anonymous visitor', () => {
     expect(stored.learn.progress.english.level).toBe(1);
     expect(stored.learn.progress.english.letters)
       .toMatchObject([{ character: 'e', typed: 8, mistakes: 1 }]);
-    expect(stored.learn.progress.russian).toStrictEqual({ level: 1, letters: [] });
+    expect(stored.learn.progress.russian)
+      .toStrictEqual({ level: 1, letters: [], finished: false });
   });
 
   it('sends a finished lesson to the server instead, for a signed-in visitor', async () => {
@@ -1507,6 +1645,7 @@ describe('persisting an anonymous visitor', () => {
 
     expect(JSON.parse(learnCall[1].body as string)).toStrictEqual({
       language: 'english',
+      exam: false,
       letters: [{ character: 'e', typed: 8, mistakes: 1 }],
     });
 

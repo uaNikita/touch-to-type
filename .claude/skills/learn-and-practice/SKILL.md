@@ -63,7 +63,18 @@ how far two new letters slow each other down, which nobody has measured — the 
 has the reasoning, and why it is not more. Opening them in batches was simulated
 and dropped: a batch waits for its slowest letter, so it saves little and a new letter comes round
 two to three times less often. **So the last level no longer means every letter is learnt** — one may
-still be under the threshold when the last mark opens, and `/help` says so.
+still be under the threshold when the last mark opens. The exam is what says the course is over.
+
+**The course ends with an exam, and `isExamDue` is when**: the last level, every unit past the
+threshold, and not passed yet. It is dealt in place of the next lesson — one of the language's
+`learnExams`, whole, each written to carry every unit of its course, since random words once
+left an exam without a j — over a board with no labels and no next key (`Keypad`'s `blank`), and
+`examResult` judges the lesson's own tally: `EXAM_ACCURACY` and `EXAM_REACH_MS`. Passing sets
+`finished` on the course, which is never taken back and changes nothing else: lessons go on.
+Missing it costs nothing and has no rule of its own. The exam's tally scores like any lesson's, so
+a letter it knocks under the threshold is drilled and the exam is due again after. The result
+waits in `learn.exam` for `routes/home/Exam`, the card that says how it went. **What it cannot
+tell is where the eyes were**, and `/help` says so.
 
 **A letter's score is its accuracy times how readily it is reached** —
 the time a timed reach takes against `REACH_TARGET_MS`, costing nothing under it and the score in
@@ -151,7 +162,8 @@ the architecture: a lesson is a rendering decision and needs no round trip, whil
 was *worth* is a conclusion, and a conclusion the client draws is a conclusion the client can
 invent. So `POST /api/learn` accepts only what the browser counted — one entry per letter, how
 often it was asked for, how often it was missed and how long the timed reaches took — and
-answers with the progress that produced. It will not accept a level or a score.
+answers with the progress that produced. It will not accept a level or a score, and
+`exam: true` says only which lesson this was: whether it was due and passed is worked out there.
 
 **`utils/generateLearnLesson.ts` weights whole words by their weakest letter**, and draws
 without replacement while anything is left in the pool — the comments beside `weigh` and `fill`
@@ -163,9 +175,9 @@ words carry q and two hundred carry n; with the share, every letter gets about t
 practice, and the same number of lessons. A combinations lesson does it too, taking a rare
 letter's joins from the words the way the opening lesson does.
 
-**A lesson is one of the kinds in `constants/lessonKinds.ts`, and there are two: words and
-combinations.** Each lesson draws its kind at random by `share`, so from level one (`minLevel`)
-about one lesson in three is combinations, in no fixed order — random rather than a rhythm was
+**A lesson is one of the kinds in `constants/lessonKinds.ts`, and three of them are drawn: words,
+combinations and prose.** Each lesson draws its kind at random by `share`, among the kinds whose
+`needs` are open: about one lesson in three is combinations until prose joins, in no fixed order — random rather than a rhythm was
 a decision, not an oversight. The lesson after a letter opens is always `OPENING_KIND`, built only out of joins
 that carry the new letter. A combination lesson is each join typed `COMBINATION_REPEATS` (10) times
 running, drawn from two sources, both cut to the unlocked letters: the language's
@@ -175,6 +187,17 @@ list carries most often, the weaker measure) and the layout's one-finger pairs, 
 kept only where real words contain them. Adding a kind is an entry in `LESSON_KINDS` and a
 generator in the `GENERATORS` table, which is typed over the kind names, so one without the
 other does not compile.
+
+**Prose is the words lesson's connected half, near the end of the course** — it `needs` capitals
+and the full stop, so it starts at level 24 in english and 32 in russian, and then two lessons in
+five are prose, two words and one combinations. A lesson is a few of `learnPassages`
+(`constants/languages/<lang>/learnTexts.ts`), one thought in a line or two each, drawn by weak
+letter and focus the way words are — which is why they are short passages rather than one text a
+lesson, and why they are grouped by the mark they bring in. None comes twice in a lesson or in two
+running. Words stay because a passage holds a new mark about once, where half of a lesson of
+words carries it: simulated, prose adds about six lessons to the english course and five to the
+russian. **It is not the practice catalogue**, which is the server's and whose russian has
+neither a hyphen nor a question mark.
 
 **A kind that is not `recorded` scores its letters and nothing else.** Its tally goes to
 `POST /api/learn` like any lesson. It does not join `history`, so the arrow ignores it, and it is
@@ -211,7 +234,7 @@ english words, and ~1,500 russian ones, more because russian spells one word man
 wherever it belongs, so `ещё` and `её` wait for ё's level rather than appearing early as `еще`.
 Level one has only a dozen or so words in either (`e t a o i` and `о е а и н` spell very little),
 and that is the floor of the design rather than a gap in the list. **Adding a language means a
-layout with a key for every unit, a word list and a course**; `CLAUDE.md`'s Language data lists
+layout with a key for every unit, a word list, passages and exams, and a course**; `CLAUDE.md`'s Language data lists
 the places.
 
 **The marks reach a lesson two ways, by where they sit in a word.** The apostrophe and the hyphen
