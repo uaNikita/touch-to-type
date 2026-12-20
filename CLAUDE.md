@@ -741,7 +741,8 @@ are decisions rather than plumbing:
   goes `disabled` in the same breath; they always meant the same thing and were passed
   separately, so three call sites showed a spinner over a control that could still be pressed
   again underneath it. A submit that also wants `disabled={!isValid}` still says so — the two
-  are or'd.
+  are or'd. **The spinner is `Button/Arc`, not `components/Loader`**: the Loader is the page's —
+  a scrap of keyboard typing a fresh word each time — and at a label's size its keys are specks.
 
 The text button — `<button type="button" className="link">` — is deliberately **not** this
 component and has no component of its own: it is a link that happens not to navigate, so it
@@ -767,7 +768,6 @@ drawing inside says its own size beside itself, as every other icon here does.
   so. It is drawn at opacity 0.28 because it shares the screen with the line being read; a
   shared class whose job is to look like a control is the one thing it may not have.
 
-### Icons
 ### Checkboxes and radios
 
 **`components/Checkbox` and `components/RadioGroup` are for forms, and a setting is never one.**
@@ -779,6 +779,7 @@ taught in `radioGroup.ts`. The radio is drawn 20px to the checkbox's 18 on purpo
 circle at the same width reads as the smaller of the two. Nothing in the app uses either yet;
 `/kit`, a page that answers only in development, draws them beside every other control.
 
+### Icons
 
 **Icons are lucide, imported straight from `lucide-react` where they are drawn, and styled in
 one rule.** There is no wrapper component and deliberately no `icons.tsx`: everything such a

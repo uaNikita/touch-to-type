@@ -77,7 +77,7 @@ const RaceLayout = () => {
   // undefined is "not asked yet", where null is "no race" — the page below has to tell them
   // apart, since one of them means ask for one
   if (_.isUndefined(activeRace)) {
-    return <Loader className={styles.loader} size="30" />;
+    return <Loader className={styles.loader} />;
   }
 
   // there used to be a `<Navigate>` here, sending anybody with a race back to its own url from

@@ -1,29 +1,57 @@
 .root {
-  display: flex;
-  justify-content: center;
-  align-items: center;
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.loader {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  border-top-color: var(--tt-ink);
-  border-bottom-color: var(--tt-ink);
-  animation: loader 1s infinite linear;
+// the board is drawn in em and the component sets the em, so `size` is the whole drawing.
+// wider than a square, as a board is: in a square eleven keys would be specks
+.board {
+  position: relative;
+  width: 1.6em;
+  height: 1em;
+  flex: none;
 }
 
-@keyframes loader {
-  from {
-    transform: rotate(0);
+// the caps are filled rather than outlined, since at a small size an outline leaves no inside to
+// see: at rest a faint ink, the side a little stronger, and a pressed key sinks by exactly its
+// side, so its foot stays put as a real one's does, and goes full ink
+$edge: 0.06em;
+$cap: color-mix(in oklab, var(--tt-ink) 22%, transparent);
+$side: color-mix(in oklab, var(--tt-ink) 42%, transparent);
+
+.cap {
+  position: absolute;
+  width: 0.22em;
+  height: 0.22em;
+  // the board sits a little high, so with its sides it is centred in the em
+  margin-top: 0.03em;
+  border-radius: 0.05em;
+  background: $cap;
+  box-shadow: 0 $edge 0 $side;
+  // the release is slower than the press, so a key snaps down and springs back up
+  transition: transform 0.16s ease-out, background 0.16s ease-out, box-shadow 0.16s ease-out;
+}
+
+.pressed {
+  background: var(--tt-ink);
+  box-shadow: 0 0 0 $side;
+  transform: translateY($edge);
+  transition-duration: 0.04s;
+  transition-timing-function: ease-in;
+}
+
+// asked for less motion no key is pressed, and the board breathes instead: a change of light
+// rather than of place
+@media (prefers-reduced-motion: reduce) {
+  .board {
+    animation: breathe 2s ease-in-out infinite;
   }
-  to {
-    transform: rotate(360deg);
-  }
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
 }

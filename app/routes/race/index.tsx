@@ -495,7 +495,7 @@ class Track extends Component<TrackProps, TrackState> {
     }
 
     if (!status) {
-      return <Loader className={styles.loader} size="30" />;
+      return <Loader className={styles.loader} />;
     }
 
     const finished = status === 'endend';
@@ -658,7 +658,7 @@ const Race = () => {
     );
   }
 
-  return <Loader className={styles.loader} size="30" />;
+  return <Loader className={styles.loader} />;
 };
 
 export default Race;

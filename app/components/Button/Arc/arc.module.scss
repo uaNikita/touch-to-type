@@ -1,0 +1,59 @@
+// px, as an icon box is: it stands in for a line of text without being one
+.root {
+  width: 20px;
+  height: 20px;
+  animation: turn 1.4s linear infinite;
+}
+
+.track,
+.head {
+  fill: none;
+  stroke-width: 2.5;
+}
+
+.track {
+  stroke: var(--tt-rule);
+}
+
+.head {
+  stroke: var(--tt-ink);
+  stroke-linecap: round;
+  stroke-dasharray: 1 57;
+  animation: grow 1.4s ease-in-out infinite;
+}
+
+@keyframes turn {
+  to { transform: rotate(360deg); }
+}
+
+// the circle is 56.5 units round; the arc grows to two thirds of it and is let go from the tail
+@keyframes grow {
+  0% {
+    stroke-dasharray: 1 57;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 38 57;
+    stroke-dashoffset: -8;
+  }
+  100% {
+    stroke-dasharray: 38 57;
+    stroke-dashoffset: -56;
+  }
+}
+
+// asked for less motion it stops at a third of the ring and breathes instead
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    animation: breathe 2s ease-in-out infinite;
+  }
+  .head {
+    animation: none;
+    stroke-dasharray: 19 57;
+  }
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}

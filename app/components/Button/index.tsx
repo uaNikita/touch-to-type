@@ -3,8 +3,8 @@ import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import type { LinkProps } from 'react-router';
 
 import Link from '../Link';
-import Loader from '../Loader';
 
+import Arc from './Arc';
 import styles from './button.module.scss';
 
 interface Extras {
@@ -34,7 +34,9 @@ const Inner = ({ children }: { children?: ReactNode }) => (
     <span className={styles.content}>
       {children}
     </span>
-    <Loader className={styles.loader} size={20} />
+    <span className={styles.loader}>
+      <Arc />
+    </span>
   </>
 );
 

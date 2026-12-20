@@ -118,7 +118,7 @@ const Practice = () => {
   // nothing for this layout — which is not a failure and not a wait
   const waiting: ReactNode = (fetcher.state === 'idle' && fetcher.data === null)
     ? t('practice.empty')
-    : <Loader size="30" />;
+    : <Loader />;
 
   return (
     <>
