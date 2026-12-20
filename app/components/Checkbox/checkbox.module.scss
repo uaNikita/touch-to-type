@@ -1,0 +1,71 @@
+// the row: the box, then its label, and the whole row is what a press lands on — which is why
+// an 18px box needs no 24px target of its own
+.root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: var(--tt-text-sm);
+  color: var(--tt-ink);
+  cursor: pointer;
+}
+
+.disabled {
+  color: var(--tt-muted);
+  cursor: default;
+}
+
+// 18px beside 15px text, a little taller than its capitals, which is where a box reads as
+// belonging to the line rather than as a speck before it. rem rather than px so it grows with
+// the visitor's font setting like the label beside it, and rather than em because an input does
+// not inherit the font size — an em there is measured against the browser's own 13px.
+// ink rather than gold once ticked: a filled box is a fill, and gold is a line and a text colour
+// in this design, never a fill — the same reason .button is drawn in ink. the line is an inset
+// shadow rather than a border, as on the button: it takes no room inside the box
+.box {
+  flex: none;
+  appearance: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  border: 0;
+  border-radius: var(--tt-radius);
+  box-shadow: inset 0 0 0 1px var(--tt-chrome);
+  background: var(--tt-surface);
+  cursor: inherit;
+  transition: background-color 0.15s linear, box-shadow 0.15s linear;
+  .root:hover &:not(:disabled) {
+    box-shadow: inset 0 0 0 1px var(--tt-ink);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--tt-accent);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    box-shadow: inset 0 0 0 1px var(--tt-rule);
+  }
+  &:checked {
+    box-shadow: inset 0 0 0 1px var(--tt-ink);
+    background: var(--tt-ink);
+  }
+  &:checked:disabled {
+    box-shadow: inset 0 0 0 1px var(--tt-muted);
+    background: var(--tt-muted);
+  }
+}
+
+// the tick sits over the box, in the ground's colour, and is only drawn once the box is ticked
+.tick {
+  position: absolute;
+  left: 0.125rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  stroke-width: 2.5;
+  color: var(--tt-bg);
+  opacity: 0;
+  pointer-events: none;
+  vertical-align: 0;
+  .box:checked + & {
+    opacity: 1;
+  }
+}

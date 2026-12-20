@@ -768,6 +768,17 @@ drawing inside says its own size beside itself, as every other icon here does.
   shared class whose job is to look like a control is the one thing it may not have.
 
 ### Icons
+### Checkboxes and radios
+
+**`components/Checkbox` and `components/RadioGroup` are for forms, and a setting is never one.**
+A setting applies as it is pressed and is a `Segmented`, where both answers have a name; these
+are for a form that is submitted — a consent, a choice among a few. Both are the native input
+with its drawing taken away, so the keyboard, the label click and the screen reader come for
+free: the radios move with the arrows without a line of script, which `Segmented` had to be
+taught in `radioGroup.ts`. The radio is drawn 20px to the checkbox's 18 on purpose, because a
+circle at the same width reads as the smaller of the two. Nothing in the app uses either yet;
+`/kit`, a page that answers only in development, draws them beside every other control.
+
 
 **Icons are lucide, imported straight from `lucide-react` where they are drawn, and styled in
 one rule.** There is no wrapper component and deliberately no `icons.tsx`: everything such a
