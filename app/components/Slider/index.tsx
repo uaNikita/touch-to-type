@@ -4,6 +4,11 @@ import classNames from 'classnames';
 import * as RadixSlider from '@radix-ui/react-slider';
 
 interface SliderProps {
+  // what the slider sets, for a screen reader: the title beside it is not a <label> and names
+  // nothing, so without this the thumb was announced as "slider, 600" and no more
+  name: string;
+  // the value as a phrase, units and all — "600 ms between beats" rather than the bare number
+  valueText?: (value: number) => string;
   className?: string;
   marks?: boolean;
   min: number;
@@ -66,6 +71,8 @@ class Slider extends Component<SliderProps, SliderState> {
         className,
         marks,
         max,
+        name,
+        valueText,
         min,
         step = 1,
         vertical,
@@ -89,7 +96,11 @@ class Slider extends Component<SliderProps, SliderState> {
           <RadixSlider.Range className="slider__range" />
         </RadixSlider.Track>
 
-        <RadixSlider.Thumb className="slider__thumb" />
+        <RadixSlider.Thumb
+          className="slider__thumb"
+          aria-label={name}
+          aria-valuetext={valueText?.(value)}
+        />
 
         {marks && this.renderMarks(min, max, step, value)}
       </RadixSlider.Root>

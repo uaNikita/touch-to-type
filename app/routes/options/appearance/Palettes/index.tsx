@@ -1,6 +1,8 @@
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 
+import { radioKeyDown, tabIndexOf } from 'components/Segmented/radioGroup';
+
 import styles from './palettes.module.scss';
 
 interface PalettesProps<T extends string> {
@@ -46,13 +48,15 @@ const keys = (fingers: number[], row: 'top' | 'home') => fingers.map((finger, in
 // line with the caret in it, and two rows of the board with the next key lit and a typo. between
 // them that is every colour of a palette the page draws with.
 //
-// it is Segmented's pattern rather than a radio group — buttons with aria-pressed — for the same
+// it is Segmented's pattern — a radio group of buttons rather than of inputs — for the same
 // reason: a setting that applies as it is pressed, with nothing to submit
 const Palettes = <T extends string>({
   kind, options, value, onChange, name,
 }: PalettesProps<T>) => {
   const { t } = useTranslation();
   const line = t('options.palette.sample.line');
+  const values = options.map(option => option.value);
+  const onRadioKey = radioKeyDown(values, onChange);
 
   const scene = (
     <>
@@ -95,12 +99,19 @@ const Palettes = <T extends string>({
   );
 
   return (
-    <span className={styles.root} role="group" aria-label={name}>
-      {options.map(({ value: option, label }) => (
+    <span
+      className={styles.root}
+      role="radiogroup"
+      aria-label={name}
+    >
+      {options.map(({ value: option, label }, index) => (
         <button
           key={option}
           type="button"
-          aria-pressed={option === value}
+          role="radio"
+          aria-checked={option === value}
+          tabIndex={tabIndexOf(values, value, index)}
+          onKeyDown={onRadioKey}
           className={classNames(styles.option, { [styles.active]: option === value })}
           onClick={() => onChange(option)}
         >

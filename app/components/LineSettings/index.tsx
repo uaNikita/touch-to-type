@@ -146,6 +146,8 @@ const LineSettings = () => {
             dragged mid-lesson and the next interval is the new one — see the metronome in
             components/TypingActions, which is what actually keeps time */}
         <Slider
+          name={t('options.metronome.interval')}
+          valueText={ms => t('options.metronome.value', { ms })}
           className={styles.slider}
           min={METRONOME_MIN_MS}
           max={METRONOME_MAX_MS}

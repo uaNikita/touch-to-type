@@ -4,7 +4,7 @@ import classNames from 'classnames';
 import { Translation } from 'react-i18next';
 
 import type { FieldInput, FieldMeta } from 'components/Form/types';
-import { Eye, EyeOff } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff } from 'lucide-react';
 
 import SaveLoader from './SaveLoader';
 
@@ -99,18 +99,41 @@ class RenderField extends Component<RenderFieldProps, RenderFieldState> {
     );
 
     const id = `field-${input.name}`;
+    const hintId = `${id}-hint`;
+    // a failed submit marks the whole form, so this field is only wrong if it has a sentence of
+    // its own — otherwise every field of it would be read out as invalid after one bad answer
+    const shown = (showHint || showError) && Boolean(error);
+
+    // what a screen reader hears about the control besides its name: whether it is wrong, and
+    // the sentence saying why — tied to it by id, since the sentence is not inside the label
+    const described = {
+      'aria-invalid': shown || undefined,
+      'aria-describedby': shown ? hintId : undefined,
+    };
+
     let control;
 
     if (type === 'select') {
+      // the browser's own drawing is taken off the select, so its text starts where an input's
+      // does, and the arrow is ours — the same one the layout picker draws
       control = (
-        <select className="field__control field__control_select" {...input} id={id}>
-          {children}
-        </select>
+        <>
+          <select
+            className="field__control field__control_select"
+            {...input}
+            {...described}
+            id={id}
+          >
+            {children}
+          </select>
+          <ChevronDown className="field__chevron" aria-hidden />
+        </>
       );
     }
     else {
       const controlProps: InputHTMLAttributes<HTMLElement> & FieldInput = {
         ...input,
+        ...described,
         className: 'field__control',
         type,
         id,
@@ -157,27 +180,31 @@ class RenderField extends Component<RenderFieldProps, RenderFieldState> {
 
     let errorText = null;
 
-    if (showHint || showError) {
+    if (shown) {
       errorText = (
-        <p className="field__hint">
+        <p className="field__hint" id={hintId}>
           {error}
         </p>
       );
     }
 
+    // the label holds the label and nothing else. it used to wrap the whole field, and a label's
+    // text is the control's name — so a screen reader announced a password field as "Password
+    // No account has this address Show password", and a <div> and a <p> sat where html allows
+    // only phrasing content
     return (
-      <label className={classNames('field', className)} htmlFor={id}>
+      <div className={classNames('field', className)}>
         {label && (
-          <span className="field__label">
+          <label className="field__label" htmlFor={id}>
             {label}
-          </span>
+          </label>
         )}
         <div className={fieldClass}>
           {control}
           {loader && <SaveLoader show={submitting} />}
           {errorText}
         </div>
-      </label>
+      </div>
     );
   }
 }
