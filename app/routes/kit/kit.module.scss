@@ -1,0 +1,94 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-5);
+  padding-block: var(--tt-space-5) var(--tt-space-6);
+}
+
+.title {
+  font-size: var(--tt-text-2xl);
+  color: var(--tt-ink);
+}
+
+.intro {
+  margin-top: calc(-1 * var(--tt-space-4));
+  font-size: var(--tt-text-sm);
+  color: var(--tt-chrome);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-3);
+  padding-top: var(--tt-space-4);
+  border-top: 1px solid var(--tt-rule);
+}
+
+.heading {
+  font-size: var(--tt-text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tt-muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--tt-space-4) var(--tt-space-5);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-4);
+}
+
+.specimen {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--tt-space-2);
+}
+
+.label {
+  font-size: var(--tt-text-2xs);
+  color: var(--tt-chrome);
+}
+
+.slider {
+  width: 320px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--tt-space-4) var(--tt-space-5);
+  align-items: start;
+}
+
+.tabs {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  // a button does not inherit the font a link does
+  & > button {
+    font: inherit;
+    background: none;
+    border-top: 0;
+    border-right: 0;
+    border-bottom: 0;
+  }
+}
+
+// Loader fills its nearest positioned ancestor, so a specimen of it needs a box of its own
+.loader {
+  position: relative;
+  width: 96px;
+  height: 64px;
+}
+
+.marked {
+  display: block;
+  padding-bottom: var(--tt-space-4);
+}

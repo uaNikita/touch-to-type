@@ -118,6 +118,10 @@ const pages = (locale: Locale): RouteConfigEntry[] => {
       // the url permanently moved, and hides the typo from the visitor. /404 keeps its own url
       // because the pages that used to redirect there still link to it. a mistyped url under a
       // locale's prefix is that locale's 404, since `ru/*` outranks `*`
+      // every control the app draws, on one page. it answers only in development — its loader
+      // says 404 anywhere else — so it is in neither the sitemap nor the header
+      page('kit', 'routes/kit/index.tsx'),
+
       page('404', 'routes/not-found/index.tsx'),
       route(at('*'), 'routes/not-found/index.tsx', {
         id: english ? 'not-found-splat' : `${locale}/not-found-splat`,

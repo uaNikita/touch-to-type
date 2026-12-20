@@ -1,0 +1,74 @@
+.legend {
+  margin-bottom: var(--tt-space-1);
+  padding: 0;
+  font-size: var(--tt-text-xs);
+  color: var(--tt-chrome);
+}
+
+.combobox {
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+}
+
+.comboField {
+  position: relative;
+}
+
+// the field is RenderField's, written out: the same box, the same border and its darkening on focus
+.comboInput {
+  width: 100%;
+  min-height: 2.5em;
+  padding: 0 2.2em 0 0.75em;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--tt-rule);
+  border-radius: var(--tt-radius);
+  background: var(--tt-surface);
+  outline: none;
+  font: inherit;
+  color: var(--tt-ink);
+  transition: box-shadow 0.15s linear;
+  &:focus {
+    box-shadow: inset 0 0 0 1px var(--tt-ink);
+  }
+}
+
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: 0.7em;
+  width: 14px;
+  height: 14px;
+  color: var(--tt-chrome);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 10;
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--tt-rule);
+  border-radius: var(--tt-radius);
+  background: var(--tt-bg);
+  box-shadow: var(--tt-shadow);
+}
+
+.option {
+  padding: 0.45em 0.6em;
+  border-radius: var(--tt-radius);
+  font-size: var(--tt-text-sm);
+  color: var(--tt-ink);
+  cursor: pointer;
+}
+
+.current {
+  background: var(--tt-raise);
+}
