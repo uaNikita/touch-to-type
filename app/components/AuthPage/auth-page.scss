@@ -192,7 +192,7 @@
     // password is what this app is, and the shortcut is not the thing to press by default
     &google {
       width: 100%;
-      border-color: var(--tt-key);
+      box-shadow: inset 0 0 0 1px var(--tt-key);
       font-weight: 400;
     }
     // the mark and the words are one line inside components/Button's own span, which is

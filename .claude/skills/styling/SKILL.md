@@ -131,6 +131,14 @@ scroller's own `color` — means a colour on `html` that anything outside `body`
 The thumb is an alpha over the ink so it is right on the ground and on a surface alike, and the
 track is transparent because a groove would draw a border the layout does not have.
 
+**A control's 1px line is an inset `box-shadow`, never a `border`** — the button, the field,
+the checkbox and the radio, as `Segmented`'s chosen option always was. The shadow is drawn
+inside the box and takes no room, so nothing moves when a state recolours it, and a state is
+one shadow rather than a border colour and a width. The button's padding is a pixel larger to
+stand where the border was. **The one border left is the disabled button's dash**, since a
+shadow cannot be dashed — it gets the old padding back with it, so the box is the same size.
+A panel (the day picker's popup, a drop-down) keeps its border: it is not a control.
+
 **The type scale is the same rule for size.** Nine steps, `--tt-text-2xs` (11px) through
 `--tt-text-4xl` (56px), declared in **rem from the 16px browser root** — so a visitor who has
 set a larger default gets a larger interface, which a typing tutor of all things has no

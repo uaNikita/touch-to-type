@@ -6,10 +6,14 @@
   // both offer their way on as a link — so the two things an anchor would otherwise bring
   // with it are undone here. nothing applies this class by hand any more
   display: inline-block;
-  padding: 12px 17px;
+  // the line is an inset shadow rather than a border, the way Segmented draws its chosen
+  // option: it sits inside the box and takes no room, so the padding carries the pixel a
+  // border would have, and a consumer recolours the line by changing one shadow
+  padding: 13px 18px;
   text-decoration: none;
-  border: 1px solid var(--tt-ink);
+  border: 0;
   border-radius: 9px;
+  box-shadow: inset 0 0 0 1px var(--tt-ink);
   outline: none;
   background-color: transparent;
   font-family: var(--tt-font-text);
@@ -18,16 +22,18 @@
   line-height: 1;
   color: var(--tt-ink);
   cursor: pointer;
-  transition: background-color 0.15s linear, border-color 0.15s linear, color 0.15s linear;
+  transition: background-color 0.15s linear, box-shadow 0.15s linear, color 0.15s linear;
   &:hover {
     background-color: var(--tt-surface);
     color: var(--tt-ink);
   }
   // dashed rather than faded: half-opacity ink over the ground is a colour no token names,
-  // and it reads as "loading" as readily as "not yet"
+  // and it reads as "loading" as readily as "not yet". a shadow cannot be dashed, so this one
+  // state goes back to a real border, and to the padding that leaves the same size
   &[disabled] {
-    border-style: dashed;
-    border-color: var(--tt-rule);
+    padding: 12px 17px;
+    border: 1px dashed var(--tt-rule);
+    box-shadow: none;
     background-color: transparent;
     font-weight: 400;
     color: var(--tt-muted);
