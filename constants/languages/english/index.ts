@@ -1,5 +1,7 @@
 import type { LanguageCorpus } from '../types';
 
+import colemak from './keyboards/colemak';
+import dvorak from './keyboards/dvorak';
 import english from './keyboards/english';
 import learnCombinations from './learnCombinations';
 import learnMarkedWords from './learnMarkedWords';
@@ -11,6 +13,14 @@ export default {
     {
       name: 'english',
       keys: english,
+    },
+    {
+      name: 'dvorak',
+      keys: dvorak,
+    },
+    {
+      name: 'colemak',
+      keys: colemak,
     },
   ],
   learnWords,

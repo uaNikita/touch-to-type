@@ -1,0 +1,2 @@
+ALTER TABLE "user_settings" DROP CONSTRAINT "user_settings_keyboard";--> statement-breakpoint
+ALTER TABLE "user_settings" ADD CONSTRAINT "user_settings_keyboard" CHECK ("user_settings"."keyboard" in ('english', 'dvorak', 'colemak', 'russian', 'russianMac', 'russianTypewriter'));

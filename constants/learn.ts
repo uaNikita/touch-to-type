@@ -57,7 +57,7 @@ export const COURSES: Record<LanguageName, Course> = {
   // the same measure. ё comes last because it is the rarest letter in print: most printed russian
   // writes е in its place, though the letter has a key of its own. the comma comes before the full
   // stop, since russian sets about two for every one (DRESSING, utils/generateLearnLesson.ts), and
-  // there is no apostrophe: russian has no use for one, and neither layout has a key for it
+  // there is no apostrophe: russian has no use for one, and no russian layout has a key for it
   russian: course('оеаинтсрвлкмдпуяыьгзбчйхжшюцщэфъё', [CAPITALS, ',', '.', '-', '?']),
 };
 

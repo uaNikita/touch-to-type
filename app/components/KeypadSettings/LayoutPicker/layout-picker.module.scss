@@ -1,0 +1,95 @@
+// the track of `components/Segmented`, with the language standing at its head as a select. the
+// two halves share the surface and a hairline between them, so they read as one control: the
+// language, and which of its layouts. the layouts are Segmented's options exactly
+.root {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 100%;
+  // px for the frame, as Segmented has it: closer to a border than to air
+  gap: 2px;
+  padding: 3px;
+  background: var(--tt-surface);
+  border-radius: 9px;
+}
+
+.language {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  // the hairline that says the layouts after it are this language's
+  &::after {
+    content: '';
+    width: 1px;
+    height: 1.1em;
+    margin: 0 2px;
+    background: var(--tt-rule);
+  }
+}
+
+// the browser's own control with its own chrome taken off, so it opens the list a visitor's
+// system draws — a keyboard, a screen reader and a phone all know what to do with it — while
+// looking like the labels beside it. in ink, because the language is always a chosen thing
+.select {
+  appearance: none;
+  font-family: var(--tt-font-text);
+  font-size: var(--tt-text-xs);
+  line-height: 1.25;
+  // room on the right for the chevron, which is drawn over the select rather than inside it
+  padding: 0.45em 2.1em 0.45em 0.9em;
+  border: 0;
+  border-radius: 7px;
+  color: var(--tt-ink);
+  background: transparent;
+  cursor: pointer;
+  &:hover {
+    background: var(--tt-raise);
+  }
+  // the open list is the system's, and takes the page's colours only where the browser lets it
+  option {
+    color: var(--tt-ink);
+    background: var(--tt-bg);
+  }
+}
+
+// a drawing, so px like every icon box. it lets the pointer through to the select under it
+.chevron {
+  position: absolute;
+  right: calc(0.7em + 3px);
+  width: 14px;
+  height: 14px;
+  color: var(--tt-chrome);
+  pointer-events: none;
+}
+
+.layouts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.option {
+  font-family: var(--tt-font-text);
+  font-size: var(--tt-text-xs);
+  line-height: 1.25;
+  // em, so the padding follows the label's size rather than the document's
+  padding: 0.45em 0.9em;
+  border: 0;
+  border-radius: 7px;
+  color: var(--tt-chrome);
+  background: transparent;
+  white-space: nowrap;
+  cursor: pointer;
+  &:hover {
+    color: var(--tt-ink);
+  }
+}
+
+// Segmented's chosen option: lifted by contrast with the track, with a hairline rather than a
+// shadow
+.option[aria-checked='true'] {
+  color: var(--tt-ink);
+  background: var(--tt-raise);
+  box-shadow: inset 0 0 0 1px var(--tt-key);
+  cursor: default;
+}

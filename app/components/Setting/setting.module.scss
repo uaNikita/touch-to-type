@@ -13,6 +13,10 @@
   gap: var(--tt-space-2);
 }
 
+.wide {
+  grid-column: 1 / -1;
+}
+
 .title {
   font-size: var(--tt-text-sm);
   color: var(--tt-ink);

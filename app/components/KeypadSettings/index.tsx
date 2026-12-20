@@ -5,13 +5,9 @@ import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
 import Grid from 'components/Setting/Grid';
 
-import { keyboards } from 'constants/languages';
-
 import type { KeypadSettings as Keypad } from 'constants/defaultState';
 
-// the layouts the app ships, in the order they are declared. there are three and there is no
-// reason to expect many more, so they are offered the way every other choice here is rather
-// than through a select
+import LayoutPicker from './LayoutPicker';
 
 // the keyboard, and everything about it that is the visitor's to decide: which keys exist and
 // how much the drawing of them gives away. the layout used to be a page of its own, which put
@@ -19,8 +15,6 @@ import type { KeypadSettings as Keypad } from 'constants/defaultState';
 // answer either half of it
 const KeypadSettings = () => {
   const { t } = useTranslation();
-
-  const layouts = keyboards.map(({ name }) => ({ value: name, label: t(`options.layout.${name}`) }));
 
   const { keyboard, keypad } = useSelector(({ user }) => ({
     keyboard: user.keyboard,
@@ -42,13 +36,9 @@ const KeypadSettings = () => {
       <Setting
         title={t('options.layout.title')}
         hint={t('options.layout.hint')}
+        wide
       >
-        <Segmented
-          name={t('options.layout.title')}
-          value={keyboard}
-          onChange={changeKeyboard}
-          options={layouts}
-        />
+        <LayoutPicker value={keyboard} onChange={changeKeyboard} />
       </Setting>
 
       <Setting

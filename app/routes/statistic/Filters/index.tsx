@@ -71,9 +71,11 @@ const Filters = (props: FiltersProps) => {
     </option>
   )));
 
-  const keyboardsOptions = withAll(keyboards.map(({ name }) => (
+  // the layout's own name says nothing of its language — QWERTY and ЙЦУКЕН are names, not
+  // languages — so a list holding both says both
+  const keyboardsOptions = withAll(keyboards.map(({ name, language }) => (
     <option key={name} value={name}>
-      {t(`options.layout.${name}`)}
+      {`${t(`options.language.${language}`)} · ${t(`options.layout.${name}`)}`}
     </option>
   )));
 

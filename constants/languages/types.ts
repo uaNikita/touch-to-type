@@ -3,8 +3,8 @@
 // `id` is what tells two keys carrying the same one apart
 
 // the languages the app knows, and the tag that links a layout to the word list its lessons
-// are drawn from. a language is not a keyboard: russian has two layouts and both type the
-// same russian.
+// are drawn from. a language is not a keyboard: russian has three layouts and all of them
+// type the same russian.
 //
 // a list rather than a bare union, because the names are needed at runtime too: the seed walks
 // them to build the catalogue in each of them.
@@ -20,8 +20,15 @@ export type LanguageName = typeof LANGUAGE_NAMES[number];
 // the layouts, for the same reason the languages above are a list: `user.keyboard` is a stored
 // preference that arrives from a request body and from a cookie, and both have to be checked
 // against something. `Keyboard.name` below is typed from this, so a layout the corpora ship and
-// this list does not know about is a compile error rather than a value nothing will resolve
-export const KEYBOARD_NAMES = ['english', 'russian', 'russianTypewriter'] as const;
+// this list does not know about is a compile error rather than a value nothing will resolve.
+//
+// `english` is QWERTY and `russian` is ЙЦУКЕН as Windows has it: the names are stored values and
+// were written before either language had a second layout. every layout but the typewriter one is
+// generated from the system's own, as unicode's CLDR records it, onto the same 54 keys — which is
+// what lets the board on screen, the hands and the home keys find their places by position
+export const KEYBOARD_NAMES = [
+  'english', 'dvorak', 'colemak', 'russian', 'russianMac', 'russianTypewriter',
+] as const;
 
 export type KeyboardName = typeof KEYBOARD_NAMES[number];
 

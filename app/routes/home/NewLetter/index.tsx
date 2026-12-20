@@ -17,9 +17,30 @@ import { useLocale } from 'components/useLocale';
 
 import styles from './new-letter.module.scss';
 
-// the three rows a touch typist reaches, and how far each sits to the right of the one above it
-// on a real board, in keys — which is what makes the drawing read as a keyboard at a glance
-const ROWS: [Row, number][] = [['top', 0], ['middle', 0.25], ['bottom', 0.75]];
+// the three rows a touch typist reaches — each the stretch of the layout between the two keys
+// either side of it — and how far each sits to the right of the one above it on a real board, in
+// keys, which is what makes the drawing read as a keyboard at a glance
+const ROWS: [Row, string, string, number][] = [
+  ['top', 'Tab', 'Caps', 0],
+  ['middle', 'Caps', 'Enter', 0.25],
+  ['bottom', 'Left Shift', 'Right Shift', 0.75],
+];
+
+// a row's keys from its first to its last letter. a key that types something else keeps its
+// place as an empty cap: dvorak opens its top row with three marks and its bottom row with one,
+// and counting letters alone from the left drew p where q is
+const rowOf = (keys: Key[], from: string, to: string) => {
+  const start = keys.findIndex(({ id }) => id === from);
+  const end = keys.findIndex(({ id }) => id === to);
+
+  if (start < 0 || end < 0) {
+    return [];
+  }
+
+  const span = keys.slice(start + 1, end);
+
+  return span.slice(0, span.findLastIndex(({ type }) => type === 'letter') + 1);
+};
 
 // which finger reaches it, said the way a visitor would look for it on their own hands. a mark
 // sits outside the three rows a touch typist reaches, so it has no row to name
@@ -131,17 +152,14 @@ const Card = ({
     });
   }
 
-  // the board's letter keys, row by row, in the order the layout lists them
-  const board = ROWS.map(([row, offset]) => ({
-    row,
-    offset,
-    keys: keys.filter(key => key.type === 'letter' && key.row === row),
+  const board = ROWS.map(([row, from, to, offset]) => ({
+    row, offset, keys: rowOf(keys, from, to),
   }));
 
   // the board is the three rows a touch typist reaches, so a card for a mark has nothing on it to
   // light up — and nor does one for a letter outside them, like ё on the number row
   const drawsBoard = board.some(({ keys: rowKeys }) => (
-    rowKeys.some(({ key }) => opened.includes(key))
+    rowKeys.some(({ key, type }) => type === 'letter' && opened.includes(key))
   ));
 
   // the card's own button is focused by nothing — the modal takes the focus itself — so Enter is
@@ -177,17 +195,19 @@ const Card = ({
             <div className={styles.board}>
               {board.map(({ row, offset, keys: rowKeys }) => (
                 <div key={row} className={styles.row} style={{ marginLeft: `calc(${offset} * var(--key))` }}>
-                  {rowKeys.map(({ id, key }) => (
-                    <span
-                      key={id}
-                      className={classNames(styles.key, {
-                        [styles.opened]: opened.includes(key),
-                        [styles.open]: open.includes(key) && !opened.includes(key),
-                      })}
-                    >
-                      {key}
-                    </span>
-                  ))}
+                  {rowKeys.map(({ id, key, type }) => (type === 'letter'
+                    ? (
+                      <span
+                        key={id}
+                        className={classNames(styles.key, {
+                          [styles.opened]: opened.includes(key),
+                          [styles.open]: open.includes(key) && !opened.includes(key),
+                        })}
+                      >
+                        {key}
+                      </span>
+                    )
+                    : <span key={id} className={styles.key} />))}
                 </div>
               ))}
             </div>

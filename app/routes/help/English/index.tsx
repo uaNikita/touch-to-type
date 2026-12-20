@@ -306,7 +306,7 @@ const English = () => {
           have already typed until you have been through all of them, and then it starts the round
           over rather than telling you it has run out. Switch your layout to Russian and the texts
           follow: written in Russian rather than translated, and using only the letters, commas
-          and full stops both Russian layouts have a key for.
+          and full stops every Russian layout here has a key for.
         </p>
 
         <p>
@@ -499,8 +499,10 @@ const English = () => {
           and drilling to a beat has not been found to make anybody more accurate.
         </li>
         <li>
-          <strong>Beside the keyboard.</strong> Which layout you are on — English, Russian, or the
-          Russian typewriter arrangement — and which of four drawings the board wears: flat keys,
+          <strong>Beside the keyboard.</strong> Which language you type in, and on which layout:
+          QWERTY, Dvorak or Colemak for English; ЙЦУКЕН as Windows or a Mac has it, or the
+          typewriter arrangement, for Russian. Set the same one in your system. Then which
+          of four drawings the board wears: flat keys,
           moulded keycaps, underlines with no key at all, or warm for your left hand and cool for
           your right. The first three colour a key by the finger that reaches it; the last by
           hand. Then three hints you can switch off: the letters on the keys, the finger

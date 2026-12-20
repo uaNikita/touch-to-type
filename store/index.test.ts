@@ -155,7 +155,7 @@ describe('the keypad', () => {
   it('falls back to the default layout rather than throwing on an unknown one', () => {
     const store = makeStore();
 
-    store.setState({ user: { ...store.getState().user, keyboard: 'dvorak' as never } });
+    store.setState({ user: { ...store.getState().user, keyboard: 'klingon' as never } });
 
     expect(() => store.getState().getKeysFromKeyboard()).not.toThrow();
     expect(store.getState().main.keys.length, 'the english board').toBeGreaterThan(0);

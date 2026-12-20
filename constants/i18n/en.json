@@ -433,14 +433,24 @@
     },
     "metronome": {
       "title": "Metronome",
-      "hint": "A beat to type to. Slower is not easier — it is the pace you are asked to keep."
+      "hint": "A beat to type to. Slower is not easier — it is the pace you are asked to keep.",
+      "interval": "Time between beats",
+      "value": "{{ms}} ms between beats"
+    },
+    "language": {
+      "english": "english",
+      "russian": "russian"
     },
     "layout": {
       "title": "Layout",
-      "hint": "Which keys exist, and where. The learn mode draws its words from the language behind the layout, so a lesson follows this too.",
-      "english": "english",
-      "russian": "russian",
-      "russianTypewriter": "russian typewriter"
+      "language": "Language",
+      "hint": "The language you type in, and which key carries which letter. Pick the layout your system is set to, or the letters will not land. Lessons and passages follow the language, and each language keeps its own progress in the learn mode.",
+      "english": "QWERTY",
+      "dvorak": "Dvorak",
+      "colemak": "Colemak",
+      "russian": "ЙЦУКЕН",
+      "russianMac": "ЙЦУКЕН Mac",
+      "russianTypewriter": "typewriter"
     },
     "design": {
       "title": "Design",

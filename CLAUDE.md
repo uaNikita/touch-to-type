@@ -32,8 +32,8 @@ skill disagree, say so rather than guessing; one of the two is stale.
 
 `touch-to-type` — a touch-typing tutor. Isomorphic (server-rendered + hydrated) React 19 +
 zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL backend and a
-Socket.IO multiplayer "Race" mode. Supports English and Russian keyboard layouts (incl. a
-Russian typewriter layout).
+Socket.IO multiplayer "Race" mode. Supports English
+(QWERTY, Dvorak, Colemak) and Russian (ЙЦУКЕН, its Mac variant, typewriter) keyboard layouts.
 
 ~15k lines of code (plus ~3k of scss), and **ten test files**. None renders a component, and
 only `Race.test.mts` reaches server code. What each guards, and why that needs a test:
