@@ -59,6 +59,13 @@ export const COURSES: Record<LanguageName, Course> = {
   // stop, since russian sets about two for every one (DRESSING, utils/generateLearnLesson.ts), and
   // there is no apostrophe: russian has no use for one, and no russian layout has a key for it
   russian: course('оеаинтсрвлкмдпуяыьгзбчйхжшюцщэфъё', [CAPITALS, ',', '.', '-', '?']),
+  // counted for this course, since the published tables disagree and few name their text: ten
+  // articles of the german wikipedia (720,000 letters) and Kafka's Die Verwandlung (99,000),
+  // averaged — except ß, which is the wikipedia's alone, since Kafka writes daß and muß. the
+  // comma comes first as in russian: both counts set more commas than full stops. no apostrophe,
+  // which german prose all but never sets. capitals matter more here than in either other course,
+  // since every noun takes one — and so the nouns wait for ⇧ (learnMarkedWords.ts)
+  german: course('enristadhulgcmobfwkzvpüäöjßyxq', [CAPITALS, ',', '.', '-', '?']),
 };
 
 // the marks either course teaches, by the name a visitor reads them by wherever the character
@@ -81,6 +88,14 @@ export const unitsOf = (character: string): string[] => {
   const lower = character.toLowerCase();
 
   return lower === character ? [character] : [lower, CAPITALS];
+};
+
+// a letter as a keycap draws it. ß is drawn as itself: its upper case is two letters, SS, and
+// Shift on its key types ? rather than a capital
+export const capitalOf = (character: string): string => {
+  const upper = character.toUpperCase();
+
+  return upper.length === 1 ? upper : character;
 };
 
 // what a letter has to reach, out of 100, before it stops holding the level back. it was 80, and
@@ -349,8 +364,8 @@ const foldTally = (previous: LetterMastery | undefined, tally: LetterTally): Let
   // towards it from a number nobody earned
   const weight = RECENCY_WEIGHT * Math.min(1, tally.typed / LESSON_EVIDENCE);
 
-  // rounded, since the cookie carries every letter of two courses: sixteen digits of it on each
-  // took the cookie to within a few hundred bytes of the 4 kB a browser keeps
+  // rounded, since the cookie carries every letter of every course: sixteen digits of it on each
+  // took two courses to within a few hundred bytes of the 4 kB a browser keeps
   const accuracy = toFourPlaces(previous
     ? previous.accuracy * (1 - weight) + lessonAccuracy * weight
     : lessonAccuracy);

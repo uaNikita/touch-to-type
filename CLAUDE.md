@@ -33,7 +33,8 @@ skill disagree, say so rather than guessing; one of the two is stale.
 `touch-to-type` — a touch-typing tutor. Isomorphic (server-rendered + hydrated) React 19 +
 zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL backend and a
 Socket.IO multiplayer "Race" mode. Supports English
-(QWERTY, Dvorak, Colemak) and Russian (ЙЦУКЕН, its Mac variant, typewriter) keyboard layouts.
+(QWERTY, Dvorak, Colemak), Russian (ЙЦУКЕН, its Mac variant, typewriter) and German (QWERTZ)
+keyboard layouts.
 
 ~15k lines of code (plus ~3k of scss), and **ten test files**. None renders a component, and
 only `Race.test.mts` reaches server code. What each guards, and why that needs a test:
@@ -539,12 +540,16 @@ side — the real protocol in the browser, `req.secure` on the server — rather
 so an http deployment can never be handed a cookie the browser refuses to store. That is also
 why `app.mts` sets `trust proxy`: without it `req.secure` reports the hop, not the visitor.
 
-The compression is not optional either. With both Learn courses finished — 32 units of english
-and 38 of russian — the state is ~7.3 kB of JSON, and JSON is nearly all punctuation, so
-`encodeURIComponent` would inflate it far past the ~4 kB a browser will store. LZString brings it
-to ~3.2 kB, and only because `accuracy` is kept to four places (`constants/learn.ts`): at full
-precision it was ~3.9 kB, a few hundred bytes from the limit. A third course, or another field
-per letter, needs measuring first. base64 would not fit either.
+The compression is not optional either, and nor is the shape. With every Learn course finished
+— 32 units of english, 38 of russian, 35 of german — the letters as objects are ~10.8 kB of
+JSON and ~4.3 kB compressed, past the ~4 kB a browser will store; `encodeURIComponent` alone
+would be far past it, and base64 too. **So the cookie writes each letter as a row** —
+`[character, typed, mistakes, accuracy, timed, ms]`, without `mastery`, which `rescore` works
+out again on every read — and three courses are ~2.7 kB. `packed` and `unpacked` in
+`utils/anonymousState.ts` are the two directions, and a cookie of objects from before still
+reads. `accuracy` is kept to four places (`constants/learn.ts`) for the same reason. **Five
+courses come to ~3.9 kB**, so a sixth language, or another field per letter, needs another way
+to keep them — a cookie per course is the obvious one — and measuring first.
 
 **There is exactly one thing the two halves do not both do, and it is the statistic.**
 `processAddStatistic` passes a no-op as its client half: a session goes to the server or nowhere.
@@ -1374,8 +1379,8 @@ on:
 hyphen inside, and `learnTexts.ts`, connected prose for the end of the course. `constants/languages/index.ts` aggregates those into `languages` (the word lists)
 and `keyboards` (layouts tagged with their language), and `languageOf(keyboard)` is the one way
 from a layout to its language. Only english carries `learnCombinations`, a count over running
-text; russian has none to cite, and its combination lessons fall back on the runs its word list
-carries most often.
+text; russian and german have none to cite, and their combination lessons fall back on the runs
+their word lists carry most often.
 
 **Adding a language to Learn is a layout, a word list, its texts and a course** — `learnTexts.ts`
 (the passages its last lessons are built from, and the exams, each carrying every unit of the

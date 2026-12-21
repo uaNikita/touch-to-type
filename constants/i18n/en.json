@@ -292,11 +292,13 @@
     },
     "inLanguage": {
       "english": "Races are in English for now, so that everybody lines up in the same room.",
-      "russian": "Races are in Russian for now, so that everybody lines up in the same room."
+      "russian": "Races are in Russian for now, so that everybody lines up in the same room.",
+      "german": "Races are in German for now, so that everybody lines up in the same room."
     },
     "yourKeyboard": {
       "english": "Your keyboard is set to English — <switch>switch it</switch>, and your system layout with it, or the letters will not land.",
-      "russian": "Your keyboard is set to Russian — <switch>switch it</switch>, and your system layout with it, or the letters will not land."
+      "russian": "Your keyboard is set to Russian — <switch>switch it</switch>, and your system layout with it, or the letters will not land.",
+      "german": "Your keyboard is set to German — <switch>switch it</switch>, and your system layout with it, or the letters will not land."
     },
     "lanes": {
       "speed": "wpm",
@@ -439,7 +441,8 @@
     },
     "language": {
       "english": "english",
-      "russian": "russian"
+      "russian": "russian",
+      "german": "german"
     },
     "layout": {
       "title": "Layout",
@@ -450,7 +453,8 @@
       "colemak": "Colemak",
       "russian": "ЙЦУКЕН",
       "russianMac": "ЙЦУКЕН Mac",
-      "russianTypewriter": "typewriter"
+      "russianTypewriter": "typewriter",
+      "german": "QWERTZ"
     },
     "design": {
       "title": "Design",

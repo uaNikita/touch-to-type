@@ -1,6 +1,6 @@
 # touch-to-type
 
-A touch-typing tutor with English and Russian layouts (including the Russian typewriter
+A touch-typing tutor with English, Russian and German layouts (including the Russian typewriter
 layout). Three modes: a Learn mode that walks the alphabet a letter at a time, then capitals
 and punctuation, and drills where you are weakest, real passages to practise on, and a
 Socket.IO multiplayer race — which runs for one visitor against the clock when nobody else is
@@ -57,9 +57,10 @@ npm start
 
 `db-seed` fills the catalogue that `/practice` and `/race` both draw on. It is a separate step
 because those texts are content rather than schema; skip it and neither mode has anything to
-hand you. Once it is filled it stays filled: when the texts themselves change, run
-`npm run db-seed -- --replace`, which empties the table first and so leaves past sessions
-without a text.
+hand you. Once it is filled it stays filled, except that a language it has no texts in yet is
+added — which is how a new typing language reaches a database that has the others. When the
+texts themselves change, run `npm run db-seed -- --replace`, which empties the table first and
+so leaves past sessions without a text.
 
 Open **http://localhost:5550**. The server is listening in ~3 seconds and the first request
 takes another ~5 — Vite transforms the whole tree for SSR, and the server opens the pool and
@@ -96,7 +97,7 @@ otherwise resolve two different copies of `react-router`, and every page would a
 | `npm run start-prod` | serve the built bundle on the same port |
 | `npm run db-generate` | write a migration into `server/migrations/` from the schema |
 | `npm run db-migrate` | apply the pending migrations |
-| `npm run db-seed` | fill the text catalogue; refuses to run over a non-empty table unless you add `-- --replace` |
+| `npm run db-seed` | fill the text catalogue; over a non-empty table it only adds a language that has no texts yet, unless you add `-- --replace` |
 | `npm run db-studio` | drizzle's table browser |
 | `npm run fonts` | refetch the three webfaces and rewrite `static/styles/_fonts.scss` — only needed when the request in `scripts/fonts.mts` changes |
 | `npm run mail-token` | mint a `MAIL_REFRESH_TOKEN` for the gmail account mail is sent from — needed once the OAuth client is issued, and again every seven days while google still lists it as "Testing" |

@@ -7,7 +7,7 @@ import { useSelector } from 'store/react';
 import Button from 'components/Button';
 import Modal from 'components/Modal';
 import {
-  CAPITALS, COURSES, MARK_IDS, lettersForLevel, unitsOf,
+  CAPITALS, COURSES, MARK_IDS, capitalOf, lettersForLevel, unitsOf,
 } from 'constants/learn';
 import { listOf } from 'constants/i18n';
 import { languageOf } from 'constants/languages';
@@ -94,7 +94,7 @@ const nameOf = (t: TFunction, character: string) => {
   const mark = MARK_IDS[character];
 
   if (!mark) {
-    return character.toUpperCase();
+    return capitalOf(character);
   }
 
   return mark === 'capitals' ? t('marks.capitals') : t('newLetter.the', { name: t(`marks.${mark}`) });
@@ -130,7 +130,7 @@ const Card = ({
 
   const { alphabet, marks, maxLevel } = COURSES[language];
   const open = lettersForLevel(level, language);
-  const capitals = opened.map(character => character.toUpperCase());
+  const capitals = opened.map(capitalOf);
   const words = wordsWith(language, opened, open);
   const one = opened.length === 1;
 
@@ -226,7 +226,7 @@ const Card = ({
 
               return reach && (
                 <div key={character} className={styles.fact}>
-                  <dt>{one ? t('newLetter.finger') : character.toUpperCase()}</dt>
+                  <dt>{one ? t('newLetter.finger') : capitalOf(character)}</dt>
                   <dd>{reach}</dd>
                 </div>
               );

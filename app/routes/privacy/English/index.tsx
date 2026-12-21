@@ -79,10 +79,10 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
         metronome.
       </li>
       <li>
-        <strong>Your progress through Learn</strong>, kept apart for English and for Russian:
-        the level you have reached in each, whether you have passed its exam, and for each letter
-        how often it has been asked for, how often you missed it, how long it usually takes you to
-        reach, and what that comes to.
+        <strong>Your progress through Learn</strong>, kept apart for each language — English,
+        Russian and German: the level you have reached in each, whether you have passed its exam,
+        and for each letter how often it has been asked for, how often you missed it, how long it
+        usually takes you to reach, and what that comes to.
       </li>
       <li>
         <strong>One row per finished run</strong> — a lesson, a passage, a race: which mode,

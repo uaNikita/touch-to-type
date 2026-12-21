@@ -24,7 +24,7 @@ four functions that read one take a `LanguageName`. The layout's language (`lang
 `constants/languages`) picks the course, so switching layouts switches courses and the other
 waits where it was. The progress is `learn.progress` — a `ProgressByLanguage` — in the store and
 the cookie, and a `language` column in both learn tables, part of each primary key: the marks are
-in both courses, so a comma typed on one layout is not the other's comma.
+in every course, so a comma typed on one layout is not the other's comma.
 (`levelProgress` currently has no call site but its test: the row of coloured caps replaced the
 percentage it computed. It is kept because it is the rule, not the drawing.)
 That is deliberate: the server persists what `applyLesson` returns and the browser applies the
@@ -38,7 +38,11 @@ Two implementations of these rules would be two implementations to keep in step.
 English is `etaoin…z` then `⇧` (`CAPITALS`), `. , ' - ?` — 28 levels (`maxLevel`), z opening at
 22 (`alphabetLevel`). Russian is `оеаин…ъё` then `⇧ , . - ?` — 34 levels, ё opening at 29: ё
 last because it is the rarest in print, the comma before the full stop because russian sets
-about two for every one, and no apostrophe, which russian neither uses nor has a key for. A mark is scored, saved, unlocked and focused exactly as a
+about two for every one, and no apostrophe, which russian neither uses nor has a key for.
+German is `enris…q` then the same `⇧ , . - ?` — 31 levels, q opening at 26, the order counted
+for the course (the comment over `COURSES` says over what). **Its nouns wait for `⇧`**: german
+capitalises every one, so they live in `learnMarkedWords.ts` with their capital and turn up once
+Shift opens, rather than being drilled misspelt in lowercase for twenty-six levels. A mark is scored, saved, unlocked and focused exactly as a
 letter is, which is why nothing in `learn.ts` tells them apart; the one rule of their own is
 `unitsOf`: **a capital is its letter and `⇧` at once, and a keystroke is tallied against each
 separately** — the right key without Shift is the letter landed and Shift missed. Capitals are
@@ -195,7 +199,7 @@ generator in the `GENERATORS` table, which is typed over the kind names, so one 
 other does not compile.
 
 **Prose is the words lesson's connected half, near the end of the course** — it `needs` capitals
-and the full stop, so it starts at level 24 in english and 32 in russian, and then two lessons in
+and the full stop, so it starts at level 24 in english, 32 in russian and 29 in german, and then two lessons in
 five are prose, two words and one combinations. A lesson is a few of `learnPassages`
 (`constants/languages/<lang>/learnTexts.ts`), one thought in a line or two each, drawn by weak
 letter and focus the way words are — which is why they are short passages rather than one text a
@@ -237,10 +241,12 @@ it was on purpose; speed and accuracy are rates and do not mind, and the duratio
 about stamina, which is the point.
 
 **The vocabulary is `constants/languages/<lang>/learnWords.json`**, letters only: ~630 common
-english words, and ~1,500 russian ones, more because russian spells one word many ways — `дом`,
+english words, ~1,500 russian ones and ~2,650 german ones — the german without its nouns, which
+are marked words (above). russian's are more because it spells one word many ways — `дом`,
 `дома`, `доме` — and a lesson needs the forms as much as the words. The russian list writes ё
 wherever it belongs, so `ещё` and `её` wait for ё's level rather than appearing early as `еще`.
-Level one has only a dozen or so words in either (`e t a o i` and `о е а и н` spell very little),
+Level one has only a dozen or so words in english and russian (`e t a o i` and `о е а и н` spell
+very little; german's `e n r i s` spells forty-odd),
 and that is the floor of the design rather than a gap in the list. **Adding a language means a
 layout with a key for every unit, a word list, passages and exams, and a course**; `CLAUDE.md`'s Language data lists
 the places.
@@ -325,7 +331,7 @@ what was already written; see [the `typing-loop` skill](../typing-loop/SKILL.md)
 `content` / `source` / `language` and **no owner**: there is no `user_id`, no saved caret
 position and no `user_settings.text_selected_id`. Three check constraints on the table are
 the contract — `source` in `quotes | motivational | facts`, `language` in
-`english | russian`, and `char_length(content) between 100 and 200`. The bounds are what make
+one of `LANGUAGE_NAMES`, and `char_length(content) between 100 and 200`. The bounds are what make
 "save on completion" a sane rule, and `constants/texts.ts` names the same two numbers for the
 client.
 
@@ -362,8 +368,8 @@ three is persisted, exactly as in Learn.
 
 `npm run db-seed` fills the catalogue (`server/seed/catalogue.mts`), and **every row in it is
 prose somebody might be glad to have read** — quotes, motivational lines written for this app,
-and a page of things that are simply true and worth knowing: sixty rows across the two
-languages. That is a rule about the race as much as about practice, since the two modes draw on
+and a page of things that are simply true and worth knowing: 84 rows across the three
+languages, 36 of them english. That is a rule about the race as much as about practice, since the two modes draw on
 the same rows and a race is the one place a text is handed to somebody while other people watch
 them type it. There was a third source, **`random-words`**, generated out of `nouns.json` — and
 what it actually produced was `losing best bhva depicted michaud vancouver`: scraped proper
@@ -375,9 +381,11 @@ check — the delete is hand-written, for the reason `0002`'s is. Russian is wri
 translated, and carries only letters, commas and full stops, which is every mark both russian
 layouts have a key for.
 
-The seed's header says why it is a script rather than a migration, and why it refuses to run
-over a non-empty table without **`--replace`** — which is how a catalogue that has grown
-reaches a database holding the old one. Not the default because of what the delete costs:
+The seed's header says why it is a script rather than a migration, and why over a non-empty
+table it does only one thing without **`--replace`**: add the rows of a language the table has
+none of, which costs nothing, since no session points at a text that was not there. That is how
+a new language reaches a database holding the others. `--replace` is how a catalogue that has
+grown reaches one holding the old. Not the default because of what the delete costs:
 `text_id` is `on delete set null` in `typing_sessions` and `race_results`, so a past session
 keeps its keystrokes and forgets which text they were, and `pickText` then offers texts the
 visitor has already been through.

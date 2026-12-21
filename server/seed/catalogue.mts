@@ -2,9 +2,9 @@
 //
 // this is content rather than schema, so it is a script and not a migration — a migration would
 // mean a new one every time a text is added, and drizzle's journal is a poor place to keep
-// prose. it refuses to run over a catalogue that already has rows unless you say `--replace`:
-// `typing_sessions.text_id` points at these ids, and re-seeding on top would quietly rewrite
-// what a visitor has typed.
+// prose. over a catalogue that already has rows it only adds a language that has none, and
+// changes nothing else unless you say `--replace`: `typing_sessions.text_id` points at these ids,
+// and re-seeding on top would quietly rewrite what a visitor has typed.
 //
 // every row here is a sentence somebody might be glad to have read. that is the whole rule the
 // catalogue is written to, and it is a rule about the race as much as about practice: the two
@@ -242,7 +242,90 @@ const russian: Groups = {
   ],
 };
 
-const groupsFor: Record<LanguageName, Groups> = { english, russian };
+// german is written rather than translated too, and keeps to the same marks russian does —
+// letters, commas and full stops — though its layout has a key for more. the quotes are
+// proverbs, carried on a sentence further, as russian's are
+const german: Groups = {
+  quotes: [
+    'Übung macht den Meister. Das Sprichwort verschweigt nur, dass der Meister die meiste Zeit '
+    + 'gar nicht merkt, wie er einer wird.',
+
+    'Aller Anfang ist schwer, aber er ist auch der einzige Teil, den man nicht überspringen kann. '
+    + 'Wer ihn hinter sich hat, hat das Schwerste geschafft.',
+
+    'Steter Tropfen höhlt den Stein. Nicht durch Kraft, sondern weil er nie aufhört, und das ist '
+    + 'eine Fähigkeit, die jeder lernen kann.',
+
+    'Gut Ding will Weile haben. Was schnell entsteht, vergeht oft genauso schnell, und was langsam '
+    + 'wächst, hält meistens länger.',
+
+    'Rom wurde auch nicht an einem Tag erbaut. Aber an jedem einzelnen Tag hat jemand einen Stein '
+    + 'auf den anderen gesetzt.',
+
+    'Wer rastet, der rostet. Das gilt für Gelenke genauso wie für Finger, und für den Kopf '
+    + 'vielleicht am allermeisten.',
+
+    'Eile mit Weile. Wer zu schnell tippt, verbringt die gewonnene Zeit mit der Rücktaste und '
+    + 'kommt am Ende später an als alle anderen.',
+
+    'Ohne Fleiß kein Preis. Nur ist der Fleiß selten so anstrengend, wie man ihn sich vorher '
+    + 'ausmalt, sobald man einmal angefangen hat.',
+  ],
+
+  motivational: [
+    'Die Hände lernen, während du dich langweilst. Die langweilige Mitte einer Übung ist genau der '
+    + 'Teil, in dem die eigentliche Arbeit passiert.',
+
+    'Werde langsamer, bis die Fehler verschwinden, und bleib eine Weile dort. Ungenau Gelerntes '
+    + 'wird zur Gewohnheit, die man zweimal verlernen muss.',
+
+    'Schau auf den Bildschirm, nicht auf die Finger. Etwa eine Woche lang wird es schlechter, '
+    + 'danach besser, und genau darum geht es.',
+
+    'Ein schwieriger Buchstabe ist zehn leichte wert. Such die Taste, bei der du zögerst, und gib '
+    + 'ihr die Zeit, die du für die bekannten eingeplant hattest.',
+
+    'Am ersten Tag tippt niemand gut, und niemand tippt für immer schlecht. Zwischen diesen beiden '
+    + 'Sätzen liegen ein paar ganz gewöhnliche Abende.',
+
+    'Pausen gehören zum Training. Müde Hände lernen nichts, und ein kurzer Spaziergang hat schon '
+    + 'mehr Stillstand beendet als eine weitere Stunde Übung.',
+
+    'Der Tastatur ist egal, was du heute von ihr hältst. Setz dich hin, tipp einen Text sorgfältig '
+    + 'ab, und lass das für heute genug sein.',
+
+    'Zehn Minuten am Tag bringen mehr als zwei Stunden am Sonntag. Die Finger behalten kurze, '
+    + 'häufige Besuche besser als lange, seltene.',
+  ],
+
+  facts: [
+    'Honig enthält so wenig Wasser, dass Bakterien darin kaum überleben. Gut verschlossen hält er '
+    + 'sich jahrelang, ohne zu verderben.',
+
+    'Ein Oktopus hat drei Herzen und blaues Blut. Zwei Herzen pumpen das Blut durch die Kiemen, '
+    + 'das dritte versorgt den restlichen Körper.',
+
+    'Die Venus dreht sich so langsam um sich selbst, dass ein Tag dort länger dauert als ein ganzes '
+    + 'Jahr, also ein Umlauf um die Sonne.',
+
+    'Haie gab es schon, bevor es Bäume gab. Sie schwammen durch die Meere, lange bevor an Land der '
+    + 'erste Wald wuchs.',
+
+    'Bananen sind botanisch gesehen Beeren, Erdbeeren dagegen nicht. Die Botanik zieht ihre Grenzen '
+    + 'nach dem Aufbau der Frucht, nicht nach dem Geschmack.',
+
+    'Der Eiffelturm ist im Sommer einige Zentimeter höher als im Winter, weil sich sein Eisen in '
+    + 'der Wärme ausdehnt und in der Kälte wieder zusammenzieht.',
+
+    'Das Licht der Sonne braucht etwa acht Minuten bis zur Erde. Wer einen Sonnenuntergang '
+    + 'betrachtet, sieht also eine Sonne, die acht Minuten alt ist.',
+
+    'In der Schweiz schreibt man seit Jahrzehnten kein ß mehr. Dort steht Strasse statt Straße, '
+    + 'und das Schweizer Hochdeutsch kommt bestens ohne ihn aus.',
+  ],
+};
+
+const groupsFor: Record<LanguageName, Groups> = { english, russian, german };
 
 export const catalogue = (): Seed[] => LANGUAGE_NAMES.flatMap(
   language => TEXT_SOURCES.flatMap(
@@ -280,6 +363,22 @@ const seed = async () => {
   const replace = process.argv.includes('--replace');
 
   if (existing && !replace) {
+    // a language the catalogue has no rows in yet costs nothing to add: no session points at a
+    // text that does not exist. this is how a new language reaches a database that has the others
+    const there = new Set((await db.selectDistinct({ language: texts.language }).from(texts))
+      .map(({ language }) => language));
+    const added = rows.filter(({ language }) => !there.has(language));
+
+    if (added.length) {
+      await db.insert(texts).values(added);
+
+      // eslint-disable-next-line no-console
+      console.log(`added ${added.length} text(s) in ${[...new Set(added.map(({ language }) => language))].join(', ')}, `
+        + `and left the ${existing} already there as they were.`);
+
+      return;
+    }
+
     // eslint-disable-next-line no-console
     console.log(
       `texts already has ${existing} row(s) — nothing done. pass --replace to swap the catalogue `

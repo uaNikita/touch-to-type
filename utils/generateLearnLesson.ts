@@ -110,6 +110,12 @@ const DRESSING: Record<LanguageName, Record<string, number>> = {
   russian: {
     [CAPITALS]: 0.08, '.': 0.1, ',': 0.2, '?': 0.04,
   },
+  // german sets more commas than full stops too: 1.2 for every one over ten articles of the german
+  // wikipedia, 3.3 in Kafka's Die Verwandlung. half as many again is between the two. a capital
+  // here is only a sentence's start, since the nouns bring their own
+  german: {
+    [CAPITALS]: 0.08, '.': 0.1, ',': 0.15, '?': 0.04,
+  },
 };
 
 // the units a piece exercises — see `unitsOf`. kept, since every lesson asks it of the whole word

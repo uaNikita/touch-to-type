@@ -4,13 +4,14 @@ import type {
 
 import english from './english/index';
 import russian from './russian/index';
+import german from './german/index';
 
 // the corpora, flat and named. the keyboards come out of the same modules but as their
 // own list, tagged with the language they belong to — that tag is the only link between
 // a layout and the words a lesson for it is drawn from.
 //
 // the learn mode's words, combinations and texts are the only corpora anything reads now. russian
-// has no counted combinations, and the lessons make do without (see its index)
+// and german have no counted combinations, and the lessons make do without (see russian's index)
 export const languages: Language[] = [
   {
     name: 'english',
@@ -27,6 +28,13 @@ export const languages: Language[] = [
     learnPassages: russian.learnPassages,
     learnExams: russian.learnExams,
   },
+  {
+    name: 'german',
+    learnWords: german.learnWords,
+    learnMarkedWords: german.learnMarkedWords,
+    learnPassages: german.learnPassages,
+    learnExams: german.learnExams,
+  },
 ];
 
 export const keyboards: TaggedKeyboard[] = [
@@ -37,6 +45,10 @@ export const keyboards: TaggedKeyboard[] = [
   ...russian.keyboards.map(o => ({
     ...o,
     language: 'russian' as const,
+  })),
+  ...german.keyboards.map(o => ({
+    ...o,
+    language: 'german' as const,
   })),
 ];
 

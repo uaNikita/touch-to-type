@@ -1290,6 +1290,45 @@ describe('the russian course', () => {
   });
 });
 
+describe('the german course', () => {
+  const words = (level: number) => wordsForLetters('german', lettersForLevel(level, 'german'));
+  const levelOf = (unit: string) => COURSES.german.order.indexOf(unit) - INITIAL_LETTERS + 2;
+
+  it('has words to type at every level', () => {
+    _.range(1, COURSES.german.maxLevel + 1).forEach(level => {
+      expect(words(level).length, `level ${level}`).toBeGreaterThanOrEqual(10);
+    });
+  });
+
+  // a noun in lowercase is a word spelled wrong, so the nouns wait for Shift rather than being
+  // drilled wrong until then
+  it('keeps the nouns for Shift’s level, ß for its own, and the hyphenated words for the hyphen’s', () => {
+    expect(words(levelOf(CAPITALS) - 1).some(word => /\p{Lu}/u.test(word))).toBe(false);
+    expect(words(levelOf(CAPITALS))).toContain('Haus');
+    expect(words(levelOf('ß') - 1).some(word => word.includes('ß'))).toBe(false);
+    expect(words(levelOf('ß'))).toContain('groß');
+    expect(words(levelOf('-') - 1).some(word => word.includes('-'))).toBe(false);
+    expect(words(levelOf('-'))).toContain('E-Mail');
+  });
+
+  // more commas than full stops, though not russian's two for one
+  it('dresses its words in commas half as often again as in full stops', () => {
+    const letters = COURSES.german.order;
+    const mastery = letters.map(character => ({
+      character, typed: 200, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 100,
+    }));
+
+    const text = _.times(100, () => generateLearnLesson({
+      kind: 'words', language: 'german', keys: keysOf('german'), letters, mastery, maxChars: 315,
+    })).join(' ');
+
+    const count = (mark: string) => text.split(mark).length - 1;
+
+    expect(count(',') / count('.')).toBeGreaterThan(1.2);
+    expect(count(',') / count('.')).toBeLessThan(1.8);
+  });
+});
+
 // the clock is the session's identity as much as its start: `started_at` is what the upsert
 // keys on, so a run filed without one is filed nowhere, and two runs filed under a key that
 // moved between them are filed twice
@@ -1752,7 +1791,7 @@ describe('persisting an anonymous visitor', () => {
     // the lesson being typed and the tally behind it are the run in progress, and a run does
     // not survive the page. what has to outlive it is the level and the scores, in every course
     expect(Object.keys(stored.learn)).toStrictEqual(['progress']);
-    expect(Object.keys(stored.learn.progress).sort()).toStrictEqual(['english', 'russian']);
+    expect(Object.keys(stored.learn.progress).sort()).toStrictEqual(['english', 'german', 'russian']);
     expect(stored.learn.progress.english.level).toBe(1);
     expect(stored.learn.progress.english.letters)
       .toMatchObject([{ character: 'e', typed: 8, mistakes: 1 }]);

@@ -23,6 +23,7 @@ import {
   REACH_TARGET_MS,
   WEAK_ALLOWED,
   applyLesson,
+  capitalOf,
   examResult,
   isExamDue,
   isKnown,
@@ -98,20 +99,23 @@ describe.each(LANGUAGE_NAMES)('the %s curriculum', language => {
   });
 });
 
-describe('the two courses', () => {
+describe('the courses', () => {
   it('order each alphabet by frequency, and russian ends on ё', () => {
     expect(COURSES.english.alphabet.join('')).toBe('etaoinsrhdlucmfywgpbvkxjqz');
     expect(COURSES.russian.alphabet.join('')).toBe('оеаинтсрвлкмдпуяыьгзбчйхжшюцщэфъё');
+    expect(COURSES.german.alphabet.join('')).toBe('enristadhulgcmobfwkzvpüäöjßyxq');
   });
 
-  it('follow it with the marks each language sets, russian with no apostrophe', () => {
+  it('follow it with the marks each language sets, russian and german with no apostrophe', () => {
     expect(COURSES.english.marks).toStrictEqual([CAPITALS, '.', ',', '\'', '-', '?']);
     expect(COURSES.russian.marks).toStrictEqual([CAPITALS, ',', '.', '-', '?']);
+    expect(COURSES.german.marks).toStrictEqual([CAPITALS, ',', '.', '-', '?']);
   });
 
-  it('come to 28 levels in english and 34 in russian', () => {
+  it('come to 28 levels in english, 34 in russian and 31 in german', () => {
     expect([COURSES.english.maxLevel, COURSES.english.alphabetLevel]).toStrictEqual([28, 22]);
     expect([COURSES.russian.maxLevel, COURSES.russian.alphabetLevel]).toStrictEqual([34, 29]);
+    expect([COURSES.german.maxLevel, COURSES.german.alphabetLevel]).toStrictEqual([31, 26]);
   });
 
   // the marks are in both, and the progress of one must not unlock anything in the other
@@ -129,6 +133,13 @@ describe('the two courses', () => {
     expect(unitsOf('e')).toStrictEqual(['e']);
     expect(unitsOf('.')).toStrictEqual(['.']);
     expect(unitsOf('?')).toStrictEqual(['?']);
+    expect(unitsOf('Ä')).toStrictEqual(['ä', CAPITALS]);
+    expect(unitsOf('ß')).toStrictEqual(['ß']);
+  });
+
+  // ß in capitals is SS, two letters on one cap, and Shift on its key types ? anyway
+  it('draws a letter as its capital, and ß as itself', () => {
+    expect(['e', 'ё', 'ä', 'ß', '.'].map(capitalOf)).toStrictEqual(['E', 'Ё', 'Ä', 'ß', '.']);
   });
 });
 

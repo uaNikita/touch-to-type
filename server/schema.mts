@@ -72,7 +72,7 @@ export const texts = pgTable('texts', {
   language: text('language').$type<LanguageName>().notNull(),
 }, table => [
   check('texts_source', sql`${table.source} in ('quotes', 'motivational', 'facts')`),
-  check('texts_language', sql`${table.language} in ('english', 'russian')`),
+  check('texts_language', oneOf(table.language, LANGUAGE_NAMES)),
   // the bounds the mode is built around, kept here rather than in the seed's good
   // intentions. constants/texts.ts names the same two numbers for the client
   check('texts_content_length', sql`char_length(${table.content}) between 100 and 200`),
@@ -214,7 +214,7 @@ export const learnProgress = pgTable('learn_progress', {
 // constants/learn.ts owns that arithmetic and both halves of the app run it: the server
 // applies it here, the browser applies it optimistically. this table is the truth.
 //
-// the language is part of the key because the marks are in both courses: a comma typed on the
+// the language is part of the key because the marks are in every course: a comma typed on the
 // russian layout is another key, and another finger, from the english one
 export const learnLetters = pgTable('learn_letters', {
   userId: userId(),

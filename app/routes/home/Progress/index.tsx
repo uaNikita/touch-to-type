@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import {
   CAPITALS, COURSES, MARK_IDS, MASTERY_SAMPLES, MASTERY_THRESHOLD, REACH_TARGET_MS,
-  lettersForLevel, nextLetter, takesShift,
+  capitalOf, lettersForLevel, nextLetter, takesShift,
 } from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
 import type { LanguageName } from 'constants/languages/types';
@@ -84,7 +84,7 @@ const Card = ({
           name is, since the cap leaves it out, and `⇧` alone could be the key rather than the
           capitals it stands for */}
         <span>
-          <span aria-hidden="true">{character.toUpperCase()}</span>
+          <span aria-hidden="true">{capitalOf(character)}</span>
           {mark && <span className={styles.label}>{` ${t(`marks.${mark}`)}`}</span>}
         </span>
         {aside}

@@ -13,7 +13,7 @@
 // language by a client and had to check it. a race picks its own language now — see
 // `RACE_LANGUAGE` — and the guard went with the argument rather than being left for a caller
 // that might turn up
-export const LANGUAGE_NAMES = ['english', 'russian'] as const;
+export const LANGUAGE_NAMES = ['english', 'russian', 'german'] as const;
 
 export type LanguageName = typeof LANGUAGE_NAMES[number];
 
@@ -23,11 +23,12 @@ export type LanguageName = typeof LANGUAGE_NAMES[number];
 // this list does not know about is a compile error rather than a value nothing will resolve.
 //
 // `english` is QWERTY and `russian` is ЙЦУКЕН as Windows has it: the names are stored values and
-// were written before either language had a second layout. every layout but the typewriter one is
-// generated from the system's own, as unicode's CLDR records it, onto the same 54 keys — which is
-// what lets the board on screen, the hands and the home keys find their places by position
+// were written before either language had a second layout. every layout but the typewriter one and
+// `german` (QWERTZ, written out by hand from the windows layout) is generated from the system's
+// own, as unicode's CLDR records it — all of them onto the same 54 keys, which is what lets the
+// board on screen, the hands and the home keys find their places by position
 export const KEYBOARD_NAMES = [
-  'english', 'dvorak', 'colemak', 'russian', 'russianMac', 'russianTypewriter',
+  'english', 'dvorak', 'colemak', 'russian', 'russianMac', 'russianTypewriter', 'german',
 ] as const;
 
 export type KeyboardName = typeof KEYBOARD_NAMES[number];

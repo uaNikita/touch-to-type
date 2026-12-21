@@ -336,6 +336,7 @@ export const defaults: DefaultState = {
     progress: {
       english: { level: 1, letters: [], finished: false },
       russian: { level: 1, letters: [], finished: false },
+      german: { level: 1, letters: [], finished: false },
     },
 
     lesson: {

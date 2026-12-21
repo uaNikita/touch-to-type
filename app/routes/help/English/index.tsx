@@ -133,7 +133,18 @@ const English = () => {
           its place — and five more follow: capitals, the comma, the full stop, the hyphen and
           the question mark. The comma comes first because Russian sets about two for every full
           stop, and there is no apostrophe because Russian has no use for one. Thirty-four levels
-          in all. The two courses keep their progress apart, so switching layouts picks each one
+          in all.
+        </p>
+
+        <p>
+          <strong>On a German layout it is a German course.</strong> Level one is{' '}
+          <b>e n r i s</b>, and the alphabet takes twenty-six levels, the umlauts and <b>ß</b>{' '}
+          among them, ending on <b>q</b>. The same five marks follow, in the same order as in
+          Russian: German sets more commas than full stops too, and hardly ever an apostrophe.
+          Capitals matter more here than anywhere else, because every German noun takes one — so
+          the nouns wait for the capitals’ level rather than being typed wrong in lowercase until
+          then, and the lessons before it are verbs, adjectives and the small words. Thirty-one
+          levels in all. Each course keeps its own progress, so switching layouts picks each one
           up where you left it.
         </p>
 
@@ -150,7 +161,8 @@ const English = () => {
           <strong>About one lesson in three is combinations instead.</strong>
           {' '}
           These are the joins the language leans on most — <b>er</b>, <b>th</b>, <b>ing</b> in
-          English, <b>ст</b>, <b>но</b>, <b>про</b> in Russian — and the ones where a single
+          English, <b>ст</b>, <b>но</b>, <b>про</b> in Russian, <b>ch</b>, <b>ei</b>, <b>sch</b>{' '}
+          in German — and the ones where a single
           finger has to move twice, like <b>ed</b> or <b>un</b>, each typed four times running and
           then again later on. Nothing in them is a word, and that is on purpose: fast typing is
           made of joins like these, and words only meet them in passing. Which kind comes next is
@@ -304,9 +316,9 @@ const English = () => {
         <p>
           Signed in, the catalogue remembers where you have been: you won’t be handed a passage you
           have already typed until you have been through all of them, and then it starts the round
-          over rather than telling you it has run out. Switch your layout to Russian and the texts
-          follow: written in Russian rather than translated, and using only the letters, commas
-          and full stops every Russian layout here has a key for.
+          over rather than telling you it has run out. Switch your layout to Russian or German and
+          the texts follow: written in that language rather than translated, and using only
+          letters, commas and full stops, which every layout here has a key for.
         </p>
 
         <p>
@@ -501,7 +513,8 @@ const English = () => {
         <li>
           <strong>Beside the keyboard.</strong> Which language you type in, and on which layout:
           QWERTY, Dvorak or Colemak for English; ЙЦУКЕН as Windows or a Mac has it, or the
-          typewriter arrangement, for Russian. Set the same one in your system. Then which
+          typewriter arrangement, for Russian; QWERTZ for German. Set the same one in your system.
+          Then which
           of four drawings the board wears: flat keys,
           moulded keycaps, underlines with no key at all, or warm for your left hand and cool for
           your right. The first three colour a key by the finger that reaches it; the last by

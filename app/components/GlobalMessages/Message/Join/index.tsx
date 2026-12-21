@@ -1,3 +1,5 @@
+import { capitalOf } from 'constants/learn';
+
 import styles from './join.module.scss';
 
 // the sizes are the drawing's own, in px like the keyboard's
@@ -11,7 +13,7 @@ const EDGE = 1;
 // order they are typed, as many times as the lesson asks for it. the sentence beside it says what
 // it is, so it is hidden from a screen reader
 const Join = ({ letters }: { letters: string }) => {
-  const caps = [...letters.toUpperCase()];
+  const caps = [...letters].map(capitalOf);
   const width = caps.length * CAP + (caps.length - 1) * GAP + 2 * EDGE;
   const height = TOP + CAP + TRAVEL + EDGE;
 

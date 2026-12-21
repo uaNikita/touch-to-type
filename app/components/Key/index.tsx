@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef } from 'react';
 
+import { capitalOf } from 'constants/learn';
 import type { KeyType } from 'constants/languages/types';
 
 interface KeyProps extends ComponentPropsWithoutRef<'span'> {
@@ -32,7 +33,7 @@ const Key = (props: KeyProps) => {
             {shiftChar}
           </span>
         )}
-        {type === 'letter' ? char.toUpperCase() : char}
+        {type === 'letter' ? capitalOf(char) : char}
       </span>
       {children}
     </span>
