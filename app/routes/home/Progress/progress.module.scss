@@ -24,7 +24,6 @@
   font-size: var(--tt-text-xs);
   line-height: 1.4;
   text-align: center;
-  text-transform: uppercase;
   color: var(--tt-ink);
   font-feature-settings: 'tnum';
   transition: background-color .2s linear, border-color .2s linear, color .2s linear;
@@ -93,7 +92,7 @@
 }
 
 // drawn the way a drop-down is: the ground, a hairline and the shared shadow. it resets what the
-// cap sets on itself — the capitals, the centring, and the letter's colour worked out of the fill
+// cap sets on itself — the centring and the letter's colour worked out of the fill
 .letter:hover .card {
   top: calc(100% + 6px);
   left: 50%;
@@ -115,7 +114,6 @@
   line-height: 1.5;
   color: var(--tt-ink);
   text-align: left;
-  text-transform: none;
 }
 
 // the row starts close to the window's edge, and centred under its first caps the card would hang

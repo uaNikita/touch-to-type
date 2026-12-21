@@ -204,7 +204,7 @@ const Card = ({
                           [styles.open]: open.includes(key) && !opened.includes(key),
                         })}
                       >
-                        {key}
+                        {capitalOf(key)}
                       </span>
                     )
                     : <span key={id} className={styles.key} />))}

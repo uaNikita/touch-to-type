@@ -23,7 +23,10 @@ const Key = (props: KeyProps) => {
     ...rest
   } = props;
 
-  const shifted = type === 'number' || type === 'non-alphanumeric';
+  // a letter's Shift is its capital, which goes without saying — unless it is not one: on QWERTZ
+  // the ß key gives a question mark
+  const shifted = type === 'number' || type === 'non-alphanumeric'
+    || (type === 'letter' && shiftChar !== undefined && shiftChar !== capitalOf(char));
 
   return (
     <span {...rest}>

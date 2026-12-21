@@ -46,10 +46,11 @@ const noteFor = (t: TFunction, {
   return null;
 };
 
-// what the cap itself says. a letter is read out as it is; a mark's glyph would be read as a glyph
-// — `⇧` as an arrow — so it is hidden from a screen reader, and the card under it names the mark
+// what the cap itself says. a letter is read out as it is, by its capital — written rather than
+// left to `text-transform`, which makes ß an SS; a mark's glyph would be read as a glyph — `⇧` as
+// an arrow — so it is hidden from a screen reader, and the card under it names the mark
 const face = (character: string) => (
-  MARK_IDS[character] ? <span aria-hidden="true">{character}</span> : character
+  MARK_IDS[character] ? <span aria-hidden="true">{character}</span> : capitalOf(character)
 );
 
 const timeOf = (t: TFunction, { timed, ms }: LetterMastery, shifted: boolean) => {
