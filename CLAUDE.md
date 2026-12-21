@@ -473,7 +473,8 @@ and the chain that gets it there has three links:
    - builds initial state with `mergeState` (`utils/index.ts`), merging `defaults` ←
      the page's language's layout (`DEFAULT_KEYBOARD` in `constants/i18n`, so a first visit to
      `/ru` opens on the russian board and course) ←
-     `tt_anonymous_state` (LZString-compressed JSON of anonymous user state). Arrays replace
+     `tt_anonymous_state` (LZString-compressed JSON of anonymous user state, *without* the letter
+     scores — see below). Arrays replace
      rather than merge. The leading `{}` in `objectsToMerge` is what keeps the store from
      *being* `defaults` when nothing overrides it. **The cookie is read through `decode` in
      `utils/anonymousState.ts`, and so is the browser's own read** — a value that arrives from
@@ -527,7 +528,7 @@ reading a field of `null` and answers 500. The markup is otherwise identical, so
 route-by-route check catches it. **Nothing may write to the store during a
 render** — that is what retired the hand-rolled `useSyncExternalStoreWithSelector` this replaced.
 
-Anonymous users persist state in one cookie (`utils/anonymousState.ts`); authenticated users
+Anonymous users persist state in the browser (`utils/anonymousState.ts`); authenticated users
 persist to postgres. `processAction(saveToClient, saveToServer)` in `store/slices/main.ts` is the
 fork — use it for anything persisted.
 
@@ -544,25 +545,33 @@ side — the real protocol in the browser, `req.secure` on the server — rather
 so an http deployment can never be handed a cookie the browser refuses to store. That is also
 why `app.mts` sets `trust proxy`: without it `req.secure` reports the hop, not the visitor.
 
-The compression is not optional either, and nor is the shape. With every Learn course finished
-— 32 units of english, 38 of russian, 35 of german — the letters as objects are ~10.8 kB of
-JSON and ~4.3 kB compressed, past the ~4 kB a browser will store; `encodeURIComponent` alone
-would be far past it, and base64 too. **So the cookie writes each letter as a row** —
-`[character, typed, mistakes, accuracy, timed, ms]`, without `mastery`, which `rescore` works
-out again on every read — and three courses are ~2.7 kB. `packed` and `unpacked` in
-`utils/anonymousState.ts` are the two directions, and a cookie of objects from before still
-reads. **For one release the rows are written only where the objects would not fit** (`encoded`):
-a tab opened before the deploy runs the version that reads a row as a broken letter, and it
-writes the cookie back without any. Once no such tab can be left, `set` writes `packed` alone —
-and from then on, rolling back past the rows costs every anonymous visitor their letter scores.
-`accuracy` is kept to four places (`constants/learn.ts`) for the same reason. **Five
-courses come to ~3.9 kB**, so a sixth language, or another field per letter, needs another way
-to keep them — a cookie per course is the obvious one — and measuring first.
+**An anonymous visitor's state is in two places, split by what a render needs.** The cookie
+carries the settings, each course's `level` and `finished`, and the advice's count `learn.tip` —
+a few hundred bytes however many languages there are. The letter scores are in local storage
+under `tt_anonymous_letters` (`LETTERS`), because they grow with every course: three finished
+courses were ~4.3 kB compressed, past the ~4 kB a browser will store. `set` splits the state and
+`get` joins it, so nothing outside the module knows there are two, and the stored letters go
+through `decode`'s checks as the cookie's do.
+
+What it costs is the render, which cannot read local storage. **The server deals an anonymous
+visitor's first lesson without the scores**, and `restoreLetters` (`store/bootstrap.ts`) puts
+them in the store from `app/root.tsx`'s effect once the page has hydrated — not before, since the
+first render must be the server's markup. So the caps take their colours a moment after load, the
+first lesson is not weighted towards weak letters, and the exam is never the first lesson; from
+the second on, all of it is as before. **`learn.tip` is in the cookie for exactly this reason**:
+`tipFor` guesses it from the scores, and without them every sitting opened on the first piece of
+advice and moved a moment later. A signed-in visitor's scores come with the page, and
+`restoreLetters` clears what the browser still keeps from before the sign-in.
+
+The cookie is compressed, since `encodeURIComponent` alone would inflate it; a cookie from before
+the split carries its letters, which `get` takes ahead of storage — only an older version wrote
+them, so they are the newer copy — and one release wrote them as rows
+(`[character, typed, mistakes, accuracy, timed, ms]`), which `unpacked` still reads.
+`accuracy` is kept to four places (`constants/learn.ts`), which was for the cookie's sake.
 
 **There is exactly one thing the two halves do not both do, and it is the statistic.**
 `processAddStatistic` passes a no-op as its client half: a session goes to the server or nowhere.
-Nothing an anonymous visitor keeps is collected, and what they do keep fits in the cookie by
-construction.
+Nothing an anonymous visitor keeps is collected, and what they do keep stays in the browser.
 
 **`processAction` and `requestJSON` both do nothing when `import.meta.env.SSR`, and that is
 load-bearing.** `init()` runs during SSR and generates a lesson, which goes through
@@ -1288,7 +1297,7 @@ the two palettes, and has no gear.
   each language's letter order, the thresholds and the pure functions over them. The server persists
   what `applyLesson` returns and the browser applies the same call optimistically, so the letter
   caps recolour with the keystroke that finished the lesson and an anonymous visitor gets the
-  same arithmetic against their cookie. Two implementations would be two to keep in step, which
+  same arithmetic against what their browser keeps. Two implementations would be two to keep in step, which
   is why `constants/learn.test.ts` exists.
 - **Lessons are generated in the browser, and progress is decided on the server.** A lesson is a
   rendering decision and needs no round trip; what a lesson was *worth* is a conclusion, and a

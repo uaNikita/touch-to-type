@@ -113,9 +113,11 @@ export const LESSON_LETTERS = FIRST_CHARS * 0.8;
 // waits for every letter, so a lesson lands the same letters whatever it cost. after that it
 // moves one per lesson, so no tip comes round again until every other one has.
 //
-// a stored count would be exact, and would cost a column, a cookie field and a line on /privacy.
-// one either side was not worth that. every course counts, since the advice is about typing
-// rather than about a language
+// a stored count would be exact, and would cost a column and a line on /privacy; one either side
+// was not worth that. an anonymous visitor's count is in the cookie all the same, because their
+// letters are not (utils/anonymousState.ts): the render would have opened every sitting on the
+// first tip, and the browser then moved it a moment later. every course counts, since the advice
+// is about typing rather than about a language
 export const tipFor = ({ tip, progress }: LearnState): number => tip ?? Math.floor(
   _.sumBy(
     Object.values(progress).flatMap(({ letters }) => letters),
@@ -334,7 +336,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     core().clearSessionStatistic();
 
     const saved = core().processAction(
-      () => anonymousState.path('learn', _.pick(core().learn, ['progress'])),
+      () => anonymousState.path('learn', _.pick(core().learn, ['progress', 'tip'])),
       () => core().fetchJSON('/api/learn', { body: { language, letters: tally, exam } })
         .then(response => {
           // ok says the status was a 2xx, not that a body came back in the shape this reads.

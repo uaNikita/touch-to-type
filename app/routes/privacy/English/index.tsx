@@ -29,9 +29,10 @@ export const sections: Section[] = [
 //
 // **every claim here is checkable against the schema**, and that is the rule for editing it:
 // the list of what an account carries is server/schema.mts and server/authSchema.mts read out
-// loud, the cookies are constants/cookies.ts, and the race paragraph is what RacerView actually
-// carries. add a column that holds something about a person and this page is part of the change
-// — in every language it is written in
+// loud, the cookies are constants/cookies.ts and local storage is `LETTERS` in
+// utils/anonymousState.ts, and the race paragraph is what RacerView actually carries. add a
+// column that holds something about a person and this page is part of the change — in every
+// language it is written in
 const English = ({ controller, analytics, changed }: PrivacyProps) => (
   <section className={`prose ${styles.page}`}>
     <h1 id="top">What this app knows about you</h1>
@@ -47,12 +48,13 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
 
     <p>
       Nothing you type reaches the server. Your settings and your progress through Learn — the
-      level in each language, whether its exam is passed, and a score for each letter — are
-      compressed into a cookie in this browser called <code>tt_anonymous_state</code>, and it
-      lasts a year. A second
-      one, <code>tt_anonymous_id</code>, is a random string whose only job is to let a race tell
-      you apart from the other people in it. Neither is a login and neither says who you are:
-      anyone can write their own.
+      level in each language, whether its exam is passed, and how far through the advice you
+      are — are compressed into a cookie in this browser called <code>tt_anonymous_state</code>,
+      and it lasts a year. The score for each letter is kept beside it, in this browser’s local
+      storage under <code>tt_anonymous_letters</code>: there is more of it than a cookie holds,
+      and the server never needs it. A second cookie, <code>tt_anonymous_id</code>, is a random
+      string whose only job is to let a race tell you apart from the other people in it. None of
+      this is a login and none of it says who you are: anyone can write their own.
     </p>
 
     <p>
@@ -168,7 +170,9 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
       Three, and not one of them is for tracking. Signed in, you carry better-auth’s session
       cookie, which is <code>httpOnly</code>, so script on the page cannot read it. Signed out,
       you carry the two named above. All three are what makes the app work at all, which is why
-      there is no cookie banner on this site: consent is for the cookies that are not.
+      there is no cookie banner on this site: consent is for the cookies that are not. The letter
+      scores in local storage are the same kind of thing — they stay in this browser, and nothing
+      reads them but the page.
     </p>
 
     <h2 id="deleting">Getting a copy, or getting rid of it</h2>
@@ -177,7 +181,7 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
       Delete the account on <Link to="/settings/account">your account page</Link> and everything
       above goes with it in the same moment — settings, progress, every session, every keystroke
       tally, every race. There is no archive and no thirty-day grace period. Without an account,
-      clearing this browser’s cookies is the same thing.
+      clearing this browser’s cookies and site data for this site is the same thing.
     </p>
 
     <p>

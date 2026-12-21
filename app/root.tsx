@@ -12,6 +12,7 @@ import getConfig from '../server/config.mts';
 import preloadedState from '../server/loadContext.mts';
 
 import { createAppStore } from 'store';
+import { restoreLetters } from 'store/bootstrap';
 import { StoreContext, useSelector } from 'store/react';
 
 import GlobalMessageTransitionGroup from 'components/GlobalMessages';
@@ -108,6 +109,10 @@ const Root = ({ loaderData }: Route.ComponentProps) => {
   // one store for the life of the page. the server serialised it into the loader data, and now
   // that the state is plain objects it survives the round trip as written
   const [store] = useState(() => createAppStore(loaderData.state));
+
+  // in an effect, after the page has hydrated: the scores change what the caps draw, and the
+  // first render has to be the markup the server sent
+  useEffect(() => restoreLetters(store), [store]);
 
   return (
     <StoreContext value={store}>

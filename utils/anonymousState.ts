@@ -1,14 +1,17 @@
-// an anonymous visitor's state, and now the whole of it — small enough to ride on every
-// request, which is what lets the server hydrate the store from it before the first byte.
-// tempLocalStorage held whatever was too big for that, and what it held was the statistic;
-// the page that drew it is behind an account now, so nothing is left on the other side
+// an anonymous visitor's state, kept in two places by what the server needs of it. the cookie
+// rides on every request, which is what lets the server hydrate the store from it before the
+// first byte: the settings, each course's level and whether its exam is passed, and where the
+// advice has got to — a few hundred bytes however many languages there are. the letter scores
+// are local storage's (`LETTERS`), because they grow with every course and a render can do
+// without them: the lesson the server deals is not weighted by them, and the browser puts them
+// back once the page is its own (`restoreLetters` in store/bootstrap.ts).
 //
-// compressed rather than plain, because it does not otherwise fit: uri-encoding json inflates it
-// far past the 4 kB a browser stores. and a letter is read as a row as well as an object (see
-// `packed`): with three learn courses finished the objects came to ~4.3 kB compressed, and the
-// rows to ~2.7. five courses are ~3.9 kB, so a sixth language needs another way to keep them —
-// a cookie per course, say. for now the rows are written only where the objects would not fit —
-// see `encoded` for why
+// they were in the cookie, and three finished courses came to ~4.3 kB compressed, past the 4 kB
+// a browser stores; a cookie per course would have bought a few languages more, at a cost on
+// every request the page makes. `get` and `set` still speak of the whole state, so nothing
+// outside this module knows there are two.
+//
+// the cookie is compressed rather than plain, because uri-encoding json inflates it
 
 import Cookies from 'js-cookie';
 import LZString from 'lz-string';
@@ -25,14 +28,19 @@ import type { LetterMastery } from 'constants/learn';
 // handed, and the store is what knows the shape
 type TempState = Record<string, unknown>;
 
-// what the app writes into the cookie, and so all a cookie is allowed to bring back: the
-// settings, and the learn progress in every course
+// what the app writes, and so all the two places are allowed to bring back: the settings, the
+// learn progress in every course, and the advice's count. that count is a number once a lesson
+// is finished, where `defaults` holds null for not counted yet, so the shape says so itself
 const WRITTEN = {
   user: _.pick(defaults.user, [
     'keyboard', 'theme', 'lightPalette', 'darkPalette', 'metronome', 'line', 'keypad',
   ]),
-  learn: _.pick(defaults.learn, ['progress']),
+  learn: { ..._.pick(defaults.learn, ['progress']), tip: 0 },
 };
+
+// the local storage key the letter scores are kept under, as `{ [language]: letters }`. never
+// read by the server, which is why it is here rather than in constants/cookies.ts
+export const LETTERS = 'tt_anonymous_letters';
 
 // learn had one course before it had one per language, and a cookie written then holds that
 // course's level and letters straight under `learn`. they were english's, so that is where they
@@ -54,32 +62,36 @@ const coursesIn = (state: TempState) => Object.values(
   ((state.learn as TempState | undefined)?.progress ?? {}) as Record<string, TempState>,
 );
 
-// a letter's fields in the order its row lists them. `mastery` is not among them: `rescore` works
-// it out again on every read anyway, so writing it down only cost room
-const LETTER_FIELDS = ['character', 'typed', 'mistakes', 'accuracy', 'timed', 'ms'] as const;
+// the letter scores local storage keeps, put back on the courses the cookie holds. a course the
+// cookie still carries letters for keeps those: only a version from before the split wrote them
+// there, and a tab still running it wrote them later than anything here. a course the cookie does
+// not hold has no level to go with its letters, so they are left out — the cookie is the anchor
+const withLetters = (state: TempState, stored: unknown): TempState => {
+  const progress = (state.learn as TempState | undefined)?.progress;
 
-// the letters as rows, which is what the cookie is written in where the objects do not fit (see
-// `encoded`) — the field names, repeated for every letter of every course, were most of the size
-const packed = (state: TempState): TempState => {
-  const learn = state.learn as TempState | undefined;
-
-  if (!_.isPlainObject(learn?.progress)) {
+  if (!_.isPlainObject(stored) || !_.isPlainObject(progress)) {
     return state;
   }
 
-  const progress = _.mapValues(learn!.progress as Record<string, TempState>, course => ({
-    ...course,
-    letters: (course.letters as LetterMastery[] | undefined)?.map(
-      letter => LETTER_FIELDS.map(field => letter[field]),
-    ),
-  }));
+  _.forEach(progress as Record<string, unknown>, (course, language) => {
+    const letters = (stored as Record<string, unknown>)[language];
 
-  return { ...state, learn: { ...learn, progress } };
+    if (_.isPlainObject(course) && !('letters' in (course as object)) && letters !== undefined) {
+      (course as TempState).letters = letters;
+    }
+  });
+
+  return state;
 };
 
-// rows back into letters, before anything checks them. a cookie written before the rows holds
-// objects, which pass through as they are. a letter saved before the reach was timed has no pair,
-// which a row writes as nulls, and those are dropped so that it reads as it did
+// a letter's fields in the order a row lists them, `mastery` left out since `rescore` works it out
+// again on every read. one release wrote the cookie's letters as rows where the objects would not
+// have fitted, and a cookie it wrote still reads
+const LETTER_FIELDS = ['character', 'typed', 'mistakes', 'accuracy', 'timed', 'ms'] as const;
+
+// rows back into letters, before anything checks them; objects pass through as they are. a letter
+// saved before the reach was timed has no pair, which a row writes as nulls, and those are dropped
+// so that it reads as it did
 const unpacked = (state: TempState): TempState => {
   const progress = (state.learn as TempState | null | undefined)?.progress;
 
@@ -177,61 +189,98 @@ const current = (state: TempState): TempState => {
   return state;
 };
 
-// what the cookie decompresses to, or null for anything that is not a json object. **a cookie
-// this module did not write is a visitor's own to send**, so nothing that reads one may throw:
-// it arrives on every request and with every save, and three things can go wrong. LZString
-// answers null for a string it did not compress, and `JSON.parse(null)` is `null` rather than
-// an error — which is the quiet one, since `_.set(null, …)` then does nothing and the visitor
-// silently stops keeping their settings for good. JSON.parse throws on a string it did not
-// write. and a cookie holding a bare number or an array is not something a slice spreads out of.
-// past that, a branch of the wrong shape is dropped and the rest kept — see `fit`.
+// what the cookie decompresses to, with the letters local storage kept put back on it, or null for
+// anything that is not a json object. **a cookie this module did not write is a visitor's own to
+// send**, so nothing that reads one may throw: it arrives on every request and with every save,
+// and three things can go wrong. LZString answers null for a string it did not compress, and
+// `JSON.parse(null)` is `null` rather than an error — which is the quiet one, since
+// `_.set(null, …)` then does nothing and the visitor silently stops keeping their settings for
+// good. JSON.parse throws on a string it did not write. and a cookie holding a bare number or an
+// array is not something a slice spreads out of. past that, a branch of the wrong shape is dropped
+// and the rest kept — see `fit` — and the stored letters go through the same checks as the
+// cookie's would.
 //
 // exported because the server reads the same cookie during hydration, and two readers of one
-// value that disagreed about what a bad one means is exactly the bug this is
-export const decode = (compressed: string): TempState | null => {
+// value that disagreed about what a bad one means is exactly the bug this is. the server has no
+// local storage, so it passes no letters
+export const decode = (compressed: string, letters?: unknown): TempState | null => {
   try {
     const json = LZString.decompressFromEncodedURIComponent(compressed);
     const state: unknown = json && JSON.parse(json);
 
-    return state && typeof state === 'object' && !Array.isArray(state)
-      ? current(sane(fit(unpacked(upgraded(state as TempState)), WRITTEN) as TempState))
-      : null;
+    if (!state || typeof state !== 'object' || Array.isArray(state)) {
+      return null;
+    }
+
+    const read = unpacked(withLetters(upgraded(state as TempState), letters));
+
+    return current(sane(fit(read, WRITTEN) as TempState));
   }
   catch {
     return null;
   }
 };
 
+// local storage can be switched off, or full, and then either call throws. what it would have held
+// is lost and nothing else is: the levels are in the cookie, and a lesson earns the scores again
+const storedLetters = (): unknown => {
+  try {
+    const json = window.localStorage.getItem(LETTERS);
+
+    return json && JSON.parse(json);
+  }
+  catch {
+    return null;
+  }
+};
+
+const storeLetters = (letters: Record<string, unknown>) => {
+  try {
+    if (_.isEmpty(letters)) {
+      window.localStorage.removeItem(LETTERS);
+    }
+    else {
+      window.localStorage.setItem(LETTERS, JSON.stringify(letters));
+    }
+  }
+  catch {
+    // see `storedLetters`
+  }
+};
+
 const get = (): TempState => {
   const compressed = Cookies.get(ANONYMOUS_STATE);
 
-  return (compressed && decode(compressed)) || {};
+  return (compressed && decode(compressed, storedLetters())) || {};
 };
 
-// what a browser keeps of a cookie's name and value together. a longer one is dropped, silently
-const COOKIE_BYTES = 4096;
-
-// the letters are still written as objects, as the version before the rows wrote them, because a
-// tab opened before the deploy runs that version: it reads a row as a broken letter, drops it, and
-// writes the cookie back without any. rows only where the objects would not be kept anyway. once
-// this has been live long enough that no such tab is left, write `packed` alone
-const encoded = (state: TempState) => {
-  const objects = LZString.compressToEncodedURIComponent(JSON.stringify(state));
-
-  return ANONYMOUS_STATE.length + 1 + objects.length <= COOKIE_BYTES
-    ? objects
-    : LZString.compressToEncodedURIComponent(JSON.stringify(packed(state)));
-};
-
+// the state split between the two places: every course's letters to local storage, and the rest,
+// the course without them, to the cookie. both are written every time, so they cannot drift apart
 const set = (state: TempState) => {
-  Cookies.set(ANONYMOUS_STATE, encoded(state), browserAttributes());
+  const learn = state.learn as TempState | undefined;
+  const progress = (learn?.progress ?? {}) as Record<string, TempState>;
+
+  const cookie = learn?.progress
+    ? { ...state, learn: { ...learn, progress: _.mapValues(progress, course => _.omit(course, 'letters')) } }
+    : state;
+
+  Cookies.set(
+    ANONYMOUS_STATE,
+    LZString.compressToEncodedURIComponent(JSON.stringify(cookie)),
+    browserAttributes(),
+  );
+
+  storeLetters(_.omitBy(_.mapValues(progress, course => course.letters), _.isUndefined));
 };
 
 const path = (pathToProp: string, val: unknown) => set(_.set(get(), pathToProp, val));
 
 const assign = (objToExtend: TempState) => set(_.merge(get(), objToExtend));
 
-const clear = () => Cookies.remove(ANONYMOUS_STATE);
+const clear = () => {
+  Cookies.remove(ANONYMOUS_STATE);
+  storeLetters({});
+};
 
 export default {
   get,

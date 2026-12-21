@@ -1,10 +1,12 @@
+import _ from 'lodash';
 import type { StoreApi } from 'zustand/vanilla';
 
 import { newAnonymousId } from 'constants/cookies';
 import { DEFAULT_KEYBOARD } from 'constants/i18n';
 import { anonymousState } from 'utils';
 import { localeOf } from 'utils/locale';
-import type { KeyboardName } from 'constants/languages/types';
+import type { KeyboardName, LanguageName } from 'constants/languages/types';
+import type { ProgressByLanguage } from 'constants/learn';
 
 import { actionsFor } from './actions';
 import { createLearnActions } from './slices/modes/learn';
@@ -80,9 +82,37 @@ export const changeKeyboard = (store: StoreApi<Store>, keyboard: KeyboardName) =
   actionsFor(store, createPracticeActions).clearState();
 };
 
-// everything the visitor holds, gone: the anonymous id, the cookie their settings live in, and
-// every slice's state. `race` is deliberately absent, as it was when this was an action — a
-// live socket and the race behind it are not the sign-out's to end
+// an anonymous visitor's letter scores are in local storage rather than in the cookie, so no
+// render could read them: the lesson the server dealt stands as it was dealt, and the scores come
+// in here, once the page is the browser's — the caps take their colours, and the next lesson is
+// drawn by them. a signed-in visitor's came with the page, and whatever this browser still keeps
+// from before the sign-in is a stale copy, which goes as the server's copy of the cookie did
+export const restoreLetters = (store: StoreApi<Store>) => {
+  if (store.getState().user.email) {
+    anonymousState.clear();
+
+    return;
+  }
+
+  const { learn } = anonymousState.get() as { learn?: { progress?: Partial<ProgressByLanguage> } };
+  const kept = learn?.progress;
+
+  if (!kept) {
+    return;
+  }
+
+  const { progress } = store.getState().learn;
+
+  actionsFor(store, createLearnActions).setProgress(_.mapValues(progress, (course, language) => {
+    const saved = kept[language as LanguageName];
+
+    return saved?.letters ? { ...course, ...saved } : course;
+  }));
+};
+
+// everything the visitor holds, gone: the anonymous id, the cookie their settings live in and the
+// storage their letter scores do, and every slice's state. `race` is deliberately absent, as it
+// was when this was an action — a live socket and the race behind it are not the sign-out's to end
 export const clearAppData = (store: StoreApi<Store>) => {
   anonymousState.clear();
 

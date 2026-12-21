@@ -22,10 +22,11 @@ import {
   combinationsForLetters, focusOf, linesFor, wordsForLetters,
 } from 'utils/generateLearnLesson';
 import { sessionFrom } from 'utils/session';
+import { LETTERS } from 'utils/anonymousState';
 
 import { actionsFor } from './actions';
 import { createAppStore, serialize } from './index';
-import { changeKeyboard, clearAppData, init } from './bootstrap';
+import { changeKeyboard, clearAppData, init, restoreLetters } from './bootstrap';
 import { createPracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
 import {
@@ -1812,7 +1813,7 @@ describe('persisting an anonymous visitor', () => {
     expect(window.localStorage.length).toBe(0);
   });
 
-  it('keeps learn progress in the cookie, and only the progress', () => {
+  it('keeps learn progress in the browser, and only the progress and the advice’s count', () => {
     const store = makeStore();
 
     init(store);
@@ -1821,14 +1822,53 @@ describe('persisting an anonymous visitor', () => {
     const stored = anonymousState.get() as { learn: { progress: Record<string, LearnProgress> } };
 
     // the lesson being typed and the tally behind it are the run in progress, and a run does
-    // not survive the page. what has to outlive it is the level and the scores, in every course
-    expect(Object.keys(stored.learn)).toStrictEqual(['progress']);
+    // not survive the page. what has to outlive it is the level and the scores, in every course —
+    // and where the advice had got to, which the render would otherwise guess from the scores
+    expect(Object.keys(stored.learn).sort()).toStrictEqual(['progress', 'tip']);
     expect(Object.keys(stored.learn.progress).sort()).toStrictEqual(['english', 'german', 'russian']);
     expect(stored.learn.progress.english.level).toBe(1);
     expect(stored.learn.progress.english.letters)
       .toMatchObject([{ character: 'e', typed: 8, mistakes: 1 }]);
     expect(stored.learn.progress.russian)
       .toStrictEqual({ level: 1, letters: [], finished: false });
+  });
+
+  // a render reads the cookie and not local storage, so the page arrives with the levels and no
+  // scores, and the browser puts them back once it has hydrated
+  it('puts the letter scores back once the page is the browser’s', () => {
+    const letter = { character: 'e', typed: 40, mistakes: 2, accuracy: 0.95, mastery: 38 };
+
+    anonymousState.set({
+      learn: { progress: { english: { level: 2, letters: [letter], finished: false } } },
+    });
+
+    const store = makeStore();
+
+    learnActions(store).setCourseProgress('english', { level: 2, letters: [], finished: false });
+    restoreLetters(store);
+
+    const { english, russian } = store.getState().learn.progress;
+
+    expect(english.level).toBe(2);
+    expect(english.letters).toMatchObject([_.omit(letter, 'mastery')]);
+    expect(russian, 'a course the browser kept nothing for is left as it was')
+      .toStrictEqual({ level: 1, letters: [], finished: false });
+  });
+
+  // a signed-in visitor's scores are the account's, and a copy left from before the sign-in is
+  // one nothing reads any more
+  it('takes nothing from the browser for a signed-in visitor, and leaves nothing in it', () => {
+    anonymousState.set({ learn: { progress: { english: { level: 2, letters: [] } } } });
+    window.localStorage.setItem(LETTERS, JSON.stringify({ english: [] }));
+
+    const store = makeStore();
+
+    store.getState().setUserState({ email: 'someone@example.com' });
+    restoreLetters(store);
+
+    expect(store.getState().learn.progress.english.level).toBe(1);
+    expect(anonymousState.get()).toStrictEqual({});
+    expect(window.localStorage.getItem(LETTERS)).toBeNull();
   });
 
   it('sends a finished lesson to the server instead, for a signed-in visitor', async () => {

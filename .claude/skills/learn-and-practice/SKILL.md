@@ -23,14 +23,14 @@ letter order — the alphabet by frequency, then capitals and the marks its pros
 four functions that read one take a `LanguageName`. The layout's language (`languageOf` in
 `constants/languages`) picks the course, so switching layouts switches courses and the other
 waits where it was. The progress is `learn.progress` — a `ProgressByLanguage` — in the store and
-the cookie, and a `language` column in both learn tables, part of each primary key: the marks are
+the browser's own keeping (the levels in the cookie, the scores in local storage), and a `language` column in both learn tables, part of each primary key: the marks are
 in every course, so a comma typed on one layout is not the other's comma.
 (`levelProgress` currently has no call site but its test: the row of coloured caps replaced the
 percentage it computed. It is kept because it is the rule, not the drawing.)
 That is deliberate: the server persists what `applyLesson` returns and the browser applies the
 same call optimistically, so the letter caps recolour with the keystroke that finished the
 lesson, and an anonymous visitor — who has no server to ask — gets the same arithmetic against
-their cookie.
+what their browser keeps.
 Two implementations of these rules would be two implementations to keep in step. It is also why
 `constants/learn.test.ts` exists: the rules are the one thing here worth pinning.
 
@@ -52,10 +52,10 @@ unit of the course it names — a tab from before the courses names none, and is
 with Shift is timed (`reachTime`): two hands take longer than the target is set for.
 
 **A saved score is worked out again as it is read.** `mastery` is stored — in `learn_letters`
-and in the cookie — and a lesson only recomputes the letters it carries, so a change to
+and in the browser — and a lesson only recomputes the letters it carries, so a change to
 `MASTERY_SAMPLES` or the threshold used to stand letter by letter until each came round again:
 40 clean touches stayed a full score after 100 became the bar. `rescore` runs at both doors a
-saved progress comes in by, `getLearnProgress` and the cookie's `decode`, so new rules are in
+saved progress comes in by, `getLearnProgress` and `decode` in `utils/anonymousState.ts`, so new rules are in
 force from the next page. The column itself catches up at the next lesson, which upserts the
 whole set.
 
@@ -144,13 +144,15 @@ top of the name's row, a longer one hangs into the empty room on the right of th
 nothing moves. Below 64rem the figures reach that room, so there it goes back into the row. `constants/tips.ts`
 holds it, in the order a first visit meets it — the ids and the links, with the words under
 `advice.items` in the message files, so a piece of advice is the same one in every language. Advice a study backs carries `why`, a section of
-`/guide`, and ends on a link there — see the `help-copy` skill for what that page promises. `learn.tip` is the count, and it is not
-persisted: until a lesson is finished this sitting, `tipFor` takes the letters landed so far
+`/guide`, and ends on a link there — see the `help-copy` skill for what that page promises. `learn.tip` is the count, and an account does
+not persist it: until a lesson is finished this sitting, `tipFor` takes the letters landed so far
 over about what a lesson holds, which is roughly the lessons finished, and then counts one per
 lesson. So a first visit opens on the first piece of advice, a returning one picks up about
 where it left off — now and then one either side — and nothing comes round again until
-everything else has. A stored count would be exact, and would cost a column, a cookie field
-and a line on `/privacy`; one either side was judged not worth that. It is not a live region, because one that changes every lesson would be
+everything else has. A stored count would be exact, and would cost a column and a line on
+`/privacy`; one either side was judged not worth that. **An anonymous visitor's count is in the
+cookie all the same**, because their scores are not: the render cannot see them, and opened every
+sitting on the first piece of advice. It is not a live region, because one that changes every lesson would be
 read out every lesson.
 
 **A quote is on the veil, in Practice as well**, through `TypingText`'s `veilNote` — a visitor
@@ -280,7 +282,8 @@ nothing to pool and is averaged. **A signed-in visitor's history arrives with th
 `hydrationPayload` reads each mode's last 20 out of `typing_sessions` (`getRecentRuns` in
 `server/queries/statistic.mts`) as raw counts, and `metricsOf` turns them into figures in the
 browser, so the arithmetic is in one place. An anonymous visitor's starts with the sitting —
-twenty runs would not fit in the cookie.
+twenty runs did not fit in the cookie, and local storage, which they would fit in, has not
+been given them.
 
 The mode's own `run` counter is what those figures come from, and it exists because the session
 statistic cannot answer for one lesson: `main.sessionStatistic.start` spans the whole sitting on

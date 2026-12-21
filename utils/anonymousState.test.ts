@@ -12,11 +12,13 @@ import _ from 'lodash';
 
 import { ANONYMOUS_STATE } from 'constants/cookies';
 import { COURSES, MASTERY_SAMPLES } from 'constants/learn';
-import anonymousState, { decode } from './anonymousState';
+import anonymousState, { LETTERS, decode } from './anonymousState';
 
 const written = (value: unknown) => (
   LZString.compressToEncodedURIComponent(JSON.stringify(value))
 );
+
+type TempCourse = { level?: number; letters?: unknown[] };
 
 // what the browser holds, as written rather than as read back
 const cookieState = () => {
@@ -121,51 +123,81 @@ describe('decode', () => {
       .toEqual({ learn: { progress: { english: {} } } });
   });
 
-  // a tab opened before the rows runs the version that cannot read them, and it writes the cookie
-  // back without every letter it could not — so objects, score and all, for as long as they fit
-  it('writes the letters as the version before the rows can read them', () => {
+  // the cookie rides on every request and has 4 kB, and the scores grow with every course while
+  // the render can do without them — so they are local storage's, and `get` puts them back
+  it('keeps the letters in local storage and the rest in the cookie', () => {
     const letter = {
       character: 'e', typed: 120, mistakes: 6, accuracy: 0.95, timed: 90, ms: 400, mastery: 95,
     };
+    const state = {
+      user: { theme: 'dark' },
+      learn: { progress: { english: { level: 3, letters: [letter] } }, tip: 4 },
+    };
 
-    anonymousState.set({ learn: { progress: { english: { level: 3, letters: [letter] } } } });
+    anonymousState.set(state);
 
-    expect(cookieState().learn.progress.english.letters).toStrictEqual([letter]);
+    expect(cookieState()).toStrictEqual({
+      user: { theme: 'dark' }, learn: { progress: { english: { level: 3 } }, tip: 4 },
+    });
+    expect(JSON.parse(window.localStorage.getItem(LETTERS)!)).toStrictEqual({ english: [letter] });
+    expect(anonymousState.get()).toStrictEqual(state);
+
+    anonymousState.clear();
+
+    expect(window.localStorage.getItem(LETTERS), 'and clearing takes both').toBeNull();
+  });
+
+  it('gives a course a few bytes of the cookie, however many letters it has', () => {
+    const progress = Object.fromEntries((['english', 'russian', 'german'] as const).map(language => [
+      language,
+      {
+        level: 20,
+        letters: COURSES[language].order.map((character, i) => ({
+          character, typed: 1000 + i, mistakes: i, accuracy: 0.97, timed: 900 + i, ms: 300 + i,
+        })),
+      },
+    ]));
+
+    anonymousState.set({ learn: { progress } });
+
+    const cookie = document.cookie.split('; ').find(pair => pair.startsWith(`${ANONYMOUS_STATE}=`));
+
+    expect(cookie!.length).toBeLessThan(200);
+    expect(_.get(anonymousState.get(), 'learn.progress.german.letters'))
+      .toHaveLength(COURSES.german.order.length);
 
     anonymousState.clear();
   });
 
-  // the field names, written out for every letter of every course, were most of a cookie that no
-  // longer fitted three courses. the score is not written at all, since a read works it out again
-  it('writes each letter as a row without its score once the objects would not be kept', () => {
-    // three courses of letters with figures as varied as a visitor's, so that the objects compress
-    // no better than theirs would: ~4.2 kB, where the rows are ~2.5
-    let seed = 7;
-    const next = (n: number) => {
-      seed = (seed * 48271) % 2147483647;
+  // only a version from before the split put letters in the cookie, and a tab still running it
+  // wrote them after anything in storage. a course the cookie does not hold has no level for them
+  it('takes the letters a cookie still carries first, and none for a course it does not hold', () => {
+    const older = { character: 'e', typed: 120, mistakes: 6, accuracy: 0.95, timed: 90, ms: 400 };
+    const newer = { ...older, typed: 60 };
+    const cookie = { learn: { progress: { english: { level: 3, letters: [older] } } } };
 
-      return seed % n;
-    };
-    const letter = (character: string) => ({
-      character,
-      typed: 10000 + next(90000),
-      mistakes: next(900),
-      accuracy: 0.9 + next(1000) / 10000,
-      timed: 1000 + next(9000),
-      ms: 100 + next(900),
-      mastery: next(100),
-    });
+    document.cookie = `${ANONYMOUS_STATE}=${written(cookie)}`;
+    window.localStorage.setItem(LETTERS, JSON.stringify({ english: [newer], russian: [newer] }));
 
-    const courses = Object.fromEntries((['english', 'russian', 'german'] as const).map(language => (
-      [language, { level: 30, letters: COURSES[language].order.map(letter) }]
-    )));
-    const stored = _.omit(courses.german.letters[0], 'mastery');
+    const progress = _.get(anonymousState.get(), 'learn.progress') as Record<string, TempCourse>;
 
-    anonymousState.set({ learn: { progress: courses } });
+    expect(progress.english.letters).toMatchObject([older]);
+    expect(progress).not.toHaveProperty('russian');
 
-    expect(cookieState().learn.progress.german.letters[0]).toStrictEqual(Object.values(stored));
-    // the score is worked out again rather than read back
-    expect(_.get(anonymousState.get(), 'learn.progress.german.letters[0]')).toMatchObject(stored);
+    anonymousState.clear();
+  });
+
+  // local storage is the visitor's to edit as much as the cookie is, and read by the same checks
+  it('drops stored letters of the wrong shape, as it would the cookie’s', () => {
+    document.cookie = `${ANONYMOUS_STATE}=${written({ learn: { progress: { english: { level: 3 } } } })}`;
+    window.localStorage.setItem(LETTERS, JSON.stringify({ english: [{ character: 'e', typed: 'x' }] }));
+
+    expect(anonymousState.get()).toStrictEqual({ learn: { progress: { english: { level: 3 } } } });
+
+    window.localStorage.setItem(LETTERS, '{ half a');
+
+    expect(anonymousState.get(), 'or not json at all')
+      .toStrictEqual({ learn: { progress: { english: { level: 3 } } } });
 
     anonymousState.clear();
   });

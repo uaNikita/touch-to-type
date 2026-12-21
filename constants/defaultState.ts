@@ -246,7 +246,7 @@ export interface LearnState {
   exam: ExamResult | null;
   // how far along the learn mode's tips are, counted rather than kept in range: the page
   // takes it modulo however many there are. null until a lesson is finished this sitting — see
-  // `tipFor` beside the learn actions. not persisted, and nothing new needs to be
+  // `tipFor` beside the learn actions. kept in an anonymous visitor's cookie, and nowhere else
   tip: number | null;
 }
 

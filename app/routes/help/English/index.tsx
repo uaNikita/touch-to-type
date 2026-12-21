@@ -584,8 +584,8 @@ const English = () => {
       <h2 id="account">With an account, or without</h2>
 
       <p>
-        Without one, everything — your level, your letter scores, your settings — lives in a cookie
-        in this browser, and it lasts a year. That is enough to learn to touch-type. But a
+        Without one, everything — your level, your letter scores, your settings — lives in this
+        browser, and it lasts a year. That is enough to learn to touch-type. But a
         different laptop, a different browser, or a cleared history starts you back at level one,
         and statistics are only kept for an account.
       </p>
