@@ -561,7 +561,9 @@ first lesson is not weighted towards weak letters, and the exam is never the fir
 the second on, all of it is as before. **`learn.tip` is in the cookie for exactly this reason**:
 `tipFor` guesses it from the scores, and without them every sitting opened on the first piece of
 advice and moved a moment later. A signed-in visitor's scores come with the page, and
-`restoreLetters` clears what the browser still keeps from before the sign-in.
+`restoreLetters` clears what the browser still keeps from before the sign-in. **Rolling the image
+back past the split costs every anonymous visitor their letter scores** — the version before it
+reads the cookie alone — though not their levels.
 
 The cookie is compressed, since `encodeURIComponent` alone would inflate it; a cookie from before
 the split carries its letters, which `get` takes ahead of storage — only an older version wrote
