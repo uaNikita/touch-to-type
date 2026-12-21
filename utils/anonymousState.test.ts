@@ -8,14 +8,24 @@
 import { describe, expect, it } from 'vitest';
 
 import LZString from 'lz-string';
+import _ from 'lodash';
 
 import { ANONYMOUS_STATE } from 'constants/cookies';
-import { MASTERY_SAMPLES } from 'constants/learn';
+import { COURSES, MASTERY_SAMPLES } from 'constants/learn';
 import anonymousState, { decode } from './anonymousState';
 
 const written = (value: unknown) => (
   LZString.compressToEncodedURIComponent(JSON.stringify(value))
 );
+
+// what the browser holds, as written rather than as read back
+const cookieState = () => {
+  const cookie = document.cookie.split('; ').find(pair => pair.startsWith(`${ANONYMOUS_STATE}=`));
+
+  return JSON.parse(
+    LZString.decompressFromEncodedURIComponent(cookie!.slice(ANONYMOUS_STATE.length + 1)),
+  );
+};
 
 describe('decode', () => {
   it('reads back what the app wrote', () => {
@@ -111,24 +121,51 @@ describe('decode', () => {
       .toEqual({ learn: { progress: { english: {} } } });
   });
 
-  // the field names, written out for every letter of every course, were most of a cookie that no
-  // longer fitted three courses. the score is not written at all, since a read works it out again
-  it('writes each letter as a row without its score, and reads it back whole', () => {
+  // a tab opened before the rows runs the version that cannot read them, and it writes the cookie
+  // back without every letter it could not — so objects, score and all, for as long as they fit
+  it('writes the letters as the version before the rows can read them', () => {
     const letter = {
       character: 'e', typed: 120, mistakes: 6, accuracy: 0.95, timed: 90, ms: 400, mastery: 95,
     };
 
     anonymousState.set({ learn: { progress: { english: { level: 3, letters: [letter] } } } });
 
-    const cookie = document.cookie.split('; ').find(pair => pair.startsWith(`${ANONYMOUS_STATE}=`));
-    const raw = JSON.parse(
-      LZString.decompressFromEncodedURIComponent(cookie!.slice(ANONYMOUS_STATE.length + 1)),
-    );
+    expect(cookieState().learn.progress.english.letters).toStrictEqual([letter]);
 
-    expect(raw.learn.progress.english.letters).toStrictEqual([['e', 120, 6, 0.95, 90, 400]]);
-    expect(anonymousState.get()).toStrictEqual({
-      learn: { progress: { english: { level: 3, letters: [letter] } } },
+    anonymousState.clear();
+  });
+
+  // the field names, written out for every letter of every course, were most of a cookie that no
+  // longer fitted three courses. the score is not written at all, since a read works it out again
+  it('writes each letter as a row without its score once the objects would not be kept', () => {
+    // three courses of letters with figures as varied as a visitor's, so that the objects compress
+    // no better than theirs would: ~4.2 kB, where the rows are ~2.5
+    let seed = 7;
+    const next = (n: number) => {
+      seed = (seed * 48271) % 2147483647;
+
+      return seed % n;
+    };
+    const letter = (character: string) => ({
+      character,
+      typed: 10000 + next(90000),
+      mistakes: next(900),
+      accuracy: 0.9 + next(1000) / 10000,
+      timed: 1000 + next(9000),
+      ms: 100 + next(900),
+      mastery: next(100),
     });
+
+    const courses = Object.fromEntries((['english', 'russian', 'german'] as const).map(language => (
+      [language, { level: 30, letters: COURSES[language].order.map(letter) }]
+    )));
+    const stored = _.omit(courses.german.letters[0], 'mastery');
+
+    anonymousState.set({ learn: { progress: courses } });
+
+    expect(cookieState().learn.progress.german.letters[0]).toStrictEqual(Object.values(stored));
+    // the score is worked out again rather than read back
+    expect(_.get(anonymousState.get(), 'learn.progress.german.letters[0]')).toMatchObject(stored);
 
     anonymousState.clear();
   });

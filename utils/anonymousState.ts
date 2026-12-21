@@ -4,10 +4,11 @@
 // the page that drew it is behind an account now, so nothing is left on the other side
 //
 // compressed rather than plain, because it does not otherwise fit: uri-encoding json inflates it
-// far past the 4 kB a browser stores. and a letter is written as a row rather than an object (see
+// far past the 4 kB a browser stores. and a letter is read as a row as well as an object (see
 // `packed`): with three learn courses finished the objects came to ~4.3 kB compressed, and the
 // rows to ~2.7. five courses are ~3.9 kB, so a sixth language needs another way to keep them —
-// a cookie per course, say
+// a cookie per course, say. for now the rows are written only where the objects would not fit —
+// see `encoded` for why
 
 import Cookies from 'js-cookie';
 import LZString from 'lz-string';
@@ -57,8 +58,8 @@ const coursesIn = (state: TempState) => Object.values(
 // it out again on every read anyway, so writing it down only cost room
 const LETTER_FIELDS = ['character', 'typed', 'mistakes', 'accuracy', 'timed', 'ms'] as const;
 
-// the letters as rows, which is what the cookie is written in — the field names, repeated for every
-// letter of every course, were most of what did not fit
+// the letters as rows, which is what the cookie is written in where the objects do not fit (see
+// `encoded`) — the field names, repeated for every letter of every course, were most of the size
 const packed = (state: TempState): TempState => {
   const learn = state.learn as TempState | undefined;
 
@@ -207,12 +208,23 @@ const get = (): TempState => {
   return (compressed && decode(compressed)) || {};
 };
 
+// what a browser keeps of a cookie's name and value together. a longer one is dropped, silently
+const COOKIE_BYTES = 4096;
+
+// the letters are still written as objects, as the version before the rows wrote them, because a
+// tab opened before the deploy runs that version: it reads a row as a broken letter, drops it, and
+// writes the cookie back without any. rows only where the objects would not be kept anyway. once
+// this has been live long enough that no such tab is left, write `packed` alone
+const encoded = (state: TempState) => {
+  const objects = LZString.compressToEncodedURIComponent(JSON.stringify(state));
+
+  return ANONYMOUS_STATE.length + 1 + objects.length <= COOKIE_BYTES
+    ? objects
+    : LZString.compressToEncodedURIComponent(JSON.stringify(packed(state)));
+};
+
 const set = (state: TempState) => {
-  Cookies.set(
-    ANONYMOUS_STATE,
-    LZString.compressToEncodedURIComponent(JSON.stringify(packed(state))),
-    browserAttributes(),
-  );
+  Cookies.set(ANONYMOUS_STATE, encoded(state), browserAttributes());
 };
 
 const path = (pathToProp: string, val: unknown) => set(_.set(get(), pathToProp, val));

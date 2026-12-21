@@ -551,7 +551,11 @@ would be far past it, and base64 too. **So the cookie writes each letter as a ro
 `[character, typed, mistakes, accuracy, timed, ms]`, without `mastery`, which `rescore` works
 out again on every read — and three courses are ~2.7 kB. `packed` and `unpacked` in
 `utils/anonymousState.ts` are the two directions, and a cookie of objects from before still
-reads. `accuracy` is kept to four places (`constants/learn.ts`) for the same reason. **Five
+reads. **For one release the rows are written only where the objects would not fit** (`encoded`):
+a tab opened before the deploy runs the version that reads a row as a broken letter, and it
+writes the cookie back without any. Once no such tab can be left, `set` writes `packed` alone —
+and from then on, rolling back past the rows costs every anonymous visitor their letter scores.
+`accuracy` is kept to four places (`constants/learn.ts`) for the same reason. **Five
 courses come to ~3.9 kB**, so a sixth language, or another field per letter, needs another way
 to keep them — a cookie per course is the obvious one — and measuring first.
 
