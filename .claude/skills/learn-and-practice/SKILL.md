@@ -384,7 +384,8 @@ layouts have a key for.
 The seed's header says why it is a script rather than a migration, and why over a non-empty
 table it does only one thing without **`--replace`**: add the rows of a language the table has
 none of, which costs nothing, since no session points at a text that was not there. That is how
-a new language reaches a database holding the others. `--replace` is how a catalogue that has
+a new language reaches a database holding the others, and why `compose.yaml`'s `migrate` service
+can run it on every deploy. `--replace` is how a catalogue that has
 grown reaches one holding the old. Not the default because of what the delete costs:
 `text_id` is `on delete set null` in `typing_sessions` and `race_results`, so a past session
 keeps its keystrokes and forgets which text they were, and `pickText` then offers texts the

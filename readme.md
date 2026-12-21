@@ -167,11 +167,11 @@ the domain (Caddy redirects it to the domain, with a certificate of its own), an
 
 ```bash
 docker compose up -d
-docker compose run --rm app node server/seed/catalogue.mts
 ```
 
-The second line is once, to fill the catalogue. After that, once CI's `image` job is green, every
-deploy is:
+That fills the catalogue too: the `migrate` service runs the seed after the migrations, on this
+first start and on every one after it, where it adds the texts of a language that has none yet
+and leaves the rest alone. After that, once CI's `image` job is green, every deploy is:
 
 ```bash
 git pull

@@ -60,7 +60,10 @@ services:
       db:
         condition: service_healthy
 
-  # the same image with a different command, run to completion before the app is started
+  # the same image with a different command, run to completion before the app is started: the
+  # migrations, then the seed. without `--replace` the seed only adds a language the catalogue has
+  # no texts in, and over one that has them all it says so and ends, so a deploy is also how a new
+  # language's texts arrive — and a first install is filled the same way
   #
   # the image is CI's, tagged `latest` on every green master and with the commit's sha as well.
   # IMAGE_TAG=<sha> in front of `docker compose up -d` runs an older one, which is the rollback
@@ -73,7 +76,7 @@ services:
       dbport: "5432"
       dbuser: postgres
       dbpassword: ${POSTGRES_PASSWORD}
-    command: ["node", "server/migrate.mts"]
+    command: ["sh", "-c", "node server/migrate.mts && node server/seed/catalogue.mts"]
     depends_on:
       db:
         condition: service_healthy
