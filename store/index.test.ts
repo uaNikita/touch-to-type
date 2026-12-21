@@ -1311,6 +1311,33 @@ describe('the german course', () => {
     expect(words(levelOf('-'))).toContain('E-Mail');
   });
 
+  // a capital inside a german sentence says the word is a noun, so one put on a verb would drill a
+  // misspelling — and Shift's half of the words, while it is the focus, is the nouns
+  it('capitalises a word only to start a sentence or because it is a noun', () => {
+    const level = levelOf(CAPITALS);
+    const letters = lettersForLevel(level, 'german');
+    const mastery = letters.map(character => ({
+      character, typed: 200, mistakes: 0, accuracy: 1, timed: 0, ms: 0,
+      mastery: character === CAPITALS ? 10 : 100,
+    }));
+    const nouns = new Set(words(level).filter(word => /^\p{Lu}/u.test(word)));
+
+    const lessons = _.times(50, () => generateLearnLesson({
+      kind: 'words', language: 'german', keys: keysOf('german'), letters, mastery, maxChars: 315,
+    }).trim().split(/\s+/));
+
+    lessons.forEach(lesson => lesson.forEach((word, i) => {
+      if (/^\p{Lu}/u.test(word) && i > 0 && !/[.?]$/.test(lesson[i - 1])) {
+        expect(nouns, word).toContain(word.replace(/[.,?]$/, ''));
+      }
+    }));
+
+    const placed = lessons.flat();
+
+    expect(placed.filter(word => nouns.has(word.replace(/[.,?]$/, ''))).length / placed.length)
+      .toBeGreaterThan(0.35);
+  });
+
   // more commas than full stops, though not russian's two for one
   it('dresses its words in commas half as often again as in full stops', () => {
     const letters = COURSES.german.order;

@@ -111,10 +111,13 @@ const DRESSING: Record<LanguageName, Record<string, number>> = {
     [CAPITALS]: 0.08, '.': 0.1, ',': 0.2, '?': 0.04,
   },
   // german sets more commas than full stops too: 1.2 for every one over ten articles of the german
-  // wikipedia, 3.3 in Kafka's Die Verwandlung. half as many again is between the two. a capital
-  // here is only a sentence's start, since the nouns bring their own
+  // wikipedia, 3.3 in Kafka's Die Verwandlung. half as many again is between the two.
+  //
+  // no rate for capitals: inside a german sentence a capital says the word is a noun, so one put
+  // on any other word would drill a misspelling. a capital starts a sentence and nothing more, and
+  // the nouns, which bring their own, take the focus's half of the words as a letter's words would
   german: {
-    [CAPITALS]: 0.08, '.': 0.1, ',': 0.15, '?': 0.04,
+    '.': 0.1, ',': 0.15, '?': 0.04,
   },
 };
 
@@ -459,8 +462,9 @@ export const combinationsForLetters = (
 };
 
 // puts the open marks of DRESSING on a word as it is placed: a capital at the start of a sentence —
-// the lesson's first word, or the one after a full stop or a question mark — and now and then
-// anywhere else, and after the word a full stop, a question mark or a comma, at most one
+// the lesson's first word, or the one after a full stop or a question mark — and, where the
+// language has a rate for it, now and then anywhere else; and after the word a full stop, a
+// question mark or a comma, at most one
 const dresser = (
   rates: Record<string, number>,
   letters: string[],
@@ -479,7 +483,9 @@ const dresser = (
     return Math.min(FOCUS_SHARE, rates[unit] * (1 + WEAKNESS_BOOST * weaknessOf(mastery, unit)));
   };
 
-  const capitals = rateOf(CAPITALS);
+  // a language with no rate for capitals puts one at a sentence's start and nowhere else, even
+  // while Shift is the focus — see german's
+  const capitals = CAPITALS in rates ? rateOf(CAPITALS) : 0;
 
   // the end marks are one draw, so their rates may not add up past 1 — three weak marks, or a weak
   // one beside the focus, would, and then the one checked last went short. the focus keeps its
@@ -495,7 +501,7 @@ const dresser = (
   // a capital costs no room, so the word without its end mark is the barest it can be
   return (word: string, previous: string | undefined) => {
     const opensSentence = previous === undefined || /[.?]$/.test(previous);
-    const capital = capitals > 0 && (opensSentence || Math.random() < capitals);
+    const capital = letters.includes(CAPITALS) && (opensSentence || Math.random() < capitals);
     const head = capital ? word[0].toUpperCase() + word.slice(1) : word;
 
     let point = Math.random();
