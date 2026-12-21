@@ -892,12 +892,17 @@ describe('the learn mode’s kinds of lesson', () => {
         expect(_.max(_.values(rounds))! - _.min(_.values(rounds))!, `evenly: ${what}`)
           .toBeLessThanOrEqual(2);
 
-        // and what is left at the end is too short for any join but the one just typed
+        // and what is left at the end is too short for any join that could have filled it: not the
+        // one just typed, and not the last whole run's, which the filler may not be — it would
+        // follow itself. that one can fit in what is left, and nothing may then be put there
+        // without cutting a second run short
         const { line, used } = endOf(text);
+        const before = _.last(whole)?.join;
 
         expect(line, what).toBe(lines);
         expect(
-          joins.filter(join => join !== _.last(runs)!.join && used + join.length + 1 <= LINE_CHARS),
+          joins.filter(join => ![_.last(runs)!.join, before].includes(join)
+            && used + join.length + 1 <= LINE_CHARS),
           `room for another: ${what}`,
         ).toStrictEqual([]);
       });
