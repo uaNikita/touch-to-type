@@ -9,8 +9,9 @@ import { describe, expect, it } from 'vitest';
 
 import LZString from 'lz-string';
 
+import { ANONYMOUS_STATE } from 'constants/cookies';
 import { MASTERY_SAMPLES } from 'constants/learn';
-import { decode } from './anonymousState';
+import anonymousState, { decode } from './anonymousState';
 
 const written = (value: unknown) => (
   LZString.compressToEncodedURIComponent(JSON.stringify(value))
@@ -108,5 +109,39 @@ describe('decode', () => {
 
     expect(decode(written({ user: null, learn: { level: '3', letters: ['e'] } })))
       .toEqual({ learn: { progress: { english: {} } } });
+  });
+
+  // the field names, written out for every letter of every course, were most of a cookie that no
+  // longer fitted three courses. the score is not written at all, since a read works it out again
+  it('writes each letter as a row without its score, and reads it back whole', () => {
+    const letter = {
+      character: 'e', typed: 120, mistakes: 6, accuracy: 0.95, timed: 90, ms: 400, mastery: 95,
+    };
+
+    anonymousState.set({ learn: { progress: { english: { level: 3, letters: [letter] } } } });
+
+    const cookie = document.cookie.split('; ').find(pair => pair.startsWith(`${ANONYMOUS_STATE}=`));
+    const raw = JSON.parse(
+      LZString.decompressFromEncodedURIComponent(cookie!.slice(ANONYMOUS_STATE.length + 1)),
+    );
+
+    expect(raw.learn.progress.english.letters).toStrictEqual([['e', 120, 6, 0.95, 90, 400]]);
+    expect(anonymousState.get()).toStrictEqual({
+      learn: { progress: { english: { level: 3, letters: [letter] } } },
+    });
+
+    anonymousState.clear();
+  });
+
+  // a letter saved before the reach was timed has no pair, and a row has room for one regardless
+  it('reads a row with no reach as a letter not timed yet', () => {
+    const row = ['e', 40, 0, 1, null, null];
+
+    const letter = {
+      character: 'e', typed: 40, mistakes: 0, accuracy: 1, mastery: Math.round(100 * 40 / MASTERY_SAMPLES),
+    };
+
+    expect(decode(written({ learn: { progress: { english: { level: 1, letters: [row] } } } })))
+      .toEqual({ learn: { progress: { english: { level: 1, letters: [letter] } } } });
   });
 });

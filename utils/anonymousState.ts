@@ -3,9 +3,11 @@
 // tempLocalStorage held whatever was too big for that, and what it held was the statistic;
 // the page that drew it is behind an account now, so nothing is left on the other side
 //
-// compressed rather than plain, because it does not otherwise fit: with both learn courses
-// finished the state is ~7.3 kB of json, and uri-encoding json inflates it far past the 4 kB a
-// browser stores. compressed it is ~3.2 kB, and only because accuracy is kept to four places
+// compressed rather than plain, because it does not otherwise fit: uri-encoding json inflates it
+// far past the 4 kB a browser stores. and a letter is written as a row rather than an object (see
+// `packed`): with three learn courses finished the objects came to ~4.3 kB compressed, and the
+// rows to ~2.7. five courses are ~3.9 kB, so a sixth language needs another way to keep them —
+// a cookie per course, say
 
 import Cookies from 'js-cookie';
 import LZString from 'lz-string';
@@ -51,6 +53,50 @@ const coursesIn = (state: TempState) => Object.values(
   ((state.learn as TempState | undefined)?.progress ?? {}) as Record<string, TempState>,
 );
 
+// a letter's fields in the order its row lists them. `mastery` is not among them: `rescore` works
+// it out again on every read anyway, so writing it down only cost room
+const LETTER_FIELDS = ['character', 'typed', 'mistakes', 'accuracy', 'timed', 'ms'] as const;
+
+// the letters as rows, which is what the cookie is written in — the field names, repeated for every
+// letter of every course, were most of what did not fit
+const packed = (state: TempState): TempState => {
+  const learn = state.learn as TempState | undefined;
+
+  if (!_.isPlainObject(learn?.progress)) {
+    return state;
+  }
+
+  const progress = _.mapValues(learn!.progress as Record<string, TempState>, course => ({
+    ...course,
+    letters: (course.letters as LetterMastery[] | undefined)?.map(
+      letter => LETTER_FIELDS.map(field => letter[field]),
+    ),
+  }));
+
+  return { ...state, learn: { ...learn, progress } };
+};
+
+// rows back into letters, before anything checks them. a cookie written before the rows holds
+// objects, which pass through as they are. a letter saved before the reach was timed has no pair,
+// which a row writes as nulls, and those are dropped so that it reads as it did
+const unpacked = (state: TempState): TempState => {
+  const progress = (state.learn as TempState | null | undefined)?.progress;
+
+  if (_.isPlainObject(progress)) {
+    _.forEach(progress as Record<string, unknown>, course => {
+      const letters = (course as TempState | null)?.letters;
+
+      if (_.isPlainObject(course) && Array.isArray(letters)) {
+        (course as TempState).letters = letters.map(letter => (
+          Array.isArray(letter) ? _.omitBy(_.zipObject(LETTER_FIELDS, letter), _.isNil) : letter
+        ));
+      }
+    });
+  }
+
+  return state;
+};
+
 // a value is kept only where it has the type `defaults` has at the same path. the top level
 // being an object was all that was checked, so `user: null` or `letters: "x"` was merged over
 // defaults whole — and a render reading a field of it is every page answering 500
@@ -88,7 +134,7 @@ const isLetter = (letter: unknown) => {
   const reach = [fields.timed, fields.ms];
 
   return typeof fields.character === 'string'
-    && ['typed', 'mistakes', 'accuracy', 'mastery'].every(key => Number.isFinite(fields[key]))
+    && ['typed', 'mistakes', 'accuracy'].every(key => Number.isFinite(fields[key]))
     && (reach.every(value => value === undefined)
       || reach.every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0));
 };
@@ -147,7 +193,7 @@ export const decode = (compressed: string): TempState | null => {
     const state: unknown = json && JSON.parse(json);
 
     return state && typeof state === 'object' && !Array.isArray(state)
-      ? current(sane(fit(upgraded(state as TempState), WRITTEN) as TempState))
+      ? current(sane(fit(unpacked(upgraded(state as TempState)), WRITTEN) as TempState))
       : null;
   }
   catch {
@@ -164,7 +210,7 @@ const get = (): TempState => {
 const set = (state: TempState) => {
   Cookies.set(
     ANONYMOUS_STATE,
-    LZString.compressToEncodedURIComponent(JSON.stringify(state)),
+    LZString.compressToEncodedURIComponent(JSON.stringify(packed(state))),
     browserAttributes(),
   );
 };
