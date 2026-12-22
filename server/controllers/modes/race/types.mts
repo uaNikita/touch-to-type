@@ -18,7 +18,7 @@ export interface RaceSocket extends Socket {
 // and what a racer can be, which is what the handshake decided. it had a third value, 'bot',
 // for a racer with no handshake at all — the pacemakers that filled an empty lobby, and what
 // kept them out of `race_results` without a check of their own. a lobby counts itself down now
-export type ParticipantType = RaceSocket['type'];
+type ParticipantType = RaceSocket['type'];
 
 // 'endend' is a typo, and load-bearing: it is the value every client compares against
 export type RaceStatus = 'created' | 'waiting for racers'

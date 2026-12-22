@@ -119,7 +119,7 @@ export const WEAK_ALLOWED = 1;
 // how much of the new lesson's accuracy replaces what came before it. high enough that a bad
 // run shows immediately, low enough that one shaky lesson does not undo a week — and it is
 // what lets a visitor recover from old mistakes rather than carrying them forever
-export const RECENCY_WEIGHT = 0.4;
+const RECENCY_WEIGHT = 0.4;
 
 // how many touches of a letter one lesson needs to move its accuracy — or timings, its reach — by
 // the whole of RECENCY_WEIGHT; fewer move it by that share. a lesson with a single x in it is one
@@ -212,7 +212,7 @@ export const nextLetter = (level: number, language: LanguageName): string | null
 // couple of timings of a rare letter move it only as far as a lesson's evidence allows, and a
 // score saved before speed counted keeps its value until its letter comes round. `timed` is
 // missing altogether from a cookie written before then, which reads the same
-export const reachOf = ({ timed, ms }: Pick<LetterMastery, 'timed' | 'ms'>): number => (
+const reachOf = ({ timed, ms }: Pick<LetterMastery, 'timed' | 'ms'>): number => (
   timed ? ms : REACH_TARGET_MS
 );
 

@@ -104,7 +104,7 @@ export const metricsOf = ({ typed, mistakes, ms }: Run): RunMetrics => {
 // is mostly noise — speed moves by a tenth between lessons for no reason at all — so the arrow
 // compares the latest runs with as many before them: ten and ten once there are twenty, fewer
 // while there are not, and nothing under three a side, where it would still be a coin toss
-export const TREND_RUNS = 10;
+const TREND_RUNS = 10;
 export const TREND_MIN_RUNS = 3;
 
 // what a mode keeps of its past runs: both sides of the widest trend and nothing more

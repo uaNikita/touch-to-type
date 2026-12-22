@@ -57,8 +57,3 @@ export const keyboards: TaggedKeyboard[] = [
 export const languageOf = (keyboard: KeyboardName): LanguageName => (
   keyboards.find(({ name }) => name === keyboard)?.language ?? 'english'
 );
-
-export default {
-  languages,
-  keyboards,
-};

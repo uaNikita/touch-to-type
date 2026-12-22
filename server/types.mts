@@ -34,7 +34,7 @@ export type FieldErrors = Record<string, string>;
 // alone is a mail a spam filter has one more reason to hold — and nodemailer wants the
 // subject and both halves under exactly these names, so a call site can spread this
 // straight into it
-export interface EmailContent {
+interface EmailContent {
   subject: string;
   html: string;
   text: string;

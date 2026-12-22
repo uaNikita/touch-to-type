@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import auth from '../../../../server/auth.mts';
+import { auth } from '../../../../server/auth.mts';
 import { getSessionUserFromRequest } from '../../../../server/controllers/api/authenticate.mts';
 
 import ChangePassword from './ChangePassword';

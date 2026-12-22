@@ -20,7 +20,7 @@ import type { KeyboardName } from 'constants/languages/types';
 // context itself, so there is no provider component here — root.tsx uses this one directly
 export const StoreContext = createContext<AppStore | null>(null);
 
-export const useStore = (): AppStore => {
+const useStore = (): AppStore => {
   const store = useContext(StoreContext);
 
   if (!store) {

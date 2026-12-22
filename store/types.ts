@@ -168,5 +168,3 @@ export type Slice<K extends keyof StoreData, A = unknown> = Pick<StoreData, K> &
 export interface AppStore extends StoreApi<Store> {
   actions: StoreActions;
 }
-
-export type { RaceState };

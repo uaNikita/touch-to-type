@@ -31,7 +31,7 @@ process.env.NODE_CONFIG_DIR = path.join(process.cwd(), 'server/config');
 // through it most of server/** — asynchronous for the sake of one synchronous read
 const config: typeof import('config') = createRequire(import.meta.url)('config');
 
-export interface DatabaseConfig {
+interface DatabaseConfig {
   host: string;
   port: number;
   name: string;
@@ -44,7 +44,7 @@ export interface DatabaseConfig {
 // per address and one shared bucket for everybody — see `advanced.ipAddress` in server/auth.mts.
 // both are deployment facts, so both are empty until production.cjs fills them from the
 // environment
-export interface ClientIpConfig {
+interface ClientIpConfig {
   // one header the platform sets itself, e.g. 'cf-connecting-ip'
   header: string;
   // the proxies in front of the app, as addresses or CIDR ranges
@@ -56,12 +56,12 @@ export interface ClientIpConfig {
 // `<origin>/api/auth/callback/google` registered as a redirect uri — one per environment. both
 // empty is the normal local state, and then better-auth is never given the provider and the
 // button is never drawn
-export interface GoogleAuthConfig {
+interface GoogleAuthConfig {
   clientId: string;
   clientSecret: string;
 }
 
-export interface MailConfig {
+interface MailConfig {
   user: string;
   clientId: string;
   clientSecret: string;
@@ -71,7 +71,7 @@ export interface MailConfig {
 
 // the person /privacy names as responsible for the data, out of CONTROLLER_NAME and
 // CONTROLLER_ADDRESS. the page draws the section only when both are set
-export interface ControllerConfig {
+interface ControllerConfig {
   name: string;
   address: string;
 }
@@ -81,7 +81,7 @@ export interface ControllerConfig {
 // no secret is declared here: the database credentials come from PGUSER/PGPASSWORD, the
 // session secret from BETTER_AUTH_SECRET, mail's OAuth trio from MAIL_* and google's pair from
 // GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET — see .env.example
-export interface AppConfig {
+interface AppConfig {
   database: DatabaseConfig;
   mail: MailConfig;
   googleAuth: GoogleAuthConfig;

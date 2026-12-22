@@ -18,7 +18,7 @@ import russianQuotes from './quotes/ru';
 
 // the words are `advice.items` in the message files, under these ids. the order and the links
 // stay here, since they are the same in every language
-export type AdviceId = keyof typeof en.advice.items;
+type AdviceId = keyof typeof en.advice.items;
 
 // a piece of advice that /guide backs with a study carries the section that does, and the page
 // draws a link to it. advice a study contradicts is rewritten rather than linked — sleep "locking
@@ -29,7 +29,7 @@ export interface Advice {
 }
 
 // in the order a first visit meets it, so the most needed comes first
-export const ADVICE: (AdviceId | Required<Advice>)[] = [
+const ADVICE: (AdviceId | Required<Advice>)[] = [
   { id: 'eyesOnScreen', why: 'looking' },
   { id: 'homeRow', why: 'hands' },
   { id: 'screenKeyboard', why: 'looking' },

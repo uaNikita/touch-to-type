@@ -55,7 +55,7 @@ export interface Key {
   row?: Row;
 }
 
-export interface Keyboard {
+interface Keyboard {
   name: KeyboardName;
   keys: Key[];
 }

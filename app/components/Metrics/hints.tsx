@@ -83,7 +83,7 @@ const ArrowNote = ({ trend, note, unit }: Pick<HintContext, 'trend' | 'note' | '
   );
 };
 
-export const SpeedHint = ({
+const SpeedHint = ({
   run, trend, note, unit,
 }: HintContext) => {
   const { t } = useTranslation();
@@ -128,7 +128,7 @@ export const SpeedHint = ({
   );
 };
 
-export const AccuracyHint = ({
+const AccuracyHint = ({
   run, trend, note, unit,
 }: HintContext) => {
   const { t } = useTranslation();

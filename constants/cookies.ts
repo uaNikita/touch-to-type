@@ -26,7 +26,7 @@ export const ANONYMOUS_STATE = 'tt_anonymous_state';
 // a year, and the point of it is that it is not "until the browser closes". both cookies went
 // without an expiry, so quitting the browser threw away a guest's settings and every level
 // they had earned — the one thing either is for is outliving the page
-export const COOKIE_DAYS = 365;
+const COOKIE_DAYS = 365;
 
 // express takes milliseconds where js-cookie takes days
 export const COOKIE_MAX_AGE_MS = COOKIE_DAYS * 24 * 60 * 60 * 1000;

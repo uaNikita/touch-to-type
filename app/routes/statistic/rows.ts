@@ -50,7 +50,7 @@ export interface KeyRow {
 // exactly one key is set per row, since a session has exactly one mode, and recharts leaves a
 // gap for a key a row does not carry rather than drawing a zero. that is what a mode nobody
 // typed in during that session should look like
-export type SpeedByMode = Partial<Record<`speed_${UserMode}`, number>>;
+type SpeedByMode = Partial<Record<`speed_${UserMode}`, number>>;
 
 // one row per session; the three charts that share the session axis all read it
 export type SessionRow = SpeedByMode & {
@@ -193,11 +193,11 @@ export const toSessionRows = (
 // how many presses a character needs before it is allowed onto either list. two hits and a miss
 // reads as 67% accurate and says nothing — the same reason `MASTERY_SAMPLES` exists in the learn
 // mode, at a lower bar because this is a report rather than a gate
-export const MIN_PRESSES = 10;
+const MIN_PRESSES = 10;
 
 // how many of each list is worth showing. a list of everything is a chart in a worse form; the
 // point of this panel is what to work on next
-export const KEYS_SHOWN = 5;
+const KEYS_SHOWN = 5;
 
 // the two unused columns finally read: `total_ms` and the confusion pairs. everything here is
 // arithmetic over what postgres already summed, which is why it sits beside the chart maths and
