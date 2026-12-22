@@ -81,7 +81,9 @@ const validate = (values: SignInValues): ValidationErrors => ({
 const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.ComponentProps) => {
   const { setFetchState, fetchJSON } = useActions();
 
-  const { init, clearAppData, getData } = useAppActions();
+  const {
+    init, carryOver, clearAppData, getData,
+  } = useAppActions();
 
   const navigate = useLocaleNavigate();
   const locale = useLocale();
@@ -120,6 +122,10 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
     })
       .then(async res => {
         if (res.ok) {
+          // what this browser kept goes to the account before anything is wiped, so the account
+          // that comes back below already holds it
+          await carryOver();
+
           // clearAppData wipes the anonymous visitor's local state, and the account's own
           // comes back from the server — which is a request now rather than part of the
           // sign-in response, since better-auth answers with the account and nothing else

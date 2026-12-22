@@ -36,7 +36,7 @@ export const loader = () => {
 
 // the date is the honest half of a changelog nobody keeps. move it whenever a paragraph stops
 // being true, in either language — it is written once so the two cannot disagree about it
-const CHANGED = new Date(2026, 11, 21);
+const CHANGED = new Date(2026, 11, 22);
 
 // written once per language, like /help, and for the same reason: it is prose that has to read
 // as an answer. what the two share is the ids, the loader's facts and the date

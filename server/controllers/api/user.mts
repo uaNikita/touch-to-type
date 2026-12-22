@@ -1,4 +1,6 @@
 // GET /api/user is what the store hydrates from, and PATCH /api/user is the settings form.
+// POST /api/user/carry goes the other way from GET: what a browser kept before its visitor had an
+// account, taken into the account.
 //
 // the payload is shaped like the store's slices rather than like the tables, so the client can
 // hand each branch straight to its set<Slice>State with no reshaping in between.
@@ -7,20 +9,29 @@
 // and the catalogue belongs to nobody, so a route loader reads it out of queries/texts.mts.
 
 import express from 'express';
+import * as _ from 'lodash-es';
 
-import { getLearnProgress } from '../../queries/learn.mts';
+import { carryLearnProgress, getLearnProgress } from '../../queries/learn.mts';
 import { getRecentRuns } from '../../queries/statistic.mts';
-import { createSettings, getSettings, updateSettings } from '../../queries/settings.mts';
+import {
+  createSettings, getSettings, updateSettings, updateSettingsFrom,
+} from '../../queries/settings.mts';
+import type { SettingsPatch } from '../../queries/settings.mts';
 import APIError from '../../utils/APIError.mts';
 import authenticate from './authenticate.mts';
 import rateLimit from './rateLimit.mts';
 
-import { isKeyboardName } from '../../../constants/languages/types.ts';
+import { isKeyboardName, LANGUAGE_NAMES } from '../../../constants/languages/types.ts';
 import {
+  defaults,
   METRONOME_MAX_MS,
   METRONOME_MIN_MS,
   SETTING_VALUES,
 } from '../../../constants/defaultState.ts';
+import type {
+  KeypadSettings, LineSettings, Metronome, UserState,
+} from '../../../constants/defaultState.ts';
+import { keptCourse } from '../../../constants/learn.ts';
 
 import type { SessionHandler, SessionUser } from '../../types.mts';
 import type { ProgressByLanguage } from '../../../constants/learn.ts';
@@ -108,38 +119,83 @@ const allowed = (field: keyof typeof SETTING_VALUES, value: unknown) => (
 
 const isFlag = (value: unknown) => value === undefined || typeof value === 'boolean';
 
-// the form sends the domain shape — nested metronome and all — so the flattening to columns
-// happens here. reading only these paths is the first of the two whitelists; queries/settings
-// picks again over the column names.
+const FLAGS = [
+  'metronomeOn', 'lineWhitespace', 'keypadLabels', 'keypadFingerColours', 'keypadNextKey',
+  'keypadSound',
+] as const satisfies readonly (keyof SettingsPatch)[];
+
+// milliseconds between beats, within the bounds the slider offers
+const isInterval = (value: unknown) => value === undefined || (
+  Number.isInteger(value) && (value as number) >= METRONOME_MIN_MS
+  && (value as number) <= METRONOME_MAX_MS
+);
+
+// whether one column could hold this value — what `patch` refuses a request over, and what
+// `carry` leaves a setting behind over
+const fits = (field: string, value: unknown) => {
+  if (field === 'keyboard') {
+    return value === undefined || isKeyboardName(value);
+  }
+
+  if (field === 'metronomeInterval') {
+    return isInterval(value);
+  }
+
+  if ((FLAGS as readonly string[]).includes(field)) {
+    return isFlag(value);
+  }
+
+  return field in SETTING_VALUES && allowed(field as keyof typeof SETTING_VALUES, value);
+};
+
+// the settings in the store's shape, as a request carries them
+type Chosen = 'keyboard' | 'theme' | 'lightPalette' | 'darkPalette';
+
+type SettingsBody = Partial<Pick<UserState, Chosen>> & {
+  metronome?: Partial<Metronome>;
+  line?: Partial<LineSettings>;
+  keypad?: Partial<KeypadSettings>;
+};
+
+// the domain shape — nested metronome and all — flattened to the columns. it is the one place that
+// mapping is written down in this direction; `payload` above is the other way round. reading only
+// these paths is the first of the two whitelists; queries/settings picks again over the column
+// names
+const flatten = ({
+  keyboard, theme, lightPalette, darkPalette, metronome, line, keypad,
+}: SettingsBody): SettingsPatch => ({
+  keyboard,
+  theme,
+  lightPalette,
+  darkPalette,
+  metronomeOn: metronome?.on,
+  metronomeInterval: metronome?.interval,
+  lineFont: line?.font,
+  lineWeight: line?.weight,
+  lineWhitespace: line?.whitespace,
+  lineWhitespaceMark: line?.whitespaceMark,
+  lineCaret: line?.caret,
+  lineCaretMovement: line?.caretMovement,
+  keypadDesign: keypad?.design,
+  keypadLabels: keypad?.labels,
+  keypadFingerColours: keypad?.fingerColours,
+  keypadNextKey: keypad?.nextKey,
+  keypadSound: keypad?.sound,
+});
+
+// what a new account's row holds: the columns' own defaults are these same values
+// (server/schema.mts)
+const UNTOUCHED = flatten(defaults.user);
+
+// the form sends the domain shape, so the flattening to columns happens here.
 //
 // **and the values are checked as well as the keys.** every one of these is a union in
 // constants/defaultState and a class in a stylesheet, so the database refuses anything else —
 // but a constraint violation reaches the browser as a 500 with the generic message, which is
 // the wrong answer to a request that was simply wrong
 const patch: SessionHandler = (req, res, next) => {
-  const {
-    keyboard, theme, lightPalette, darkPalette, metronome, line, keypad,
-  } = req.body ?? {};
-
-  const settings = {
-    keyboard,
-    theme,
-    lightPalette,
-    darkPalette,
-    metronomeOn: metronome?.on,
-    metronomeInterval: metronome?.interval,
-    lineFont: line?.font,
-    lineWeight: line?.weight,
-    lineWhitespace: line?.whitespace,
-    lineWhitespaceMark: line?.whitespaceMark,
-    lineCaret: line?.caret,
-    lineCaretMovement: line?.caretMovement,
-    keypadDesign: keypad?.design,
-    keypadLabels: keypad?.labels,
-    keypadFingerColours: keypad?.fingerColours,
-    keypadNextKey: keypad?.nextKey,
-    keypadSound: keypad?.sound,
-  };
+  const settings = flatten(req.body ?? {});
+  const { keyboard } = settings;
 
   // the layout is the one whose list lives elsewhere, and the one worth naming in its own
   // message: `getKeysFromKeyboard` resolves it during the render, so a value no layout answers
@@ -165,20 +221,8 @@ const patch: SessionHandler = (req, res, next) => {
     return;
   }
 
-  // the metronome is not a union but it is still a value a column has to hold: the interval is
-  // milliseconds between beats, and the bounds are the ones the slider offers
-  if (
-    !isFlag(settings.metronomeOn)
-    || !isFlag(settings.lineWhitespace)
-    || !isFlag(settings.keypadLabels)
-    || !isFlag(settings.keypadFingerColours)
-    || !isFlag(settings.keypadNextKey)
-    || !isFlag(settings.keypadSound)
-    || (settings.metronomeInterval !== undefined
-      && !(Number.isInteger(settings.metronomeInterval)
-        && settings.metronomeInterval >= METRONOME_MIN_MS
-        && settings.metronomeInterval <= METRONOME_MAX_MS))
-  ) {
+  // the switches and the metronome are not unions, but each is still a value a column has to hold
+  if (FLAGS.some(field => !isFlag(settings[field])) || !isInterval(settings.metronomeInterval)) {
     next(new APIError({
       message: 'A setting arrived with a value it cannot hold',
       status: 400,
@@ -192,9 +236,55 @@ const patch: SessionHandler = (req, res, next) => {
     .catch(next);
 };
 
+// what a browser kept before its visitor had an account — the decoded anonymous state, settings
+// and every course — taken into the account, but only into what the account has not made its own
+// yet: a course it has no row for, and settings still every one at the default. the browser offers
+// it on every signed-in page that finds a copy (`carryOver` in store/bootstrap.ts), so taking it
+// twice has to take nothing, and an account that has been used is never overwritten by whatever a
+// browser it signs into happened to keep. answers with whether anything was taken.
+//
+// the level comes from the browser here, which POST /api/learn never accepts. but an anonymous
+// visitor's progress is worked out in the browser and nowhere else, so the copy was theirs either
+// way, and the most a forged one buys is a level its owner did not earn, in a course only they
+// see. it is checked all the same (`keptCourse`), since every later lesson is folded into it.
+//
+// a part that does not pass is left behind rather than refusing the rest: the copy can be older
+// than the rules it is read under, and a palette since retired should not cost anybody their
+// letters
+const carry: SessionHandler = (req, res, next) => {
+  const { user, learn } = req.body ?? {};
+  const kept = learn?.progress ?? {};
+
+  const courses: Partial<ProgressByLanguage> = {};
+
+  LANGUAGE_NAMES.forEach(language => {
+    const course = keptCourse(kept[language], language);
+
+    if (course) {
+      courses[language] = course;
+    }
+  });
+
+  // only what differs from the defaults: writing a default over a default takes nothing, and
+  // would answer that something was taken every time the page offered the copy again
+  const settings = _.pickBy(
+    flatten(_.isPlainObject(user) ? user : {}),
+    (value, field) => value !== undefined
+      && fits(field, value)
+      && value !== UNTOUCHED[field as keyof SettingsPatch],
+  );
+
+  const { id } = req.authUser!;
+
+  Promise.all([carryLearnProgress(id, courses), updateSettingsFrom(id, UNTOUCHED, settings)])
+    .then(([languages, settled]) => res.json({ carried: languages.length > 0 || settled }))
+    .catch(next);
+};
+
 const router = express.Router();
 
 router.get('/', authenticate, get);
 router.patch('/', authenticate, rateLimit, patch);
+router.post('/carry', authenticate, rateLimit, carry);
 
 export default router;

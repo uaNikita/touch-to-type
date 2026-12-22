@@ -108,12 +108,14 @@ are decisions:
   has a password here is *refused* rather than joined, leaving a visitor with a working account
   they cannot reach. Google asserts the address, which is proof our own unverified sign-up form
   is not — and the default the other way round would refuse exactly the case that needs it.
-- **`hydrateStore` clears `tt_anonymous_id` and `tt_anonymous_state` whenever the request
-  carries a session**, and that is where it belongs rather than in a form: the email sign-in
-  handler clears them itself through `clearAppData`, and a social sign-in never passes through
-  any handler of ours — it comes back from google as a fresh document request. Only when one is
-  actually present, or every page a signed-in visitor loads would carry two pointless
-  `Set-Cookie` headers.
+- **`hydrateStore` clears `tt_anonymous_id` whenever the request carries a session**, and that
+  is where it belongs rather than in a form: the email sign-in handler clears it itself through
+  `clearAppData`, and a social sign-in or a verification link never passes through any handler
+  of ours — it arrives as a fresh document request. Only when it is actually present, or every
+  page a signed-in visitor loads would carry a pointless `Set-Cookie`. **`tt_anonymous_state` is
+  not cleared there, only left out of the merge**: its levels are half of what the browser
+  carries into the account (`POST /api/user/carry`, below), and the browser clears it once the
+  account has answered.
 - **`/settings/account` asks whether there is a password before offering to change one.** An
   account made through google has a `google` row in `account` and no `credential` one, so the
   form would ask for an old password that never existed and better-auth would refuse in its own
@@ -145,7 +147,7 @@ REST routers, all under `/api` (`server/controllers/api/index.mts`):
 | Mount | Routes |
 |---|---|
 | `/api/auth` | better-auth's own, mounted separately in `app.mts` — sign up/in/out, verify, reset, change password, delete account |
-| `/api/user` | `GET` the hydration payload, `PATCH` the settings |
+| `/api/user` | `GET` the hydration payload, `PATCH` the settings, `POST /carry` what a browser kept before the account existed — taken only where the account has no course row and settings still all at the default |
 | `/api/learn` | `POST` one finished lesson's per-letter tally; answers with the recomputed progress. There is no `GET` — the progress rides down with the hydration payload |
 | `/api/statistic` | `POST` a session. No `GET` — the statistic page's loader reads the rows out of `queries/statistic.mts` directly |
 

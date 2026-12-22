@@ -26,7 +26,9 @@ import { LETTERS } from 'utils/anonymousState';
 
 import { actionsFor } from './actions';
 import { createAppStore, serialize } from './index';
-import { changeKeyboard, clearAppData, init, restoreLetters } from './bootstrap';
+import {
+  carryOver, changeKeyboard, clearAppData, init, restoreLetters,
+} from './bootstrap';
 import { createPracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
 import {
@@ -1890,19 +1892,81 @@ describe('persisting an anonymous visitor', () => {
   });
 
   // a signed-in visitor's scores are the account's, and a copy left from before the sign-in is
-  // one nothing reads any more
-  it('takes nothing from the browser for a signed-in visitor, and leaves nothing in it', () => {
-    anonymousState.set({ learn: { progress: { english: { level: 2, letters: [] } } } });
-    window.localStorage.setItem(LETTERS, JSON.stringify({ english: [] }));
+  // offered to the account rather than read: the server decides what of it the account takes
+  describe('what the browser kept, once there is an account', () => {
+    const answer = (status: number, body: unknown = { carried: true }) => vi.fn(() => (
+      Promise.resolve(new Response(JSON.stringify(body), {
+        status, headers: { 'content-type': 'application/json' },
+      }))
+    ));
 
-    const store = makeStore();
+    const signedIn = () => {
+      const store = makeStore();
 
-    store.getState().setUserState({ email: 'someone@example.com' });
-    restoreLetters(store);
+      store.getState().setUserState({ email: 'someone@example.com' });
 
-    expect(store.getState().learn.progress.english.level).toBe(1);
-    expect(anonymousState.get()).toStrictEqual({});
-    expect(window.localStorage.getItem(LETTERS)).toBeNull();
+      return store;
+    };
+
+    const letter = { character: 'e', typed: 40, mistakes: 2, accuracy: 0.95, mastery: 38 };
+
+    const keep = () => anonymousState.set({
+      user: { theme: 'dark' },
+      learn: { progress: { english: { level: 2, letters: [letter], finished: false } } },
+    });
+
+    it('offers it to the account, and lets it go once the account has answered', async () => {
+      keep();
+
+      const fetchMock = answer(200);
+
+      vi.stubGlobal('fetch', fetchMock);
+
+      await expect(carryOver(signedIn())).resolves.toBe(true);
+
+      const [url, init] = (fetchMock.mock.calls as unknown as [string, RequestInit][])[0];
+      const body = JSON.parse(init.body as string);
+
+      expect(url).toBe('/api/user/carry');
+      expect(body.learn.progress.english).toMatchObject({
+        level: 2, letters: [_.omit(letter, 'mastery')],
+      });
+      expect(body.user, 'and the layout it was typed on, which the cookie leaves out')
+        .toStrictEqual({ keyboard: 'english', theme: 'dark' });
+
+      expect(anonymousState.get()).toStrictEqual({});
+      expect(window.localStorage.getItem(LETTERS)).toBeNull();
+    });
+
+    it('lets go of a copy the account refused, since sending it again changes nothing', async () => {
+      keep();
+      vi.stubGlobal('fetch', answer(400, { message: 'no' }));
+
+      await expect(carryOver(signedIn())).resolves.toBe(false);
+      expect(anonymousState.get()).toStrictEqual({});
+    });
+
+    it('keeps the copy when no answer came, for the next page to offer again', async () => {
+      keep();
+      vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline'))));
+
+      await expect(carryOver(signedIn())).resolves.toBe(false);
+      expect(anonymousState.get()).toMatchObject({
+        learn: { progress: { english: { level: 2 } } },
+      });
+    });
+
+    it('asks nothing when nothing is kept, and clears scores left without levels', async () => {
+      window.localStorage.setItem(LETTERS, JSON.stringify({ english: [letter] }));
+
+      const fetchMock = answer(200);
+
+      vi.stubGlobal('fetch', fetchMock);
+
+      await expect(carryOver(signedIn())).resolves.toBe(false);
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(window.localStorage.getItem(LETTERS)).toBeNull();
+    });
   });
 
   it('sends a finished lesson to the server instead, for a signed-in visitor', async () => {

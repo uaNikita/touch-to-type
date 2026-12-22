@@ -5,7 +5,7 @@
 // owns. the learn mode's level and letter scores are progress rather than settings, and live in
 // server/queries/learn.mts
 
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import db from '../database.mts';
 import { userSettings } from '../schema.mts';
@@ -91,3 +91,30 @@ const update = async (userId: string, patch: object) => {
 export const updateSettings = (userId: string, patch: SettingsPatch) => (
   update(userId, pick(patch, SETTINGS_KEYS))
 );
+
+// the patch, written only if the row still holds every value in `from` — and whether it was. one
+// statement, so nothing can be saved between the check and the write. what carries a browser's
+// settings into an account, which must never overwrite a choice the account has made
+export const updateSettingsFrom = async (
+  userId: string,
+  from: SettingsPatch,
+  patch: SettingsPatch,
+): Promise<boolean> => {
+  const fields = pick(patch, SETTINGS_KEYS);
+
+  if (!Object.keys(fields).length) {
+    return false;
+  }
+
+  const still = Object.entries(pick(from, SETTINGS_KEYS)).map(([key, value]) => (
+    eq(userSettings[key as keyof SettingsPatch], value)
+  ));
+
+  const rows = await db
+    .update(userSettings)
+    .set(fields)
+    .where(and(eq(userSettings.userId, userId), ...still))
+    .returning({ userId: userSettings.userId });
+
+  return rows.length > 0;
+};

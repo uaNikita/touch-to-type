@@ -63,6 +63,15 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
       one is counted for the readout in front of you and then dropped.
     </p>
 
+    <p>
+      Make an account, and the first time you sign in on this browser, what it has kept — your
+      settings, each course’s level, whether its exam is passed, and the letter scores — is sent
+      to the server and written into the account, and the copy in the browser is cleared. Only
+      into what the account doesn’t have yet: a course it has already started, and settings
+      already changed on it, stay as they are, and whatever was not taken is cleared all the
+      same.
+    </p>
+
     <h2 id="account">With an account</h2>
 
     <p>Then there are rows in a database, and these are all of them.</p>

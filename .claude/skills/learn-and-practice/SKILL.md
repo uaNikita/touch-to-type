@@ -165,6 +165,9 @@ invent. So `POST /api/learn` accepts only what the browser counted — one entry
 often it was asked for, how often it was missed and how long the timed reaches took — and
 answers with the progress that produced. It will not accept a level or a score, and
 `exam: true` says only which lesson this was: whether it was due and passed is worked out there.
+**The one door a level comes in by from the browser is `POST /api/user/carry`**, once, into a
+course the account has not started: an anonymous visitor's progress was worked out in the
+browser anyway, and `keptCourse` checks the copy (`CLAUDE.md`'s hydration section has the rest).
 
 **`utils/generateLearnLesson.ts` weights whole words by their weakest letter**, and draws
 without replacement while anything is left in the pool — the comments beside `weigh` and `fill`

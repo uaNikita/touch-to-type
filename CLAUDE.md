@@ -560,8 +560,19 @@ changed rules they can open a letter, and raised then the letter's card came up 
 loaded and no lesson was built around it — so the letter waits for the next lesson to end, which
 is how a letter opens. **`learn.tip` is in the cookie for exactly this reason**:
 `tipFor` guesses it from the scores, and without them every sitting opened on the first piece of
-advice and moved a moment later. A signed-in visitor's scores come with the page, and
-`restoreLetters` clears what the browser still keeps from before the sign-in. **Rolling the image
+advice and moved a moment later. A signed-in visitor's scores come with the page.
+
+**What the browser kept is carried into the account on the first signed-in page** —
+`carryOver` (`store/bootstrap.ts`), called from `restoreLetters` and, before it wipes anything,
+from the email sign-in form; `POST /api/user/carry` on the server. It is taken only into what the
+account has not made its own — a course with no row, settings still every one at the default —
+which is what lets it be offered on every page that finds a copy, and lets a used account sign
+into any browser without being overwritten. The levels come from the browser here, which
+`POST /api/learn` never accepts: an anonymous visitor's progress was the browser's either way,
+and `keptCourse` (`constants/learn.ts`) checks the copy as a tally is checked. The copy goes once
+the account answers and stays when no answer came. **When the account takes anything, the page
+loads again**, since the new-letter card watches the level and would greet every letter from one
+to twelve at once. **Rolling the image
 back past the split costs every anonymous visitor their letter scores** — the version before it
 reads the cookie alone — though not their levels.
 
@@ -574,7 +585,8 @@ loses that branch alone. `accuracy` is kept to four places (`constants/learn.ts`
 
 **There is exactly one thing the two halves do not both do, and it is the statistic.**
 `processAddStatistic` passes a no-op as its client half: a session goes to the server or nowhere.
-Nothing an anonymous visitor keeps is collected, and what they do keep stays in the browser.
+Nothing an anonymous visitor keeps is collected, and what they do keep stays in the browser
+until an account of theirs takes it.
 
 **`processAction` and `requestJSON` both do nothing when `import.meta.env.SSR`, and that is
 load-bearing.** `init()` runs during SSR and generates a lesson, which goes through

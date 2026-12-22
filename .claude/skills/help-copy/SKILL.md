@@ -71,9 +71,8 @@ so.
 Honesty is what buys the trust the rest of the page spends. Admit a limit where the reader meets
 it, in its own breath, and don’t apologise twice:
 
-> Make an account, and make it early. It takes an email address and nothing else — but for now
-> it starts at level one, and what this browser has kept stays with the browser rather than
-> moving across.
+> Only what the account hasn’t started moves — a course the account already has keeps its own
+> progress, and an account whose settings you have already changed keeps those.
 
 Never promise what the code cannot do. Prefer "for now" to silence — "English only for now" tells
 somebody it is a gap in the app rather than a verdict on them.

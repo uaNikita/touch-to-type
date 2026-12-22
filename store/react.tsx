@@ -5,7 +5,9 @@ import type { StoreApi } from 'zustand/vanilla';
 
 import { actionsFor } from './actions';
 import type { ActionsFactory } from './actions';
-import { changeKeyboard, clearAppData, getData, init, setData } from './bootstrap';
+import {
+  carryOver, changeKeyboard, clearAppData, getData, init, setData,
+} from './bootstrap';
 import { createLearnActions } from './slices/modes/learn';
 import type { LearnActions } from './slices/modes/learn';
 import { createPracticeActions } from './slices/modes/practice';
@@ -62,6 +64,7 @@ export const useLearnActions = (): LearnActions => useDomainActions(createLearnA
 const createAppActions = (store: StoreApi<Store>) => ({
   init: () => init(store),
   changeKeyboard: (keyboard: KeyboardName) => changeKeyboard(store, keyboard),
+  carryOver: () => carryOver(store),
   clearAppData: () => clearAppData(store),
   getData: () => getData(store),
   setData: (data: UserResponse) => setData(store, data),

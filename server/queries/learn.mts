@@ -163,3 +163,41 @@ export const saveLearnLesson = async (
 
   return next;
 });
+
+// the courses a browser kept before its visitor had an account, each taken only where the account
+// has no row of its own for that language. a course with a row is left exactly as it is: it was
+// typed on the account, and a browser the account signs into does not get to replace it.
+//
+// the insert is the check. `on conflict do nothing` answers with a row only where it wrote one, so
+// two tabs carrying at once, or a lesson saved a moment earlier, cannot both claim one course —
+// and the letters go in only behind a row this call made. answers with the languages it took
+export const carryLearnProgress = async (
+  userId: string,
+  courses: Partial<ProgressByLanguage>,
+): Promise<LanguageName[]> => db.transaction(async tx => {
+  const carried: LanguageName[] = [];
+
+  for (const [language, course] of Object.entries(courses) as [LanguageName, LearnProgress][]) {
+    const [taken] = await tx
+      .insert(learnProgress)
+      .values({
+        userId, language, level: course.level, finished: course.finished ?? false,
+      })
+      .onConflictDoNothing()
+      .returning({ language: learnProgress.language });
+
+    if (!taken) {
+      continue;
+    }
+
+    if (course.letters.length) {
+      await tx
+        .insert(learnLetters)
+        .values(course.letters.map(letter => ({ userId, language, ...letter })));
+    }
+
+    carried.push(language);
+  }
+
+  return carried;
+});

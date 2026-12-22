@@ -27,6 +27,7 @@ import {
   examResult,
   isExamDue,
   isKnown,
+  keptCourse,
   lettersForLevel,
   masteryOf,
   nextLetter,
@@ -383,5 +384,72 @@ describe('progression', () => {
     expect(of(60, EXAM_REACH_MS).passed, 'too many misses').toBe(false);
     expect(of(0, EXAM_REACH_MS + 1).passed, 'too slow').toBe(false);
     expect(examResult(clean(['e'])).passed, 'never timed').toBe(false);
+  });
+});
+
+// what a browser kept, offered to an account on its first signed-in page. the copy is the
+// visitor's own to edit, and what passes here is written into rows every later lesson folds into
+describe('a course a browser kept', () => {
+  const letter = (character: string, fields: Partial<LetterMastery> = {}): LetterMastery => ({
+    character, typed: 120, mistakes: 6, accuracy: 0.95, timed: 100, ms: 400, mastery: 0, ...fields,
+  });
+
+  const kept = (fields: Record<string, unknown>) => ({
+    level: 3, letters: [letter('e')], ...fields,
+  });
+
+  it('comes across with its level and its scores worked out again', () => {
+    const course = keptCourse(kept({ letters: [letter('e', { mastery: 100 })] }), 'english');
+
+    expect(course?.level).toBe(3);
+    expect(course?.letters).toStrictEqual(rescore([letter('e')]));
+    expect(course?.letters[0].mastery, 'the score sent is not the score kept').not.toBe(100);
+  });
+
+  it('takes nothing that is not a course, or that an account already has', () => {
+    [null, 'level 9', [], { level: 0 }, { level: 2.5 }, { level: '3' }].forEach(value => {
+      expect(keptCourse(value, 'english'), JSON.stringify(value)).toBeNull();
+    });
+
+    expect(keptCourse({ level: 1, letters: [] }, 'english'), 'a course never started').toBeNull();
+  });
+
+  it('stops at the last level, and counts the exam only there', () => {
+    expect(keptCourse(kept({ level: 999 }), 'english')?.level).toBe(english.maxLevel);
+    expect(keptCourse(kept({ finished: true }), 'english')?.finished).toBe(false);
+    expect(keptCourse(kept({ level: english.maxLevel, finished: true }), 'english')?.finished)
+      .toBe(true);
+  });
+
+  it('leaves behind a letter this course could not have scored, and keeps the rest', () => {
+    const bad = [
+      letter('ж'),
+      letter('e', { mistakes: 121 }),
+      letter('e', { accuracy: 1.5 }),
+      letter('e', { typed: -1 }),
+      letter('e', { timed: 115 }),
+      letter('e', { ms: 2 ** 31 }),
+      letter('e', { typed: 1.5 }),
+      { character: 'e' },
+      'e',
+    ];
+
+    const course = keptCourse(kept({ letters: [...bad, letter('t')] }), 'english');
+
+    expect(course?.letters.map(({ character }) => character)).toStrictEqual(['t']);
+  });
+
+  it('keeps one row per letter', () => {
+    const twice = [letter('e'), letter('e', { typed: 300 })];
+    const course = keptCourse(kept({ letters: twice }), 'english');
+
+    expect(course?.letters).toHaveLength(1);
+    expect(course?.letters[0].typed).toBe(120);
+  });
+
+  it('reads a letter saved before the reach was timed', () => {
+    const old = _.omit(letter('e'), ['timed', 'ms']);
+
+    expect(keptCourse(kept({ letters: [old] }), 'english')?.letters).toHaveLength(1);
   });
 });

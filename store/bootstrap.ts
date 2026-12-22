@@ -78,14 +78,61 @@ export const changeKeyboard = (store: StoreApi<Store>, keyboard: KeyboardName) =
   actionsFor(store, createPracticeActions).clearState();
 };
 
+// what this browser kept before its visitor had an account — the settings, every course's level
+// and scores — offered to the account now that there is one. the server takes only what the
+// account has not made its own (POST /api/user/carry says what that is), so offering it again, or
+// to an account that has everything already, takes nothing. resolves with whether anything was
+// taken.
+//
+// the copy goes once the account has answered, taken or refused, and stays when no answer came:
+// then the next page offers it again
+export const carryOver = (store: StoreApi<Store>): Promise<boolean> => {
+  const kept = anonymousState.get();
+
+  if (_.isEmpty(kept)) {
+    // the scores in local storage can outlive the cookie, and without its levels they are not a
+    // course anybody can take
+    anonymousState.clear();
+
+    return Promise.resolve(false);
+  }
+
+  // a visitor who never chose a layout typed on the one the page's language gives, which the cookie
+  // does not write down. the page is in the language they signed up in
+  const user = {
+    keyboard: DEFAULT_KEYBOARD[localeOf(window.location.pathname)],
+    ...(kept.user as object | undefined),
+  };
+
+  return store.getState()
+    .fetchJSON<{ carried: boolean }>('/api/user/carry', { body: { ...kept, user } })
+    .then(res => {
+      if (res.ok || res.status === 400) {
+        anonymousState.clear();
+      }
+
+      return res.ok && res.data.carried;
+    })
+    .catch(() => false);
+};
+
 // an anonymous visitor's letter scores are in local storage rather than in the cookie, so no
 // render could read them: the lesson the server dealt stands as it was dealt, and the scores come
 // in here, once the page is the browser's — the caps take their colours, and the next lesson is
-// drawn by them. a signed-in visitor's came with the page, and whatever this browser still keeps
-// from before the sign-in is a stale copy, which goes as the server's copy of the cookie did
+// drawn by them.
+//
+// a signed-in visitor's came with the page, and what this browser still keeps from before the
+// sign-in is offered to the account first. when the account takes any of it, the page is loaded
+// again: the board, the lesson, the theme and the level the new-letter card watches were all drawn
+// from the account as it was, and a second render is the one way to change them all at once. it
+// happens once in an account's life, since the copy is gone by then
 export const restoreLetters = (store: StoreApi<Store>) => {
   if (store.getState().user.email) {
-    anonymousState.clear();
+    carryOver(store).then(carried => {
+      if (carried) {
+        window.location.reload();
+      }
+    });
 
     return;
   }

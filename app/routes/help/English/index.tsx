@@ -592,9 +592,12 @@ const English = () => {
 
       <p>
         So if you intend to stick with
-        this: <Link to="/authorization/sign-up">make an account</Link>, and make it early. It
-        takes an email address and nothing else — but for now it starts at level one, and what
-        this browser has kept stays with the browser rather than moving across. Already have
+        this: <Link to="/authorization/sign-up">make an account</Link>. It takes an email address
+        and nothing else, and you don’t start over: the first time you sign in on this browser,
+        the level and letter scores it has kept in each course move into the account, along with
+        your settings, and the browser lets go of its copy. Only what the account hasn’t started
+        moves — a course the account already has keeps its own progress, and an account whose
+        settings you have already changed keeps those. Already have
         one? <Link to="/authorization/sign-in">Sign in</Link>.
       </p>
 

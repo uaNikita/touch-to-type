@@ -39,8 +39,17 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
   // render down would take every page down until the visitor thought to clear it themselves
   const fromCookie = stateCookie && decode(stateCookie);
 
-  if (fromCookie) {
+  // only without a session. with one, the account says everything the cookie would, and the
+  // cookie is only still there to be carried into it (below)
+  if (fromCookie && !authUser) {
     objectsToMerge.push(fromCookie);
+  }
+
+  // a cookie that does not read at all holds nothing to keep or to carry, so it goes now rather
+  // than riding on every request until something writes over it. one with a branch of the wrong
+  // shape is not this: `decode` drops that branch and keeps the rest
+  if (stateCookie && !fromCookie) {
+    res.clearCookie(ANONYMOUS_STATE);
   }
 
   // a store of its own per request, never a module-level one — two visitors rendering at
@@ -51,16 +60,20 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
   const { setFetchState } = store.getState();
 
   if (authUser) {
-    // an anonymous identity means nothing once the request carries a session, and left in the
-    // browser it is a stale second copy of the settings waiting to be merged over defaults
-    // again the next time there is no session. the email sign-in form clears both cookies
-    // itself, through clearAppData; a *Continue with Google* sign-in never passes through
-    // that handler — it comes back from google as a fresh document request — so the clearing
-    // belongs here, where both paths arrive. only when one is actually present, or every page
-    // a signed-in visitor loads would carry two Set-Cookie headers saying nothing
-    [ANONYMOUS_ID, ANONYMOUS_STATE]
-      .filter(name => req.cookies[name])
-      .forEach(name => res.clearCookie(name));
+    // an anonymous identity means nothing once the request carries a session. the email sign-in
+    // form clears it itself, through clearAppData; a *Continue with Google* sign-in, or the
+    // link in a verification email, never passes through that handler — it arrives as a fresh
+    // document request — so the clearing belongs here, where every path arrives. only when it is
+    // actually present, or every page a signed-in visitor loads would carry a Set-Cookie saying
+    // nothing.
+    //
+    // the state cookie stays. its levels are half of what the browser offers the account once
+    // the page is its own (`carryOver` in store/bootstrap.ts), and the scores in local storage
+    // are the other half, which this side never sees. the browser clears it once the account
+    // has answered
+    if (req.cookies[ANONYMOUS_ID]) {
+      res.clearCookie(ANONYMOUS_ID);
+    }
 
     // the same payload GET /api/user answers with, built here rather than fetched — one
     // database round trip instead of an http request the process makes to itself
@@ -82,13 +95,6 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
         // what makes this honest behind one
         secure: req.secure,
       });
-    }
-
-    // a cookie that does not read at all holds nothing to keep, so it goes now rather than
-    // riding on every request until the next save writes over it. one with a branch of the
-    // wrong shape is not this: `decode` drops that branch and keeps the rest
-    if (stateCookie && !fromCookie) {
-      res.clearCookie(ANONYMOUS_STATE);
     }
 
     setFetchState({ anonymousToken: token });

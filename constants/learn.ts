@@ -286,6 +286,75 @@ export const rescoreProgress = (progress: LearnProgress, language: LanguageName)
   return { ...progress, letters, level: levelAfter({ ...progress, letters }, language) };
 };
 
+// the most an integer column holds. a count past it fails the insert, and the whole carry with it
+const COLUMN_MAX = 2 ** 31 - 1;
+
+const isCount = (value: unknown, most = COLUMN_MAX): value is number => (
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) <= most
+);
+
+// a letter a browser kept, if this course could have scored it: a unit the course teaches, no more
+// missed than typed, no more timed than landed, and a share between none and all. the reach has no
+// ceiling here, because scores saved before REACH_CEILING_MS can be slower than it, and a slow
+// reach only sinks its own letter. the score itself is not read: `rescore` works it out again
+const isKeptLetter = (language: LanguageName) => (letter: unknown): letter is LetterMastery => {
+  if (typeof letter !== 'object' || letter === null) {
+    return false;
+  }
+
+  const {
+    character, typed, mistakes, accuracy, timed = 0, ms = 0,
+  } = letter as Partial<LetterMastery>;
+
+  return typeof character === 'string'
+    && COURSES[language].order.includes(character)
+    && isCount(typed)
+    && isCount(mistakes, typed)
+    && typeof accuracy === 'number'
+    && accuracy >= 0
+    && accuracy <= 1
+    && isCount(timed, typed - mistakes)
+    && isCount(ms);
+};
+
+// a course a browser kept, as an account may take it, or null when there is nothing to take. the
+// copy is the visitor's own to edit, so it is checked the way a lesson's tally is: a level the
+// course has (anything past the last is the last), letters it could have scored, and the exam
+// passed only at the level that deals it. a letter that fails stays behind and the rest come, and
+// every score is worked out again, as at every other door a saved progress comes in by
+export const keptCourse = (kept: unknown, language: LanguageName): LearnProgress | null => {
+  if (typeof kept !== 'object' || kept === null) {
+    return null;
+  }
+
+  const { level, finished, letters } = kept as Record<keyof LearnProgress, unknown>;
+
+  if (!isCount(level) || level < 1) {
+    return null;
+  }
+
+  const valid = (Array.isArray(letters) ? letters : []).filter(isKeptLetter(language));
+
+  // one row per letter: the first of two copies wins
+  const unique = valid.filter((letter, index) => (
+    valid.findIndex(({ character }) => character === letter.character) === index
+  ));
+
+  const { maxLevel } = COURSES[language];
+  const at = Math.min(level, maxLevel);
+
+  // exactly where an account that never opened the course already is
+  if (at === 1 && !unique.length) {
+    return null;
+  }
+
+  return rescoreProgress({
+    level: at,
+    finished: finished === true && at === maxLevel,
+    letters: unique,
+  }, language);
+};
+
 // what the exam asks for. the letters' own threshold lets a miss in seven through, and at that
 // rate a sentence still holds several: 95 is where /help's scale starts calling accuracy good. the
 // time is the letters' target without the margin their threshold leaves
