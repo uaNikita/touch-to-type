@@ -6,7 +6,7 @@ import { redirect } from 'react-router';
 // the url says which one a page is in — english at the root of the site, every other locale as a
 // prefix in front of the same paths — so a search engine can index each, and a link someone
 // shares opens in the language they read it in
-export const LOCALES = ['en', 'ru'] as const;
+export const LOCALES = ['en', 'ru', 'de'] as const;
 
 export type Locale = typeof LOCALES[number];
 
@@ -15,12 +15,13 @@ export const DEFAULT_LOCALE: Locale = 'en';
 // the locales the site offers: the footer's switcher lists only these, and a page in any other is
 // served but kept out of search engines. a locale joins once its pages are written — until then
 // they are the english ones under another prefix, which nobody should land on from a search
-export const OFFERED: readonly Locale[] = ['en', 'ru'];
+export const OFFERED: readonly Locale[] = ['en', 'ru', 'de'];
 
 // each in its own language, since it is read by somebody looking for the one they can read
 export const LOCALE_NAMES: Record<Locale, string> = {
   en: 'English',
   ru: 'Русский',
+  de: 'Deutsch',
 };
 
 const PREFIX = new RegExp(`^/(${LOCALES.filter(locale => locale !== DEFAULT_LOCALE).join('|')})(?=/|$|[?#])`);

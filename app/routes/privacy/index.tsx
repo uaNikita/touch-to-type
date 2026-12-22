@@ -7,6 +7,7 @@ import { useLocale } from 'components/useLocale';
 
 import English, { sections as englishSections } from './English';
 import Russian, { sections as russianSections } from './Russian';
+import German, { sections as germanSections } from './German';
 
 import type { Section } from 'components/Contents';
 import type { Locale } from 'utils/locale';
@@ -56,6 +57,7 @@ const page = (Body: Page['Body'], sections: Section[]): Page => ({
 const PAGES: Record<Locale, Page> = {
   en: page(English, englishSections),
   ru: page(Russian, russianSections),
+  de: page(German, germanSections),
 };
 
 const Privacy = ({ loaderData: { controller, analytics } }: Route.ComponentProps) => {

@@ -50,4 +50,48 @@ export const ANIMAL_GENDER: Partial<Record<Locale, Record<Animal, Gender>>> = {
     peacock: 'male',
     walrus: 'male',
   },
+  // the strong endings, since a racer's name has no article in front of it: Schneller Fuchs,
+  // Schnelle Gazelle, Schnelles Okapi
+  de: {
+    otter: 'male',
+    pelican: 'male',
+    badger: 'male', // Dachs
+    heron: 'male', // Reiher
+    fox: 'male',
+    hare: 'male',
+    lynx: 'male', // Luchs
+    marten: 'male', // Marder
+    ibex: 'male', // Steinbock
+    tapir: 'male',
+    okapi: 'neuter',
+    gazelle: 'female',
+    jerboa: 'female', // Springmaus
+    gecko: 'male',
+    axolotl: 'male',
+    toucan: 'male',
+    hoopoe: 'male', // Wiedehopf
+    kestrel: 'male', // Turmfalke
+    magpie: 'female', // Elster
+    puffin: 'male', // Papageitaucher
+    narwhal: 'male',
+    seahorse: 'neuter', // Seepferdchen
+    pangolin: 'neuter', // Schuppentier
+    armadillo: 'neuter', // Gürteltier
+    capybara: 'neuter',
+    wombat: 'male',
+    quokka: 'neuter',
+    lemur: 'male',
+    sloth: 'neuter', // Faultier
+    anteater: 'male', // Ameisenbär
+    hedgehog: 'male', // Igel
+    bison: 'male',
+    moose: 'male', // Elch
+    camel: 'neuter',
+    llama: 'neuter',
+    wolf: 'male',
+    raven: 'male',
+    flamingo: 'male',
+    peacock: 'male', // Pfau
+    walrus: 'neuter', // Walross
+  },
 };

@@ -13,6 +13,7 @@ import type { Locale } from 'utils/locale';
 import type en from './i18n/en.json';
 import type { GuideSection } from './guide';
 
+import germanQuotes from './quotes/de';
 import englishQuotes from './quotes/en';
 import russianQuotes from './quotes/ru';
 
@@ -146,10 +147,12 @@ export type Quote = {
 // rarely say the same thing.
 //
 // a list per language rather than a translation per line: a line is kept only in a form its
-// readers can trust, so the two lists need not be the same length
-const QUOTES: Record<Locale, Quote[]> = { en: englishQuotes, ru: russianQuotes };
+// readers can trust, so the lists need not be the same length
+const QUOTES: Record<Locale, Quote[]> = {
+  en: englishQuotes, ru: russianQuotes, de: germanQuotes,
+};
 
-// what a count has reached. the count runs on past the end of either list, so whoever holds it
+// what a count has reached. the count runs on past the end of any list, so whoever holds it
 // never has to know how long they are
 export const adviceAt = (count: number): Advice => {
   const advice = ADVICE[count % ADVICE.length];

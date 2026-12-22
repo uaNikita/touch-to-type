@@ -141,6 +141,7 @@ export const filterFrom = (params: URLSearchParams): Filter => ({
 const AXIS_FORMATS: Record<Locale, Record<'year' | 'day' | 'time', string>> = {
   en: { year: 'yyyy MMM dd, HH:mm', day: 'MMM dd, HH:mm', time: 'HH:mm' },
   ru: { year: 'd MMM yyyy, HH:mm', day: 'd MMM, HH:mm', time: 'HH:mm' },
+  de: { year: 'd. MMM yyyy, HH:mm', day: 'd. MMM, HH:mm', time: 'HH:mm' },
 };
 
 export const dateFormatFor = ({ from, to }: Filter, starts: Date[], locale: Locale): string => {

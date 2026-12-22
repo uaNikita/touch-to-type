@@ -1,0 +1,912 @@
+{
+  "nav": {
+    "learn": "Lernen",
+    "practice": "Üben",
+    "race": "Rennen",
+    "stats": "Statistik",
+    "options": "Optionen"
+  },
+  "header": {
+    "theme": {
+      "name": "Farbschema",
+      "system": "Wie das System",
+      "light": "Hell",
+      "dark": "Dunkel"
+    },
+    "signIn": "Anmelden",
+    "settings": "Einstellungen",
+    "signOut": "Abmelden"
+  },
+  "footer": {
+    "email": "E-Mail schreiben",
+    "guide": "Wie man lernt",
+    "help": "Hilfe",
+    "privacy": "Datenschutz"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "text": "Vielleicht hat sich in die Adresse ein Tippfehler geschlichen, oder die Seite gibt es nicht mehr.",
+    "back": "Zurück zu <home>deiner Lektion</home>."
+  },
+  "mode": {
+    "how": "so funktioniert’s",
+    "practice": "Echte Texte, einer nach dem anderen"
+  },
+  "surface": {
+    "veil": "Klicke oder drücke Enter, um loszulegen…",
+    "line": "Tippzeile",
+    "lineSettings": "Wie der Text aussieht",
+    "keypadSettings": "Hilfen auf der Tastatur",
+    "quote": "„{{text}}“ — {{author}}",
+    "capsLock": "Die Feststelltaste ist an, deshalb nimmt die Zeile deine Tasten nicht an. Schalte sie aus und mach weiter.",
+    "leftShift": "Nimm für {{character}} die linke Shift-Taste. Shift gehört immer zur anderen Hand.",
+    "rightShift": "Nimm für {{character}} die rechte Shift-Taste. Shift gehört immer zur anderen Hand."
+  },
+  "advice": {
+    "why": "Die Forschung dazu",
+    "items": {
+      "eyesOnScreen": "Sobald eine Taste nicht mehr neu ist, lass die Augen auf dem Bildschirm, auch wenn du sie schwer findest. Hinschauen geht heute schneller, und genau deshalb ist es so schwer, damit aufzuhören.",
+      "homeRow": "Leg die Finger auf die mittlere Reihe, vier Tasten pro Hand, die Zeigefinger auf den beiden Tasten mit den kleinen Erhebungen. Die Erhebungen sind dafür da, dass du deinen Platz ohne Hinsehen findest.",
+      "screenKeyboard": "Unsicher bei einer Taste, die du schon kennst? Schau auf die Tastatur auf dem Bildschirm statt auf die unter deinen Händen, dann bleiben deine Augen bei der Zeile.",
+      "oneFinger": "Jede Taste gehört zu einem Finger. Sich einen Nachbarn auszuleihen fühlt sich heute schneller an und steht dir später im Weg.",
+      "comeBack": "Lass den Finger nach jeder Taste zur Grundreihe zurückkehren. Dann beginnt jeder Griff am selben Ort, und genau das lernen deine Finger.",
+      "curved": "Halte die Finger gekrümmt, als hieltest du etwas Kleines, Rundes, damit die Fingerkuppen die Tasten treffen und nicht der flache Finger.",
+      "missCostsMore": "In einer Lektion kostet ein Fehler mehr als eine langsame Taste, weil der Buchstabe wartet, bis du ihn triffst. Hier lieber langsamer, bis die Fehler aufhören — und das Tempo beim Üben steigern.",
+      "letterScore": "Die Punkte eines Buchstabens sagen, wie oft du ihn triffst und wie schnell du ihn erreichst. Im Tempo eines Fingers, der den Weg kennt, kostet die Zeit nichts; langsamer, und die Punkte sinken im selben Verhältnis, ein Buchstabe, der doppelt so lange braucht, behält also die Hälfte. Es ist kein Wettrennen.",
+      "keepGoing": "Wenn ein Buchstabe danebengeht, mach weiter. Es gibt nichts rückgängig zu machen: Die Zeile wartet einfach auf die richtige Taste.",
+      "thumbOnSpace": "Drück die Leertaste mit einem Daumen und lass ihn knapp darüber ruhen. Dann endet ein Wort, ohne dass eine Hand ihre Reihe verlässt.",
+      "sitting": "Setz dich mit beiden Füßen flach auf den Boden, die Unterarme ungefähr auf Höhe der Tasten. Wer sich über die Tastatur krümmt, ermüdet die Schultern lange vor den Fingern.",
+      "uneven": "Versuch nicht, jede Taste im gleichen Abstand zu tippen. Geübte Tipper sind ungleichmäßig: Leichte Paare fliegen, unbequeme dauern länger. Loswerden musst du das Zögern, nicht die Ungleichmäßigkeit.",
+      "onlyTheFinger": "Beweg nur den Finger, der tippt. Der Rest der Hand bleibt bei seinen Tasten, bereit für die nächste.",
+      "topRow": "Für die obere Reihe streck den Finger nach oben, statt die ganze Hand zu heben. Er kehrt von selbst zur Grundreihe zurück.",
+      "bottomRow": "Für die untere Reihe krümm den Finger nach unten und innen, statt die ganze Hand zu dir heranzuziehen.",
+      "slowerAtFirst": "Es ist normal, dass sich das Zehnfingersystem eine Weile langsamer anfühlt als deine alte Art. Es überholt sie, und dann bleibt es vorn.",
+      "oldHabit": "Wenn du früher mit zwei Fingern getippt hast, will die alte Gewohnheit zurück, sobald du dich beeilst. Bemerke es und werde langsamer.",
+      "pauseNotGuess": "Wenn du dir bei einer Taste unsicher bist, halte inne und such sie, statt zu raten. Ein glücklicher Treffer lehrt deine Finger nicht mehr als ein Fehler.",
+      "afterAMiss": "Schlag nach einem Fehler nicht sofort wieder zu. Ein falscher Buchstabe heißt meist, dass der Finger an die falsche Stelle gegangen ist, also such zuerst die richtige.",
+      "pressLightly": "Drück leicht. Eine fester angeschlagene Taste geht nicht früher nach unten, sie ermüdet nur deine Hände.",
+      "floatingWrists": "Lass die Handgelenke beim Tippen schweben, statt sie auf den Tisch zu legen. Aufgestützte Handgelenke machen aus jedem Griff eine Dehnung.",
+      "innerColumn": "Jeder Zeigefinger bedient zwei Spalten. In der inneren, in der Mitte der Tastatur, taucht am häufigsten die falsche Hand auf.",
+      "middleKey": "Die Taste der unteren Reihe genau in der Mitte, unter der Lücke zwischen deinen Händen, gehört dem linken Zeigefinger. Sie mit der rechten Hand zu greifen ist eine der häufigsten Gewohnheiten, die man ablegen muss.",
+      "firstDays": "Die ersten Tage sind die langsamsten, und das sagt nichts weiter, als dass es die ersten Tage sind.",
+      "newLetterDip": "Das Tempo sinkt, wenn ein neuer Buchstabe dazukommt: Er ist deine langsamste Taste, und er kommt öfter vor. Es kommt zurück, sobald der Buchstabe sitzt.",
+      "unkindLessons": "Die Wörter einer Lektion setzen auf die Buchstaben, die dir am schwersten fallen. Wenn sich eine Lektion gemein anfühlt, liegt es daran, und es heißt, dass sie wirkt.",
+      "oneKeySlow": "Wenn dich eine Taste immer wieder erwischt, werde nur bei dieser Taste langsamer. Die Buchstaben drumherum können in deinem üblichen Tempo bleiben.",
+      "steadyFirst": "Ein neuer Buchstabe kommt, sobald höchstens einer deiner freien Buchstaben noch unsicher ist. Wenn es dauert, schau auf die Reihe über der Zeile: Die Buchstaben mit Punkt sind die, die sich noch setzen.",
+      "recentLessons": "Die Punkte eines Buchstabens hängen stärker an deinen letzten Lektionen als an alten, deshalb bewegt eine schlechte Lektion sie nur wenig. Mach es eine Weile richtig, und die Zahl folgt.",
+      "flatKeyboard": "Halte die Tastatur flach und klapp ihre kleinen Füße ein. Eine angehobene Rückseite knickt deine Handgelenke bei jeder Taste nach oben.",
+      "faceTheLetters": "Setz dich ungefähr vor die Mitte der Buchstabentasten statt vor die Mitte der ganzen Tastatur. Dann erreichen beide Hände ihre Reihen gleich gut.",
+      "elbows": "Sitz so nah, dass die Ellbogen locker an deinen Seiten hängen, statt sich nach vorn zu den Tasten zu strecken.",
+      "shoulders": "Achte ab und zu auf deine Schultern und deinen Kiefer. Wenn sie hochgerutscht oder angespannt sind, lass los: Anspannung bremst die Finger, denen sie helfen will.",
+      "breathe": "Atme. Bei einem schweren Wort hält man leicht unbemerkt die Luft an, und das merkt man in den Schultern.",
+      "littleFingers": "Deine kleinen Finger sind die schwächsten und haben die meisten Tasten, deshalb holen sie meist als Letzte auf. Gib ihnen die Zeit.",
+      "ringFinger": "Der Ringfinger teilt sich Sehnen mit seinen Nachbarn und lässt sich schwer allein bewegen. Wenn er dein langsamster ist, ist das Anatomie, keine Frage der Mühe.",
+      "alternatingHands": "Wörter, bei denen die Hand mit jedem Buchstaben wechselt, gehen am schnellsten. Wörter, die nur eine Hand tippt, sind für alle langsam — das liegt an der Tastatur, nicht an dir.",
+      "sameFinger": "Wenn zwei Buchstaben hintereinander denselben Finger brauchen, führt kein Weg an der Pause dazwischen vorbei. Hetz dich nicht.",
+      "shortTap": "Tippe jede Taste kurz an und lass sie los. Ein Finger, der eine Taste festhält, kann mit der nächsten nicht anfangen.",
+      "typeWhatIsThere": "Tippe, was dasteht, nicht, was du erwartest. Bei einem vertrauten Wort mit einem ungewohnten Buchstaben springen die Augen voraus, und die Finger folgen ihnen.",
+      "pairs": "Buchstabenpaare, die oft zusammen vorkommen, kommen bald als eine Bewegung. Lass sie; so lernen deine Finger Wörter statt Tasten.",
+      "trickyWord": "Wenn dich ein Wort jedes Mal stolpern lässt, liegt es meist an einem Buchstabenpaar darin. Finde das Paar, und das Wort wird leicht.",
+      "oneThing": "Versuch nicht, alles auf einmal zu verbessern. Nimm dir pro Sitzung eine Sache vor, etwa die Augen auf dem Bildschirm oder den Daumen auf der Leertaste, und lass den Rest.",
+      "slowerDays": "An manchen Tagen bist du langsamer als am Tag davor. Das ist normal, und es sagt sehr wenig darüber, wo du nächste Woche stehst.",
+      "eyes": "Langes Starren auf die Zeile trocknet die Augen aus. Blinzle und schau ab und zu in die Ferne; das entspannt sie.",
+      "armrests": "Wenn dein Stuhl Armlehnen hat, stell sie so niedrig, dass sie deine Schultern nicht hochdrücken.",
+      "screenHeight": "Stell den oberen Bildschirmrand ungefähr auf Augenhöhe und direkt vor dich, damit das Lesen der Zeile deinen Nacken nicht beugt.",
+      "nails": "Halte die Nägel so kurz, dass die Fingerkuppe die Taste trifft und nicht der Nagel.",
+      "shakeOut": "Schüttle zwischen den Lektionen die Hände aus und dehne die Finger sanft. Steife Finger verfehlen mehr.",
+      "coldHands": "Kalte Hände sind langsame Hände. An einem kalten Morgen ist die erste Lektion oft die ungeschickteste, und das ist das Wetter, nicht du.",
+      "tiredness": "Müdigkeit verdeckt Können, das du schon hast; sie nimmt es nicht weg. Hör für heute auf, und morgen früh ist es wieder da.",
+      "littleEveryDay": "Ein bisschen jeden Tag bringt deinen Fingern mehr bei als eine lange Sitzung einmal pro Woche.",
+      "spread": "Verteil das Üben auf mehrere Tage, statt alles auf einen zu packen. Deine Finger merken sich besser, was ihnen nach einer Pause wieder begegnet.",
+      "fresh": "Üb, wenn du frisch bist, und nicht am Ende eines langen Tages, wenn es geht. Ein müder Kopf macht mehr Fehler, und auch die lernen deine Finger.",
+      "sameTime": "Üb nach Möglichkeit immer zur selben Tageszeit. Eine Gewohnheit mit festem Platz im Tag hält man leichter durch.",
+      "missesPileUp": "Wenn sich die Fehler plötzlich häufen, spricht da die Müdigkeit. Mach eine Weile Pause, statt dich durchzubeißen.",
+      "frustrated": "Wenn du frustriert bist, hör für heute auf. Morgen fängt frisch an, und meist läuft es dann besser.",
+      "week": "Beurteile deinen Fortschritt über eine Woche, nicht über eine Lektion. Eine Lektion ist ein Münzwurf; eine Woche ist eine Richtung.",
+      "compare": "Vergleich dein Tempo nicht mit dem von anderen. Vergleich es mit deinem eigenen von letzter Woche.",
+      "notForGood": "Dein Tempo jetzt ist nicht dein Tempo für immer. Alle, die schnell tippen, waren einmal genau so langsam.",
+      "nobodyPerfect": "Niemand tippt ohne Fehler. Schnelle Tipper verfehlen auch; sie machen einfach weiter.",
+      "plateau": "Eine Woche, in der sich die Zahl nicht bewegt, ist ein Plateau. Es endet meist, wenn du etwas änderst, nicht, wenn du dasselbe angestrengter versuchst.",
+      "pushIt": "Wenn dein Tempo stockt, zieh es an: ein paar Texte beim Üben, etwas schneller als bequem, Fehler inklusive. Dann nimm ein wenig Tempo raus und räum sie auf.",
+      "hesitation": "Tempo heißt vor allem, nicht zu zögern. Deine Finger bewegen sich schon schnell genug; Zeit kostet die Entscheidung, wohin.",
+      "nothingHappening": "Eine Bewegung zu lernen fühlt sich oft an, als passiere nichts, und dann ist plötzlich etwas passiert. Beides gehört zum Lernen.",
+      "trustHands": "Deine Hände lernen die Tastatur, bevor dein Kopf es tut. Vertrau einem Finger, der sich von selbst bewegt, auch wenn du nicht sagen könntest, wo die Taste ist.",
+      "noThought": "Achte darauf, wann ein Buchstabe keinen Gedanken mehr braucht. Dieser Moment ist der Fortschritt, egal was die Zahlen sagen.",
+      "easyLesson": "Wenn sich eine Lektion leicht anfühlt, nimm auch das wahr. Eines Tages fühlt sich jede Lektion so an.",
+      "mixedWords": "Die Lektionen bestehen aus Wörtern statt aus Reihen einer einzigen Taste, weil gemischte Buchstaben schwerer sind und besser hängen bleiben.",
+      "rareLetters": "Die seltensten Buchstaben brauchen länger, bis sie sitzen, einfach weil sie seltener drankommen.",
+      "leftHand": "Deine linke Hand tippt mehr als die rechte, im Deutschen genauso wie im Englischen und im Russischen. Wundere dich nicht, wenn sie zuerst müde wird.",
+      "outside": "Tippen außerhalb der Lektionen zählt auch. Schreib deine nächste E-Mail, ohne hinzusehen, notfalls langsam.",
+      "oldHabitsWaiting": "Wenn du außerhalb der Lektionen tippst, warten dort die alten Gewohnheiten. Langsam und richtig zählt trotzdem mehr als schnell und mit Hinsehen.",
+      "sameKeyboard": "Lern nach Möglichkeit auf der Tastatur, auf der du am meisten tippst. Deine Finger lernen die Abstände des Bretts unter ihnen.",
+      "laptop": "Eine Laptop-Tastatur und eine am Schreibtisch sind dort, wo es zählt, gleich aufgebaut, was du auf der einen lernst, nimmst du also auf die andere mit.",
+      "metronome": "Ein langsamer, gleichmäßiger Takt kann helfen, solange sich ein neuer Buchstabe setzt. Das Metronom hinter dem Regler-Symbol neben der Zeile gibt einen vor; schalte es aus, sobald der Buchstabe keinen Gedanken mehr braucht.",
+      "sound": "Hinter dem Regler-Symbol neben der Tastatur gibt es den Anschlagton, einen Klick für jede Taste, die sitzt. Eine Taste zu hören ist ein Grund weniger, nach unten zu schauen.",
+      "lineLook": "Die Zeile lässt sich so einstellen, wie du am besten liest: eine andere Schrift, ein kräftigerer Schnitt, ein anderer Cursor. All das liegt hinter dem Regler-Symbol neben der Zeile.",
+      "whitespace": "Wenn dich die Zeichen zwischen den Wörtern ablenken, kann Leerzeichen hinter dem Regler-Symbol neben der Zeile sie ausblenden.",
+      "theme": "Hell oder dunkel, was deinen Augen leichter fällt. Die Seite startet so, wie dein System eingestellt ist, und der Schalter ist in der Kopfzeile. Unter Optionen → Darstellung gibt es für beides ein paar Paletten.",
+      "missShown": "Nach einem Fehler zeigt die Tastatur auf dem Bildschirm die Taste, die du getroffen hast. Mit Nächste Taste zeigt sie auch die, auf die die Zeile gewartet hat.",
+      "hintOff": "Versuch ab und zu eine Lektion mit einer der Tastaturhilfen ausgeschaltet, hinter dem Regler-Symbol daneben. Läuft es fast genauso gut, lass sie aus.",
+      "fingerColours": "Die Fingerfarben auf der Bildschirmtastatur sind eine Landkarte. Sobald du ohne die Farbe weißt, welchem Finger eine Taste gehört, hat die Karte ihren Dienst getan.",
+      "sideEffect": "Schnell tippen ist eine Nebenwirkung. Es geht darum, nicht mehr an die Tastatur zu denken, damit deine Aufmerksamkeit bei dem bleiben kann, was du schreibst.",
+      "enter": "Enter gehört dem rechten kleinen Finger, ein Griff nach rechts außen. Bring den Finger danach direkt zurück auf seine Grundtaste.",
+      "punctuation": "Gib den Satzzeichen dieselbe Sorgfalt wie den Buchstaben. Jedes hat seinen eigenen Finger, und die Fingerfarben auf der Bildschirmtastatur zeigen, welchen.",
+      "numbers": "Die Ziffern sind der weiteste Griff auf dem Brett. Nimm für jede Spalte denselben Finger wie für die Buchstaben darunter.",
+      "capitals": "Für einen Großbuchstaben halte Shift mit dem kleinen Finger der anderen Hand. Die Hand, die den Buchstaben tippt, muss sich dann nie nach beidem strecken.",
+      "longWord": "Ein langes Wort besteht nur aus kurzen Stücken. Tippe es in den Häppchen, die deine Finger schon kennen.",
+      "readAhead": "Sobald die Buchstaben ohne Suchen kommen, lass die Augen ein Wort vor den Fingern laufen. So werden aus Buchstaben Wörter.",
+      "bothHands": "Lass beide Hände auf ihren Tasten, auch wenn eine nichts zu tun hat. Eine Hand, die wegdriftet, muss ihren Platz erst wiederfinden.",
+      "practice": "Beim Üben bekommst du echte Sätze, mit Großbuchstaben und Satzzeichen. Probier es, sobald sich die Buchstaben vertraut anfühlen.",
+      "race": "Rennen ist dasselbe Tippen gegen andere Leute. Mit einem Freund macht es viel Spaß, und es zeigt ehrlich, ob du unter Druck nach unten schaust.",
+      "missedMost": "Mit einem Konto listet die Statistikseite die Tasten auf, die du am häufigsten verfehlst. Diese Liste ist ein besserer Wegweiser als das Gefühl nach einer Lektion.",
+      "slowest": "Die Statistikseite listet auch die Tasten auf, die du am langsamsten erreichst. Meist sind es die weit entfernten, und die weit entfernten kommen zuletzt.",
+      "inYourHead": "Auch Tippen im Kopf zählt ein wenig: Stell dir beim Spazierengehen vor, welchen Finger jeder Buchstabe eines Wortes nehmen würde.",
+      "standUp": "Steh zwischen den Sitzungen auf und beweg dich. Hände erholen sich besser, wenn sich der Rest von dir auch bewegt.",
+      "ache": "Wenn deine Hände oder Handgelenke zu schmerzen beginnen, mach eine Weile Pause. Eine Pause gehört zum Üben, sie geht ihm nicht verloren.",
+      "oneDay": "Du musst nicht für immer über jeden Buchstaben nachdenken. Darum geht es ja: Eines Tages wirst du es nicht mehr."
+    }
+  },
+  "lessonNotes": {
+    "combinations": "In dieser Lektion keine Wörter, nur Buchstabenfolgen. Aus ihnen ist schnelles Tippen gebaut.",
+    "exam": "Die Prüfung: fünf Zeilen über einer leeren Tastatur. {{accuracy}} % Genauigkeit und {{ms}} ms pro Taste schließen den Kurs ab."
+  },
+  "exam": {
+    "kicker": "Die Prüfung",
+    "passed": "Du hast den Kurs abgeschlossen",
+    "passedText": "Die Buchstaben und Zeichen haben zusammen gehalten, in einem echten Text, ohne dass dir der Bildschirm den Weg gezeigt hat. Weitere Texte gibt es beim Üben, und die Lektionen hier üben weiter, was gerade wackelt.",
+    "missed": "Diesmal nicht",
+    "missedAccuracy": "Die Prüfung verlangt {{accuracy}} % Genauigkeit. Was unter {{threshold}} gefallen ist, bekommt zuerst seine Lektionen, und dann kommt die Prüfung wieder — so oft wie nötig.",
+    "missedTime": "Genau genug, nur langsamer als {{ms}} ms pro Taste. Das Tempo kommt mit mehr Tippen, und die Prüfung kommt wieder — so oft wie nötig.",
+    "accuracy": "Genauigkeit",
+    "reach": "Zeit bis zur Taste",
+    "percent": "{{value}}%",
+    "ms": "{{value}} ms",
+    "practice": "Zum Üben",
+    "next": "Nächste Lektion"
+  },
+  "practice": {
+    "failed": "Der nächste Text ist nicht angekommen. Lade die Seite neu, um einen anderen anzufordern.",
+    "empty": "Für diese Tastatur gibt es im Katalog noch nichts."
+  },
+  "metrics": {
+    "speed": "Tempo, A/min",
+    "accuracy": "Genauigkeit",
+    "score": "Punkte",
+    "passages": "Texte",
+    "arrow": {
+      "lesson_one": "Der Pfeil vergleicht deine letzte Lektion mit der davor.",
+      "lesson_other": "Der Pfeil vergleicht deine letzten {{count}} Lektionen mit den {{count}} davor.",
+      "passage_one": "Der Pfeil vergleicht deinen letzten Text mit dem davor.",
+      "passage_other": "Der Pfeil vergleicht deine letzten {{count}} Texte mit den {{count}} davor."
+    },
+    "arrowSoon": {
+      "lesson_one": "Nach {{count}} Lektion erscheint ein Pfeil: deine letzten {{half}} gegen die {{half}} davor.",
+      "lesson_other": "Nach {{count}} Lektionen erscheint ein Pfeil: deine letzten {{half}} gegen die {{half}} davor.",
+      "passage_one": "Nach {{count}} Text erscheint ein Pfeil: deine letzten {{half}} gegen die {{half}} davor.",
+      "passage_other": "Nach {{count}} Texten erscheint ein Pfeil: deine letzten {{half}} gegen die {{half}} davor."
+    },
+    "offRecord": "Diese Lektion zählt weder für den Pfeil noch für deine Statistik, weil Übungsreihen das Tempo schönen. Nach deiner nächsten Lektion mit Wörtern ist der Pfeil wieder da.",
+    "formula": {
+      "rightLessOne": "richtige Anschläge − 1",
+      "perWord": "pro Wort",
+      "seconds": "Sekunden",
+      "perMinute": "pro Minute",
+      "speed": "A/min",
+      "right": "richtige",
+      "pressed": "Anschläge",
+      "accuracy": "Genauigkeit",
+      "words": "richtige Anschläge ÷ 5, höchstens zwei Zeilen",
+      "wpm": "A/min ÷ 5",
+      "score": "Punkte"
+    },
+    "speedNote": "Gezählt wird jeder richtige Anschlag, Leerzeichen auch. Die Uhr startet mit deiner ersten Taste, die also keine Zeit gekostet hat und nicht mitzählt. Zeit außerhalb der Zeile und alles über fünf Sekunden Pause zählt ebenfalls nicht.",
+    "accuracyNote": "Jeder Anschlag zählt, Leerzeichen auch, und jeder falsche zählt gegen dich.",
+    "scoreNote": "Die Genauigkeit zählt dreifach, weil die ersten beiden Faktoren nur richtige Anschläge zählen: Bei 90 % Genauigkeit bekommst du etwa drei Viertel der Punkte, bei 80 % kaum die Hälfte. Eine längere Lektion zählt hier als zwei Zeilen, deshalb sind die Punkte von der ersten Stufe bis zur letzten vergleichbar.",
+    "passagesNote": "Texte, die du abgeschlossen hast, seit du Üben geöffnet hast. Die Zahl steigt nur, deshalb hat sie keinen Pfeil."
+  },
+  "marks": {
+    "capitals": "Großbuchstaben",
+    "fullStop": "Punkt",
+    "comma": "Komma",
+    "apostrophe": "Apostroph",
+    "hyphen": "Bindestrich",
+    "questionMark": "Fragezeichen"
+  },
+  "progress": {
+    "score": "Punkte",
+    "accuracy": "Genauigkeit zuletzt",
+    "reach": "Zeit bis zur Taste",
+    "typed": "Getippt",
+    "missed": "Verfehlt",
+    "ms": "{{ms}} ms",
+    "untimedShift": "nie gemessen — braucht Shift",
+    "untimed": "noch nicht gemessen",
+    "locked": "gesperrt",
+    "next": "als Nächstes",
+    "new": "neu",
+    "opensAt": "Wird auf Stufe {{level}} freigeschaltet.",
+    "opensNext": "Wird freigeschaltet, sobald höchstens ein freier Buchstabe unter {{threshold}} liegt.",
+    "notTyped": "Noch nicht getippt.",
+    "holding": "Der nächste Buchstabe kommt, wenn höchstens einer unter {{threshold}} liegt.",
+    "drilled": "Deine Lektionen setzen auf ihn, bis er {{threshold}} erreicht.",
+    "heldBySamples_one": "Die Punkte zählen nach {{count}} Anschlag voll. Noch {{left}}.",
+    "heldBySamples_other": "Die Punkte zählen nach {{count}} Anschlägen voll. Noch {{left}}.",
+    "heldByTime": "Ein Anschlag dauert bei dir etwa {{ms}} ms. Unter {{target}} ms verlieren die Punkte nichts."
+  },
+  "newLetter": {
+    "level": "Stufe {{level}} von {{max}}",
+    "letters_one": "Neuer Buchstabe: {{names}}",
+    "letters_other": "Neue Buchstaben: {{names}}",
+    "mark": "Neues Zeichen: {{name}}",
+    "capitals": "Großbuchstaben sind freigeschaltet",
+    "the": "{{name}}",
+    "lastLetter": "Das war der letzte Buchstabe: Das ganze Alphabet ist freigeschaltet. Als Nächstes kommen {{marks}}, eins pro Stufe.",
+    "lastOne": "Das war das letzte: Alles ist freigeschaltet. Ab jetzt übt jede Lektion, was gerade am schwächsten ist.",
+    "finger": "Finger",
+    "inLessons": "In Lektionen",
+    "newWords": "Neue Wörter",
+    "start": "Jetzt tippen",
+    "capitalsReach": "Kleiner Finger auf Shift — an der Hand, die den Buchstaben nicht tippt",
+    "hand": {
+      "left": "Linker",
+      "right": "Rechter"
+    },
+    "fingers": {
+      "index": "Zeigefinger",
+      "middle": "Mittelfinger",
+      "ring": "Ringfinger",
+      "pinky": "kleiner Finger",
+      "thumb": "Daumen"
+    },
+    "handFinger": "{{hand}} {{finger}}",
+    "rows": {
+      "top": "obere Reihe",
+      "middle": "Grundreihe",
+      "bottom": "untere Reihe"
+    },
+    "withShift": "mit Shift",
+    "where": {
+      "capitals": "Das erste Wort eines Satzes, ab und zu auch ein anderes",
+      "fullStop": "Das Ende eines Satzes — und das Wort danach beginnt groß",
+      "comma": "Nach einem Wort, ab und zu",
+      "questionMark": "Das Ende eines Satzes, ab und zu"
+    }
+  },
+  "race": {
+    "tagline": "Je schneller du tippst, desto schneller läuft dein Tier",
+    "startsIn": "Start in",
+    "waiting": "Warten auf Mitstreiter",
+    "go": "Los",
+    "start": "Rennen starten",
+    "again": "Noch ein Rennen",
+    "tryAgain": "Noch einmal versuchen",
+    "refusals": {
+      "gone": "Dieses Rennen gibt es auf dem Server nicht mehr.",
+      "alreadyRacing": "Du bist schon in einem Rennen.",
+      "noTexts": "Noch keine Texte für ein Rennen.",
+      "notTyping": "Da kam etwas an, das kein Tippen war.",
+      "notRunning": "Dieses Rennen läuft nicht.",
+      "allTyped": "Du hast schon alles getippt.",
+      "mismatch": "Das passt nicht zum Text.",
+      "generic": "Das Rennen konnte gerade nicht weitergehen."
+    },
+    "inLanguage": {
+      "english": "Rennen laufen vorerst auf Englisch, damit alle im selben Raum an den Start gehen.",
+      "russian": "Rennen laufen vorerst auf Russisch, damit alle im selben Raum an den Start gehen.",
+      "german": "Rennen laufen vorerst auf Deutsch, damit alle im selben Raum an den Start gehen."
+    },
+    "yourKeyboard": {
+      "english": "Deine Tastatur ist auf Englisch eingestellt — <switch>stell sie um</switch>, und das Layout deines Systems gleich mit, sonst landen die Buchstaben nicht.",
+      "russian": "Deine Tastatur ist auf Russisch eingestellt — <switch>stell sie um</switch>, und das Layout deines Systems gleich mit, sonst landen die Buchstaben nicht.",
+      "german": "Deine Tastatur ist auf Deutsch eingestellt — <switch>stell sie um</switch>, und das Layout deines Systems gleich mit, sonst landen die Buchstaben nicht."
+    },
+    "lanes": {
+      "speed": "A/min",
+      "errors_one": "Fehler",
+      "errors_other": "Fehler",
+      "left": "übrig",
+      "open": "Frei"
+    },
+    "results": {
+      "behind": "Vor dir: {{name}}, {{gap}} s",
+      "ahead": "Hinter dir: {{name}}, {{gap}} s",
+      "accuracy": "{{accuracy}} % deiner Anschläge waren richtig",
+      "keep": "<signIn>Melde dich an</signIn>, um deine Rennen zu behalten."
+    },
+    "laps": {
+      "title": "Deine Rennen",
+      "signIn": "Rennen werden mit deinem Konto gespeichert, und hier sammeln sie sich, sobald du eins hast.",
+      "signInLinks": "<signIn>Melde dich an</signIn> oder <signUp>erstelle ein Konto</signUp>.",
+      "empty": "Noch keine Rennen.",
+      "lineUp": "<race>Geh an den Start</race>.",
+      "of": "von {{size}}"
+    },
+    "place_ordinal_other": "{{count}}.",
+    "racer": "{{adjective}} {{animal}}",
+    "adjectives": {
+      "swift": "Schneller",
+      "swift_female": "Schnelle",
+      "swift_neuter": "Schnelles",
+      "bold": "Mutiger",
+      "bold_female": "Mutige",
+      "bold_neuter": "Mutiges",
+      "nimble": "Flinker",
+      "nimble_female": "Flinke",
+      "nimble_neuter": "Flinkes",
+      "brisk": "Zügiger",
+      "brisk_female": "Zügige",
+      "brisk_neuter": "Zügiges",
+      "keen": "Eifriger",
+      "keen_female": "Eifrige",
+      "keen_neuter": "Eifriges",
+      "steady": "Beharrlicher",
+      "steady_female": "Beharrliche",
+      "steady_neuter": "Beharrliches",
+      "lively": "Munterer",
+      "lively_female": "Muntere",
+      "lively_neuter": "Munteres",
+      "merry": "Fröhlicher",
+      "merry_female": "Fröhliche",
+      "merry_neuter": "Fröhliches",
+      "plucky": "Tapferer",
+      "plucky_female": "Tapfere",
+      "plucky_neuter": "Tapferes",
+      "spry": "Wendiger",
+      "spry_female": "Wendige",
+      "spry_neuter": "Wendiges",
+      "deft": "Geschickter",
+      "deft_female": "Geschickte",
+      "deft_neuter": "Geschicktes",
+      "bright": "Aufgeweckter",
+      "bright_female": "Aufgeweckte",
+      "bright_neuter": "Aufgewecktes",
+      "jolly": "Lustiger",
+      "jolly_female": "Lustige",
+      "jolly_neuter": "Lustiges",
+      "eager": "Emsiger",
+      "eager_female": "Emsige",
+      "eager_neuter": "Emsiges",
+      "quiet": "Stiller",
+      "quiet_female": "Stille",
+      "quiet_neuter": "Stilles",
+      "calm": "Gelassener",
+      "calm_female": "Gelassene",
+      "calm_neuter": "Gelassenes",
+      "sunny": "Sonniger",
+      "sunny_female": "Sonnige",
+      "sunny_neuter": "Sonniges",
+      "clever": "Kluger",
+      "clever_female": "Kluge",
+      "clever_neuter": "Kluges",
+      "gentle": "Sanfter",
+      "gentle_female": "Sanfte",
+      "gentle_neuter": "Sanftes",
+      "kindly": "Freundlicher",
+      "kindly_female": "Freundliche",
+      "kindly_neuter": "Freundliches"
+    },
+    "animals": {
+      "otter": "Otter",
+      "pelican": "Pelikan",
+      "badger": "Dachs",
+      "heron": "Reiher",
+      "fox": "Fuchs",
+      "hare": "Hase",
+      "lynx": "Luchs",
+      "marten": "Marder",
+      "ibex": "Steinbock",
+      "tapir": "Tapir",
+      "okapi": "Okapi",
+      "gazelle": "Gazelle",
+      "jerboa": "Springmaus",
+      "gecko": "Gecko",
+      "axolotl": "Axolotl",
+      "toucan": "Tukan",
+      "hoopoe": "Wiedehopf",
+      "kestrel": "Turmfalke",
+      "magpie": "Elster",
+      "puffin": "Papageitaucher",
+      "narwhal": "Narwal",
+      "seahorse": "Seepferdchen",
+      "pangolin": "Schuppentier",
+      "armadillo": "Gürteltier",
+      "capybara": "Capybara",
+      "wombat": "Wombat",
+      "quokka": "Quokka",
+      "lemur": "Lemur",
+      "sloth": "Faultier",
+      "anteater": "Ameisenbär",
+      "hedgehog": "Igel",
+      "bison": "Bison",
+      "moose": "Elch",
+      "camel": "Kamel",
+      "llama": "Lama",
+      "wolf": "Wolf",
+      "raven": "Rabe",
+      "flamingo": "Flamingo",
+      "peacock": "Pfau",
+      "walrus": "Walross"
+    }
+  },
+  "options": {
+    "tabs": {
+      "keypad": "Tastatur",
+      "text": "Text",
+      "appearance": "Darstellung"
+    },
+    "sample": "Victor jagt zwölf Boxkämpfer quer über den großen Sylter Deich",
+    "on": "An",
+    "off": "Aus",
+    "show": "Anzeigen",
+    "hide": "Ausblenden",
+    "font": {
+      "title": "Schrift",
+      "hint": "Gilt für die Tippzeile. Die Oberfläche bleibt bei Inter."
+    },
+    "caret": {
+      "title": "Cursorform",
+      "hint": "Je größer die Form, desto deutlicher siehst du, wo du gerade bist.",
+      "block": "Block",
+      "box": "Rahmen",
+      "line": "Strich",
+      "underline": "Unterstrich"
+    },
+    "weight": {
+      "title": "Schnitt",
+      "hint": "An einer kräftigeren Zeile hält man sich bei hohem Tempo leichter fest.",
+      "regular": "Normal",
+      "semibold": "Halbfett"
+    },
+    "caretMovement": {
+      "title": "Cursorbewegung",
+      "hint": "Gleitend ist ruhiger; springend hält den Takt jedes Anschlags.",
+      "jump": "Springend",
+      "smooth": "Gleitend"
+    },
+    "whitespace": {
+      "title": "Leerzeichen",
+      "hint": "Ein Zeichen überall, wo ein Leerzeichen hingehört — so überspringt man keins so leicht.",
+      "none": "Keine",
+      "bar": "Strich",
+      "bullet": "Punkt"
+    },
+    "metronome": {
+      "title": "Metronom",
+      "hint": "Ein Takt zum Mittippen. Langsamer ist nicht leichter — es ist das Tempo, das du halten sollst.",
+      "interval": "Zeit zwischen den Schlägen",
+      "value": "{{ms}} ms zwischen den Schlägen"
+    },
+    "language": {
+      "english": "Englisch",
+      "russian": "Russisch",
+      "german": "Deutsch"
+    },
+    "layout": {
+      "title": "Tastaturbelegung",
+      "language": "Sprache",
+      "hint": "Die Sprache, in der du tippst, und welche Taste welchen Buchstaben trägt. Wähle die Belegung, auf die dein System eingestellt ist, sonst landen die Buchstaben nicht. Lektionen und Texte folgen der Sprache, und jede Sprache behält beim Lernen ihren eigenen Fortschritt.",
+      "english": "QWERTY",
+      "dvorak": "Dvorak",
+      "colemak": "Colemak",
+      "russian": "ЙЦУКЕН",
+      "russianMac": "ЙЦУКЕН Mac",
+      "russianTypewriter": "Schreibmaschine",
+      "german": "QWERTZ"
+    },
+    "design": {
+      "title": "Design",
+      "hint": "Die ersten drei färben eine Taste nach dem Finger, der sie erreicht. Warm und kalt färbt stattdessen nach der Hand.",
+      "wash": "Flache Tasten",
+      "classic": "Tastenkappen",
+      "plain": "Unterstriche",
+      "temperature": "Warm und kalt"
+    },
+    "letters": {
+      "title": "Buchstaben",
+      "hint": "Blende sie aus, sobald deine Finger wissen, wo die Tasten sind."
+    },
+    "fingerColours": {
+      "title": "Fingerfarben",
+      "hint": "Jede Taste in der Farbe des Fingers, der sie erreicht."
+    },
+    "nextKey": {
+      "title": "Nächste Taste",
+      "hint": "Die Taste, auf die die Zeile wartet. Eine, die du schon kennst, und die Leertaste leuchten erst nach einer Pause auf.",
+      "highlight": "Hervorheben"
+    },
+    "sound": {
+      "title": "Anschlagton",
+      "hint": "Ein kurzer Klick bei jedem richtigen Zeichen."
+    },
+    "theme": {
+      "title": "Farbschema",
+      "hint": "Wie das System folgt der Hell- oder Dunkel-Einstellung deines Computers und wechselt mit ihr. Derselbe Schalter ist auch in der Kopfzeile."
+    },
+    "lightPalette": {
+      "title": "Helle Palette",
+      "hint": "Die Farben der Seite, solange das Farbschema hell ist. Jede ist ein bekanntes Editor-Farbschema, und wo eine ihrer Farben zu blass zum bequemen Lesen war, ist sie hier eine Spur dunkler."
+    },
+    "darkPalette": {
+      "title": "Dunkle Palette",
+      "hint": "Die Farben der Seite, solange das Farbschema dunkel ist — ob du es oben gewählt hast oder dein System. Wo eine der Originalfarben zu blass war, ist sie hier eine Spur heller."
+    },
+    "palette": {
+      "sample": {
+        "line": "Franz jagt im komplett verwahrlosten Taxi quer durch Bayern",
+        "speed": "320",
+        "unit": "A/min"
+      },
+      "light": {
+        "default": "{{site}}",
+        "github": "GitHub",
+        "catppuccin": "Catppuccin Latte",
+        "solarized": "Solarized",
+        "gruvbox": "Gruvbox"
+      },
+      "dark": {
+        "default": "{{site}}",
+        "github": "GitHub",
+        "catppuccin": "Catppuccin Mocha",
+        "gruvbox": "Gruvbox",
+        "solarized": "Solarized",
+        "dracula": "Dracula"
+      }
+    }
+  },
+  "statistic": {
+    "title": "Dein Tippen im Lauf der Zeit",
+    "signIn": "Sitzungen werden mit deinem Konto gespeichert, und hier sammeln sie sich, sobald du eins hast.",
+    "signInLinks": "<signIn>Melde dich an</signIn> oder <signUp>erstelle ein Konto</signUp>.",
+    "filters": {
+      "all": "Alle",
+      "mode": "Modus",
+      "keyboard": "Tastatur",
+      "from": "Von",
+      "to": "Bis",
+      "datePattern": "JJJJ-MM-TT"
+    },
+    "noData": "Keine Daten",
+    "space": "Leertaste",
+    "enter": "Enter",
+    "missed": {
+      "title": "Am häufigsten verfehlt",
+      "empty": "Nichts wurde oft genug verfehlt, um es zu nennen.",
+      "instead": "stattdessen {{character}}, {{count}}×"
+    },
+    "slowest": {
+      "title": "Am langsamsten erreicht",
+      "empty": "In diesem Zeitraum noch keine Zeiten.",
+      "ms": "{{value}} ms",
+      "presses_one": "{{count}} Anschlag",
+      "presses_other": "{{count}} Anschläge"
+    },
+    "characters": {
+      "title": "Welche Zeichen du triffst und verfehlst",
+      "hits": "Treffer",
+      "typos": "Tippfehler"
+    },
+    "accuracy": {
+      "title": "Genauigkeit, Sitzung für Sitzung",
+      "series": "Genauigkeit"
+    },
+    "speed": {
+      "title": "Anschläge pro Minute, Sitzung für Sitzung"
+    },
+    "duration": {
+      "title": "Wie lange du am Stück getippt hast",
+      "series": "Ausdauer"
+    }
+  },
+  "form": {
+    "email": "E-Mail",
+    "emailPlaceholder": "du@beispiel.de",
+    "password": "Passwort",
+    "newPassword": "Neues Passwort",
+    "passwordNote_one": "{{count}}+ Zeichen, mit Großbuchstabe und Ziffer",
+    "passwordNote_other": "{{count}}+ Zeichen, mit Großbuchstabe und Ziffer",
+    "showPassword": "Passwort anzeigen",
+    "hidePassword": "Passwort verbergen",
+    "close": "Schließen",
+    "confirm": "Bestätigen"
+  },
+  "validation": {
+    "required": "Bitte ausfüllen",
+    "email": "Das sieht nicht nach einer E-Mail-Adresse aus",
+    "passwordLength_one": "Mindestens {{count}} Zeichen",
+    "passwordLength_other": "Mindestens {{count}} Zeichen",
+    "passwordMix": "Braucht einen Großbuchstaben, einen Kleinbuchstaben und eine Ziffer",
+    "date": "Versuch es mit JJJJ-MM-TT, etwa 2018-05-15",
+    "mismatch": "Die beiden Passwörter stimmen nicht überein",
+    "phrase": "Das ist nicht der Satz — tippe ihn genau so, wie er dasteht"
+  },
+  "refusals": {
+    "generic": "Das hat nicht geklappt. Versuch es gleich noch einmal.",
+    "INVALID_EMAIL_OR_PASSWORD": "Diese Adresse und dieses Passwort gehören nicht zusammen.",
+    "INVALID_PASSWORD": "Das ist nicht das Passwort dieses Kontos.",
+    "INVALID_EMAIL": "Das sieht nicht nach einer E-Mail-Adresse aus.",
+    "USER_ALREADY_EXISTS": "Mit dieser Adresse gibt es schon ein Konto. Melde dich an oder setz das Passwort zurück.",
+    "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Mit dieser Adresse gibt es schon ein Konto. Melde dich an oder setz das Passwort zurück.",
+    "PASSWORD_TOO_SHORT": "Dieses Passwort ist zu kurz.",
+    "PASSWORD_TOO_LONG": "Dieses Passwort ist zu lang.",
+    "INVALID_TOKEN": "Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.",
+    "TOKEN_EXPIRED": "Dieser Link ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.",
+    "SESSION_EXPIRED": "Dafür musst du dich heute angemeldet haben. Melde dich ab, wieder an und versuch es noch einmal.",
+    "EMAIL_ALREADY_VERIFIED": "Diese Adresse ist schon bestätigt, du kannst dich also anmelden."
+  },
+  "messages": {
+    "failed": "Bei uns ist etwas schiefgelaufen. Versuch es noch einmal.",
+    "signedOut": "Du wurdest abgemeldet. Melde dich wieder an, um dort weiterzumachen, wo du warst.",
+    "passwordChanged": "Dein Passwort wurde geändert.",
+    "accountDeleted": "Dein Konto wurde gelöscht."
+  },
+  "auth": {
+    "or": "oder",
+    "google": "Weiter mit Google",
+    "sentTo": "Gesendet an",
+    "account": "Konto",
+    "backToSignIn": "Zurück zur Anmeldung",
+    "inbox": {
+      "title": "Schau in dein Postfach",
+      "intro": "Folge dem Link in der E-Mail: Er bestätigt die Adresse und meldet dich an. Kommt sie nicht innerhalb weniger Minuten, sieh im Spam nach."
+    },
+    "signIn": {
+      "label": "Anmelden",
+      "title": "Willkommen zurück",
+      "intro": "Deine Stufe, die Punkte deiner Buchstaben und alles, was du an der Tastatur eingestellt hast, sind genau da, wo du sie gelassen hast.",
+      "newHere": "Neu hier?",
+      "createAccount": "Konto erstellen",
+      "forgot": "Passwort vergessen?",
+      "submit": "Anmelden",
+      "confirmed": {
+        "title": "Deine Adresse ist bestätigt",
+        "intro": "Melde dich mit ihr und dem Passwort an, das du gewählt hast, und du landest direkt in einer Lektion."
+      },
+      "expired": {
+        "title": "Dieser Link ist abgelaufen",
+        "intro": "Ein Bestätigungslink gilt eine Stunde. Melde dich unten an, und falls die Adresse noch bestätigt werden muss, kannst du dir sofort einen neuen Link schicken lassen."
+      },
+      "broken": {
+        "title": "Dieser Link hat nicht funktioniert",
+        "intro": "Vielleicht ist unterwegs ein Teil davon verloren gegangen. Melde dich unten an, und falls die Adresse noch bestätigt werden muss, kannst du dir sofort einen neuen Link schicken lassen."
+      },
+      "signedIn": {
+        "title": "Du bist drin",
+        "intro": "Die Adresse ist bestätigt, und du bist angemeldet. Ab jetzt werden deine Stufe und deine Einstellungen mit dem Konto gespeichert, und jede Lektion und jeder Text, den du abschließt, erscheint in der Statistik."
+      },
+      "startLesson": "Lektion starten",
+      "unconfirmed": {
+        "title": "Bestätige zuerst deine E-Mail",
+        "intro": "Das Konto ist da — es braucht nur noch die bestätigte Adresse, bevor es dich hineinlässt. Wir können dir den Link noch einmal schicken."
+      },
+      "sendAgain": "Link noch einmal senden"
+    },
+    "signUp": {
+      "label": "Konto erstellen",
+      "title": "Leg los",
+      "intro": "Zwei Felder, dann direkt in eine Lektion. Alles andere wartet in den Einstellungen, bis du es brauchst.",
+      "points": {
+        "lessons": "Lektionen, die das Alphabet Buchstabe für Buchstabe freischalten",
+        "practice": "Echte Texte zum Üben, einer nach dem anderen",
+        "races": "Rennen gegen bis zu vier andere"
+      },
+      "haveAccount": "Schon ein Konto?",
+      "signIn": "Anmelden",
+      "submit": "Konto erstellen"
+    },
+    "restore": {
+      "label": "Passwort vergessen",
+      "title": "Passwort zurücksetzen",
+      "intro": "Gib die Adresse ein, mit der du dich registriert hast, und wir schicken dir einen Link, um ein neues Passwort festzulegen. Bis du ihm folgst, ändert sich nichts.",
+      "submit": "Link senden",
+      "sentIntro": "Der Link funktioniert einmal und läuft nach einer Stunde ab. Kommt er nicht innerhalb weniger Minuten, sieh im Spam nach.",
+      "sendAgain": "Noch einmal senden",
+      "another": "Andere Adresse verwenden"
+    },
+    "reset": {
+      "label": "Passwort zurücksetzen",
+      "title": "Wähle ein neues Passwort",
+      "intro": "Das ist der letzte Schritt. Das alte funktioniert nicht mehr, sobald du speicherst, und der Link, dem du gefolgt bist, lässt sich nicht noch einmal benutzen.",
+      "save": "Speichern",
+      "incomplete": {
+        "title": "Dieser Link ist unvollständig",
+        "intro": "Der Teil der Adresse, der beweist, dass der Link dir gehört, ist nicht angekommen. Kopiere den ganzen Link aus der E-Mail oder fordere einen neuen an."
+      },
+      "askNew": "Neuen Link anfordern",
+      "done": {
+        "title": "Das ist jetzt dein Passwort",
+        "intro": "Melde dich damit an, und du bist wieder da, wo du warst."
+      },
+      "signIn": "Anmelden"
+    },
+    "signOut": {
+      "label": "Abmelden",
+      "ask": {
+        "title": "Hier abmelden?",
+        "intro": "Deine Stufe, die Punkte deiner Buchstaben und deine Einstellungen bleiben im Konto, und wenn du dich irgendwo wieder anmeldest, sind sie wieder da."
+      },
+      "submit": "Abmelden",
+      "backToTyping": "Zurück zum Tippen",
+      "done": {
+        "title": "Abgemeldet",
+        "intro": "Deine Stufe, die Punkte deiner Buchstaben und deine Einstellungen liegen im Konto, nicht in diesem Browser. Melde dich irgendwo wieder an, und sie kommen mit."
+      },
+      "signIn": "Anmelden",
+      "note": "Du kannst auch ohne Konto weitertippen — dieser Browser merkt sich die Einstellungen und die Stufe, sonst nichts."
+    }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "tabs": {
+      "profile": "Profil",
+      "account": "Konto"
+    },
+    "profile": {
+      "name": "Name",
+      "bio": "Über mich"
+    },
+    "password": {
+      "title": "Passwort ändern",
+      "old": "Altes Passwort",
+      "new": "Neues Passwort",
+      "confirm": "Neues Passwort bestätigen",
+      "submit": "Passwort ändern",
+      "googleTitle": "Passwort",
+      "google": "Du meldest dich mit Google an, deshalb gibt es hier kein Passwort zu ändern — das liegt bei Google, und diese App sieht es nie."
+    },
+    "delete": {
+      "title": "Konto löschen",
+      "open": "Konto löschen",
+      "sure": "Bist du sicher, dass du das tun willst?",
+      "phrase": "mein Konto löschen",
+      "verify": "Tippe zur Bestätigung „{{phrase}}“",
+      "password": "Bestätige dein Passwort",
+      "submit": "Mein Konto löschen"
+    }
+  },
+  "meta": {
+    "imageAlt": "{{site}} — das Zehnfingersystem lernen",
+    "pages": {
+      "home": {
+        "title": "{{site}} — kostenloser Tipptrainer",
+        "description": "Lerne das Zehnfingersystem, Buchstabe für Buchstabe. Jede Stufe bringt einen Buchstaben dazu, und jede Lektion ist aus denen gebaut, die dir am schwersten fallen."
+      },
+      "help": {
+        "title": "Hilfe — {{site}}",
+        "description": "Wie der Trainer funktioniert — was jeder der drei Modi übt, wie man eine Stufe erreicht, was du beim Tippen ändern kannst und was die Statistik misst."
+      },
+      "guide": {
+        "title": "Wie man tippen lernt — {{site}}",
+        "description": "Was jahrzehntelange Forschung über das Erlernen des Zehnfingersystems sagt: wann man hinschauen darf, wie lange man üben sollte, warum Pausen helfen und was zu tun ist, wenn das Tempo stehen bleibt."
+      },
+      "privacy": {
+        "title": "Datenschutz — {{site}}",
+        "description": "Was diese App über dich speichert — eine Adresse, wenn du ein Konto anlegst, und welche Tasten du verfehlst. Keine Werbung, und nichts wird verkauft."
+      },
+      "authorization": {
+        "title": "Anmeldung — {{site}}",
+        "description": "Melde dich an oder erstelle ein Konto, um Fortschritt, Einstellungen und Tippstatistik auf allen Geräten zu behalten."
+      },
+      "signIn": {
+        "title": "Anmelden — {{site}}",
+        "description": "Melde dich an, um deinen Tippfortschritt, deine Einstellungen und deine Statistik auf allen Geräten zu behalten."
+      },
+      "signUp": {
+        "title": "Konto erstellen — {{site}}",
+        "description": "Erstelle ein Konto, damit dein Tippfortschritt und deine Statistik nicht nur in diesem Browser liegen."
+      },
+      "restoreAccess": {
+        "title": "Passwort zurücksetzen — {{site}}",
+        "description": "Passwort vergessen? Gib die Adresse ein, mit der du dich registriert hast, und wir schicken dir einen Link, um ein neues festzulegen."
+      },
+      "practice": {
+        "title": "Üben — {{site}}",
+        "description": "Echte Texte, einer nach dem anderen — Zitate, Wissenswertes und Zeilen, die für diese App geschrieben wurden. Ist einer fertig, kommt der nächste von selbst."
+      },
+      "race": {
+        "title": "Rennen — {{site}}",
+        "description": "Tritt in Echtzeit gegen andere an und sieh, wer den Text zuerst fertig hat."
+      },
+      "laps": {
+        "title": "Deine Rennen — {{site}}",
+        "description": "Jedes Rennen, das du gelaufen bist: dein Platz, deine Zeit und welches Tier du warst."
+      },
+      "options": {
+        "title": "Optionen — {{site}}",
+        "description": "Die Tastaturbelegung und wie viel die Tastatur auf dem Bildschirm verrät, wie die Tippzeile aussieht und die Farben der Seite."
+      },
+      "statistic": {
+        "title": "Statistik — {{site}}",
+        "description": "Dein Tempo, deine Genauigkeit und deine Sitzungen, als Diagramme pro Zeichen und pro Sitzung."
+      },
+      "settings": {
+        "title": "Einstellungen — {{site}}",
+        "description": "Dein Profil, dein Passwort und alles andere, was zum Konto gehört."
+      },
+      "verify": {
+        "title": "Neues Passwort wählen — {{site}}",
+        "description": "Leg über den Link aus der E-Mail ein neues Passwort für dein Konto fest."
+      },
+      "notFound": {
+        "title": "Seite nicht gefunden — {{site}}",
+        "description": "Die Adresse ist vertippt, oder die Seite gibt es nicht mehr. Zurück zum Trainer, und weiter mit dem Tippen."
+      }
+    }
+  },
+  "guide": {
+    "title": "Wie man tippen lernt",
+    "lead": "Was laut Forschung beim Tippenlernen funktioniert, in Kürze.",
+    "groups": {
+      "type": "Wie man tippt",
+      "practise": "Wie man übt",
+      "often": "Wie oft",
+      "time": "Mit der Zeit"
+    },
+    "cards": {
+      "looking": {
+        "title": "Erst hinschauen, dann nicht mehr",
+        "text": "Solange eine Taste neu ist, hilft ein Blick auf die Finger, den Griff zu lernen. Dann hör auf hinzusehen, auch wenn es eine Weile langsamer geht: Hinschauen zahlt sich immer früher aus, und genau deshalb fällt es so schwer, damit aufzuhören."
+      },
+      "hands": {
+        "title": "Vertrau deinen Händen",
+        "text": "Lern die Belegung nicht auswendig. Leg die Zeigefinger auf die beiden Tasten mit den kleinen Erhebungen und lass dich vom Gefühl führen. Denk an das Wort, nicht daran, welcher Finger es tippt."
+      },
+      "fingers": {
+        "title": "Eine Taste, ein Finger",
+        "text": "Drück jede Taste jedes Mal mit demselben Finger, auch wenn ein Nachbar schneller wirkt. Diese Beständigkeit haben die schnellsten Tipper gemeinsam, egal wie viele Finger sie benutzen."
+      },
+      "words": {
+        "title": "Echte Wörter, neuer Text",
+        "text": "Echte Wörter und frischer Text trainieren deine Finger schneller als Buchstabenreihen oder noch einmal derselbe Text. Deshalb bestehen die Lektionen hier aus Wörtern, mit Übungen zu Buchstabenpaaren dazwischen."
+      },
+      "pace": {
+        "title": "Tempo und Genauigkeit getrennt",
+        "text": "Um schneller zu werden, tippe etwas schneller als bequem und nimm die Fehler in Kauf; dann werde einen Hauch langsamer und räum sie auf. Drück beim Üben aufs Tempo — deine Punkte beim Lernen berührt das nicht."
+      },
+      "goals": {
+        "title": "Knapp über deiner Bestleistung",
+        "text": "Ziele auf 5–10 Anschläge pro Minute über deiner Bestleistung, nicht auf „so schnell ich kann“. Ein nahes Ziel wirkt besser, und das Ringen um Höchsttempo verkrampft nur die Hände."
+      },
+      "sessions": {
+        "title": "Ein bisschen jeden Tag",
+        "text": "Eine Stunde am Tag schlägt lange Sitzungen: Lernende brauchten so etwa 35 Stunden, gegenüber 50 in langen Blöcken. Mach auch zwischen den Lektionen Pausen — ein großer Teil des Fortschritts passiert in den Pausen."
+      },
+      "rest": {
+        "title": "Hör auf, wenn du müde bist",
+        "text": "Wenn sich die Fehler häufen, hör für heute auf. Müdigkeit verdeckt dein Können, nimmt es aber nicht weg — morgen ist es wieder da."
+      },
+      "body": {
+        "title": "Pass auf deine Hände auf",
+        "text": "Mach jede Stunde fünf Minuten Pause: Das entlastet Augen, Nacken und Schultern, ohne dich zu bremsen. Klapp die Füße der Tastatur ein, damit die Handgelenke gerade bleiben, und wenn etwas schmerzt, hör auf."
+      },
+      "plateaus": {
+        "title": "Wenn der Fortschritt stockt",
+        "text": "Das Tempo wächst anfangs schnell und dann langsamer — das ist normal. Steht es wochenlang still, ändere etwas: Zieh das Tempo an oder arbeite an den Tasten, die du am häufigsten verfehlst. Kurz vor einem Sprung kommt oft ein Einbruch."
+      },
+      "keeping": {
+        "title": "Überall blind tippen",
+        "text": "Tippe auch in Nachrichten und E-Mails blind. Ungenutzt verliert die Fertigkeit innerhalb von Monaten etwa 30 % ihres Tempos, und beim alltäglichen Tippen rutscht man am leichtesten ins Hinschauen zurück."
+      }
+    },
+    "start": "Lektion starten",
+    "how": "Wie die App funktioniert"
+  },
+  "contents": {
+    "label": "Auf dieser Seite"
+  },
+  "help": {
+    "modes": {
+      "learn": "das Alphabet, Buchstabe für Buchstabe",
+      "practice": "echte Sätze, einer nach dem anderen",
+      "race": "derselbe Text, gegen andere",
+      "shared": "dieselben Texte"
+    },
+    "bands": {
+      "work": "ausbaufähig",
+      "good": "gut",
+      "excellent": "ausgezeichnet",
+      "under": ": unter {{value}}",
+      "between": ": {{low}}–{{high}}",
+      "above": ": {{value}} und mehr"
+    }
+  }
+}

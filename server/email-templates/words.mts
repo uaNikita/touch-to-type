@@ -74,6 +74,28 @@ const WORDS: Record<Locale, Words> = {
       button: 'Задать новый пароль',
     },
   },
+  de: {
+    common: {
+      footer: `Du bekommst diese E-Mail, weil diese Adresse zu einem Konto bei ${site} gehört.`,
+      expires: 'Der Link gilt eine Stunde.',
+      paste: 'Wenn der Button nichts tut, kopiere diesen Link in deinen Browser:',
+    },
+    emailVerification: {
+      subject: 'Bestätige deine E-Mail-Adresse',
+      title: 'Ein Link, und dein Konto ist bereit',
+      heading: 'Bestätige deine E-Mail-Adresse',
+      lead: 'Ein Link, und das Konto gehört dir. Anmelden kannst du dich erst, wenn diese Adresse bestätigt ist, das hier ist also der letzte Schritt und keine Formalität.',
+      button: 'E-Mail-Adresse bestätigen',
+      note: 'Wenn du dich nicht registriert hast, ignoriere diese E-Mail. Das Konto bleibt unbestätigt, und in ein unbestätigtes Konto kann sich niemand anmelden.',
+    },
+    passwordReset: {
+      subject: 'Setz dein Passwort zurück',
+      title: 'Ein neues Passwort, und du bist wieder drin',
+      heading: 'Wähle ein neues Passwort',
+      lead: 'Jemand hat darum gebeten, das Passwort für dieses Konto zurückzusetzen. Warst du das nicht, ignoriere diese Nachricht — solange der Link nicht benutzt wird, ändert sich nichts, und dein jetziges Passwort funktioniert weiter.',
+      button: 'Neues Passwort wählen',
+    },
+  },
 };
 
 export const wordsFor = (locale: Locale, message: keyof EmailTemplates) => ({

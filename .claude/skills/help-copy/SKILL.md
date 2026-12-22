@@ -142,13 +142,13 @@ draws whatever list the page hands it — `sections` at the top of each language
 markup it describes, and only kept in step with it by hand: a section added to one and not the
 other is invisible in the rail.
 
-**The page is written once per language, not translated key by key** — `English/` and
-`Russian/` beside the route module, which picks one by the url. Prose with links and figures
+**The page is written once per language, not translated key by key** — `English/`, `Russian/`
+and `German/` beside the route module, which picks one by the url. Prose with links and figures
 inside its sentences reads translated when it is cut into keys, and each language says things the
-other need not: the russian page puts its own course first and gives speed in characters a
-minute. What they share is the ids, and `Bands`, `ModeMap` and the mode taglines, which are
+others need not: the russian and german pages put their own course first and give speed in
+characters a minute — *Anschläge pro Minute* in german, which is how a german school counts it. What they share is the ids, and `Bands`, `ModeMap` and the mode taglines, which are
 short strings under `help` in the message files. **A fact changed is a sentence to change in
-both.** It is also the one
+each.** It is also the one
 page written to be *read*: friendly rather than
 terse, and every number in it (five letters at level one, 28 levels (z at 22), mastery at 85, a hundred touches a letter, half a second a reach, the exam's 95%, 100–200
 characters a passage, 90% accuracy worth ~three quarters of the score) is the number
@@ -163,7 +163,7 @@ account carries is `server/schema.mts` and `server/authSchema.mts` said out loud
 cookies are `constants/cookies.ts`, and what a racer's screen shows of you is what `RacerView`
 actually carries — so **a column that holds something about a person is a paragraph on that
 page**, and adding one without touching it is how the page comes to be untrue. It is written per
-language the way `/help` is (`English/` and `Russian/` beside the route module), so that
+language the way `/help` is (`English/`, `Russian/` and `German/` beside the route module), so that
 paragraph is one to write in each; the date at its foot is `CHANGED` in the route module, written
 once and formatted per language, so it cannot move in one and not the other. It is in the app's
 own voice rather than a lawyer's for the same reason `/help` is, and it absorbs the one thing a

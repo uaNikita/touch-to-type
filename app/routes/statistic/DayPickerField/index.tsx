@@ -1,7 +1,7 @@
 import { Component } from 'react';
 import Field from 'components/Form/Field';
 import { DayPicker } from 'react-day-picker';
-import { enUS, ru } from 'react-day-picker/locale';
+import { de, enUS, ru } from 'react-day-picker/locale';
 import {
   format, isValid, parse, startOfDay,
 } from 'date-fns';
@@ -18,7 +18,7 @@ import styles from './day-picker-field.module.scss';
 // paths, which a plain `string` here would otherwise be rejected against
 // day-picker's own locales rather than date-fns' bare ones: they carry the calendar's labels for
 // a screen reader too, and the first day of the week
-const PICKER_LOCALES = { en: enUS, ru };
+const PICKER_LOCALES = { en: enUS, ru, de };
 
 interface DayPickerFieldProps {
   name: string;

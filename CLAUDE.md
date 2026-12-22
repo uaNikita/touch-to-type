@@ -34,7 +34,7 @@ skill disagree, say so rather than guessing; one of the two is stale.
 zustand app on **react-router 8 in framework mode**, with an Express/PostgreSQL backend and a
 Socket.IO multiplayer "Race" mode. Supports English
 (QWERTY, Dvorak, Colemak), Russian (ЙЦУКЕН, its Mac variant, typewriter) and German (QWERTZ)
-keyboard layouts.
+keyboard layouts, and its interface speaks the same three languages.
 
 ~15k lines of code (plus ~3k of scss), and **ten test files**. None renders a component, and
 only `Race.test.mts` reaches server code. What each guards, and why that needs a test:
@@ -696,8 +696,8 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
   `return localeRedirect(…)` at the tab it opens on; `/learn` is the same, pointing at `/`. Guarding a section is a loader too — the `settings`
   layout does it against the session rather than against the store.
 - **Every page is answered once per locale, and the url is what says which.** English is at the
-  root and Russian under `/ru`, out of the same files — `pages(locale)` in `app/routes.ts` builds
-  the tree once for each, giving the second copy ids of its own. **A path is written once,
+  root, Russian under `/ru` and German under `/de`, out of the same files — `pages(locale)` in
+  `app/routes.ts` builds the tree once for each, giving every copy after the first ids of its own. **A path is written once,
   unprefixed, and three things put the prefix on it**: `components/Link` (import it rather than
   react-router's `Link`), `useLocaleNavigate` and `localeRedirect`. Anything comparing the
   pathname compares `barePath(pathname)`, or every page under `/ru` matches `/`. `useLocale()`
@@ -732,8 +732,8 @@ than an exception. English is the source: a key is added there first.
 - **Keys are typed.** `types/i18next.d.ts` points i18next's `CustomTypeOptions` at `en.json`, so
   `t('footer.hepl')` is a compile error, and so is leaving out a `{{value}}` the message needs.
 - **The format is i18next's own**: nested keys, `{{name}}` for a value, and a plural is one key per
-  category `Intl.PluralRules` names — `_one` and `_other` in english, `_one` `_few` `_many`
-  `_other` in russian. The test beside it checks the rest against english, so a locale cannot
+  category `Intl.PluralRules` names — `_one` and `_other` in english and german, `_one` `_few`
+  `_many` `_other` in russian. The test beside it checks the rest against english, so a locale cannot
   ship with a key missing, a stale one kept, or a plural form its language needs left out.
 - **A new language is a json, a line in `resources` and an entry in `LOCALES`** (`utils/locale.ts`),
   and then its pages; `OFFERED` only once they are written.

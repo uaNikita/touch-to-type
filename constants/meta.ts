@@ -15,7 +15,7 @@ export type Section = keyof typeof en.meta.pages;
 
 // open graph names a locale by language and territory. the english is british, as the numbers
 // are (`INTL` in constants/i18n)
-const OG_LOCALES: Record<Locale, string> = { en: 'en_GB', ru: 'ru_RU' };
+const OG_LOCALES: Record<Locale, string> = { en: 'en_GB', ru: 'ru_RU', de: 'de_DE' };
 
 // react-router hands `meta` the deepest match that exports one, and does not merge an ancestor's
 // tags into it — so everything every page needs is built here rather than once in root.tsx

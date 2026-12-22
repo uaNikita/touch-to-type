@@ -6,6 +6,7 @@ import { useLocale } from 'components/useLocale';
 
 import English, { sections as englishSections } from './English';
 import Russian, { sections as russianSections } from './Russian';
+import German, { sections as germanSections } from './German';
 
 import type { Section } from 'components/Contents';
 import type { Locale } from 'utils/locale';
@@ -20,6 +21,7 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, 'help');
 const PAGES: Record<Locale, { Body: ComponentType; sections: Section[] }> = {
   en: { Body: English, sections: englishSections },
   ru: { Body: Russian, sections: russianSections },
+  de: { Body: German, sections: germanSections },
 };
 
 const Help = () => {
