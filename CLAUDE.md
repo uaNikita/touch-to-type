@@ -1090,8 +1090,8 @@ each one is load-bearing:
 | `.cjs` | `server/config/default.cjs`, `server/config/production.cjs` | the only CommonJS left. The `config` package resolves these two by name and `require`s them, so they cannot be ESM. `allowJs` exists for them and for nothing else |
 
 `constants/languages/types.ts` holds the domain vocabulary below as real types — `Key`,
-`Finger`, `Hand`, `Row`, `KeyType` — and the keyboard data files end in `satisfies Key[]`,
-so those types are checked against the data rather than asserted over it.
+`Finger`, `Hand`, `Row`, `KeyType` — and `layout()` beside it returns `Key[]`, so every
+keyboard is built as that type rather than asserted to be one.
 
 - **`typescript` is pinned below 7 on purpose.** 7.0 is the native port and `typescript-eslint`
   does not accept it yet (`>=4.8.4 <6.1.0`), so taking it would mean no lint at all on the
@@ -1174,7 +1174,9 @@ Precise and load-bearing — `readme.md` exists mainly to record this:
 - **id** — a unique key identifier: `'Left Shift'` and `'Right Shift'` are distinct ids sharing
   the key `'Shift'`.
 
-Keyboard definitions in `constants/languages/*/keyboards/*.ts` are arrays of
+**Every layout is the same 54 keys, so the board is written once**: `constants/languages/board.ts`
+knows each key's finger and hand, and a layout in `constants/languages/*/keyboards/*.ts` is four
+rows of what its keys type, with and without Shift. `layout()` turns that into an array of
 `{ key, shiftKey, type, finger, hand, row, id }`, typed as `Key` in
 `constants/languages/types.ts`. Only `key`, `id` and `finger` are always there:
 
