@@ -5,6 +5,8 @@ import { CHARS_PER_WORD, TREND_MIN_RUNS } from 'constants/metrics';
 import type { RunMetrics, Trend } from 'constants/metrics';
 import { useLocale } from '../useLocale';
 
+import type { MetricTile } from '.';
+
 import styles from './metrics.module.scss';
 
 // what each figure on the stat block is made of, for the card over its tile. every one is the
@@ -185,4 +187,28 @@ export const PassagesHint = () => {
   const { t } = useTranslation();
 
   return <p className={styles.note}>{t('metrics.passagesNote')}</p>;
+};
+
+// the two tiles both modes open with; what follows them is the mode's own
+export const useRunTiles = (hint: HintContext): MetricTile[] => {
+  const { t } = useTranslation();
+  const { speed, formatSpeed, formatPercent } = useFigures();
+  const { run, trend } = hint;
+
+  return [
+    {
+      label: t('metrics.speed'),
+      value: run && speed(run.wpm),
+      trend: trend && speed(trend.wpm),
+      format: formatSpeed,
+      hint: <SpeedHint {...hint} />,
+    },
+    {
+      label: t('metrics.accuracy'),
+      value: run?.accuracy ?? null,
+      trend: trend?.accuracy ?? null,
+      format: formatPercent,
+      hint: <AccuracyHint {...hint} />,
+    },
+  ];
 };

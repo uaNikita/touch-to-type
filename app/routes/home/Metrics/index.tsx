@@ -3,9 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'store/react';
 import Metrics from 'components/Metrics';
 import type { MetricTile } from 'components/Metrics';
-import {
-  AccuracyHint, ScoreHint, SpeedHint, useFigures,
-} from 'components/Metrics/hints';
+import { ScoreHint, useRunTiles } from 'components/Metrics/hints';
 import { trendOf } from 'constants/metrics';
 
 // how the last lesson went, and which way the lessons have been going lately. it
@@ -17,7 +15,6 @@ import { trendOf } from 'constants/metrics';
 // without it, since a passage is anything from 100 to 200 characters and nothing caps it
 const LearnMetrics = () => {
   const { t } = useTranslation();
-  const { speed, formatSpeed, formatPercent } = useFigures();
 
   const { history, offRecord } = useSelector(({ learn }) => ({
     history: learn.history,
@@ -36,20 +33,7 @@ const LearnMetrics = () => {
   } as const;
 
   const tiles: MetricTile[] = [
-    {
-      label: t('metrics.speed'),
-      value: run && speed(run.wpm),
-      trend: trend && speed(trend.wpm),
-      format: formatSpeed,
-      hint: <SpeedHint {...hint} />,
-    },
-    {
-      label: t('metrics.accuracy'),
-      value: run?.accuracy ?? null,
-      trend: trend?.accuracy ?? null,
-      format: formatPercent,
-      hint: <AccuracyHint {...hint} />,
-    },
+    ...useRunTiles(hint),
     {
       label: t('metrics.score'),
       value: run?.score ?? null,
