@@ -558,7 +558,10 @@ visitor's first lesson without the scores**, and `restoreLetters` (`store/bootst
 them in the store from `app/root.tsx`'s effect once the page has hydrated — not before, since the
 first render must be the server's markup. So the caps take their colours a moment after load, the
 first lesson is not weighted towards weak letters, and the exam is never the first lesson; from
-the second on, all of it is as before. **`learn.tip` is in the cookie for exactly this reason**:
+the second on, all of it is as before. **It puts back the scores and never the level**: read under
+changed rules they can open a letter, and raised then the letter's card came up as the page
+loaded and no lesson was built around it — so the letter waits for the next lesson to end, which
+is how a letter opens. **`learn.tip` is in the cookie for exactly this reason**:
 `tipFor` guesses it from the scores, and without them every sitting opened on the first piece of
 advice and moved a moment later. A signed-in visitor's scores come with the page, and
 `restoreLetters` clears what the browser still keeps from before the sign-in. **Rolling the image

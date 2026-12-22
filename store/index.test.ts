@@ -1855,6 +1855,40 @@ describe('persisting an anonymous visitor', () => {
       .toStrictEqual({ level: 1, letters: [], finished: false });
   });
 
+  // scores saved under older rules, which the current ones read as enough to open a letter: the
+  // page was drawn and dealt at the cookie's level, so the letter has to wait for a lesson to end,
+  // or its card comes up as the page loads and no lesson is ever built around it
+  it('opens a letter the scores now allow with the next lesson, not as the page loads', () => {
+    const scores = unlockedAt(1).slice(WEAK_ALLOWED).map(character => ({
+      character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, mastery: MASTERY_THRESHOLD - 1,
+    }));
+
+    anonymousState.set({
+      learn: { progress: { english: { level: 1, letters: scores, finished: false } } },
+    });
+
+    const store = makeStore();
+
+    learnActions(store).setCourseProgress('english', { level: 1, letters: [], finished: false });
+    init(store);
+    restoreLetters(store);
+
+    expect(englishOf(store).level, 'still the level the page was drawn at').toBe(1);
+    expect(masteryOf(englishOf(store).letters, unlockedAt(1)[WEAK_ALLOWED]), 'though rescored')
+      .toBeGreaterThanOrEqual(MASTERY_THRESHOLD);
+
+    learnActions(store).processFinishLesson([
+      { character: unlockedAt(1)[0], typed: 1, mistakes: 0 },
+    ]);
+
+    const opened = nextLetter(1, 'english')!;
+    const { lesson } = store.getState().learn;
+
+    expect(englishOf(store).level).toBe(2);
+    expect(lesson.kind, 'and the next lesson is built around it').toBe('combinations');
+    expect(lesson.rest.split(' ').every(join => join.includes(opened))).toBe(true);
+  });
+
   // a signed-in visitor's scores are the account's, and a copy left from before the sign-in is
   // one nothing reads any more
   it('takes nothing from the browser for a signed-in visitor, and leaves nothing in it', () => {

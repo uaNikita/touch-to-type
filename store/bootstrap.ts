@@ -103,10 +103,15 @@ export const restoreLetters = (store: StoreApi<Store>) => {
 
   const { progress } = store.getState().learn;
 
+  // the scores and nothing else. read under rules changed since they were saved they can open a
+  // letter, and the level they would then carry is not the one the page was drawn and dealt at:
+  // raised here, the new letter's card would come up as the page loads and over a lesson without
+  // it, and the next lesson would find no rise to build around. kept as drawn, it opens with the
+  // next finished lesson, which is the way a letter opens
   actionsFor(store, createLearnActions).setProgress(_.mapValues(progress, (course, language) => {
-    const saved = kept[language as LanguageName];
+    const letters = kept[language as LanguageName]?.letters;
 
-    return saved?.letters ? { ...course, ...saved } : course;
+    return letters ? { ...course, letters } : course;
   }));
 };
 
