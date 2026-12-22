@@ -1,0 +1,46 @@
+// the type both of Learn's cards set their message in — the new letter's and the exam's. the
+// margins are each card's own, since only the new letter's stacks its message in a flex column
+
+@mixin kicker {
+  margin: 0;
+  font-size: var(--tt-text-2xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tt-chrome);
+}
+
+@mixin title {
+  margin: var(--tt-space-1) 0 var(--tt-space-2);
+  font-family: var(--tt-font-display);
+  font-weight: 500;
+  font-size: var(--tt-text-2xl);
+  line-height: 1.2;
+  color: var(--tt-ink);
+}
+
+@mixin text {
+  font-size: var(--tt-text-sm);
+  line-height: 1.55;
+  color: var(--tt-ink);
+}
+
+// a label beside each fact, in a grid of two columns
+@mixin facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--tt-space-2) var(--tt-space-3);
+  align-items: baseline;
+
+  dt {
+    font-size: var(--tt-text-2xs);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--tt-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-size: var(--tt-text-sm);
+    color: var(--tt-ink);
+  }
+}

@@ -1,6 +1,7 @@
 // a greeting card lying open: the picture on the left, the fold, the message on the right.
 // everything is tokens, so it is the same card in both themes — and gold stays a line and a tint
 // here as everywhere, never the fill of anything large
+@use '../card';
 
 // the modal's own box, emptied so the card is the whole of it, and brought in like a card put
 // down on the table rather than popped up like a confirmation
@@ -129,54 +130,27 @@
 }
 
 .kicker {
-  margin: 0;
-  font-size: var(--tt-text-2xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--tt-chrome);
+  @include card.kicker;
 }
 
 .title {
-  margin: var(--tt-space-1) 0 var(--tt-space-2);
-  font-family: var(--tt-font-display);
-  font-weight: 500;
-  font-size: var(--tt-text-2xl);
-  line-height: 1.2;
-  color: var(--tt-ink);
+  @include card.title;
 }
 
 .text {
   margin: 0 0 var(--tt-space-2);
-  font-size: var(--tt-text-sm);
-  line-height: 1.55;
-  color: var(--tt-ink);
+  @include card.text;
 }
 
-// the finger and the words, a label beside each. the top margin is half the gap over them, so it
-// is the same gap under the title whether the card has a paragraph or not
+// the finger and the words. the top margin is half the gap over them, so it is the same gap under
+// the title whether the card has a paragraph or not
 .facts {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--tt-space-2) var(--tt-space-3);
-  align-items: baseline;
   margin: var(--tt-space-2) 0 0;
+  @include card.facts;
 
   // a wrapper per pair for the markup's sake, and none for the grid's: its dt and dd are the cells
   .fact {
     display: contents;
-  }
-
-  dt {
-    font-size: var(--tt-text-2xs);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--tt-muted);
-  }
-
-  dd {
-    margin: 0;
-    font-size: var(--tt-text-sm);
-    color: var(--tt-ink);
   }
 }
 

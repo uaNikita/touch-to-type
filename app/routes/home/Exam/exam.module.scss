@@ -1,52 +1,26 @@
 // the message half of the new letter's card, with nothing to draw beside it
+@use '../card';
 
 .card {
   width: min(28rem, calc(100vw - 4rem));
 }
 
 .kicker {
-  margin: 0;
-  font-size: var(--tt-text-2xs);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--tt-chrome);
+  @include card.kicker;
 }
 
 .title {
-  margin: var(--tt-space-1) 0 var(--tt-space-2);
-  font-family: var(--tt-font-display);
-  font-weight: 500;
-  font-size: var(--tt-text-2xl);
-  line-height: 1.2;
-  color: var(--tt-ink);
+  @include card.title;
 }
 
 .text {
   margin: 0;
-  font-size: var(--tt-text-sm);
-  line-height: 1.55;
-  color: var(--tt-ink);
+  @include card.text;
 }
 
 .facts {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--tt-space-2) var(--tt-space-3);
-  align-items: baseline;
   margin: var(--tt-space-4) 0 0;
-
-  dt {
-    font-size: var(--tt-text-2xs);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--tt-muted);
-  }
-
-  dd {
-    margin: 0;
-    font-size: var(--tt-text-sm);
-    color: var(--tt-ink);
-  }
+  @include card.facts;
 }
 
 .actions {
