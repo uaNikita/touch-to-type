@@ -568,11 +568,12 @@ advice and moved a moment later. A signed-in visitor's scores come with the page
 back past the split costs every anonymous visitor their letter scores** — the version before it
 reads the cookie alone — though not their levels.
 
-The cookie is compressed, since `encodeURIComponent` alone would inflate it; a cookie from before
-the split carries its letters, which `get` takes ahead of storage — only an older version wrote
-them, so they are the newer copy — and one release wrote them as rows
-(`[character, typed, mistakes, accuracy, timed, ms]`), which `unpacked` still reads.
-`accuracy` is kept to four places (`constants/learn.ts`), which was for the cookie's sake.
+The cookie is compressed, since `encodeURIComponent` alone would inflate it. **Nothing older
+than the split is read**, by a decision taken while there were next to no anonymous visitors:
+letters a cookie still carries are dropped, and so is a course written before there was one per
+language. A cookie `decode` cannot read at all is cleared by `hydrateStore` rather than left to
+ride on every request until the next save writes over it; one with a branch of the wrong shape
+loses that branch alone. `accuracy` is kept to four places (`constants/learn.ts`), which was for the cookie's sake.
 
 **There is exactly one thing the two halves do not both do, and it is the statistic.**
 `processAddStatistic` passes a no-op as its client half: a session goes to the server or nowhere.

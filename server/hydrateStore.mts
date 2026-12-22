@@ -86,6 +86,13 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
       });
     }
 
+    // a cookie that does not read at all holds nothing to keep, so it goes now rather than
+    // riding on every request until the next save writes over it. one with a branch of the
+    // wrong shape is not this: `decode` drops that branch and keeps the rest
+    if (stateCookie && !fromCookie) {
+      res.clearCookie(ANONYMOUS_STATE);
+    }
+
     setFetchState({ anonymousToken: token });
   }
 

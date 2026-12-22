@@ -64,37 +64,40 @@ describe('decode', () => {
       character: 'e', typed: 3, mistakes: 0, accuracy: 1, mastery: 3,
     };
 
-    const course = (english: unknown) => written({ learn: { progress: { english } } });
+    // an english course in the cookie, and these letters for it in local storage
+    const course = (letters: unknown) => decode(
+      written({ learn: { progress: { english: {} } } }),
+      { english: letters },
+    );
 
     expect(decode(written({
       user: { theme: 'dark', line: null, keyboard: 'klingon', email: 'a@b.c' },
-      learn: { progress: { english: { level: 3, letters: [letter] }, klingon: { level: 2 } } },
+      learn: { progress: { english: { level: 3 }, klingon: { level: 2 } } },
       race: { active: 'abc' },
-    }))).toEqual({
+    }), { english: [letter], klingon: [letter] })).toEqual({
       user: { theme: 'dark' },
       learn: { progress: { english: { level: 3, letters: [letter] } } },
     });
 
-    expect(decode(written({ user: null, learn: { progress: { russian: { level: '3', letters: ['e'] } } } })))
-      .toEqual({ learn: { progress: { russian: {} } } });
+    expect(decode(written({ user: null, learn: { progress: { russian: { level: '3' } } } }), {
+      russian: ['e'],
+    })).toEqual({ learn: { progress: { russian: {} } } });
 
     expect(decode(written({ learn: { progress: { english: null } } })))
       .toEqual({ learn: { progress: {} } });
 
-    // the reach came later, so a letter without it is an old cookie rather than a bad one — but
+    // the reach came later, so a letter without it is an old one rather than a bad one — but
     // a reach that is not a number would score every letter NaN
-    expect(decode(course({ letters: [{ ...letter, timed: 1, ms: 'slow' }] })))
+    expect(course([{ ...letter, timed: 1, ms: 'slow' }]))
       .toEqual({ learn: { progress: { english: {} } } });
 
     // and so would half of the pair, or a time below zero
-    expect(decode(course({ letters: [{ ...letter, timed: 1 }] })))
-      .toEqual({ learn: { progress: { english: {} } } });
-
-    expect(decode(course({ letters: [{ ...letter, timed: 1, ms: -100 }] })))
+    expect(course([{ ...letter, timed: 1 }])).toEqual({ learn: { progress: { english: {} } } });
+    expect(course([{ ...letter, timed: 1, ms: -100 }]))
       .toEqual({ learn: { progress: { english: {} } } });
   });
 
-  // the cookie keeps a score as it was worked out, and the rules can change under it: 40
+  // the browser keeps a score as it was worked out, and the rules can change under it: 40
   // clean touches were a full score when 20 were enough
   it('works a saved score out again under the rules in force', () => {
     const letter = {
@@ -103,24 +106,10 @@ describe('decode', () => {
 
     const rescored = { ...letter, mastery: Math.round(100 * 40 / MASTERY_SAMPLES) };
 
-    expect(decode(written({ learn: { progress: { russian: { level: 4, letters: [letter] } } } })))
+    const cookie = written({ learn: { progress: { russian: { level: 4 } } } });
+
+    expect(decode(cookie, { russian: [letter] }))
       .toEqual({ learn: { progress: { russian: { level: 4, letters: [rescored] } } } });
-  });
-
-  // a cookie from before there was a course per language held the one course there was, and that
-  // was english's. a bad old one is dropped the way a bad new one is
-  it('reads a cookie written before there was a course per language as english’s', () => {
-    const letter = {
-      character: 'h', typed: 40, mistakes: 0, accuracy: 1, mastery: 100,
-    };
-
-    const rescored = { ...letter, mastery: Math.round(100 * 40 / MASTERY_SAMPLES) };
-
-    expect(decode(written({ learn: { level: 4, letters: [letter] } })))
-      .toEqual({ learn: { progress: { english: { level: 4, letters: [rescored] } } } });
-
-    expect(decode(written({ user: null, learn: { level: '3', letters: ['e'] } })))
-      .toEqual({ learn: { progress: { english: {} } } });
   });
 
   // the cookie rides on every request and has 4 kB, and the scores grow with every course while
@@ -169,20 +158,23 @@ describe('decode', () => {
     anonymousState.clear();
   });
 
-  // only a version from before the split put letters in the cookie, and a tab still running it
-  // wrote them after anything in storage. a course the cookie does not hold has no level for them
-  it('takes the letters a cookie still carries first, and none for a course it does not hold', () => {
-    const older = { character: 'e', typed: 120, mistakes: 6, accuracy: 0.95, timed: 90, ms: 400 };
-    const newer = { ...older, typed: 60 };
-    const cookie = { learn: { progress: { english: { level: 3, letters: [older] } } } };
+  // letters a cookie carries are from before the split and are not read: on the server, which has
+  // no storage, they would be scores the browser does not have. and a course the cookie does not
+  // hold has no level for the letters storage keeps
+  it('takes the letters from local storage alone, and none for a course the cookie does not hold', () => {
+    const inCookie = { character: 'e', typed: 120, mistakes: 6, accuracy: 0.95, timed: 90, ms: 400 };
+    const stored = { ...inCookie, typed: 60 };
+    const cookie = { learn: { progress: { english: { level: 3, letters: [inCookie] } } } };
 
     document.cookie = `${ANONYMOUS_STATE}=${written(cookie)}`;
-    window.localStorage.setItem(LETTERS, JSON.stringify({ english: [newer], russian: [newer] }));
+    window.localStorage.setItem(LETTERS, JSON.stringify({ english: [stored], russian: [stored] }));
 
     const progress = _.get(anonymousState.get(), 'learn.progress') as Record<string, TempCourse>;
 
-    expect(progress.english.letters).toMatchObject([older]);
+    expect(progress.english.letters).toMatchObject([stored]);
     expect(progress).not.toHaveProperty('russian');
+    expect(decode(written(cookie)), 'and the server reads none at all')
+      .toStrictEqual({ learn: { progress: { english: { level: 3 } } } });
 
     anonymousState.clear();
   });
@@ -202,15 +194,15 @@ describe('decode', () => {
     anonymousState.clear();
   });
 
-  // a letter saved before the reach was timed has no pair, and a row has room for one regardless
-  it('reads a row with no reach as a letter not timed yet', () => {
-    const row = ['e', 40, 0, 1, null, null];
+  // a letter saved before the reach was timed has no pair
+  it('reads a letter with no reach as one not timed yet', () => {
+    const letter = { character: 'e', typed: 40, mistakes: 0, accuracy: 1 };
 
-    const letter = {
-      character: 'e', typed: 40, mistakes: 0, accuracy: 1, mastery: Math.round(100 * 40 / MASTERY_SAMPLES),
-    };
+    const cookie = written({ learn: { progress: { english: { level: 1 } } } });
 
-    expect(decode(written({ learn: { progress: { english: { level: 1, letters: [row] } } } })))
-      .toEqual({ learn: { progress: { english: { level: 1, letters: [letter] } } } });
+    expect(decode(cookie, { english: [letter] }))
+      .toEqual({ learn: { progress: { english: {
+        level: 1, letters: [{ ...letter, mastery: Math.round(100 * 40 / MASTERY_SAMPLES) }],
+      } } } });
   });
 });

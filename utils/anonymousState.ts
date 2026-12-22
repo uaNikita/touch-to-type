@@ -42,70 +42,35 @@ const WRITTEN = {
 // read by the server, which is why it is here rather than in constants/cookies.ts
 export const LETTERS = 'tt_anonymous_letters';
 
-// learn had one course before it had one per language, and a cookie written then holds that
-// course's level and letters straight under `learn`. they were english's, so that is where they
-// go — the next lesson writes the new shape back
-const upgraded = (state: TempState): TempState => {
-  if (!_.isPlainObject(state.learn)) {
-    return state;
-  }
-
-  const learn = state.learn as TempState;
-
-  return 'progress' in learn || !('level' in learn || 'letters' in learn)
-    ? state
-    : { ...state, learn: { progress: { english: _.pick(learn, ['level', 'letters']) } } };
-};
-
 // each course the cookie holds, as `fit` has left it: an object per language
 const coursesIn = (state: TempState) => Object.values(
   ((state.learn as TempState | undefined)?.progress ?? {}) as Record<string, TempState>,
 );
 
-// the letter scores local storage keeps, put back on the courses the cookie holds. a course the
-// cookie still carries letters for keeps those: only a version from before the split wrote them
-// there, and a tab still running it wrote them later than anything here. a course the cookie does
-// not hold has no level to go with its letters, so they are left out — the cookie is the anchor
+// the letter scores are local storage's alone: whatever letters the cookie carries are replaced by
+// those, or dropped where it keeps none. a course the cookie does not hold has no level to go with
+// its letters, so they are left out too — the cookie is the anchor
 const withLetters = (state: TempState, stored: unknown): TempState => {
   const progress = (state.learn as TempState | undefined)?.progress;
 
-  if (!_.isPlainObject(stored) || !_.isPlainObject(progress)) {
+  if (!_.isPlainObject(progress)) {
     return state;
   }
 
   _.forEach(progress as Record<string, unknown>, (course, language) => {
-    const letters = (stored as Record<string, unknown>)[language];
+    if (!_.isPlainObject(course)) {
+      return;
+    }
 
-    if (_.isPlainObject(course) && !('letters' in (course as object)) && letters !== undefined) {
+    const letters = _.isPlainObject(stored) ? (stored as TempState)[language] : undefined;
+
+    if (letters === undefined) {
+      delete (course as TempState).letters;
+    }
+    else {
       (course as TempState).letters = letters;
     }
   });
-
-  return state;
-};
-
-// a letter's fields in the order a row lists them, `mastery` left out since `rescore` works it out
-// again on every read. one release wrote the cookie's letters as rows where the objects would not
-// have fitted, and a cookie it wrote still reads
-const LETTER_FIELDS = ['character', 'typed', 'mistakes', 'accuracy', 'timed', 'ms'] as const;
-
-// rows back into letters, before anything checks them; objects pass through as they are. a letter
-// saved before the reach was timed has no pair, which a row writes as nulls, and those are dropped
-// so that it reads as it did
-const unpacked = (state: TempState): TempState => {
-  const progress = (state.learn as TempState | null | undefined)?.progress;
-
-  if (_.isPlainObject(progress)) {
-    _.forEach(progress as Record<string, unknown>, course => {
-      const letters = (course as TempState | null)?.letters;
-
-      if (_.isPlainObject(course) && Array.isArray(letters)) {
-        (course as TempState).letters = letters.map(letter => (
-          Array.isArray(letter) ? _.omitBy(_.zipObject(LETTER_FIELDS, letter), _.isNil) : letter
-        ));
-      }
-    });
-  }
 
   return state;
 };
@@ -134,7 +99,7 @@ const fit = (value: unknown, shape: unknown): unknown => {
   return typeof value === typeof shape ? value : undefined;
 };
 
-// the reach's pair came later, so a cookie written before it has neither — which `reachOf` reads
+// the reach's pair came later, so a letter saved before it has neither — which `reachOf` reads
 // as not timed yet. present, it is both halves, and neither below zero: half a pair or a negative
 // time scores NaN or less than nothing, and a NaN written back is a null that would throw every
 // letter away on the next read
@@ -170,7 +135,7 @@ const sane = (state: TempState): TempState => {
   return state;
 };
 
-// a progress the cookie kept may have been worked out under older rules — see `rescoreProgress`.
+// scores the browser kept may have been worked out under older rules — see `rescoreProgress`.
 // `fit` has already left only the courses `defaults` has, so a key here is a language
 const current = (state: TempState): TempState => {
   const progress = (state.learn as TempState | undefined)?.progress as Record<string, TempState>;
@@ -197,8 +162,8 @@ const current = (state: TempState): TempState => {
 // `_.set(null, …)` then does nothing and the visitor silently stops keeping their settings for
 // good. JSON.parse throws on a string it did not write. and a cookie holding a bare number or an
 // array is not something a slice spreads out of. past that, a branch of the wrong shape is dropped
-// and the rest kept — see `fit` — and the stored letters go through the same checks as the
-// cookie's would.
+// and the rest kept — see `fit` — and the stored letters go through the same checks. the server
+// clears a cookie this answers null for (server/hydrateStore.mts): it holds nothing to keep.
 //
 // exported because the server reads the same cookie during hydration, and two readers of one
 // value that disagreed about what a bad one means is exactly the bug this is. the server has no
@@ -212,9 +177,7 @@ export const decode = (compressed: string, letters?: unknown): TempState | null 
       return null;
     }
 
-    const read = unpacked(withLetters(upgraded(state as TempState), letters));
-
-    return current(sane(fit(read, WRITTEN) as TempState));
+    return current(sane(fit(withLetters(state as TempState, letters), WRITTEN) as TempState));
   }
   catch {
     return null;
