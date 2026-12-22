@@ -28,7 +28,6 @@ import {
   isExamDue,
   isKnown,
   lettersForLevel,
-  levelProgress,
   masteryOf,
   nextLetter,
   rescore,
@@ -384,28 +383,5 @@ describe('progression', () => {
     expect(of(60, EXAM_REACH_MS).passed, 'too many misses').toBe(false);
     expect(of(0, EXAM_REACH_MS + 1).passed, 'too slow').toBe(false);
     expect(examResult(clean(['e'])).passed, 'never timed').toBe(false);
-  });
-
-  it('reports how far through the level the visitor is', () => {
-    expect(levelProgress(start, 'english'), 'nothing typed').toBe(0);
-
-    const complete = apply(start, clean(unlockedAt(1)));
-
-    // the level moved on, so the bar is measuring the new one — which the new letter has
-    // contributed nothing to yet
-    expect(levelProgress(complete, 'english')).toBeLessThan(100);
-    expect(levelProgress({ ...complete, level: 1 }, 'english'), 'the level it just finished').toBe(100);
-  });
-
-  it('does not let one mastered letter paper over a weak one', () => {
-    const [weak, ...rest] = unlockedAt(1);
-
-    const lopsided = apply(
-      apply(start, clean(rest)),
-      [{ character: weak, typed: MASTERY_SAMPLES, mistakes: MASTERY_SAMPLES }],
-    );
-
-    expect(masteryOf(lopsided.letters, weak)).toBe(0);
-    expect(levelProgress({ ...lopsided, level: 1 }, 'english')).toBe(Math.round((100 * rest.length) / (rest.length + 1)));
   });
 });

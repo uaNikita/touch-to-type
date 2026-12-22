@@ -14,19 +14,17 @@ the two is stale.
 
 **`constants/learn.ts` is the whole of the progression, and both halves of the app run it.** The
 courses, the initial group, the threshold, the recency weight, the confidence samples, the
-weakness boost — and the five pure functions over them: `lettersForLevel`, `levelProgress`,
-`masteryOf`, `applyLesson` and `rescore`. Nothing else decides what a level unlocks or what a
+weakness boost — and the pure functions over them: `lettersForLevel`, `masteryOf`, `applyLesson`
+and `rescore` among them. Nothing else decides what a level unlocks or what a
 score means.
 
 **There is a course per language, `COURSES`, and each keeps its own progress.** A course is a
 letter order — the alphabet by frequency, then capitals and the marks its prose sets — and the
-four functions that read one take a `LanguageName`. The layout's language (`languageOf` in
+functions that read one take a `LanguageName`. The layout's language (`languageOf` in
 `constants/languages`) picks the course, so switching layouts switches courses and the other
 waits where it was. The progress is `learn.progress` — a `ProgressByLanguage` — in the store and
 the browser's own keeping (the levels in the cookie, the scores in local storage), and a `language` column in both learn tables, part of each primary key: the marks are
 in every course, so a comma typed on one layout is not the other's comma.
-(`levelProgress` currently has no call site but its test: the row of coloured caps replaced the
-percentage it computed. It is kept because it is the rule, not the drawing.)
 That is deliberate: the server persists what `applyLesson` returns and the browser applies the
 same call optimistically, so the letter caps recolour with the keystroke that finished the
 lesson, and an anonymous visitor — who has no server to ask — gets the same arithmetic against

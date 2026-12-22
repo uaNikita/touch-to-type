@@ -256,27 +256,6 @@ export const isKnown = (letters: LetterMastery[], character: string): boolean =>
   || unitsOf(character).every(unit => masteryOf(letters, unit) >= MASTERY_THRESHOLD)
 );
 
-// how far the current level has come, 0..100. every unlocked letter counts equally and a
-// letter past the threshold counts as done rather than as extra credit — otherwise one
-// letter at 100 would paper over another at 20
-export const levelProgress = (
-  { level, letters }: LearnProgress,
-  language: LanguageName,
-): number => {
-  const unlocked = lettersForLevel(level, language);
-
-  if (!unlocked.length) {
-    return 0;
-  }
-
-  const total = unlocked.reduce(
-    (sum, character) => sum + Math.min(masteryOf(letters, character), MASTERY_THRESHOLD),
-    0,
-  );
-
-  return Math.round((total / (unlocked.length * MASTERY_THRESHOLD)) * 100);
-};
-
 const opensNext = ({ level, letters }: LearnProgress, language: LanguageName): boolean => {
   const weak = lettersForLevel(level, language).filter(
     character => masteryOf(letters, character) < MASTERY_THRESHOLD,
