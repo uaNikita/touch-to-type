@@ -1,6 +1,4 @@
-// the store the browser wakes up with. this is what used to sit inline in index.mts ahead of
-// renderToString, and every step of it is still the same one — what changed is that the result
-// travels down as the root route's loader data instead of a `window.PRELOADED_STATE` script.
+// the store the browser wakes up with. the result travels down as the root route's loader data.
 
 import {
   ANONYMOUS_ID, ANONYMOUS_STATE, COOKIE_MAX_AGE_MS, newAnonymousId,

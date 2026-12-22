@@ -1,9 +1,5 @@
-// the statistic page's data. only POST is left: it saves the session being typed.
-//
-// GET used to answer the two row sets the page draws, already summed and already filtered — and
-// the filter had moved here from the browser because /user handed over the entire history with
-// every keystroke. the page's loader reads those rows out of queries/statistic.mts directly now,
-// which is the same database round trip without the http one around it.
+// saving the session being typed. there is no GET: the statistic page's loader reads its rows
+// out of queries/statistic.mts directly, the same database round trip without an http one.
 
 import express from 'express';
 
@@ -83,10 +79,8 @@ const save: SessionHandler = async (req, res, next) => {
     mode, keyboard, start, end, presses, confusions, textId,
   } = req.body ?? {};
 
-  // the old route was `strict: false` all the way down and stored whatever arrived — and until
-  // recently so was this one below the top level: the two arrays were checked for being arrays
-  // and their contents went to postgres unread. /api/learn next door has always checked each
-  // entry it is handed, and this is the endpoint that writes the most rows of the two
+  // every entry is checked, not only the arrays holding them, as /api/learn does — this is the
+  // endpoint that writes the most rows of the two
   if (
     !MODES.includes(mode)
     // the statistic filter offers the layouts that exist, so a session under any other name

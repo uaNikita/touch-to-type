@@ -34,8 +34,7 @@ export const requestJSON = <T = ResponseData>(
   // this is the browser's channel and nothing else. the render reads the session and the
   // rows directly, so a request from the server would be unauthenticated and pointless —
   // and node's fetch rejects a relative url outright, which takes the process down rather
-  // than failing the one request. the old code papered over it by rewriting the url to
-  // http://localhost:5550, which made the server talk to itself
+  // than failing the one request
   if (import.meta.env.SSR) {
     return Promise.resolve({ data: undefined as T, ok: false, status: 0 });
   }

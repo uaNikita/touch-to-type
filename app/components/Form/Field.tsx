@@ -9,17 +9,16 @@ interface FieldProps {
   name: string;
   type?: string;
   normalize?: (value: string) => string;
-  // redux-form called this with (event, newValue); three call sites read the second
-  // argument and one reads the event, so both are still passed
+  // called with (event, newValue): three call sites read the second argument and one reads
+  // the event, so both are passed
   onChange?: (event: unknown, value: unknown) => void;
   onBlur?: (event: FocusEvent) => void;
   onFocus?: () => void;
   [prop: string]: unknown;
 }
 
-// RenderField is written against the two props redux-form's <Field> used to pass, `input`
-// and `meta`. react-hook-form carries the same information under other names, so the
-// translation lives here and RenderField needs no changes.
+// RenderField is written against two props, `input` and `meta`. react-hook-form carries the
+// same information under other names, so the translation lives here.
 // `active` is the one thing react-hook-form does not track, so it is held locally.
 const Field = (props: FieldProps) => {
   const {
@@ -102,9 +101,8 @@ const Field = (props: FieldProps) => {
     touched: fieldState.isTouched,
     valid: !fieldState.invalid,
     submitting: formState.isSubmitting,
-    // redux-form raised this when a submit was attempted and did not go through. the
-    // submit button is disabled while the form is invalid, so in practice that means
-    // the server answered with field errors
+    // a submit was attempted and did not go through. the submit button is disabled while the
+    // form is invalid, so in practice that means the server answered with field errors
     submitFailed: formState.isSubmitted && Object.keys(formState.errors).length > 0,
     asyncValidating: false,
   };

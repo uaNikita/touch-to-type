@@ -1,6 +1,6 @@
 // the catalogue, read-only, and the one question anybody asks of it: give me something to
-// practise on. every write that used to be here went with the crud — nobody owns a text, so
-// there is no ownership to scope by, and there is no caret to store either: where the caret
+// practise on. nobody owns a text, so there is no ownership to scope by and nothing to write,
+// and there is no caret to store either: where the caret
 // sits is the browser's business for as long as the run lasts and nobody's after it.
 //
 // the catalogue never reaches the client. it is not browsable and not choosable, so shipping a

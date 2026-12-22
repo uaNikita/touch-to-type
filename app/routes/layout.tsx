@@ -3,7 +3,7 @@ import { Outlet } from 'react-router';
 import Header from 'components/Header';
 
 // everything but /verify and /authorization sits under the header, so it is a layout route
-// rather than something each page renders for itself — which is what Home used to do.
+// rather than something each page renders for itself.
 //
 // the <main> is what lets a keyboard or a screen reader skip the header and land on the page,
 // and it is here rather than in each page for the same reason the header is. it keeps the

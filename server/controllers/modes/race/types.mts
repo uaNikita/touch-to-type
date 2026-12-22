@@ -61,9 +61,8 @@ export interface RacerOptions {
 
 // one row of the leaderboard the client draws
 export interface RacerView {
-  // opaque, and scoped to this race. it used to be `participant` — the account id, or the
-  // anonymous cookie token the handshake accepts as identity — and that went out to every
-  // other racer in the room, which made a race a place to collect one
+  // opaque, and scoped to this race. never the account id or the anonymous cookie token: this
+  // goes out to every other racer in the room
   id: string;
   // the first word of their name. the server sends it as an id and each reader puts the name
   // together in their own language — see useRacerName
@@ -107,8 +106,7 @@ export interface RacerData extends MovePayload {
   // written from the client: the server only ever saw the characters that were right
   textId: number;
   users: RacerView[];
-  // which of `users` is the one asking. it used to match itself by its own account id, which
-  // it can no longer see, and being told is better than being able to work it out
+  // which of `users` is the one asking — the client cannot see its own account id there
   you: string;
   // milliseconds since the gun, and there only once it has gone off. an age rather than a
   // timestamp on purpose: the client anchors its own clock to it, so a browser whose clock is

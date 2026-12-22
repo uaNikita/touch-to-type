@@ -1,18 +1,10 @@
 // GET /api/user is what the store hydrates from, and PATCH /api/user is the settings form.
 //
 // the payload is shaped like the store's slices rather than like the tables, so the client can
-// hand each branch straight to its set<Slice>State with no reshaping in between — the old
-// /user answered a mongoose document and the client picked it apart.
+// hand each branch straight to its set<Slice>State with no reshaping in between.
 //
-// what it no longer carries is `statistic`. that used to be every session the visitor had ever
-// typed with every keystroke of each, sent on every page render; it lives at /api/statistic now,
-// aggregated and filtered there.
-//
-// `text` left for a different reason. the texts were the visitor's own, so they had to arrive
-// with the account; the catalogue belongs to nobody, so it is the same rows for every visitor
-// and a route loader reads them straight out of queries/texts.mts. what is left of the text
-// mode in the store — which text is being typed and how far in — is a run in progress, and a
-// run does not survive the page it happens on.
+// it carries neither the statistic nor the texts: the statistic page's loader sums its own rows,
+// and the catalogue belongs to nobody, so a route loader reads it out of queries/texts.mts.
 
 import express from 'express';
 
@@ -123,8 +115,7 @@ const isFlag = (value: unknown) => value === undefined || typeof value === 'bool
 // **and the values are checked as well as the keys.** every one of these is a union in
 // constants/defaultState and a class in a stylesheet, so the database refuses anything else —
 // but a constraint violation reaches the browser as a 500 with the generic message, which is
-// the wrong answer to a request that was simply wrong. only `keyboard` used to be checked here,
-// on exactly that reasoning, and the reasoning covers all of them
+// the wrong answer to a request that was simply wrong
 const patch: SessionHandler = (req, res, next) => {
   const {
     keyboard, theme, lightPalette, darkPalette, metronome, line, keypad,

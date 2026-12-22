@@ -14,16 +14,14 @@ const useQuickStart = () => {
 
   const [error, setError] = useState<string | null>(null);
 
-  // nothing goes up with the ask any more. the language used to, read off the visitor's own
-  // keyboard, and it is the mode's decision now — see `RACE_LANGUAGE`
+  // nothing goes up with the ask: the language is the mode's decision — see `RACE_LANGUAGE`
   const start = () => {
     setError(null);
 
     socket!.emit('quick start', (data: string) => {
       // every refusal comes back down the same callback as the race id would, and an id is the
-      // only sixteen-character answer there is. it used to check for one refusal by its wording
-      // and navigate to any other one, so an empty catalogue put the visitor on
-      // /race/No%20texts… — which the race route then answered 404
+      // only sixteen-character answer there is, so a refusal is told by its length rather than
+      // by its wording
       if (data.length !== RACE_ID_LENGTH) {
         setError(data);
 
@@ -31,7 +29,7 @@ const useQuickStart = () => {
       }
 
       // and that is the whole of entering a race: the mode is one url, so putting the id in the
-      // store *is* the navigation. it used to be followed by `navigate('/race/' + id)`
+      // store *is* the navigation
       setRace(data);
     });
   };

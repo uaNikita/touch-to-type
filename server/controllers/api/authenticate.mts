@@ -1,9 +1,6 @@
-// what passport.authenticate('jwt') is to the old routes, better-auth is to these: the cookie
-// carries a reference to a `session` row, so authenticating is a lookup rather than verifying a
-// signature, and revoking a login is a delete.
-//
-// no self-HTTP either. the old stack's server-side reads went out through fetch to
-// http://localhost:5550/user with a bearer header; getSession reads the request it was handed.
+// the cookie carries a reference to a `session` row, so authenticating is a lookup rather than
+// verifying a signature, and revoking a login is a delete. getSession reads the request it was
+// handed, with no http round trip to ourselves.
 
 import { fromNodeHeaders } from 'better-auth/node';
 

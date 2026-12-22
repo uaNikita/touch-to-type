@@ -118,8 +118,7 @@ class DayPickerField extends Component<DayPickerFieldProps, DayPickerFieldState>
   };
 
   // RenderField calls this from componentDidUpdate, so setting state unconditionally
-  // would re-render it and be called straight back. redux-form's connected field used to
-  // absorb that; nothing does now, so the write has to be guarded
+  // would re-render it and be called straight back, so the write has to be guarded
   handleUpdate = (input: FieldInput, meta: FieldMeta) => {
     const error = Boolean(meta.submitFailed || (meta.error && input.value && meta.touched));
 
@@ -167,8 +166,7 @@ class DayPickerField extends Component<DayPickerFieldProps, DayPickerFieldState>
 
         {show && (
           <div className={overlayClassName}>
-            {/* the popup chrome used to come from DayPickerInput's stylesheet, which
-                v10 dropped along with the component */}
+            {/* the popup chrome is ours: react-day-picker 10 ships none */}
             <div className={styles.popup}>
               <DayPicker
                 mode="single"

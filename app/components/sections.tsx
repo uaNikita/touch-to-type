@@ -9,13 +9,8 @@ export interface Section {
   Icon: ComponentType;
 }
 
-// the four the design offers, and the one place they are written down. the home page used to
-// draw them as a grid too; it is the learn mode itself now, so the header is the only one left.
-//
-// Learn therefore points at `/` — the mode is the home page, and /learn redirects to it.
-// `Race` was the flying-words game at /game, relabelled, while the socket.io multiplayer sat
-// unoffered at its own url. The game is gone and the two are one section again: Race is the
-// race, unfinished as it is
+// the sections the header offers, and the one place they are written down. Learn points at `/`:
+// the mode is the home page, and /learn redirects to it
 export const sections: Section[] = [
   { to: '/', name: 'learn', Icon: GraduationCap },
   { to: '/practice', name: 'practice', Icon: Keyboard },

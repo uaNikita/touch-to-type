@@ -82,9 +82,9 @@ type Keystroke = Pick<
 >;
 
 // what a keystroke types, or nothing at all. `e.key` is the character the visitor's layout
-// produces, which is what a typing tutor is asking about — it replaced `e.which` on a
-// `keypress`, both deprecated, and both of which report a code point that a dead key, an IME
-// and every non-latin layout have no honest answer for.
+// produces, which is what a typing tutor is asking about — not `e.which` on a `keypress`,
+// both deprecated, and both of which report a code point that a dead key, an IME and every
+// non-latin layout have no honest answer for.
 //
 // a key that is not a character is the whole of what is left out: Shift, Tab, the arrows, and
 // for now Backspace and Escape, which nothing here has asked for yet
@@ -128,8 +128,7 @@ const useTypingLoop = (
 
   const away = onAway ?? discountAwayTime;
 
-  // the element's only ref. it was an option once, for a caller that had to measure the box —
-  // the flying-words game placed its words against it, and that mode is gone
+  // the element's only ref: nothing outside the loop measures the box
   const surface = useRef<HTMLDivElement>(null);
 
   // four states, not two. `null` is a surface the focus has never been in, which is what a

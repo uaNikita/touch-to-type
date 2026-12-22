@@ -10,9 +10,8 @@ import type { KeypadSettings as Keypad } from 'constants/defaultState';
 import LayoutPicker from './LayoutPicker';
 
 // the keyboard, and everything about it that is the visitor's to decide: which keys exist and
-// how much the drawing of them gives away. the layout used to be a page of its own, which put
-// two halves of one question in two places — and left the gear beside the board unable to
-// answer either half of it
+// how much the drawing of them gives away. one group, so the gear beside the board can answer
+// both halves of the question
 const KeypadSettings = () => {
   const { t } = useTranslation();
 

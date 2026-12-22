@@ -8,9 +8,7 @@ import type { NextFunction, Request, Response } from 'express';
 // follows suit — a handler demanding it would not be assignable to RequestHandler — and
 // controllers/api/authenticate.mts is what actually guarantees it.
 //
-// `authUser` rather than `user` because passport used to own `req.user`, and while both stacks
-// were mounted a handler reaching for the wrong one had to say so out loud. the name stays now
-// that passport is gone: express still declares `user`, and this one is ours
+// `authUser` rather than `user`: express declares `user` itself, and this one is ours
 export interface SessionUser {
   id: string;
   email: string;
@@ -44,12 +42,8 @@ interface EmailContent {
 // better-auth hands its callbacks, and the language is read off it
 export type EmailTemplate = (data: { url: string }) => EmailContent;
 
-// not optional: email-templates/index.mts compiles both of them synchronously at import, so
-// there is no window in which one is missing. it used to read them asynchronously, and the
-// `?.` at the call sites was covering for that.
-//
-// two, not five — registration, restore-access and verify-email belonged to the /auth router
-// and went with it
+// not optional: email-templates/index.mts compiles the templates synchronously at import, so
+// there is no window in which one is missing
 export interface EmailTemplates {
   emailVerification: EmailTemplate;
   passwordReset: EmailTemplate;

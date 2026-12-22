@@ -5,8 +5,7 @@ import type { TFunction } from 'i18next';
 // server/errors.mts)
 export type FieldErrors = Record<string, string>;
 
-// redux-form took that by throwing `new SubmissionError(errors)` from the submit handler;
-// react-hook-form has no such channel, so the errors are pushed in one by one
+// react-hook-form has no channel for a whole map, so the errors are pushed in one by one
 const setServerErrors = <T extends FieldValues>(
   setError: UseFormSetError<T>,
   errors: FieldErrors,

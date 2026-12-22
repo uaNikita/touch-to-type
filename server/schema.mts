@@ -101,14 +101,9 @@ export const userSettings = pgTable('user_settings', {
   darkPalette: text('dark_palette').$type<DarkPalette>().notNull()
     .default(defaults.user.darkPalette),
 
-  // there is no `mode` here any more. it held which mode the visitor was last in, written only
-  // by the Start buttons, and the one thing that ever read it was a highlight on the home page's
-  // nav. the page you are on says which mode you are in; a column saying it too could only ever
-  // disagree. `typing_sessions.mode` is a different thing and stays: a saved session's mode is
-  // not derivable from anything once the page is gone
-  // the five syllable columns went with the mode. they were the two sub-modes' sliders and
-  // letter sets, and the learn mode has neither: what a lesson contains follows from the
-  // level and the letter scores below, which are progress rather than preference
+  // no `mode`: the page you are on says which mode you are in, and a column saying it too could
+  // only disagree. `typing_sessions.mode` is a different thing — a saved session's mode is not
+  // derivable from anything once the page is gone
   metronomeOn: boolean('metronome_on').notNull().default(defaults.user.metronome.on),
   metronomeInterval: integer('metronome_interval')
     .notNull()

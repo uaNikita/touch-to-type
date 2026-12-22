@@ -11,8 +11,8 @@ router.use('/api', apiRouter);
 
 // an unmatched /api path has to answer json right here: what follows this router is the
 // react-router request handler, which would otherwise render the 404 *page* for an api call.
-// the race sockets used to be imported alongside — they now come from index.mts, which is
-// where the http server they attach to exists
+// the race sockets are not here: they come from index.mts, where the http server they attach
+// to exists
 router.use('/api', notFound);
 
 export default router;

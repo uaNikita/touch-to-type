@@ -53,10 +53,9 @@ const handleError: ErrorRequestHandler = (err, req, res, next) => {
     return;
   }
 
-  // everything else is ours and unexpected, and it used to be handled the wrong way round in
-  // both halves: `err.message` went to the client — so a failing query answered the browser in
-  // postgres's own wording — and nothing was logged, so there was no trace left to investigate
-  // it with. mongoose's ValidationError was normalised here too; nothing produces one now.
+  // everything else is ours and unexpected: it is logged, and the client gets the generic
+  // message rather than `err.message`, so a failing query never answers the browser in
+  // postgres's own wording
   const status = asStatus((err as { status?: unknown }).status)
     ?? asStatus((err as { statusCode?: unknown }).statusCode)
     ?? 500;

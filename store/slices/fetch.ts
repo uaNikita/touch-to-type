@@ -24,8 +24,7 @@ export interface FetchActions {
   setFetchState: (state: Partial<FetchState>) => void;
   clearFetchState: () => void;
   // sends the session cookie and clears everything on a 401, so prefer it over reaching for
-  // fetch directly. there is nothing to retry any more: better-auth renews its own session,
-  // where the old pair needed a round trip through /auth/tokens first
+  // fetch directly. there is nothing to retry: better-auth renews its own session
   fetchJSON: <T = ResponseData>(
     url: string,
     params?: RequestParams,
@@ -56,9 +55,8 @@ export default (
   clearFetchState: () => reset(initialState()),
 
   // the request itself is utils/api's; what is left here is the two things a response means
-  // for the store. there is nothing to retry any more — the old pair needed a refresh round
-  // trip on a 401 and cleared everything if that failed too; better-auth renews its own
-  // session cookie, so a 401 here means the session is genuinely gone
+  // for the store. better-auth renews its own session cookie, so a 401 here means the session
+  // is genuinely gone
   fetchJSON: <T = ResponseData>(
     url: string,
     params?: RequestParams,

@@ -52,14 +52,13 @@ import styles from './statistic.module.scss';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'statistic');
 
-// the sums, straight out of postgres. this was a fetch in an effect against GET /api/statistic,
-// which had to hold the answer beside the url it came from so that a slow one could not be drawn
-// against a newer axis — a loader has no such race: the rows arrive with the navigation that
-// asked for them, and the endpoint they came from is gone.
+// the sums, straight out of postgres. a loader rather than a fetch in an effect, which would
+// have to guard against a slow answer being drawn against a newer axis: the rows arrive with the
+// navigation that asked for them.
 //
 // null means there is no account, and the page says so rather than drawing anything. a session
 // belongs to whoever typed it, and until there is somebody to file it under there is nothing to
-// sum — the browser used to keep its own copy in localStorage, and no longer does
+// sum
 export const loader = async ({ request }: Route.LoaderArgs) => {
   const authUser = await getSessionUserFromRequest(request);
 

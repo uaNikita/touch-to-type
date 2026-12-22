@@ -75,9 +75,8 @@ class Racer {
     // socket has to be put in it again
     socket.join(race.id);
 
-    // there is no 'start' here any more. it was the client's Start game button, and joining a
-    // race is now the whole of asking for one: `addRacer` opens the lobby and it counts itself
-    // down from there
+    // there is no 'start': joining a race is the whole of asking for one. `addRacer` opens the
+    // lobby and it counts itself down from there
     socket
       .on('type', this.type.bind(this))
       .on('disconnect', () => {

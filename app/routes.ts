@@ -4,9 +4,7 @@ import {
 
 import { DEFAULT_LOCALE, LOCALES, type Locale } from '../utils/locale';
 
-// the whole url surface of the app, in one place. it used to be thirteen nested <Routes>
-// blocks spread through blocks/, which is why a 404 needed a channel back out to express and
-// a param could not share a segment with static text — neither is true of a flat tree.
+// the whole url surface of the app, in one place.
 //
 // paths are absolute even inside a layout(): a layout adds a component around its children,
 // not a path segment, so the tabs and the page they frame can nest without the url doing so.
@@ -79,8 +77,8 @@ const pages = (locale: Locale): RouteConfigEntry[] => {
 
       // the learn mode has one page and no settings tabs, for the same reason practice has
       // none: what a lesson contains follows from the level and the letter scores, and both of
-      // those are earned rather than chosen. the syllable mode's two tabs went with it — and the
-      // page itself is now the index route above, so what is left here is the old url redirecting
+      // those are earned rather than chosen. the page itself is the index route above, so this is
+      // the url a visitor would guess, redirecting there
       page('learn', 'routes/learn/index.ts'),
 
       // the practice mode has one page and no settings tabs: there is nothing to configure when
@@ -101,8 +99,7 @@ const pages = (locale: Locale): RouteConfigEntry[] => {
       //
       // there is no submenu over these, and so no `tabs.tsx`: `race/laps` is off the menu for now
       // and reachable by url alone, which left one tab — and one tab is a submenu saying nothing.
-      // Learn and Practice have none for their own reasons. The flying-words game that used to
-      // sit at /game is gone entirely
+      // Learn and Practice have none for their own reasons
       frame('routes/race/layout.tsx', [
         page('race', 'routes/race/index.tsx'),
       ]),
@@ -116,7 +113,7 @@ const pages = (locale: Locale): RouteConfigEntry[] => {
 
       // rendered in place rather than redirected to: a 301 onto an error page tells a crawler
       // the url permanently moved, and hides the typo from the visitor. /404 keeps its own url
-      // because the pages that used to redirect there still link to it. a mistyped url under a
+      // because pages still link to it. a mistyped url under a
       // locale's prefix is that locale's 404, since `ru/*` outranks `*`
       // every control the app draws, on one page. it answers only in development — its loader
       // says 404 anywhere else — so it is in neither the sitemap nor the header

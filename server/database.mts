@@ -1,10 +1,8 @@
 // the connection pool and the drizzle handle every query goes through. `db` is the only
 // export: import it, call it, there is no model layer above it.
 //
-// this used to open a mongoose connection as a side effect too, and index.mts listed it first
-// so that a connection existed before anything compiled a model. neither is true any more —
-// pg's Pool connects lazily on the first query, and drizzle carries the schema rather than
-// registering it globally, so where this sits in an import list no longer matters.
+// where this sits in an import list does not matter: pg's Pool connects lazily on the first
+// query, and drizzle carries the schema rather than registering it globally.
 
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
@@ -46,9 +44,9 @@ const pool = globalThis.ttPool ?? new pg.Pool({
 });
 
 // fires for a client that dies while idle, not for a failed query — a query rejects and
-// reaches server/errors.mts on its own. the mongoose handler this replaced threw instead,
-// which took the process down over one dropped socket; the pool replaces the client, so this
-// only has to be visible. attached once, with the pool it belongs to
+// reaches server/errors.mts on its own. don't throw here: that takes the process down over one
+// dropped socket, and the pool replaces the client, so this only has to be visible. attached
+// once, with the pool it belongs to
 if (!globalThis.ttPool) {
   pool.on('error', (error: Error) => {
     // eslint-disable-next-line no-console

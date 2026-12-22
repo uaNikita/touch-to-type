@@ -80,9 +80,7 @@ const RaceLayout = () => {
     return <Loader className={styles.loader} />;
   }
 
-  // there used to be a `<Navigate>` here, sending anybody with a race back to its own url from
-  // anywhere else in the mode. the race has no url of its own any more, so there is nothing to
-  // send them to: /race renders whichever race they are in
+  // no redirect: the race has no url of its own, and /race renders whichever race they are in
   return <Outlet />;
 };
 

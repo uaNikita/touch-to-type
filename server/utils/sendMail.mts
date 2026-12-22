@@ -2,12 +2,12 @@
 //
 // never reach for transporter.sendMail(opts, cb): the callback form runs on nodemailer's own
 // stack, so an APIError thrown from inside it escapes the promise chain and reaches process as
-// an uncaught exception. a dead smtp login used to take the whole server down instead of
+// an uncaught exception, and a dead smtp login takes the whole server down instead of
 // answering 503. awaiting the promise puts the error back where a shared .catch(next) — or
 // better-auth's own error handling — is already waiting for it.
 //
 // one message for both mails it sends — confirming an address and resetting a password — so it
-// names neither: it used to say "we can not verify your email" over a failed reset too.
+// names neither.
 
 import APIError from './APIError.mts';
 import log, { errorFields } from './log.mts';

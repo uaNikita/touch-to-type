@@ -1,8 +1,5 @@
 // the spinner shown while a field's own save is in flight. the shape comes from the global
 // `.field__wrapper_async:after`; this only moves it into the field's top-right corner.
-//
-// the tick that used to follow it went with the CSSTransition that showed it — the `-exit`
-// class was what set `display: flex` on it, and nothing has applied that class for a while
 .root {
   width: 16px;
   height: 16px;

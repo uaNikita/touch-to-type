@@ -14,9 +14,7 @@ export type RaceStatus =
   | 'ongoing'
   | 'endend';
 
-// one racer as Race.mts puts them on the wire. the id is opaque and scoped to this race — it
-// used to be the account id or the anonymous cookie token, which had no business being in a
-// broadcast
+// one racer as Race.mts puts them on the wire. the id is opaque and scoped to this race
 export interface RaceUser {
   id: string;
   // the first word of their name, as an id — see useRacerName

@@ -15,13 +15,10 @@ import type { Store, UserResponse } from './types';
 
 // what the application does to itself, as opposed to what a slice does to its own state.
 //
-// both of these used to be actions — `init` in the main slice, `clearAppData` in the fetch one
-// — and neither belonged there: booting the app is not something `main` owns, and wiping every
-// visitor-held thing is not something `fetch` does. What made them worth moving is the
-// direction they pointed. A slice reaching sideways into five others through `get()` is the
-// one shape the store cannot express as a dependency, so nothing could say that `learn` sits
-// above `main` rather than beside it. Here the reaching is the module's whole job, and it is
-// the only one allowed to do it.
+// neither is a slice action: booting the app is not something `main` owns, and wiping every
+// visitor-held thing is not something `fetch` does. a slice reaching sideways into five others
+// through `get()` is the one shape the store cannot express as a dependency; here the reaching
+// is the module's whole job, and it is the only one allowed to do it.
 //
 // they take the store rather than the state getter, because a domain that has moved its
 // actions out is reached through `actionsFor` rather than through `get()`. `SliceApi` carries
@@ -29,8 +26,7 @@ import type { Store, UserResponse } from './types';
 // it over.
 
 // what GET /api/user answers with, handed to whichever domain owns each branch. it answers in
-// slice shape, so there is nothing to reshape — the old /user returned a mongoose document with
-// the modes nested a level shallower, and this bridged the two by mutating the response
+// slice shape, so there is nothing to reshape
 export const setData = (store: StoreApi<Store>, { user, learn, history }: UserResponse) => {
   store.getState().setUserState(user);
 

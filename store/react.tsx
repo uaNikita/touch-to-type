@@ -37,10 +37,7 @@ const useStore = (): AppStore => {
 //
 // the server snapshot it uses is getInitialState, which is the state the store was created
 // with — and that is exactly what root.tsx seeds out of the root loader's data, so it is what
-// the server rendered and what hydration has to match. this was a hand-rolled
-// useSyncExternalStoreWithSelector passing getState for both snapshots, from when the store
-// was seeded and *then* had init() run over it before rendering; nothing writes to the store
-// during a render any more, so there is nothing left for that to have covered
+// the server rendered and what hydration has to match
 export const useSelector = <T,>(selector: (state: Store) => T): T => (
   useStoreWithEqualityFn(useStore(), selector, shallow)
 );

@@ -9,11 +9,8 @@
 // every row here is a sentence somebody might be glad to have read. that is the whole rule the
 // catalogue is written to, and it is a rule about the race as much as about practice: the two
 // modes draw on the same rows, and a race is the one place a visitor is handed a text while
-// somebody else is watching them type it. there used to be a third kind here, `random-words` —
-// a line of nouns joined out of the scraped corpus — and what it actually produced was
-// `losing best bhva depicted michaud vancouver`: scraped proper nouns and fragments, with
-// nothing to follow and nothing to remember. a drill of that shape is what the learn mode is
-// for, and its words come from a curated list.
+// somebody else is watching them type it. don't add random words: a drill of that shape is
+// what the learn mode is for, and its words come from a curated list.
 //
 // node runs this file itself, so every relative import names its extension and nothing here
 // goes through an alias.

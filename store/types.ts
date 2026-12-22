@@ -77,9 +77,7 @@ export interface MainState {
 // which is how `theme`, `line` and `keypad` were absent from it for as long as they were.
 // server/controllers/api/user.mts is the other side and the two have to say the same thing.
 //
-// `statistic` is deliberately absent: it used to be every session the visitor had ever typed
-// with every keystroke of each, sent on every render, and the statistic page's own loader reads
-// the aggregated rows now
+// `statistic` is deliberately absent: the statistic page's own loader reads the aggregated rows
 export interface UserResponse {
   user: {
     id: string;

@@ -25,11 +25,9 @@ const keepResults = (results: RaceResult[]) => {
     .catch(error => log.error('race results not saved', errorFields(error)));
 };
 
-// a race takes its text from the catalogue, the same rows /practice draws on. it used to have a
-// corpus of its own — constants/languages/english/racesTexts.json, which held exactly one text
-// fifteen characters long — and the catalogue is better on every count: the check constraint
-// keeps a text between 100 and 200 characters, both languages have rows, and a race and a
-// practice run become comparable pieces of work rather than two different sizes of thing
+// a race takes its text from the catalogue, the same rows /practice draws on: the check
+// constraint keeps a text between 100 and 200 characters, every language has rows, and a race
+// and a practice run are comparable pieces of work rather than two different sizes of thing
 racesNamespace
   .on('connect', async baseSocket => {
     // the handshake below hangs the participant id and the kind of visitor it belongs
@@ -117,9 +115,8 @@ racesNamespace
 
         fn(race.getRacerData(racer));
       })
-      // the language is `RACE_LANGUAGE` and the client no longer says which it is — see the
-      // constant for why one room beats two. it used to arrive over the wire and be checked
-      // here, which is a refusal and a validator this no longer needs
+      // the language is `RACE_LANGUAGE` and the client does not say which it is — see the
+      // constant for why one room beats two
       .on('quick start', async (fn: (data: string) => void) => {
         // the answer is a race id or one of these, and the type only checks the second
         const refuse: (refusal: RaceRefusal) => void = fn;
@@ -130,9 +127,8 @@ racesNamespace
           return;
         }
 
-        // this used to match on status: 'waiting for participants', which the race
-        // status machine never produces — so every quick start built its own race
-        // and two players could not meet in one
+        // match on what `findOpen` checks, never on a status string written here: one the
+        // machine never produces makes every quick start build its own race
         let race = findOpen('quick', RACE_LANGUAGE);
 
         if (!race) {

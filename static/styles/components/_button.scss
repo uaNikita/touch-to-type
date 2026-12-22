@@ -4,7 +4,7 @@
 .button {
   // components/Button renders an <a> as readily as a <button> — /verify and the sign-out page
   // both offer their way on as a link — so the two things an anchor would otherwise bring
-  // with it are undone here. nothing applies this class by hand any more
+  // with it are undone here. nothing applies this class by hand
   display: inline-block;
   // the line is an inset shadow rather than a border, the way Segmented draws its chosen
   // option: it sits inside the box and takes no room, so the padding carries the pixel a

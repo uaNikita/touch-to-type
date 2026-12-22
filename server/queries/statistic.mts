@@ -1,7 +1,5 @@
-// the statistic queries, and the reason the migration was worth doing: app/routes/statistic
-// used to receive every session a visitor had ever typed, with every keystroke of each, and
-// sum them in the browser on every filter change. these do the summing in postgres and answer
-// with the two row sets the page actually draws.
+// the statistic queries. they do the summing in postgres and answer with the row sets the page
+// actually draws, rather than handing the browser every keystroke to sum.
 
 import { and, desc, eq, gt, lt, sql } from 'drizzle-orm';
 

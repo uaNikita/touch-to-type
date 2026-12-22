@@ -12,8 +12,8 @@ import type { Route } from './+types/layout';
 const base = '/options';
 
 // the three things there are to set: the keyboard, the line, and the colours of the whole page.
-// the layout used to be a page beside them, which split one question in half — which keys exist
-// and how they are drawn are both about the board under the visitor's hands
+// the layout is part of the keyboard tab — which keys exist and how they are drawn are both
+// about the board under the visitor's hands
 const menuLinks = [
   {
     url: '/keypad',

@@ -227,8 +227,7 @@ class Race {
   }
 
   // three-two-one, and the door is shut: `isJoinable` stops here, so nobody is put into a race
-  // a second from its own gun. there used to be another two-second stage in front of this, and
-  // the lobby's clock is that beat now
+  // a second from its own gun
   finalCountdown() {
     if (this.status !== 'waiting for racers') {
       return;
@@ -415,9 +414,8 @@ class Race {
 
     this.move({ users: this.users });
 
-    // and then the store forgets it. this used to be the other half of a `// todo: save race
-    // to database and forget`, and the forgetting is the half that mattered: a finished race
-    // nothing removed was one its racers stayed "in" for as long as the process lived
+    // and then the store forgets it: a finished race nothing removed is one its racers stay
+    // "in" for as long as the process lives
     this.resultsTimeout = setTimeout(() => this.onEnd?.(this), RESULTS_GRACE);
   }
 

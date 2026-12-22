@@ -30,9 +30,7 @@ interface TypingSurfaceProps {
 
 // the box a mode is typed into, and the one place the focus rule is drawn: keystrokes are
 // typing only while this holds focus, and while it does not it says so over whatever it
-// contains. `components/TypingText` is the only box wearing it now that the flying-words game
-// is gone — its play area was the other, and was the reason this is a component rather than
-// markup inside the line.
+// contains. `components/TypingText` is the only box wearing it.
 //
 // the click that focuses it is the browser's own: a `tabIndex` element takes focus on
 // mousedown, so there is nothing here to keep in step with the Enter the loop listens for

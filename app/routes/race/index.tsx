@@ -577,10 +577,9 @@ class Track extends Component<TrackProps, TrackState> {
 // the mode, and the whole of it: one url, and asking for a race, waiting in it, running it and
 // reading what it came to are states rather than pages.
 //
-// the race id used to be a url segment. it bought nothing the store does not have — a reload
-// finds the visitor's race through `get active race` rather than through the address bar — and
-// the one thing it did do was a hole: `get race` put anybody holding the id into the race,
-// whatever its status, so a shared link joined a stranger to a race already three quarters run.
+// the race id is not a url segment. it would buy nothing the store does not have — a reload
+// finds the visitor's race through `get active race` — and a shared link must not join a
+// stranger to a race already three quarters run.
 // there is no Start button either: choosing Race is the whole of asking for one
 const Race = () => {
   const { t } = useTranslation();

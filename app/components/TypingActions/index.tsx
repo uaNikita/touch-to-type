@@ -11,12 +11,9 @@ interface ActionsProps {
   statistic: ReactNode;
 }
 
-// the bar over the typing surface. it used to carry two controls on the right — the eye that
-// toggled the whitespace marks and the metronome's play button with a slider hidden behind a
-// hover — and both are settings, so both are settings rows now, in the panel the gear beside
-// the line opens. what is left is the readout, and a metronome that renders nothing and only
-// keeps the beat. the piece of advice Learn used to put on its right is level with the mode's
-// name now — see routes/home/Advice
+// the bar over the typing surface: the readout, and a metronome that renders nothing and only
+// keeps the beat. its controls are settings, so they are rows in the panel the gear beside the
+// line opens
 const Actions = ({ statistic }: ActionsProps) => (
   <div className={styles.root}>
     {statistic}

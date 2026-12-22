@@ -1,8 +1,7 @@
 // the design system as a mail client can see it: literal values, because there is no
 // stylesheet of ours in an inbox and no client resolves a custom property. every one of these
 // is a token from static/styles/_tokens.scss copied across, and **this is the only place in
-// the tree allowed to hold a colour outside that file** — the rule used to be "grep the hex",
-// and forty-one of them written into three templates is what made it a rule worth removing.
+// the tree allowed to hold a colour outside that file**: don't put a hex in a template.
 //
 // the templates take these as data, so a token that changes here changes in both messages and
 // in both halves of the theme at once. keep the names the tokens' own.

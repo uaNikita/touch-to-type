@@ -1,8 +1,7 @@
 import type { FocusEvent } from 'react';
 
-// the `input` / `meta` pair redux-form's <Field> used to hand down, and what RenderField
-// is still written against. Field beside it is what translates react-hook-form into it,
-// which is why RenderField needed no changes when redux-form went
+// the `input` / `meta` pair RenderField is written against. Field beside it is what
+// translates react-hook-form into it
 export interface FieldInput {
   name: string;
   value?: string;

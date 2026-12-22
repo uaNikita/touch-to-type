@@ -3,10 +3,6 @@
 // with each other and with the comparisons server/queries/statistic.mts makes, and because
 // speed, accuracy and durability are derived here rather than answered by postgres. nothing
 // here touches react or the dom, which is what lets that agreement be a test rather than a claim.
-//
-// it used to carry a second way in as well — `localRows`, which summed an anonymous visitor's
-// own sessions out of localStorage. the page is behind an account now, so postgres is the only
-// source and there is nothing left to keep in step with it.
 
 import { format } from 'date-fns';
 
@@ -138,7 +134,7 @@ export const filterFrom = (params: URLSearchParams): Filter => ({
 // how much of the date a label has to spell out to stay unambiguous over the range on screen.
 // an open end of the filter is closed by the sessions themselves: spelling the year out on
 // every label just because nobody picked a range made them too long to sit side by side.
-// date-fns tokens, not the dayjs ones this used to carry: lowercase yyyy and dd
+// date-fns tokens: lowercase yyyy and dd
 //
 // the three spellings are per language, since the order is: english puts the month first and
 // russian the day, and only the order differs — the month's name comes from the locale

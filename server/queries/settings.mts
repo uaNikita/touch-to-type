@@ -1,13 +1,9 @@
 // the settings row, and the whitelist that guards it.
 //
-// the controller this replaced wrote whatever arrived: `user.set(body)`. mongoose assigns every
-// schema path present in that object, so the request body reached fields no settings form
-// owns — `email` and `active` among them. the `pick` list below is the point of this module as
-// much as the queries are: a field is writable because it is named here.
-//
-// there was a second list beside it, for the syllable mode's options, and it went with the
-// mode: the learn mode has nothing to configure, and what it does have — the level and the
-// letter scores — is progress, in server/queries/learn.mts, written by finishing a lesson
+// the `pick` list below is the point of this module as much as the queries are: a field is
+// writable because it is named here, so a request body cannot reach a field no settings form
+// owns. the learn mode's level and letter scores are progress rather than settings, and live in
+// server/queries/learn.mts
 
 import { eq } from 'drizzle-orm';
 
@@ -21,8 +17,7 @@ import type { KeyboardName } from '../../constants/languages/types.ts';
 
 type Settings = typeof userSettings.$inferSelect;
 
-// what /user/settings may change. `mode` was here and is not a setting: the url says which mode
-// you are in, and the column that mirrored it is gone
+// what /user/settings may change
 export interface SettingsPatch {
   keyboard?: KeyboardName;
   theme?: Theme;
@@ -68,9 +63,7 @@ export const getSettings = async (userId: string): Promise<Settings | undefined>
   return row;
 };
 
-// every column but the key has a default, so this is the row a new account starts with. the
-// two demo texts the old schema defaulted `entities` to are a separate concern — seeding rows
-// in `texts` is the caller's job, not a column default
+// every column but the key has a default, so this is the row a new account starts with
 export const createSettings = async (userId: string): Promise<Settings> => {
   const [row] = await db
     .insert(userSettings)

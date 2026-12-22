@@ -8,25 +8,12 @@ import type { RunMetrics } from './metrics';
 // the five slices seeded from here. `main` is the sixth and is not in this file: nothing
 // merges into it from outside, so the store is where it is described
 
-// which mode a *saved session* was typed in, and nothing else. it used to double as a stored
-// preference — "the mode you were last in" — which no page needed and which could only ever
-// disagree with the url you were actually on; that is gone, column and all. this one has to be
-// recorded, because a session outlives its page and the statistic filter has no other way to
-// know what it was.
+// which mode a *saved session* was typed in, and nothing else — not a preference, which could
+// only disagree with the url. it has to be recorded, because a session outlives its page and the
+// statistic filter has no other way to know what it was.
 //
-// `practice` was `text` while the texts were the visitor's own. it is a drill over shipped
-// content now, so the name changed everywhere at once — a mode meaning one thing in the database
-// and another in the store is a trap nobody finds until a filter quietly matches nothing.
-//
-// `learn` was `syllable` for the same reason: the mode that generated nonsense out of scraped
-// syllables became the one that walks the alphabet a letter at a time, and the sessions it has
-// already written are its own history. the migration renames them rather than leaving rows
-// filed under a mode no page offers.
-//
-// `race` was `game` on the same terms, and it is the only one of the three whose mode was
-// deleted rather than reshaped: the flying-words game is gone and Race — which the header had
-// been pointing at it under all along — is the section now. the sessions typed in it are still
-// somebody's typing, so they are renamed rather than orphaned
+// rename a mode everywhere at once, migration included: a mode meaning one thing in the database
+// and another in the store is a trap nobody finds until a filter quietly matches nothing
 export type UserMode = 'learn' | 'practice' | 'race';
 
 // one entry per distinct character of a session. a count is absent rather than zero
