@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 // the one channel the browser talks to our own api through: it builds the request, parses the
 // answer and hands both back. what a response *means* is deliberately not here — a 401 clearing

@@ -8,7 +8,7 @@
 // the keystroke that finished the lesson, and what this stores is what the browser then shows.
 
 import { and, eq, sql } from 'drizzle-orm';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 import db from '../database.mts';
 import { learnLetters, learnProgress } from '../schema.mts';

@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import type { StoreApi } from 'zustand/vanilla';
 
 import { newAnonymousId } from 'constants/cookies';

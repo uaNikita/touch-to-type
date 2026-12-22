@@ -8,7 +8,7 @@
 import express from 'express';
 import { status as httpStatus } from 'http-status';
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 import { saveTypingSession } from '../../queries/statistic.mts';
 import { textExists } from '../../queries/texts.mts';

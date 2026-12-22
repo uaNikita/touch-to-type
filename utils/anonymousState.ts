@@ -15,7 +15,7 @@
 
 import Cookies from 'js-cookie';
 import LZString from 'lz-string';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 import { ANONYMOUS_STATE, browserAttributes } from 'constants/cookies';
 import { defaults } from 'constants/defaultState';

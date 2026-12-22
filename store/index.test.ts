@@ -2,7 +2,7 @@
 // the only way to. no network is touched: every action that persists goes through
 // processAction, which only calls the server for a signed-in visitor, and these stores
 // have no email
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { defaults } from 'constants/defaultState';

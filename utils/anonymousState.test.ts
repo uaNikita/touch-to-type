@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 
 import LZString from 'lz-string';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 import { ANONYMOUS_STATE } from 'constants/cookies';
 import { COURSES, MASTERY_SAMPLES } from 'constants/learn';

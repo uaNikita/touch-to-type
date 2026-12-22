@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Outlet } from 'react-router';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 import { pageMeta } from 'constants/meta';
 import { useRaceActions, useSelector } from 'store/react';

@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 import { defaults } from 'constants/defaultState';
 import type { UserState } from 'constants/defaultState';

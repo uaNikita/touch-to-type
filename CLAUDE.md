@@ -260,6 +260,11 @@ whose named exports Vite cannot see — `import { DayPicker }` then fails at req
 a 500. Bundling it into the SSR graph picks the ESM half instead, at the cost of ~135 kB in
 the server bundle. Its own dependencies (`date-fns`, `@date-fns/tz`) stay external.
 
+**lodash is `lodash-es`, imported as `import * as _ from 'lodash-es'`**, so the bundler keeps the
+functions the tree calls and drops the rest. `lodash` itself is one CommonJS block that ships
+whole: it was 42 kB of the chunk every page loads. Don't add it back, and don't hand `_` around
+as a value, which would keep the whole namespace.
+
 ### Routes and types
 
 `react-router.config.ts` sets `appDirectory: 'app'`, and `app/` holds three things: `root.tsx`,

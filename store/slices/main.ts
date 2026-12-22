@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 import { getIdsFromCharacter, playKeySound } from 'utils';
 import { keyboards } from 'constants/languages';

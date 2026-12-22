@@ -11,7 +11,7 @@
 // rather than by luck — and an anonymous visitor, who has no server to ask, gets the same
 // arithmetic against their cookie.
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import type { StoreApi } from 'zustand/vanilla';
 
 import { anonymousState, generateLearnLesson } from 'utils';

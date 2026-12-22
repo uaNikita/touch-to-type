@@ -1,5 +1,5 @@
 import { Component, useEffect, useRef } from 'react';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import type { Socket } from 'socket.io-client';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';

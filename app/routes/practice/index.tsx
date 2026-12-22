@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFetcher } from 'react-router';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 import { pageMeta } from 'constants/meta';
 import { keyboards } from 'constants/languages';

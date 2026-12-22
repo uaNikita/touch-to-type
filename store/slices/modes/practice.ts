@@ -8,7 +8,7 @@
 // (postgres for a signed-in visitor, localStorage for everyone else). there is one catalogue,
 // the same for everybody, and nobody holds a copy of it.
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import type { StoreApi } from 'zustand/vanilla';
 
 import { defaults } from 'constants/defaultState';

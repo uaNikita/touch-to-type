@@ -1,6 +1,6 @@
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 import { useActions, useSelector } from 'store/react';
 

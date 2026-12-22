@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 import type { Adjective, RaceRefusal } from '../../../../constants/race.ts';
 import type Race from './Race.mts';

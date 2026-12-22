@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 import { CAPACITY, racerIdentity, rank } from '../../../../constants/race.ts';
 import racesNamespace from './namespace.mts';

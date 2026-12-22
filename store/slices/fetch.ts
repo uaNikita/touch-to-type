@@ -1,4 +1,4 @@
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 import Cookies from 'js-cookie';
 
 import { ANONYMOUS_ID, browserAttributes } from 'constants/cookies';

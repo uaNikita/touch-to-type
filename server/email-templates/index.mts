@@ -16,7 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import _ from 'lodash';
+import * as _ from 'lodash-es';
 
 import { dark, font, light } from './theme.mts';
 import { wordsFor } from './words.mts';
