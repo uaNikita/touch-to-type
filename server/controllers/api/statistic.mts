@@ -6,7 +6,6 @@
 // which is the same database round trip without the http one around it.
 
 import express from 'express';
-import { status as httpStatus } from 'http-status';
 
 import * as _ from 'lodash-es';
 
@@ -105,7 +104,7 @@ const save: SessionHandler = async (req, res, next) => {
     next(new APIError({
       message: 'A session needs a mode, a keyboard, a start, an end, its presses and its '
         + 'confusions',
-      status: httpStatus.BAD_REQUEST,
+      status: 400,
     }));
 
     return;
@@ -115,7 +114,7 @@ const save: SessionHandler = async (req, res, next) => {
     if (textId != null && !await textExists(textId)) {
       next(new APIError({
         message: 'There is no text with that id',
-        status: httpStatus.BAD_REQUEST,
+        status: 400,
       }));
 
       return;
@@ -125,7 +124,7 @@ const save: SessionHandler = async (req, res, next) => {
       mode, keyboard, start, end, presses, confusions, textId: textId ?? null,
     });
 
-    res.json(httpStatus[200]);
+    res.json('OK');
   }
   catch (error) {
     next(error);

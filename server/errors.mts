@@ -1,4 +1,4 @@
-import { status as httpStatus } from 'http-status';
+import { STATUS_CODES } from 'node:http';
 
 import APIError from './utils/APIError.mts';
 import log, { errorFields } from './utils/log.mts';
@@ -10,7 +10,7 @@ import type { Application, ErrorRequestHandler, RequestHandler } from 'express';
 export const notFound: RequestHandler = (req, res, next) => {
   const apiError = new APIError({
     message: 'API not found',
-    status: httpStatus.NOT_FOUND,
+    status: 404,
   });
 
   next(apiError);
@@ -59,14 +59,14 @@ const handleError: ErrorRequestHandler = (err, req, res, next) => {
   // it with. mongoose's ValidationError was normalised here too; nothing produces one now.
   const status = asStatus((err as { status?: unknown }).status)
     ?? asStatus((err as { statusCode?: unknown }).statusCode)
-    ?? httpStatus.INTERNAL_SERVER_ERROR;
+    ?? 500;
 
   log.error('request failed', { ...where, status, ...errorFields(err) });
 
   // the id is the whole point of answering anything: it is in this body, in the X-Request-Id
   // header and in the log line above, so a report of "it broke" can be found
   res.status(status).json({
-    message: httpStatus[status as keyof typeof httpStatus] ?? 'Internal Server Error',
+    message: STATUS_CODES[status] ?? 'Internal Server Error',
     requestId,
   });
 };

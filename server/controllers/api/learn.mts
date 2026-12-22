@@ -11,7 +11,6 @@
 // do, so a page render never makes a request for it.
 
 import express from 'express';
-import { status as httpStatus } from 'http-status';
 
 import { saveLearnLesson } from '../../queries/learn.mts';
 import APIError from '../../utils/APIError.mts';
@@ -63,7 +62,7 @@ const save: SessionHandler = (req, res, next) => {
     next(new APIError({
       message: 'A lesson is a language and a list of its letters, each with how often it was '
         + 'asked for, how often it was missed, and how long the timed ones took',
-      status: httpStatus.BAD_REQUEST,
+      status: 400,
     }));
 
     return;

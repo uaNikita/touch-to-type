@@ -1,7 +1,3 @@
-// v2 moved the code table off the module export onto a named `status`; the object
-// itself is unchanged — both status.NOT_FOUND and status[404] still work
-import { status as httpStatus } from 'http-status';
-
 import type { APIErrorOptions, FieldErrors } from '../types.mts';
 
 class APIError extends Error {
@@ -19,7 +15,7 @@ class APIError extends Error {
     // Error's own constructor is what assigns this.message, and it turns an absent
     // one into '' — which is what the error middleware already tests for
     super(message);
-    this.status = status || httpStatus.INTERNAL_SERVER_ERROR;
+    this.status = status || 500;
     this.errors = errors;
     Error.captureStackTrace(this, this.constructor);
   }

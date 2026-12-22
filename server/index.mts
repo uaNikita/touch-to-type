@@ -7,7 +7,6 @@ import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
 import express from 'express';
-import favicon from 'serve-favicon';
 
 import getConfig from './config.mts';
 import { closeDatabase } from './database.mts';
@@ -71,7 +70,10 @@ const start = async () => {
     }
   }
 
-  app.use(favicon(path.join(import.meta.dirname, '../public/favicon.png')));
+  // what a browser asks for when a page names no icon, which changes about never
+  app.get('/favicon.ico', (_req, res) => {
+    res.sendFile(path.join(import.meta.dirname, '../public/favicon.png'), { maxAge: '1y' });
+  });
 
   if (serveBuild) {
     // every asset name carries a content hash, so it can be cached for as long as the

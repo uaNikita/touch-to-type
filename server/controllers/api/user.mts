@@ -15,7 +15,6 @@
 // run does not survive the page it happens on.
 
 import express from 'express';
-import { status as httpStatus } from 'http-status';
 
 import { getLearnProgress } from '../../queries/learn.mts';
 import { getRecentRuns } from '../../queries/statistic.mts';
@@ -157,7 +156,7 @@ const patch: SessionHandler = (req, res, next) => {
   if (keyboard !== undefined && !isKeyboardName(keyboard)) {
     next(new APIError({
       message: 'That is not a keyboard layout this app ships',
-      status: httpStatus.BAD_REQUEST,
+      status: 400,
     }));
 
     return;
@@ -169,7 +168,7 @@ const patch: SessionHandler = (req, res, next) => {
   if (bad) {
     next(new APIError({
       message: `${bad} has to be one of: ${SETTING_VALUES[bad].join(', ')}`,
-      status: httpStatus.BAD_REQUEST,
+      status: 400,
     }));
 
     return;
@@ -191,14 +190,14 @@ const patch: SessionHandler = (req, res, next) => {
   ) {
     next(new APIError({
       message: 'A setting arrived with a value it cannot hold',
-      status: httpStatus.BAD_REQUEST,
+      status: 400,
     }));
 
     return;
   }
 
   updateSettings(req.authUser!.id, settings)
-    .then(() => res.json(httpStatus[200]))
+    .then(() => res.json('OK'))
     .catch(next);
 };
 

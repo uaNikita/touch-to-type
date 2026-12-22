@@ -9,8 +9,6 @@
 // one message for both mails it sends — confirming an address and resetting a password — so it
 // names neither: it used to say "we can not verify your email" over a failed reset too.
 
-import { status as httpStatus } from 'http-status';
-
 import APIError from './APIError.mts';
 import log, { errorFields } from './log.mts';
 import transporter from './transporter.mts';
@@ -27,7 +25,7 @@ const sendMail = (mailOptions: SendMailOptions) => (
 
       throw new APIError({
         message: 'The email could not be sent just now. Try again in a few minutes.',
-        status: httpStatus.SERVICE_UNAVAILABLE,
+        status: 503,
       });
     })
 );

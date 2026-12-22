@@ -6,7 +6,6 @@
 // http://localhost:5550/user with a bearer header; getSession reads the request it was handed.
 
 import { fromNodeHeaders } from 'better-auth/node';
-import { status as httpStatus } from 'http-status';
 
 import { auth } from '../../auth.mts';
 import APIError from '../../utils/APIError.mts';
@@ -34,8 +33,8 @@ const authenticate: SessionHandler = (req, res, next) => {
     .then(authUser => {
       if (!authUser) {
         throw new APIError({
-          message: httpStatus['401'],
-          status: httpStatus.UNAUTHORIZED,
+          message: 'Unauthorized',
+          status: 401,
         });
       }
 

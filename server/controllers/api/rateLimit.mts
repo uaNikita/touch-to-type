@@ -8,7 +8,6 @@
 // then a `store:` option instead of a rewrite.
 
 import { rateLimit } from 'express-rate-limit';
-import { status as httpStatus } from 'http-status';
 
 import APIError from '../../utils/APIError.mts';
 
@@ -46,7 +45,7 @@ export default rateLimit({
   // request id and is logged beside them. `Retry-After` is already set by the time this runs
   handler: (request, response, next) => next(new APIError({
     message: 'That is more than this app can take in a minute. Give it one and try again',
-    status: httpStatus.TOO_MANY_REQUESTS,
+    status: 429,
   })),
 
   validate: {

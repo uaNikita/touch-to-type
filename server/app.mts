@@ -8,7 +8,7 @@
 import crypto from 'node:crypto';
 
 import { toNodeHandler } from 'better-auth/node';
-import cookieParser from 'cookie-parser';
+import { parseCookie } from 'cookie';
 import express from 'express';
 
 import { createRequestHandler } from '@react-router/express';
@@ -66,11 +66,15 @@ app.use((req, res, next) => {
 // express 5 needs the wildcard named, hence '*splat' rather than '*'.
 app.all('/api/auth/*splat', toNodeHandler(auth));
 
-// express 5 ships body-parser as express.json/express.urlencoded, so the separate
-// dependency was one more version to keep in step for no gain
+// express 5 ships body-parser as express.json/express.urlencoded
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
-app.use(cookieParser());
+
+// cookie-parser would only add signed cookies on top of this, and nothing here is signed
+app.use((req, _res, next) => {
+  req.cookies = parseCookie(req.headers.cookie ?? '');
+  next();
+});
 
 // the headers every response carries whatever answers it, and the reason each is here rather
 // than left to a `helmet` dependency: there are four of them and each one is a decision.
