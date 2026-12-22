@@ -305,9 +305,8 @@ note because the token is not a one-off: google expires the refresh tokens of an
 lists as *Testing* after seven days, so publishing the consent screen is part of wiring mail up
 rather than a later tidy.
 
-Two messages, `email-verification` and `password-reset`, compiled **synchronously** at import
-and both taking better-auth's `url` verbatim. `server/email-templates/index.mts` says why
-synchronously, and why nothing mails a password any more.
+Two messages, `emailVerification` and `passwordReset`, compiled **synchronously** at import
+and both taking better-auth's `url` verbatim. Nothing mails a password.
 
 **A message is written in the language of the page that asked for it, and the link is how it
 knows.** better-auth puts the form's `callbackURL` into the `url` it hands the callback, and
@@ -317,10 +316,11 @@ sentence, the footer — are `server/email-templates/words.mts`, one set per loc
 templates are markup with holes in it. A form that asks for a mail without a `callbackURL`
 gets english.
 
-**A message is two files and the chrome is two more, and both axes are deliberate.**
+**The body is two files and the chrome is two more, and both axes are deliberate.**
 `layout.{html,txt}` is the chrome — the mark, the hairline, the footer and the dark-theme
-block — so that what is the same in every message is written once; `<name>.{html,txt}` is
-only what sits inside it. And every message exists in **both** html and plain text, sent
+block — so that what is the same in every message is written once; `message.{html,txt}` is
+what sits inside it, the same for both messages but for the verification's closing note. And
+every message exists in **both** html and plain text, sent
 together as `EmailContent`, because html alone is one more reason for a spam filter to hold
 a transactional mail. The two halves are written rather than generated from one another, and
 both read their sentences out of `words.mts`, so the wording cannot drift between them.

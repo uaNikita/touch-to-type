@@ -24,8 +24,10 @@
   </td>
 </tr>
 
+<% if (words.note) { %>
 <tr>
   <td class="tt-muted" style="padding-top:14px;font-family:<%= font %>;font-size:13px;line-height:1.6;color:<%= light.muted %>">
     <%= words.note %>
   </td>
 </tr>
+<% } %>
