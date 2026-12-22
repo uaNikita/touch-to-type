@@ -470,7 +470,7 @@ and the chain that gets it there has three links:
      better-auth session behind the request's own headers. There is no auth cookie of ours —
      the session cookie is better-auth's, and httpOnly;
    - builds initial state with `mergeState` (`utils/index.ts`), merging `defaults` ←
-     the page's language's layout (`DEFAULT_KEYBOARD` in `constants/i18n`, so a first visit to
+     the page's language's layout (`DEFAULT_KEYBOARD` in `utils/locale.ts`, so a first visit to
      `/ru` opens on the russian board and course) ←
      `tt_anonymous_state` (LZString-compressed JSON of anonymous user state, *without* the letter
      scores — see below). Arrays replace
@@ -567,7 +567,10 @@ advice and moved a moment later. A signed-in visitor's scores come with the page
 from the email sign-in form; `POST /api/user/carry` on the server. It is taken only into what the
 account has not made its own — a course with no row, settings still every one at the default —
 which is what lets it be offered on every page that finds a copy, and lets a used account sign
-into any browser without being overwritten. The levels come from the browser here, which
+into any browser without being overwritten. **The layout is the one setting whose default is not
+one value**: an account starts on the layout of the page it signed up from (the user hook in
+`server/auth.mts` reads it off the form's `callbackURL`), since a visitor who signs up straight
+away has no copy to bring it, and so any language's layout counts as untouched. The levels come from the browser here, which
 `POST /api/learn` never accepts: an anonymous visitor's progress was the browser's either way,
 and `keptCourse` (`constants/learn.ts`) checks the copy as a tally is checked. The copy goes once
 the account answers and stays when no answer came. **When the account takes anything, the page

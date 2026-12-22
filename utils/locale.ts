@@ -1,5 +1,7 @@
 import { redirect } from 'react-router';
 
+import type { KeyboardName } from '../constants/languages/types';
+
 // the languages the interface is written in. a locale is not a typing language: somebody can
 // read the app in english and learn the russian layout, which is `LanguageName`'s business.
 //
@@ -22,6 +24,15 @@ export const LOCALE_NAMES: Record<Locale, string> = {
   en: 'English',
   ru: 'Русский',
   de: 'Deutsch',
+};
+
+// the layout a visitor is handed before they have chosen one, and so the Learn course they start
+// on: somebody who opened /ru came to type russian. a layout the visitor picked is in their cookie,
+// and an account's is in its settings, and both are laid over this. an account starts on the one
+// its sign-up page was in (server/auth.mts), which is why this is here rather than beside the
+// words in constants/i18n: node loads auth.mts itself, and cannot load that module
+export const DEFAULT_KEYBOARD: Record<Locale, KeyboardName> = {
+  en: 'english', ru: 'russian', de: 'german',
 };
 
 const PREFIX = new RegExp(`^/(${LOCALES.filter(locale => locale !== DEFAULT_LOCALE).join('|')})(?=/|$|[?#])`);

@@ -7,6 +7,7 @@
 
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { getOAuthState } from 'better-auth/api';
 
 import getConfig from './config.mts';
 import db from './database.mts';
@@ -14,6 +15,7 @@ import emailTemplates from './email-templates/index.mts';
 import { createSettings } from './queries/settings.mts';
 import sendMail from './utils/sendMail.mts';
 
+import { DEFAULT_KEYBOARD, localeOf } from '../utils/locale.ts';
 import { PASSWORD_MIN_LENGTH } from '../utils/validation.ts';
 
 const { from } = getConfig('mail');
@@ -25,6 +27,25 @@ const google = getConfig('googleAuth');
 // — and the two forms ask this through their own loaders, because a button that leads to a 400
 // is worse than no button
 export const googleEnabled = Boolean(google.clientId && google.clientSecret);
+
+// the layout a new account starts on: the one the language it was made in opens on, as an
+// anonymous visitor's does. a copy the browser kept brings the page's layout along (`carryOver`
+// in store/bootstrap.ts), but somebody who signs up straight away has no copy, and would start
+// on the english board.
+//
+// the path the form asked to come back to is in that language: the email form hands it over with
+// the request, and google's round trip carries it in the oauth state. a visitor writes that path,
+// and the most a forged one can do is pick their own layout
+const layoutOfSignUp = async (body: { callbackURL?: unknown } | undefined) => {
+  const callbackURL = body?.callbackURL
+    ?? (await getOAuthState().catch(() => null))?.callbackURL;
+
+  const path = typeof callbackURL === 'string'
+    ? URL.parse(callbackURL, 'http://localhost')?.pathname
+    : undefined;
+
+  return DEFAULT_KEYBOARD[localeOf(path ?? '/')];
+};
 
 // the tables live in server/authSchema.mts and are registered on the drizzle instance in
 // server/database.mts, which is where the adapter looks them up
@@ -131,8 +152,8 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        after: async created => {
-          await createSettings(created.id);
+        after: async (created, context) => {
+          await createSettings(created.id, await layoutOfSignUp(context?.body));
         },
       },
     },

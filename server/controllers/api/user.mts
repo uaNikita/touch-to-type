@@ -16,7 +16,7 @@ import { getRecentRuns } from '../../queries/statistic.mts';
 import {
   createSettings, getSettings, updateSettings, updateSettingsFrom,
 } from '../../queries/settings.mts';
-import type { SettingsPatch } from '../../queries/settings.mts';
+import type { SettingsBaseline, SettingsPatch } from '../../queries/settings.mts';
 import APIError from '../../utils/APIError.mts';
 import authenticate from './authenticate.mts';
 import rateLimit from './rateLimit.mts';
@@ -32,6 +32,7 @@ import type {
   KeypadSettings, LineSettings, Metronome, UserState,
 } from '../../../constants/defaultState.ts';
 import { keptCourse } from '../../../constants/learn.ts';
+import { DEFAULT_KEYBOARD } from '../../../utils/locale.ts';
 
 import type { SessionHandler, SessionUser } from '../../types.mts';
 import type { ProgressByLanguage } from '../../../constants/learn.ts';
@@ -183,9 +184,15 @@ const flatten = ({
   keypadSound: keypad?.sound,
 });
 
-// what a new account's row holds: the columns' own defaults are these same values
-// (server/schema.mts)
-const UNTOUCHED = flatten(defaults.user);
+// what a row holds while its account has chosen nothing: the columns' own defaults are these same
+// values (server/schema.mts), but for the layout, which is the one the language the account was
+// made in opens on (server/auth.mts) — and so may be any of them. an account that has chosen one
+// of those layouts and nothing else is therefore one a browser's copy can still settle, as an
+// account that had chosen the english one was before there was more than one
+const UNTOUCHED: SettingsBaseline = {
+  ...flatten(defaults.user),
+  keyboard: Object.values(DEFAULT_KEYBOARD),
+};
 
 // the form sends the domain shape, so the flattening to columns happens here.
 //
@@ -238,10 +245,10 @@ const patch: SessionHandler = (req, res, next) => {
 
 // what a browser kept before its visitor had an account — the decoded anonymous state, settings
 // and every course — taken into the account, but only into what the account has not made its own
-// yet: a course it has no row for, and settings still every one at the default. the browser offers
-// it on every signed-in page that finds a copy (`carryOver` in store/bootstrap.ts), so taking it
-// twice has to take nothing, and an account that has been used is never overwritten by whatever a
-// browser it signs into happened to keep. answers with whether anything was taken.
+// yet: a course it has no row for, and settings still as the account started (`UNTOUCHED`). the
+// browser offers it on every signed-in page that finds a copy (`carryOver` in store/bootstrap.ts),
+// so taking it twice has to take nothing, and an account that has been used is never overwritten
+// by whatever a browser it signs into happened to keep. answers with whether anything was taken.
 //
 // the level comes from the browser here, which POST /api/learn never accepts. but an anonymous
 // visitor's progress is worked out in the browser and nowhere else, so the copy was theirs either
@@ -265,13 +272,11 @@ const carry: SessionHandler = (req, res, next) => {
     }
   });
 
-  // only what differs from the defaults: writing a default over a default takes nothing, and
-  // would answer that something was taken every time the page offered the copy again
+  // whether anything is taken is the row's to say rather than a comparison with the defaults here:
+  // an account made on /ru starts on the russian layout, and an english one in the copy is a change
   const settings = _.pickBy(
     flatten(_.isPlainObject(user) ? user : {}),
-    (value, field) => value !== undefined
-      && fits(field, value)
-      && value !== UNTOUCHED[field as keyof SettingsPatch],
+    (value, field) => value !== undefined && fits(field, value),
   );
 
   const { id } = req.authUser!;

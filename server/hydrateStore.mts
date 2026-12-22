@@ -4,12 +4,11 @@ import {
   ANONYMOUS_ID, ANONYMOUS_STATE, COOKIE_MAX_AGE_MS, newAnonymousId,
 } from 'constants/cookies';
 import { defaults } from 'constants/defaultState';
-import { DEFAULT_KEYBOARD } from 'constants/i18n';
 import { createAppStore, serialize } from 'store';
 import { init, setData } from 'store/bootstrap';
 import { mergeState } from 'utils';
 import { decode } from 'utils/anonymousState';
-import { localeOf } from 'utils/locale';
+import { DEFAULT_KEYBOARD, localeOf } from 'utils/locale';
 
 import { getSessionUser } from './controllers/api/authenticate.mts';
 import { hydrationPayload } from './controllers/api/user.mts';

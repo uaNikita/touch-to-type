@@ -5,7 +5,9 @@
 // owns. the learn mode's level and letter scores are progress rather than settings, and live in
 // server/queries/learn.mts
 
-import { and, eq } from 'drizzle-orm';
+import {
+  and, eq, inArray, ne, or,
+} from 'drizzle-orm';
 
 import db from '../database.mts';
 import { userSettings } from '../schema.mts';
@@ -63,11 +65,15 @@ export const getSettings = async (userId: string): Promise<Settings | undefined>
   return row;
 };
 
-// every column but the key has a default, so this is the row a new account starts with
-export const createSettings = async (userId: string): Promise<Settings> => {
+// every column but the key has a default, so this is the row a new account starts with — on the
+// layout given, when the language it was made in says one
+export const createSettings = async (
+  userId: string,
+  keyboard?: KeyboardName,
+): Promise<Settings> => {
   const [row] = await db
     .insert(userSettings)
-    .values({ userId })
+    .values({ userId, keyboard })
     .onConflictDoNothing()
     .returning();
 
@@ -92,12 +98,18 @@ export const updateSettings = (userId: string, patch: SettingsPatch) => (
   update(userId, pick(patch, SETTINGS_KEYS))
 );
 
-// the patch, written only if the row still holds every value in `from` — and whether it was. one
-// statement, so nothing can be saved between the check and the write. what carries a browser's
-// settings into an account, which must never overwrite a choice the account has made
+// a value for each column, or a list of the values it may hold
+export type SettingsBaseline = {
+  [K in keyof SettingsPatch]?: SettingsPatch[K] | NonNullable<SettingsPatch[K]>[];
+};
+
+// the patch, written only if the row still holds what `from` says and the patch would change it —
+// and whether it was. one statement, so nothing can be saved between the check and the write. what
+// carries a browser's settings into an account, which must never overwrite a choice the account
+// has made, nor answer that it took something the row already held
 export const updateSettingsFrom = async (
   userId: string,
-  from: SettingsPatch,
+  from: SettingsBaseline,
   patch: SettingsPatch,
 ): Promise<boolean> => {
   const fields = pick(patch, SETTINGS_KEYS);
@@ -106,14 +118,18 @@ export const updateSettingsFrom = async (
     return false;
   }
 
+  const column = (key: string) => userSettings[key as keyof SettingsPatch];
+
   const still = Object.entries(pick(from, SETTINGS_KEYS)).map(([key, value]) => (
-    eq(userSettings[key as keyof SettingsPatch], value)
+    Array.isArray(value) ? inArray(column(key), value) : eq(column(key), value)
   ));
+
+  const changes = Object.entries(fields).map(([key, value]) => ne(column(key), value));
 
   const rows = await db
     .update(userSettings)
     .set(fields)
-    .where(and(eq(userSettings.userId, userId), ...still))
+    .where(and(eq(userSettings.userId, userId), ...still, or(...changes)))
     .returning({ userId: userSettings.userId });
 
   return rows.length > 0;

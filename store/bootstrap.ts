@@ -2,9 +2,8 @@ import * as _ from 'lodash-es';
 import type { StoreApi } from 'zustand/vanilla';
 
 import { newAnonymousId } from 'constants/cookies';
-import { DEFAULT_KEYBOARD } from 'constants/i18n';
 import { anonymousState } from 'utils';
-import { localeOf } from 'utils/locale';
+import { DEFAULT_KEYBOARD, localeOf } from 'utils/locale';
 import type { KeyboardName, LanguageName } from 'constants/languages/types';
 import type { ProgressByLanguage } from 'constants/learn';
 

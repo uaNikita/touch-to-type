@@ -1,7 +1,6 @@
 import { createInstance, type i18n } from 'i18next';
 
 import { DEFAULT_LOCALE, LOCALES, type Locale } from 'utils/locale';
-import type { KeyboardName } from '../languages/types';
 
 import en from './en.json';
 import ru from './ru.json';
@@ -66,10 +65,3 @@ export const dateOf = (locale: Locale, date: Date) => date.toLocaleDateString(
 // count Anschläge a minute, which is the same figure. somebody used to either would read words a
 // minute as a fifth of their speed. every run is still kept in wpm
 export const SPEED_UNIT: Record<Locale, 'wpm' | 'cpm'> = { en: 'wpm', ru: 'cpm', de: 'cpm' };
-
-// the layout a visitor is handed before they have chosen one, and so the Learn course they start
-// on: somebody who opened /ru came to type russian. only a default — a layout the visitor picked
-// is in their cookie, and an account's is in its settings, and both are laid over this
-export const DEFAULT_KEYBOARD: Record<Locale, KeyboardName> = {
-  en: 'english', ru: 'russian', de: 'german',
-};
