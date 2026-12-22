@@ -39,12 +39,9 @@ clock and the thing that decides whether a run exists is why the latch belongs b
 - **`enabled` is whether it takes keystrokes yet**, and it stays focusable either way, so a
   countdown ending never moves the tab order under the visitor. Race is enabled between the
   countdown and its own finish, Learn and Practice always.
-- **Every mode draws the veil, Race included, and there is no way to turn it off.** There was
-  one — a `veil` prop, and Race was its only caller — on the grounds that the lanes above the
-  line are still running and a panel over the text hides the race the visitor looked back at.
-  What it actually hid was a line that had quietly stopped taking keystrokes, which is the one
-  thing a racer needs told: the focus can be anywhere and nothing is being typed. Late news
-  beats none, so the opt-out is gone from `TypingSurface` and from `TypingText` with it.
+- **Every mode draws the veil, Race included, and there is no way to turn it off.** Keeping the
+  lanes in view by leaving it out of Race would hide a line that has quietly stopped taking
+  keystrokes, which is the one thing a racer needs told. Late news beats none.
   Recovering is unchanged and belongs to the loop rather than to the veil — a click, or Enter.
 - **`veilNote` is something to read on the veil, above the way back** — Learn and Practice
   pass a quote from `constants/quotes/`, in the page's language. It adds to the veil and never replaces it; the old
@@ -80,10 +77,10 @@ clock and the thing that decides whether a run exists is why the latch belongs b
   it. Only `'out'` draws the veil. **The mark is opt-in — `typingChrome`, passed by
   `TypingText` and by nothing else** — because that argument only runs for the line's own panel:
   the keyboard's gear is a column away and takes the keystrokes with it exactly as leaving for
-  anything else does, so it has to draw the veil. While every panel carried the mark, opening
-  the keyboard's settings stopped the lesson answering with nothing on screen saying so. It
-  used to be a plain boolean, so *Click or press Enter to activate…* was in the html of every
-  page load and appeared again the moment the settings were opened.
+  anything else does, so it has to draw the veil. With the mark on every panel, opening the
+  keyboard's settings would stop the lesson answering with nothing on screen saying so. A plain
+  boolean would put *Click or press Enter to activate…* in the html of every page load and show
+  it again the moment the settings were opened.
 - **The loop holds the element's only ref, and it is not an option** — nothing outside it
   measures the box.
 
@@ -132,11 +129,11 @@ typing is not charged, whether the browser saw the focus leave or only saw the p
 
 **A run that begins on the very keystroke being charged has no pause behind it**, which is why
 both modes branch on `startedAt === null` rather than writing `(startedAt ?? Date.now()) +
-discounted` — that would start the clock in the future and read as negative elapsed time. The
-branch replaced a subtler trap: the discount used to be applied from inside `addTouch`, and both
-modes then patched `startedAt` out of a copy taken before the call, silently undoing it.
+discounted` — that would start the clock in the future and read as negative elapsed time. Nor
+is the discount applied from inside `addTouch`: both modes patch `startedAt` out of a copy taken
+before that call, which would silently undo it.
 
-One consequence is worth stating out loud: **`/statistic`'s duration chart now measures how long
+One consequence is worth stating out loud: **`/statistic`'s duration chart measures how long
 somebody kept typing rather than how long the page was open**, since `start` is what moves. That
 suits *Durability of sessions*, which is what it is titled, better than the wall clock did. A bar
 is one run either way — a lesson or a passage — which is the other half of what makes them
@@ -146,7 +143,7 @@ comparable.
 `e.which`, both deprecated, and both of which report a code point rather than the character the
 visitor's layout produced — a dead key, an IME and every non-latin layout have no honest answer
 for it. `e.key` is the character, `'Enter'` is turned into `'\n'` (a line break inside a text is
-stored that way, which is what `normalizeString` used to do), and a key that is not a character
+stored that way), and a key that is not a character
 is what is left out: Shift, Tab, the arrows, and for now Backspace and Escape, which nothing has
 asked for yet. A shortcut is not typing either — `meta`, or `ctrl` without `alt`, since AltGr
 arrives as ctrl+alt on windows and does type — and nor is `e.repeat`: a held key repeats by
@@ -186,17 +183,12 @@ of its own in Race, which compares the character against the race's text itself.
 decides hit or miss, advances the lesson or the text, tallies through `addTouch`, and calls
 `typeChar(char, !hit)` for the keypad.
 
-There is no stored "current mode" to read this off. `user.mode` held one — written only by the
-Start buttons, never updated on navigation — and it is gone, column and all: the only thing that
-ever read it was a highlight on the home page's nav, and the url already says where you are. A
-`switch` on it also sat commented out inside `typeChar` from 2019-12-27 (`bb3a16b`) until the
-loop was rewired. `typing_sessions.mode` is a different thing and stays: see below.
+There is no stored "current mode" to read this off: the url already says where you are. `typing_sessions.mode` is a different thing and stays: see below.
 
 **`addTouch(expected, actual)` takes both characters**, and the order matters. `expected` is
 what the lesson asked for and is what a typo is charged to; `actual` is what arrived and is only
-half of a confusion pair. It used to take `(hit, character)` and be handed the character that was
-*pressed*, so a miss left the key nobody can type looking clean and blamed whichever neighbour
-turned up instead.
+half of a confusion pair. Charging the character that was *pressed* would leave the key nobody
+can type looking clean and blame whichever neighbour turned up instead.
 
 **A session is written when a run ends, and only then.** Each mode says which mode it is:
 `processAddStatistic({ mode, textId })`. Practice writes at the last character of its text and
@@ -206,13 +198,11 @@ that a lesson grows past a passage's 100–200 in the later levels. **A Learn le
 (`constants/lessonKinds.ts` — combinations, today) is not written, and is zeroed all the
 same**, or its keystrokes would ride into the next lesson's row.
 
-Learn used to be left un-zeroed, on the grounds that a sitting was one session the upsert on
-`(user_id, started_at)` kept bringing up to date. That held only while `start` stood still, and
-it does not: `discountAwayTime` pushes it forward past any pause over five seconds, and a pause
-between two lessons is exactly one. The key moved with it, so the second lesson **inserted a
-second row** — carrying the whole sitting's presses over again, since nothing had been zeroed —
-and `/statistic` counted the early keystrokes once per pause. The two features were each right
-alone. **Anything keyed on `sessionStatistic.start` has to reckon with it moving.**
+Leaving Learn un-zeroed — a sitting as one session the upsert on `(user_id, started_at)` keeps
+up to date — holds only while `start` stands still, and it does not: `discountAwayTime` pushes it forward past any pause over five seconds, and a pause
+between two lessons is exactly one. The key moves with it, so the second lesson **inserts a
+second row** — carrying the whole sitting's presses over again — and `/statistic` counts the
+early keystrokes once per pause. **Anything keyed on `sessionStatistic.start` has to reckon with it moving.**
 
 Race writes **from the
 client like the other two**, and not from `Race.end()`, which could not: the server sees only the

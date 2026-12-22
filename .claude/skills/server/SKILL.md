@@ -44,11 +44,11 @@ sockets are the exception — they need the http server, so they stay on node's 
 `server/database.mts` caches its pool on `globalThis` because of it: the module is evaluated
 once per graph, and in development vite re-evaluates its half on every edit.
 
-**The react-router handler replaces `render`.** `createRequestHandler` takes the build (the
+**The react-router handler renders every page.** `createRequestHandler` takes the build (the
 virtual module in development, the bundle under `SERVE_BUILD`) and `getLoadContext`, which is
 where the express request meets the route loaders — see
 [SSR + state hydration flow](../../../CLAUDE.md#ssr--state-hydration-flow). There is no `renderToString` call of
-ours left and no html shell in a template literal.
+ours and no html shell in a template literal.
 
 `/robots.txt` is a **resource route** — `app/routes/robots-txt.ts`, a loader and no component —
 driven by the `allowIndexing` config key. Its header says why it is a route rather than express
@@ -76,7 +76,7 @@ data across and the race mode opens a websocket, so it needs an inventory and a 
 check in a real browser rather than a line in that middleware.
 
 `controllers/index.mts` mounts `notFound` from `errors.mts` under `/api` after the api router,
-which it did not have to before: what follows now is the react-router handler, and without it an
+because what follows is the react-router handler, and without it an
 unmatched `/api` path would be answered with the 404 *page*.
 
 **better-auth being first is load-bearing.** It reads the request body itself, and an
@@ -147,10 +147,9 @@ REST routers, all under `/api` (`server/controllers/api/index.mts`):
 | `/api/auth` | better-auth's own, mounted separately in `app.mts` — sign up/in/out, verify, reset, change password, delete account |
 | `/api/user` | `GET` the hydration payload, `PATCH` the settings |
 | `/api/learn` | `POST` one finished lesson's per-letter tally; answers with the recomputed progress. There is no `GET` — the progress rides down with the hydration payload |
-| `/api/statistic` | `POST` a session. `GET` is gone — the statistic page's loader reads the rows out of `queries/statistic.mts` directly |
+| `/api/statistic` | `POST` a session. No `GET` — the statistic page's loader reads the rows out of `queries/statistic.mts` directly |
 
-There is no `/api/text` any more. It was the text mode's crud, and the mode has none: the
-catalogue is read through `queries/texts.mts` by a resource route, the way the statistic page's
+There is no `/api/text`: the practice catalogue is read through `queries/texts.mts` by a resource route, the way the statistic page's
 loader reads its rows.
 
 **Every one of ours sits behind `controllers/api/authenticate.mts`**, which asks better-auth for
@@ -172,9 +171,8 @@ or passage is one write a minute, and the settings save is throttled to one a se
 dragging the metronome slider for a solid minute is the busiest a real visitor gets and still
 leaves half of it unused.
 
-It is **`express-rate-limit` configured**, not a counter of ours — that was written by hand
-first, and forty lines of `Map` was the wrong trade for one reason: the counting is the easy
-half. What the library is actually for is the store behind it, and an in-process counter is
+It is **`express-rate-limit` configured**, not a counter of ours, because the counting is the
+easy half. What the library is actually for is the store behind it, and an in-process counter is
 wrong the day there are two servers — which is then a `store:` option rather than a rewrite.
 Three of its settings are decisions: **`keyGenerator` returns the account id**, so which of the
 addresses in an `x-forwarded-for` belongs to the visitor stays a question for one place (see
@@ -212,8 +210,7 @@ somebody cares to invent. Unset is the honest fallback rather than a guess, and
 seven lines around it that put a message on screen and clear the app on a 401. The split is the
 rule the store is being walked towards — what is not state does not live in a slice — and what
 it buys immediately is that anything may import the client without reaching for a store first.
-The api's own types (`FetchResponse`, `RequestParams`, `ResponseData`) moved with it and are
-no longer in `store/types.ts`.
+The api's own types (`FetchResponse`, `RequestParams`, `ResponseData`) live there too.
 
 The same module exports the two ways in: `getSessionUser(headers)` for express's node headers,
 and `getSessionUserFromRequest(request)` for a loader, which is handed a web `Request` and so
@@ -224,8 +221,7 @@ The routers hold almost no logic. The queries live in `server/queries/` — `sta
 before anything routed to it. Two of them carry more than queries and say so in their own
 headers: **`learn.mts`** is the only place the shared arithmetic in `constants/learn.ts` is
 persisted, and **`settings.mts`** holds the two whitelists, which are the point of that module as
-much as its queries — the controllers it replaced wrote whatever arrived (`user.set(body)`), so
-a settings request reached fields no form owns.
+much as its queries — without them a settings request could write fields no form owns.
 
 **`user_settings` is flat and the store is not.** `user.line` and `user.keypad` are eleven
 columns — `line_*` and `keypad_*` — for the same reason the metronome is two: a check

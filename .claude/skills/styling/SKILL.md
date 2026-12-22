@@ -13,11 +13,8 @@ and that file disagree, say so rather than guessing — one of the two is stale.
 - `*.module.scss` → CSS modules. `import styles from './x.module.scss'`, then
   `className={styles.foo}`. Class names are `[name]__[local]___[hash:base64:5]`; the client
   and SSR builds hash identically, which is what makes hydration match — don't change
-  `css.modules.generateScopedName` for one build only. No dynamic key into a module is left:
-  the last was `styles[dataMessage.ending]` in the flying-words game, and `Race` had one per
-  transport icon, which then set `backgroundImage` inline instead and now renders the drawing
-  itself — see [the `race-mode` skill](../race-mode/SKILL.md). Keep it that way: a key built at runtime
-  is a class name no grep finds.
+  `css.modules.generateScopedName` for one build only. There is no dynamic key into a module,
+  and keep it that way: a key built at runtime is a class name no grep finds.
 - plain `*.scss` (and `static/styles/**`) → global. Use `className` for these, `classnames`
   when conditional. Both appear on one element in places — the header's user menu is
   `` `drop-down__button ${styles.button}` ``.
@@ -30,10 +27,9 @@ whose position in that list means nothing — `@font-face` declares a face rathe
 anything — and it is second only so that `tokens` stays first.
 
 **The three faces are ours, and `_fonts.scss` is generated: `npm run fonts` (`scripts/fonts.mts`)
-writes it and the seven woff2 files under `static/fonts/`.** They came off Google's CDN behind
-a `<link>` in `root.tsx` until they didn't, and what the move buys is one fewer
-render-blocking request on an origin we do not control — it cost a preconnect, a css round
-trip and only then the font, and it told that origin who was reading. Three things about the
+writes it and the seven woff2 files under `static/fonts/`.** Self-hosting buys one fewer
+render-blocking request on an origin we do not control — Google's CDN costs a preconnect, a css
+round trip and only then the font, and tells that origin who is reading. Three things about the
 result are decisions, and the script's header carries all three: **one file per family and
 subset with a weight *range*** (Google serves a variable woff2 clipped to the weights asked
 for and hands the same file back for each of them, so `400 600` replaces three blocks and
@@ -145,8 +141,8 @@ set a larger default gets a larger interface, which a typing tutor of all things
 business overriding. Every interface size comes from there; a literal `font-size: 22px` is as
 much a bug as a literal hex.
 
-**`--tt-space-1…6` is in rem for the same reason**, and was in px until it wasn't: the type
-grew with the visitor's font setting while the gaps around it stood still. What decides the
+**`--tt-space-1…6` is in rem for the same reason**: in px, the type
+would grow with the visitor's font setting while the gaps around it stood still. What decides the
 unit is not taste but what the value serves. **Space between text is relative** — the six-step
 scale, and a control's own padding, which is `em` rather than `rem` so that it follows the size
 of the control instead of the document (one set of numbers then fits that control at any size).
@@ -208,9 +204,8 @@ Three rules the design turns on, and each of them is why a token exists rather t
   sets it apart is the column it is in and the size it is set at.
 - **What is coming is the ink; what has been typed is `--tt-muted`.** The eye reads ahead of the
   caret, so the half still to be typed is the half worth the contrast, and what is behind it is
-  a record rather than something to read. It has been both ways round — the typed half was at
-  20% opacity once, and the ink for a while after that. `--tt-muted` rather than `--tt-ahead`,
-  which is the same colour in both themes but would now be the wrong name: what is behind the
+  a record rather than something to read. `--tt-muted` rather than `--tt-ahead`,
+  which is the same colour in both themes but the wrong name: what is behind the
   caret is not ahead of anything. One rule for all three modes, since they share
   `components/TypingText`.
 
@@ -280,10 +275,10 @@ Four treatments over one geometry, all in `keypad.module.scss` and all painting 
 hand warm, right hand cool — the one treatment whose vocabulary is its own, because it answers
 *which hand* rather than which finger). Two things they share and neither is optional: **a state
 outranks a finger**, so every treatment repeats, after the colour a finger set, whichever state
-rules paint the same property the finger did — `wrong` and `next` in all four. `pressed` is no
-longer among them anywhere: on `classic` it is geometry, and on the flat three it presses the key
+rules paint the same property the finger did — `wrong` and `next` in all four. `pressed` is not
+among them: on `classic` it is geometry, and on the flat three it presses the key
 in with an inset shadow instead of filling it, so the finger's colour stays underneath and the
-board keeps its map mid-word. It used to take `--tt-ink` outright, which made the loudest thing on
+board keeps its map mid-word. Filling it with `--tt-ink` would make the loudest thing on
 the board the one state nobody is looking at — the eye is on the line, and what a keystroke has to
 say is *that* it landed rather than where.
 

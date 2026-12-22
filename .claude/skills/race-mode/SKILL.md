@@ -51,9 +51,8 @@ and falls back to the `tt_anonymous_id` cookie for someone watching without an a
 still a module-level array, so races don't survive a restart and won't work across processes — but
 nothing outside that file knows it, which is what makes redis a change to one module instead of
 to `Race`. The two lookups carry the rules the array cannot, and both were bugs before they were
-functions: **`findByParticipant` ignores a finished race** (it used to answer with any race
-carrying you, and since nothing ever removed one, the first race a visitor ran locked them out of
-every other one for as long as the process lived), and `findOpen` only offers a race still in its
+functions: **`findByParticipant` ignores a finished race** (otherwise the first race a visitor
+ran would lock them out of every other one for as long as the process lived), and `findOpen` only offers a race still in its
 lobby.
 
 **A race takes its text from the `texts` catalogue**, through `pickText` with no `userId` — the
@@ -87,9 +86,9 @@ Client→server events are **four, bound in two places**, which a reconnect has 
 who has not joined cannot emit it. All four are callback-style, and **`type`'s ack answers on
 every path, success included** — the client only marks a chunk sent when one arrives, so a
 silent success would leave it unable to tell a chunk that landed from one still in flight, and
-unable to offer a refused one again. It used to advance optimistically before the emit, which
-meant a `Wrong string` was never re-sent: the racer typed to the end while the server still held
-them mid-text, and nothing finished them but the 30 s deadline. One chunk is on the wire at a
+unable to offer a refused one again. Advancing optimistically before the emit would mean a
+`Wrong string` is never re-sent: the racer types to the end while the server still holds them
+mid-text, and nothing finishes them but the 30 s deadline. One chunk is on the wire at a
 time for the same reason — the server matches a chunk against the text it has *left*, so a
 repeat would be refused. **There is no fifth event and no button before the start line**:
 joining is the whole of asking for a race, and `addRacer` opens the lobby itself.
@@ -114,13 +113,13 @@ the ack makes keep the wire busy with empty chunks for the whole race.
 clocks) → `final countdown` (3 · 2 · 1 · Go) → `start` → `ongoing` (polls progress every 500 ms)
 → `endend`. Idle races self-destruct after 1 hour.
 
-**There are five ways a race can end, and four of them exist because it used to have only one.**
+**There are five ways a race can end.**
 The last racer finishing is the obvious one. Then: a 30 s deadline armed by the *first* finisher
 (`racerFinished`), because otherwise a racer who walks away at forty percent leaves the whole
 field watching a track that never ends; every remaining racer having dropped (`dropRacer`); the
 last racer leaving a lobby; and the idle hour. **Every timer a race owns is a field so that
-`end` can stop it** — a countdown still in flight used to walk the machine on past the finish,
-into `ongoing`, after the race had been called. `server/controllers/modes/race/Race.test.mts`
+`end` can stop it** — otherwise a countdown still in flight walks the machine on past the
+finish, into `ongoing`, after the race has been called. `server/controllers/modes/race/Race.test.mts`
 pins all of that, and it is the reason that file exists.
 
 `end()` then hands the race to `onEnd` after a minute, which is how the store forgets it. The
@@ -143,11 +142,10 @@ second rather than trusting a timer, so an arrival or a departure moves the star
 deadline and calling it again. Three things follow:
 
 - **`OPEN` never moving is what makes a trickle of arrivals structurally unable to hold the
-  start line.** There was a `LOBBY_MAX` bolted on beside a single reset-on-arrival clock to fix
-  exactly that, and it is gone: the long clock *is* the cap.
+  start line.** The long clock *is* the cap; don't bolt a `LOBBY_MAX` on beside it.
 - **A departure can only bring the start forward.** `dropRacer` takes `graceAt` away when the
   room drops back to one — the thing it was waiting for was stragglers to a race, and there is
-  no race to straggle to any more.
+  no race to straggle to.
 - **The counter counts to the gun, not to the end of the lobby.** `TO_THE_GUN` is what
   `lobbyTick` adds, so the number runs straight into `finalCountdown`'s three-two-one instead of
   resetting from 1 back to 3, which reads as the start slipping away. The only thing that
@@ -237,11 +235,9 @@ road or floats above it.
 
 **A racer's time is the race's clock, not their own.** `Race.startedAt` is stamped when the gun
 goes off and `RacerView.time` is milliseconds from it — one anchor for the whole field, which is
-the whole of what makes two times in one race comparable. It used to be `start` and `end`, two
-epoch timestamps, and `start` was stamped when the racer joined the **lobby**: whoever waited
-longest for the countdown appeared to have taken that long over the text. `time` being absent is
-also how a finisher is told from a racer still going, so it replaced both fields rather than
-joining them.
+the whole of what makes two times in one race comparable — a start stamped per racer at the
+**lobby** makes whoever waited longest for the countdown appear to have taken that long over the
+text. `time` being absent is also how a finisher is told from a racer still going.
 
 **The lanes are the screen, and waiting, racing and finishing are what happens in them.**
 `app/routes/race/Lanes/` is all three states. Each lane is a road across the whole column with the
@@ -307,8 +303,8 @@ happens next.
 **`constants/race.ts` owns the ranking and the two figures.** `rank` places finishers by the clock
 and everyone else behind them by how far they got; `wpm` and `cpm` give a speed, whole, in the unit the
 reader's locale reads (`SPEED_UNIT`). They are there rather than in the component because a saved result has to say the same thing the
-visitor was shown. There is no clock among them: nothing in the mode prints a time, so the
-`raceClock` that formatted one is gone — bring it back with the column that needs it. A place is
+visitor was shown. There is no clock among them: nothing in the mode prints a time, so nothing
+formats one — add it with the column that needs it. A place is
 spelled by the message file rather than here: `race.place` with `ordinal: true` is 1st, 2nd,
 3rd in english by `Intl`'s ordinal rules and 1-е in russian.
 
@@ -411,9 +407,7 @@ So there is no `<Navigate>` in the layout, no length check or `ErrorBoundary` on
 unknown `/race/…` is the catch-all's), and no `navigate` in `useQuickStart` — putting the id in
 the store *is* the navigation.
 
-**`end()` no longer clears the race, and that reversed with the url.** It called `setRace(null)`
-because the layout redirected anybody with a race back into it; with no redirect, clearing it
-would send the page off to ask for another race over the top of the result the visitor is
+**`end()` does not clear the race**: clearing it would send the page off to ask for another race over the top of the result the visitor is
 reading. The finished race stays the active one until **Race again** replaces it, and the next
 mount of the layout finds none — `findByParticipant` ignores a finished race.
 
@@ -426,9 +420,8 @@ one, or a rematch would be refused for a minute. Nothing else changed — `get r
 answered for a finished race, because it finds a racer by participant rather than by socket, and
 `RESULTS_GRACE` already kept the race findable by id for exactly this. A finished race is
 deliberately not put back under the new socket: `setSocket` binds `type` and a `disconnect` that
-drops a racer, and `dropRacer` now returns outright on a finished race — it used to mark the lane
-*left*, which is what a visitor who walked out of a result and came back would then read on their
-own row.
+drops a racer, and `dropRacer` returns outright on a finished race — marking the lane *left* would be
+what a visitor who walked out of a result and came back then read on their own row.
 
 The window is `RESULTS_GRACE` and it answers **every** arrival at the mode, not only a reload: for
 a minute after the flag, somebody coming back from another page reads their last result instead of

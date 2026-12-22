@@ -60,7 +60,7 @@ listener is attached only while the panel is open, so it can never take an Escap
 something else.
 
 Both components therefore grew a column wrapper (`.wrap`, `.column`) carrying the width
-and the air that used to be on the line and the board. That is what the gear is positioned
+and the air around the line and the board. That is what the gear is positioned
 against, and it is why the panel opens inside the column rather than pushing the line out of
 it.
 

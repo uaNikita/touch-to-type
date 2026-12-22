@@ -14,9 +14,8 @@ three of them share one session row each, since they all plot the same x axis. *
 it is lines** (accuracy, speed per mode) — a trend is the question there. **Over categories it
 is bars**: the characters chart stacks hits and typos, so a bar is every press of a character
 and its red top the share missed; duration stays bars, being an amount per session. **A chart
-takes its data as a prop** — don't reach for a library driven imperatively out of an effect, which
-is what this replaced: refs, a constructor in `componentDidMount`, `.update()` on every filter
-change, and instances that leaked for want of a `componentWillUnmount`.
+takes its data as a prop** — don't reach for a library driven imperatively out of an effect: refs, a
+constructor on mount, an update on every filter change, and instances that leak without a cleanup.
 
 **The page opens with two lists rather than a chart, and they are not one.** *Missed most* and
 *Slowest to reach* are the only readers of `press_confusions` and `presses.total_ms`, and they
@@ -68,7 +67,7 @@ is no `GET /api/statistic` — `POST` stays.
   it a subscription rather than an effect that writes state — and what keeps it
   from depending on `ThemeSync` having run first. The stylesheet also keeps the height, which
   `ResponsiveContainer` needs from its parent or it measures zero and draws nothing.
-- **The fills are the site's own inks**, not chartist's louder palette they replaced: ok's
+- **The fills are the site's own inks**: ok's
   green and error's red for hits/typos, next's blue, the gold and a magenta for the modes. The
   check is simulated protanopia, deuteranopia and tritanopia (Machado 2009, full severity) with
   ΔE as CIEDE2000, and every fill clears 3:1 against its ground. Hits/typos separate by

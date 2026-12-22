@@ -50,9 +50,8 @@ unit of the course it names — a tab from before the courses names none, and is
 with Shift is timed (`reachTime`): two hands take longer than the target is set for.
 
 **A saved score is worked out again as it is read.** `mastery` is stored — in `learn_letters`
-and in the browser — and a lesson only recomputes the letters it carries, so a change to
-`MASTERY_SAMPLES` or the threshold used to stand letter by letter until each came round again:
-40 clean touches stayed a full score after 100 became the bar. `rescore` runs at both doors a
+and in the browser — and a lesson only recomputes the letters it carries, so without it a change to
+`MASTERY_SAMPLES` or the threshold would stand letter by letter until each came round again. `rescore` runs at both doors a
 saved progress comes in by, `getLearnProgress` and `decode` in `utils/anonymousState.ts`, so new rules are in
 force from the next page. The column itself catches up at the next lesson, which upserts the
 whole set.
@@ -134,10 +133,9 @@ drill it, not that the letter it unlocked disappears from under the visitor. `ap
 ever raises the level.
 
 **A piece of advice sits level with the mode's name**, a different one every lesson, as
-`ModeHead`'s `aside` (`routes/home/Advice`). It was under the letters first, and moved because
-that line belongs to news about the letters; then beside the figures, and moved again because it
-was in the flow there — the advice runs from two lines to four, and every extra line pushed the
-line being typed down. **It is out of the flow now, and that is the point of it**: pinned to the
+`ModeHead`'s `aside` (`routes/home/Advice`). **It is out of the flow, and that is the point of
+it** — the advice runs from two lines to four, and in the flow every extra line pushed the line
+being typed down: pinned to the
 top of the name's row, a longer one hangs into the empty room on the right of the figures and
 nothing moves. Below 64rem the figures reach that room, so there it goes back into the row. `constants/tips.ts`
 holds it, in the order a first visit meets it — the ids and the links, with the words under
@@ -157,8 +155,7 @@ read out every lesson.
 who has stepped away from the line is the one with a moment to read. The quotes are a second
 list, walked by the same count, and only quotes whose authors are on record for them — one
 list per language in `constants/quotes/`, since a line is kept only in a form its readers can
-trust, so the russian list is shorter than the english one. The two were one list shown in both places at first, with the bar's copy hidden
-under the veil; a different thing in each place is what was asked for. Practice keeps no count
+trust, so the russian list is shorter than the english one. Practice keeps no count
 of its own: it reads `tipFor(learn)` plus the passages finished this sitting.
 
 **Lessons are generated in the browser, and progress is decided on the server.** That split is
@@ -236,8 +233,8 @@ minutes at level one, under one by the marks — which is the wrong way round: s
 runs that lengthen (West, 1974). Five lines is about two minutes at the pace a visitor has by
 then. What that costs is the score: `scoreOf` multiplies by the words, so **`lessonMetrics`
 counts two lines' worth at most**, and the score and its arrow still compare from level one to
-the last. A lesson's row in `typing_sessions` is no longer the size of a practice passage, which
-it was on purpose; speed and accuracy are rates and do not mind, and the duration chart is
+the last. A lesson's row in `typing_sessions` is not the size of a practice passage; speed and
+accuracy are rates and do not mind, and the duration chart is
 about stamina, which is the point.
 
 **The vocabulary is `constants/languages/<lang>/learnWords.json`**, letters only: ~630 common
@@ -288,9 +285,7 @@ statistic cannot answer for one lesson: `main.sessionStatistic.start` spans the 
 purpose, since that is what one `typing_sessions` row is. `run` counts every keystroke including
 spaces, where the mastery tally is letters only.
 
-`components/TypingActions` takes a `statistic` node for this, and it is required: the live
-hits/speed/typos trio it used to default to was Race's, and Race renders no bar at all. Learn
-does not show those two counters: the accuracy above is what they were being read for. The drawing is `components/Metrics` and the three tiles
+`components/TypingActions` takes a `statistic` node for this, and it is required. Race renders no bar at all. The drawing is `components/Metrics` and the three tiles
 are `routes/home/Metrics`'s — practice passes its own to the same component.
 
 **The arithmetic is `constants/metrics.ts`**, not `constants/learn.ts`, and the split is what it
@@ -299,8 +294,8 @@ the characters, where everything in `learn.ts` is about what a lesson *unlocked*
 the one figure that does not travel — see [Practice mode](#practice-mode) for why.
 
 **Speed counts only the keystrokes that landed**, which is what every other tutor's headline
-number counts and what this one did not: `typed` grows on a miss too, so a run used to be
-credited with the keys it got wrong. A typo already costs the time it took, and the accuracy
+number counts: `typed` grows on a miss too, and counting it credits a run with the keys it got
+wrong. A typo already costs the time it took, and the accuracy
 beside the speed is where it is charged. **`scoreOf`'s explicit `accuracy` factor is the old
 cube spelled differently rather than a change of position** — `words` and `wpm` are both net of
 typos now, so accuracy reaches the product three times over and the score is the number it
@@ -321,10 +316,6 @@ starts — the row of letter caps above the lesson is part of the server markup.
 the figures and the line rather than under the keyboard, where the progress it reports was two
 screenfuls away from the lesson that had just moved it. A page render never asks for it and never
 writes: the only write is a finished lesson.
-
-Migration `0004` renames older `typing_sessions` rows to `learn` by hand, because no schema diff
-would — a rename rather than a migration of behaviour, since one session per finished lesson is
-what was already written; see [the `typing-loop` skill](../typing-loop/SKILL.md).
 
 ## Practice mode
 
@@ -349,9 +340,7 @@ loader, and what both query parameters (`exclude`, `language`) are for; `pickTex
 explains why `exclude` is passed rather than left to the `NOT EXISTS`.
 
 The area itself is shaped like the learn mode's (`routes/home`) — a plain block that grows to hold the
-text. It was a fixed 200px box with `perfect-scrollbar` and a gradient mask top and bottom,
-because a visitor's own text could be thousands of characters; 200 is the ceiling now, so there
-is nothing to scroll.
+text. A passage is 200 characters at most, so there is nothing to scroll.
 
 **The readout is the learn mode's stat block, not the live trio**, for the same reason it is
 there: a passage is the unit of work, so it is the unit worth a figure, and the panel reports
@@ -372,13 +361,7 @@ prose somebody might be glad to have read** — quotes, motivational lines writt
 and a page of things that are simply true and worth knowing: 84 rows across the three
 languages, 36 of them english. That is a rule about the race as much as about practice, since the two modes draw on
 the same rows and a race is the one place a text is handed to somebody while other people watch
-them type it. There was a third source, **`random-words`**, generated out of `nouns.json` — and
-what it actually produced was `losing best bhva depicted michaud vancouver`: scraped proper
-nouns and fragments, with nothing to follow and nothing to remember. It is deleted rather than
-regenerated from a better word list, because a drill of that shape is what the learn mode is
-for, and its words come from a curated list. See [Language
-data](../../../CLAUDE.md#language-data). Migration `0009` drops the old rows and tightens the
-check — the delete is hand-written, for the reason `0002`'s is. Russian is written rather than
+them type it. Don't add a source of random words: a drill of that shape is what the learn mode is for. Russian is written rather than
 translated, and carries only letters, commas and full stops, which is every mark both russian
 layouts have a key for.
 

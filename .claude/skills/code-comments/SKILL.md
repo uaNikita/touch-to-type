@@ -21,14 +21,14 @@ wrote it.
 ## Write one when it explains…
 
 - **Why, not what** — the reason behind a choice that isn't obvious from the code.
-- **A constraint or gotcha** the code can't reveal — "the server rewrites this URL during SSR",
-  "must stay in sync with the Set paths in `utils/index.js`".
+- **A constraint or gotcha** the code can't reveal — "runs during SSR too, so it may not write",
+  "`_.defaults` skips an option named after a method".
 - **A road not taken** — why the obvious approach was rejected.
 - **A pointer to context** that makes a strange choice make sense — a spec quirk, a bug it works
   around, a load-bearing typo like the `'endend'` race status.
 
-This codebase has **no tests**. When a constraint isn't enforced anywhere, a one-line comment is
-often the only thing standing between the next reader and a silent regression. That raises the
+The tests pin a few pure rules and render nothing. When a constraint isn't enforced anywhere, a
+one-line comment is often the only thing standing between the next reader and a silent regression. That raises the
 value of a real *why* — not the amount of commentary.
 
 ## Skip it when it's water
@@ -45,7 +45,7 @@ value of a real *why* — not the amount of commentary.
   is English; a Russian comment is a fork in the road for the next reader.
 - **Lowercase fragments** — matches what's already there: `// stop scrolling on space`, not
   `// Stop scrolling on space.`
-- **`// text`, never `//text`** — airbnb's `spaced-comment` makes it a lint error.
+- **`// text`, never `//text`** — `@stylistic/spaced-comment` makes it a lint error.
 - Domain words are precise here: **character** (a printable symbol), **key** (a physical key),
   **id** (`'Left Shift'` vs `'Right Shift'`). `readme.md` exists mainly to record this, and the
   keyboard code depends on the distinction. Using them loosely is worse than saying nothing.
@@ -64,21 +64,17 @@ value of a real *why* — not the amount of commentary.
 
 Water — the comment says exactly what the next line says:
 
-```js
-// create store
-const store = createStore(
-  reducer,
-  Immutable.fromJS(mergedState),
-  applyMiddleware(thunk),
-);
+```ts
+// create the store
+const [store] = useState(() => createAppStore(loaderData.state));
 ```
 
 Earns its place — the *why* is invisible in the call:
 
-```js
-// Immutable.Set doesn't survive the JSON round-trip through PRELOADED_STATE,
-// so rebuild the sets listed in utils/index.js before the store is created.
-initialState = convertListsToSets(Immutable.fromJS(initialState));
+```ts
+// seeded through the initializer: useSyncExternalStore freezes getInitialState as the
+// server snapshot, so state set after creation never reaches the first render
+const [store] = useState(() => createAppStore(loaderData.state));
 ```
 
 ## Before finalizing
