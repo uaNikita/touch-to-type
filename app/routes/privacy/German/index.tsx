@@ -54,6 +54,15 @@ const German = ({ controller, analytics, changed }: PrivacyProps) => (
       Konto getippte Lektion wird also für die Anzeige vor dir gezählt und dann verworfen.
     </p>
 
+    <p>
+      Legst du ein Konto an und meldest dich zum ersten Mal in diesem Browser an, wird, was er
+      gespeichert hat — deine Einstellungen, die Stufe jedes Kurses, ob seine Prüfung bestanden
+      ist, und die Punkte der Buchstaben —, an den Server geschickt und ins Konto geschrieben, und
+      die Kopie im Browser wird gelöscht. Nur in das, was das Konto noch nicht hat: Ein Kurs, der
+      dort schon begonnen ist, und Einstellungen, die dort schon geändert wurden, bleiben, wie sie
+      sind, und was nicht übernommen wurde, wird trotzdem gelöscht.
+    </p>
+
     <h2 id="account">Mit Konto</h2>
 
     <p>Dann gibt es Zeilen in einer Datenbank, und das hier sind alle.</p>

@@ -623,9 +623,13 @@ const German = () => {
 
       <p>
         Wenn du also dranbleiben willst:{' '}
-        <Link to="/authorization/sign-up">Leg ein Konto an</Link>, und zwar früh. Es braucht eine
-        E-Mail-Adresse und sonst nichts — aber vorerst beginnt es auf Stufe eins, und was dieser
-        Browser gespeichert hat, bleibt beim Browser, statt mit umzuziehen. Hast du schon eins?{' '}
+        <Link to="/authorization/sign-up">Leg ein Konto an</Link>. Es braucht eine E-Mail-Adresse
+        und sonst nichts, und du fängst nicht von vorn an: Wenn du dich zum ersten Mal in diesem
+        Browser anmeldest, ziehen die Stufe und die Punkte deiner Buchstaben aus jedem Kurs ins
+        Konto um, zusammen mit deinen Einstellungen, und der Browser gibt seine Kopie auf. Es zieht
+        nur um, was im Konto noch nicht begonnen ist — ein Kurs, den das Konto schon hat, behält
+        seinen eigenen Fortschritt, und ein Konto, dessen Einstellungen du schon geändert hast,
+        behält diese. Hast du schon eins?{' '}
         <Link to="/authorization/sign-in">Melde dich an</Link>.
       </p>
 
