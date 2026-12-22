@@ -194,6 +194,11 @@ current drizzle-kit (0.31.11) still carries. The pin also removes a whole 0.18 e
 Drop it when drizzle-kit drops that dependency; check with `yarn npm audit --recursive`, whose
 two `@esbuild-kit` lines are deprecation notices, not vulnerabilities.
 
+**vite 8 still asks for `sass-embedded` ^1 and gets 2**, which yarn reports on every install.
+vite calls only the modern api, which 2.0 kept; the one change in the compiled css is
+`var(--tt-text-md) / 1.6` in a `font` shorthand, where 2.0 keeps `/` as a separator rather
+than dividing by it. The range is stale metadata — don't pin sass back to quiet it.
+
 `engines` asks for **Node ≥ 24.15**, and every part of that is load-bearing: nothing polyfills
 `fetch` any more; eslint 10 refuses to run below `^20.19 || ^22.13 || >=24`; **type
 stripping runs `.ts` directly, unflagged and without a warning**, which is what lets
