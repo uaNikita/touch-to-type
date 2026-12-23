@@ -570,6 +570,25 @@
     "noData": "No data",
     "space": "Space",
     "enter": "Enter",
+    "calendar": {
+      "title": "Days you typed on",
+      "summary_one": "You typed on {{count}} day in the last {{weeks}} weeks, {{time}} in all.",
+      "summary_other": "You typed on {{count}} days in the last {{weeks}} weeks, {{time}} in all.",
+      "empty": "Nothing typed in the last {{weeks}} weeks. Each day you type on fills in here.",
+      "day": "{{date}}: {{time}}",
+      "dayEmpty": "{{date}}: nothing typed",
+      "underMinute": "under a minute",
+      "minutes": "{{minutes}} min",
+      "hours": "{{hours}} h {{minutes}} min",
+      "wholeHours": "{{hours}} h",
+      "legend": {
+        "none": "nothing typed",
+        "under": "under {{minutes}} min",
+        "between": "{{from}}–{{to}} min",
+        "over": "{{minutes}} min or more"
+      },
+      "why": "Why a little every day"
+    },
     "missed": {
       "title": "Missed most",
       "empty": "Nothing missed often enough to name.",

@@ -124,6 +124,31 @@ export const getConfusionRows = (
   .groupBy(pressConfusions.expected, pressConfusions.actual)
   .orderBy(sql`sum(${pressConfusions.count}) desc`);
 
+// the time typed in each quarter of an hour, for the practice calendar. the browser folds these
+// into the visitor's own days, since no request says which zone it came from; a quarter is the
+// coarsest slot that still lands every session on the right day, because every zone in use is a
+// whole number of quarters off utc — nepal's +5:45 included
+export interface PracticeSlot {
+  // when the quarter starts, in ms since the epoch
+  at: number;
+  ms: number;
+}
+
+const quarter = sql`date_bin(
+  '15 minutes', ${typingSessions.startedAt}, timestamptz '2000-01-01 00:00+00')`;
+
+export const getPracticeSlots = (userId: string, since: Date): Promise<PracticeSlot[]> => db
+  .select({
+    // float8 rather than a bigint, which pg would hand over as a string
+    at: sql<number>`(extract(epoch from ${quarter}) * 1000)::float8`,
+    ms: sql<number>`(sum(extract(epoch from
+      ${typingSessions.endedAt} - ${typingSessions.startedAt})) * 1000)::int`,
+  })
+  .from(typingSessions)
+  .where(and(eq(typingSessions.userId, userId), gt(typingSessions.startedAt, since)))
+  .groupBy(quarter)
+  .orderBy(quarter);
+
 // a mode's last finished runs, oldest first, which is what the arrow beside each figure on the
 // typing screen is read from. a row is one run in both modes that have one — a lesson or a
 // passage — so a session's own clock and keystrokes are that run's

@@ -1,10 +1,12 @@
-// what the charts are drawn from, and the arithmetic that gets there. it is a module of its own
-// rather than part of index.tsx because the two directions of the query string have to agree
-// with each other and with the comparisons server/queries/statistic.mts makes, and because
-// speed, accuracy and durability are derived here rather than answered by postgres. nothing
+// what the charts and the practice calendar are drawn from, and the arithmetic that gets there.
+// it is a module of its own rather than part of index.tsx because the two directions of the
+// query string have to agree with each other and with the comparisons
+// server/queries/statistic.mts makes, and because speed, accuracy, durability and the days are
+// derived here rather than answered by postgres. nothing
 // here touches react or the dom, which is what lets that agreement be a test rather than a claim.
 
-import { format } from 'date-fns';
+import { addDays, format, startOfDay, startOfWeek, subWeeks } from 'date-fns';
+import type { Day } from 'date-fns';
 
 import type { UserMode } from 'constants/defaultState';
 import { accuracyOf, wpmOf } from 'constants/metrics';
@@ -273,3 +275,94 @@ export const serverRows = (
     locale,
   ),
 });
+
+const MINUTE = 60 * 1000;
+
+// the practice calendar: the current week and the eleven before it, a column each
+export const CALENDAR_WEEKS = 12;
+
+// two days more than the grid holds, because the grid starts at the visitor's midnight, which
+// the server cannot know — and no zone is more than fourteen hours off utc
+export const calendarSince = (now: Date) => (
+  new Date(now.getTime() - (CALENDAR_WEEKS * 7 + 2) * 24 * 60 * MINUTE)
+);
+
+// minutes, at which a day goes a step darker: under ten, ten to thirty, thirty and more. three
+// steps and an empty one are what four lightnesses of one hue keep apart
+export const CALENDAR_STEPS = [10, 30] as const;
+
+export type CalendarLevel = 0 | 1 | 2 | 3;
+
+export const CALENDAR_LEVELS: readonly CalendarLevel[] = [0, 1, 2, 3];
+
+export interface PracticeSlot {
+  at: number;
+  ms: number;
+}
+
+export interface CalendarDay {
+  date: Date;
+  ms: number;
+  level: CalendarLevel;
+  // later in the current week than today: drawn as nothing, not as a day without typing
+  ahead: boolean;
+}
+
+const levelOf = (ms: number): CalendarLevel => {
+  if (ms <= 0) {
+    return 0;
+  }
+
+  if (ms < CALENDAR_STEPS[0] * MINUTE) {
+    return 1;
+  }
+
+  return ms < CALENDAR_STEPS[1] * MINUTE ? 2 : 3;
+};
+
+// the slots folded into days of the zone this runs in, which in the browser is the visitor's.
+// addDays rather than adding 24 hours, so a day the clocks change on is still one day
+export const calendarWeeks = (
+  slots: PracticeSlot[],
+  today: Date,
+  weekStartsOn: Day,
+): CalendarDay[][] => {
+  const byDay = new Map<number, number>();
+
+  slots.forEach(({ at, ms }) => {
+    const day = startOfDay(at).getTime();
+
+    byDay.set(day, (byDay.get(day) ?? 0) + ms);
+  });
+
+  const first = startOfWeek(subWeeks(today, CALENDAR_WEEKS - 1), { weekStartsOn });
+  const last = startOfDay(today).getTime();
+
+  return Array.from({ length: CALENDAR_WEEKS }, (_week, week) => (
+    Array.from({ length: 7 }, (_day, weekday) => {
+      const date = addDays(first, week * 7 + weekday);
+      const ms = byDay.get(date.getTime()) ?? 0;
+
+      return { date, ms, level: levelOf(ms), ahead: date.getTime() > last };
+    })
+  ));
+};
+
+export const calendarTotals = (weeks: CalendarDay[][]) => {
+  const days = weeks.flat().filter(day => day.ms > 0);
+
+  return { days: days.length, ms: days.reduce((sum, day) => sum + day.ms, 0) };
+};
+
+// which columns carry a month's name, and which month: the week its first day falls in. the
+// first column is named after its own month as well, unless the next column already names one —
+// two names a column apart would run into each other
+export const monthColumns = (weeks: CalendarDay[][]): (Date | undefined)[] => {
+  const columns = weeks.map(week => week.find(day => !day.ahead && day.date.getDate() === 1)?.date);
+
+  if (!columns[0] && !columns[1] && weeks.length) {
+    columns[0] = weeks[0][0].date;
+  }
+
+  return columns;
+};

@@ -565,7 +565,15 @@ const English = () => {
       </p>
 
       <p>
-        It opens with two short lists rather than a
+        At the top is a calendar of the last twelve weeks, one square a day, and the longer you
+        typed on a day, the stronger its colour — the legend beside it says how many minutes each
+        shade is. There is no streak to keep, and nothing resets when you skip a day. A missed day
+        costs you nothing: a little on many days teaches more than the same hours on a few. The
+        filter doesn’t touch the calendar; it is everything you typed.
+      </p>
+
+      <p>
+        Below the filter come two short lists rather than a
         chart: <b>Missed most</b> and <b>Slowest to reach</b>. Five keys each, and two orderings
         rather than one score — a key you keep mistyping and a key you keep hunting for are
         different problems, and only you know which of them is worth an evening. A key needs at
@@ -579,8 +587,8 @@ const English = () => {
       </p>
 
       <p>
-        The honest advice: don’t read them every day. Type for a week, then look. The lists at the
-        top are the part that tells you what to do next.
+        The honest advice: don’t read them every day. Type for a week, then look. The two lists
+        are the part that tells you what to do next.
       </p>
 
       <h2 id="account">With an account, or without</h2>

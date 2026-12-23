@@ -22,8 +22,10 @@ import Link from 'components/Link';
 import { useLocale } from 'components/useLocale';
 import { useFigures } from 'components/Metrics/hints';
 import { pageMeta } from 'constants/meta';
+import Calendar from './Calendar';
 import Filters from './Filters';
 import {
+  calendarSince,
   dateFormatFor,
   filterFrom,
   keyRows,
@@ -40,6 +42,7 @@ import { getSessionUserFromRequest } from '../../../server/controllers/api/authe
 import {
   getCharacterRows,
   getConfusionRows,
+  getPracticeSlots,
   getSessionRows,
 } from '../../../server/queries/statistic.mts';
 
@@ -68,13 +71,16 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 
   const filter = filterFrom(new URL(request.url).searchParams);
 
-  const [sessions, characters, confusions] = await Promise.all([
+  // the calendar is the one part the filter leaves alone: it is the last twelve weeks of
+  // everything, which is why it is drawn above the filter rather than under it
+  const [sessions, characters, confusions, practice] = await Promise.all([
     getSessionRows(authUser.id, filter),
     getCharacterRows(authUser.id, filter),
     getConfusionRows(authUser.id, filter),
+    getPracticeSlots(authUser.id, calendarSince(new Date())),
   ]);
 
-  return { sessions, characters, confusions };
+  return { sessions, characters, confusions, practice };
 };
 
 // the speed chart's three series, one per mode, in a fixed order — a colour follows the mode
@@ -265,6 +271,8 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
           and without it the charts below were a run of <h3>s under no heading at all */}
       <h1 className={styles.pageTitle}>{t('statistic.title')}</h1>
 
+      <Calendar slots={data.practice} />
+
       <Filters
         defaultValues={{
           mode: filter.mode ?? '',
@@ -281,8 +289,8 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
       {empty && <p className={styles.noData}>{t('statistic.noData')}</p>}
 
       <div className={chartsClassName}>
-        {/* first on the page, because it is the one thing here that says what to do next
-            rather than how it has been going */}
+        {/* first of what the filter shapes, because it is the one thing here that says what to
+            do next rather than how it has been going */}
         <section className={styles.panel}>
           <Keys
             title={t('statistic.missed.title')}

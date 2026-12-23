@@ -607,6 +607,25 @@
     "noData": "Keine Daten",
     "space": "Leertaste",
     "enter": "Enter",
+    "calendar": {
+      "title": "Tage, an denen du getippt hast",
+      "summary_one": "In den letzten {{weeks}} Wochen hast du an {{count}} Tag getippt, insgesamt {{time}}.",
+      "summary_other": "In den letzten {{weeks}} Wochen hast du an {{count}} Tagen getippt, insgesamt {{time}}.",
+      "empty": "In den letzten {{weeks}} Wochen hast du nichts getippt. Jeder Tag, an dem du tippst, füllt sich hier.",
+      "day": "{{date}}: {{time}}",
+      "dayEmpty": "{{date}}: nichts getippt",
+      "underMinute": "unter einer Minute",
+      "minutes": "{{minutes}} Min.",
+      "hours": "{{hours}} Std. {{minutes}} Min.",
+      "wholeHours": "{{hours}} Std.",
+      "legend": {
+        "none": "nichts getippt",
+        "under": "unter {{minutes}} Min.",
+        "between": "{{from}}–{{to}} Min.",
+        "over": "{{minutes}} Min. und mehr"
+      },
+      "why": "Warum ein bisschen jeden Tag"
+    },
     "missed": {
       "title": "Am häufigsten verfehlt",
       "empty": "Nichts wurde oft genug verfehlt, um es zu nennen.",

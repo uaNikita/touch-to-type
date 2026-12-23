@@ -121,6 +121,16 @@
   --tt-chart-practice: oklch(0.64 0.12 75);
   --tt-chart-race: oklch(0.54 0.12 320);
 
+  // the practice calendar, from a day without typing to one with the most: the duration chart's
+  // blue in steps of lightness, which is the one channel colour deficiency leaves alone — so
+  // the steps have to stay well apart in lightness rather than in hue. mixed with the ground, so
+  // a palette's own ground runs through all of them. the top step is the chart fill itself,
+  // which the palette test already holds to 3:1
+  --tt-heat-0: color-mix(in srgb, var(--tt-ink) 6%, transparent);
+  --tt-heat-1: color-mix(in oklab, var(--tt-chart-learn) 35%, var(--tt-bg));
+  --tt-heat-2: color-mix(in oklab, var(--tt-chart-learn) 65%, var(--tt-bg));
+  --tt-heat-3: var(--tt-chart-learn);
+
   // the finger inks. one arc read outwards from the middle of the board — amber under the index
   // fingers, then ochre, warm green, jade, and a steel blue at the pinkies on both edges — so the
   // colour says how far from the home position a key is. five rather than four, because the two
@@ -313,6 +323,13 @@
   --tt-chart-learn: oklch(0.62 0.16 265);
   --tt-chart-practice: oklch(0.62 0.12 75);
   --tt-chart-race: oklch(0.8 0.12 320);
+
+  // the light set's formulas, each step stronger: a faint ink on a dark ground reads as no
+  // square at all, and at the light set's 35% the first step sat almost on the empty one
+  --tt-heat-0: color-mix(in srgb, var(--tt-ink) 8%, transparent);
+  --tt-heat-1: color-mix(in oklab, var(--tt-chart-learn) 45%, var(--tt-bg));
+  --tt-heat-2: color-mix(in oklab, var(--tt-chart-learn) 72%, var(--tt-bg));
+  --tt-heat-3: var(--tt-chart-learn);
 
   // the same arc hue for hue, held to this ground's lightness rather than inverted: a wash light
   // enough to read on paper is a lamp on a dark page. the chroma goes the other way from the

@@ -594,7 +594,16 @@ const German = () => {
       </p>
 
       <p>
-        Sie beginnt mit zwei kurzen Listen statt mit einem Diagramm:{' '}
+        Ganz oben steht ein Kalender der letzten zwölf Wochen, ein Feld pro Tag. Je länger du an
+        einem Tag getippt hast, desto kräftiger seine Farbe — wie viele Minuten jede Stufe
+        bedeutet, steht daneben. Es gibt keine Serie, die du halten musst, und nichts wird
+        zurückgesetzt, wenn du einen Tag auslässt. Ein ausgelassener Tag kostet dich nichts: ein
+        bisschen an vielen Tagen bringt mehr als dieselben Stunden an wenigen. Der Filter lässt
+        den Kalender in Ruhe; er zeigt alles, was du getippt hast.
+      </p>
+
+      <p>
+        Unter dem Filter stehen zwei kurze Listen statt eines Diagramms:{' '}
         <b>Am häufigsten verfehlt</b> und <b>Am langsamsten erreicht</b>. Je fünf Tasten, und zwei
         Reihenfolgen
         statt einer Wertung — eine Taste, die du immer wieder vertippst, und eine, nach der du
@@ -611,7 +620,7 @@ const German = () => {
 
       <p>
         Der ehrliche Rat: Schau sie nicht jeden Tag an. Tippe eine Woche lang, dann schau. Die
-        Listen oben sind der Teil, der dir sagt, was als Nächstes zu tun ist.
+        beiden Listen sind der Teil, der dir sagt, was als Nächstes zu tun ist.
       </p>
 
       <h2 id="account">Mit Konto oder ohne</h2>

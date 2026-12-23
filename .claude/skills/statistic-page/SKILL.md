@@ -1,6 +1,6 @@
 ---
 name: statistic-page
-description: The /statistic page — the two key lists that open it (missed most, slowest to reach) and the three rules behind them, the four Recharts charts (two bar, two line), useChartColours and the colour-vision checks behind every fill, the loader-driven filter and postgres's odd from/to semantics, and rows.ts's arithmetic. Use whenever you touch app/routes/statistic/, rows.ts, server/queries/statistic.mts, a chart, a chart colour, the presses / press_confusions tables, or the statistic filter.
+description: The /statistic page — the practice calendar over the filter (twelve weeks, no streak, local days out of quarter-hour slots), the two key lists under it (missed most, slowest to reach) and the three rules behind them, the four Recharts charts (two bar, two line), useChartColours and the colour-vision checks behind every fill, the loader-driven filter and postgres's odd from/to semantics, and rows.ts's arithmetic. Use whenever you touch app/routes/statistic/, rows.ts, server/queries/statistic.mts, a chart, a chart colour, the practice calendar, the presses / press_confusions tables, or the statistic filter.
 ---
 
 # Statistic page
@@ -17,12 +17,34 @@ and its red top the share missed; duration stays bars, being an amount per sessi
 takes its data as a prop** — don't reach for a library driven imperatively out of an effect: refs, a
 constructor on mount, an update on every filter change, and instances that leak without a cleanup.
 
-**The page opens with two lists rather than a chart, and they are not one.** *Missed most* and
+**Over the filter is the practice calendar, and it is the one thing on the page the filter does
+not touch** — the last `CALENDAR_WEEKS` (12) weeks of everything, a square a day shaded by the
+minutes typed, in `Calendar/` beside the page. Four decisions in it:
+
+- **No streak, and nothing that counts days in a row.** A missed day costs nothing on this page;
+  spaced practice beats the pressure to show up daily (the `/guide#sessions` card it links to).
+  It says how many days and how long, and that is all.
+- **A day is the visitor's own, and only the browser knows their midnight.** So postgres answers
+  `getPracticeSlots` — the time typed per *quarter of an hour* (`date_bin`), which is the
+  coarsest slot every zone in use lands on exactly, nepal's +5:45 included — and `calendarWeeks`
+  in `rows.ts` folds them into local days. `calendarSince` asks two days wider than the grid,
+  since the server cannot know where the grid's first midnight falls.
+- **The server draws the grid empty and the browser fills it**, through a
+  `useSyncExternalStore` whose server snapshot is false: the same 12×7 boxes and blank labels
+  either way, so nothing below it moves when it fills. The week starts on the locale's own day
+  (`weekStartsOn` from date-fns — Sunday in english, Monday in russian and german).
+- **The shades are `--tt-heat-0…3`**: the duration chart's blue mixed with the ground in steps
+  of lightness, the channel colour deficiency leaves alone, with the top step the chart fill
+  itself. The steps are `CALENDAR_STEPS` (under 10 minutes, 10–30, 30 and more), and the legend
+  beside the grid draws them, so the copy never lists them. The grid is `aria-hidden`; the
+  sentence beside it is what a screen reader gets.
+
+**Under the filter come two lists rather than a chart, and they are not one.** *Missed most* and
 *Slowest to reach* are the only readers of `press_confusions` and `presses.total_ms`, and they
-come first because they are the one thing on the page that says what to work on next rather than
-how it has been going. Deliberately **two orderings and no composite score**: a single "weakness"
-number would have to weigh a typo against a hesitation, and nothing here knows that exchange
-rate. `keyRows` / `missedKeys` / `slowestKeys` in `rows.ts` are the arithmetic, tested beside the
+come before the charts because they are the one thing on the page that says what to work on next
+rather than how it has been going. Deliberately **two orderings and no composite score**: a
+single "weakness" number would have to weigh a typo against a hesitation, and nothing here knows
+that exchange rate. `keyRows` / `missedKeys` / `slowestKeys` in `rows.ts` are the arithmetic, tested beside the
 chart maths for the same reason it is, and the three rules they carry — a minimum sample, no
 "100% accurate" entries, no zero timings — are commented beside the functions that hold them.
 

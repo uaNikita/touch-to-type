@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CALENDAR_WEEKS,
+  calendarSince,
+  calendarTotals,
+  calendarWeeks,
   dateFormatFor,
   filterFrom,
   keyRows,
   missedKeys,
+  monthColumns,
   searchFrom,
   serverRows,
   slowestKeys,
@@ -254,5 +259,103 @@ describe('keyRows', () => {
     const slow = slowestKeys(keyRows(characters, confusions));
 
     expect(slow.map(row => row.character)).toStrictEqual(['n', 'a']);
+  });
+});
+
+describe('calendarWeeks', () => {
+  // a wednesday, built from local parts like everything above: the calendar's days are the
+  // zone's own, so the test holds whatever zone it runs in
+  const today = new Date(2026, 11, 23, 15, 0);
+  const local = (month: number, day: number, hour: number, minute = 0) => (
+    new Date(2026, month - 1, day, hour, minute).getTime()
+  );
+  const minutes = (count: number) => count * 60 * 1000;
+
+  it('draws twelve weeks of seven, starting on the day it is told and ending this week', () => {
+    const weeks = calendarWeeks([], today, 1);
+
+    expect(weeks).toHaveLength(CALENDAR_WEEKS);
+    expect(weeks.every(week => week.length === 7)).toBe(true);
+    expect(weeks.every(week => week[0].date.getDay() === 1)).toBe(true);
+    expect(weeks.at(-1)!.map(day => day.date.getDate()))
+      .toStrictEqual([21, 22, 23, 24, 25, 26, 27]);
+  });
+
+  it('leaves the rest of this week ahead rather than empty', () => {
+    const ahead = calendarWeeks([], today, 1).at(-1)!.map(day => day.ahead);
+
+    expect(ahead).toStrictEqual([false, false, false, true, true, true, true]);
+  });
+
+  it('starts a week on sunday where the locale does', () => {
+    expect(calendarWeeks([], today, 0)[0][0].date.getDay()).toBe(0);
+  });
+
+  it('sums a day out of its quarters, and puts a late one on the day it started', () => {
+    const slots = [
+      { at: local(12, 22, 9), ms: minutes(4) },
+      { at: local(12, 22, 23, 45), ms: minutes(3) },
+      { at: local(12, 23, 0), ms: minutes(20) },
+    ];
+    const [monday, tuesday, wednesday] = calendarWeeks(slots, today, 1).at(-1)!;
+
+    expect(monday.ms).toBe(0);
+    expect(tuesday.ms).toBe(minutes(7));
+    expect(wednesday.ms).toBe(minutes(20));
+  });
+
+  it('shades a day by its minutes: under ten, ten to thirty, thirty and more', () => {
+    const slots = [
+      { at: local(12, 21, 9), ms: minutes(9.9) },
+      { at: local(12, 22, 9), ms: minutes(10) },
+      { at: local(12, 23, 9), ms: minutes(30) },
+    ];
+    const levels = calendarWeeks(slots, today, 1).at(-1)!.map(day => day.level);
+
+    expect(levels).toStrictEqual([1, 2, 3, 0, 0, 0, 0]);
+  });
+
+  it('counts the days and the time inside the grid, and nothing older', () => {
+    const slots = [
+      { at: local(9, 1, 9), ms: minutes(50) },
+      { at: local(12, 1, 9), ms: minutes(5) },
+      { at: local(12, 1, 18), ms: minutes(5) },
+      { at: local(12, 22, 9), ms: minutes(15) },
+    ];
+
+    expect(calendarTotals(calendarWeeks(slots, today, 1))).toStrictEqual({
+      days: 2,
+      ms: minutes(25),
+    });
+  });
+
+  it('asks for enough to fill the first day in any zone', () => {
+    const first = calendarWeeks([], today, 1)[0][0].date.getTime();
+    const fourteenHours = 14 * 60 * minutes(1);
+
+    expect(calendarSince(today).getTime()).toBeLessThan(first - fourteenHours);
+  });
+});
+
+describe('monthColumns', () => {
+  const numbers = (months: (Date | undefined)[]) => (
+    months.map(month => month && month.getMonth() + 1)
+  );
+
+  it('names a month over the week its first day is in, and the first column after its own', () => {
+    // october 5th to december 27th: november starts on a sunday, in the fourth column
+    const months = monthColumns(calendarWeeks([], new Date(2026, 11, 23), 1));
+
+    expect(numbers(months)).toStrictEqual([
+      10, undefined, undefined, 11, undefined, undefined,
+      undefined, undefined, 12, undefined, undefined, undefined,
+    ]);
+  });
+
+  it('leaves the first column unnamed when the second names a month', () => {
+    // october 19th onwards, so november 1st is in the second column
+    const months = monthColumns(calendarWeeks([], new Date(2027, 0, 6), 1));
+
+    expect(numbers(months).slice(0, 2)).toStrictEqual([undefined, 11]);
   });
 });

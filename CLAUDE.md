@@ -47,7 +47,8 @@ only `Race.test.mts` reaches server code. What each guards, and why that needs a
   Learn and Practice; and the accuracy inside it, which Race reaches by a second road and must
   arrive at the same value.
 - `app/routes/statistic/rows.test.ts` — the chart arithmetic, which must agree with what
-  postgres answers, and the filter's two directions, which must agree with each other.
+  postgres answers, and the filter's two directions, which must agree with each other; and the
+  practice calendar's days, which are the visitor's local ones and so the zone's to get wrong.
 - `constants/race.test.ts` — a racer's identity (no two on one track are the same animal) and
   the ranking, which the result screen and a saved result must read the same way.
 - `server/controllers/modes/race/Race.test.mts` — the race lifecycle, where a failure is a race
