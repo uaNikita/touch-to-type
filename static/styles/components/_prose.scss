@@ -60,8 +60,10 @@
 // narrow window squeezing the prose instead of losing the contents, and one page's copy of
 // that number would drift.
 //
-// there is no breakpoint here and there is none anywhere else in the app: the layout is 770px
-// at its narrowest, which the two columns still fit in
+// on a computer the layout is 770px at its narrowest, which the two columns still fit in. a phone
+// has no such floor and these pages are read on one (see _keyboardless.scss), so a window too
+// narrow for both is the prose alone: a rail of contents at the end of a long page is no use,
+// and at the top of it, a screenful to scroll past before the first answer
 .prose-page {
   display: grid;
   grid-template-columns: 1fr minmax(9rem, 13rem);
@@ -76,4 +78,18 @@
 .prose-rail {
   position: sticky;
   top: var(--tt-space-5);
+}
+
+@media (max-width: 47.99rem) {
+  .prose-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .prose-rail {
+    display: none;
+  }
+
+  .prose {
+    overflow-wrap: break-word;
+  }
 }

@@ -35,7 +35,10 @@ already in — draws the mode's name, the reason in the visitor's language and a
 the only button in the section before the flag: with the asking done on arrival, a refused
 visitor would otherwise be left on a page that has stopped and offers nothing. The ask is guarded
 by a ref rather than by an empty dependency array, because `useQuickStart`'s `start` is a new
-function every render.
+function every render. **It is not made at all on a screen with nothing to type on**
+(`isKeyboardless()`): a phone is shown a notice in place of the page, but the page is still
+rendered and its effect still runs, and a racer who can never type would hold a lane in somebody
+else's race until the clock ran out.
 
 **A refusal crosses the wire as a name, never as a sentence** — `RACE_REFUSALS` in
 `constants/race.ts`, for `quick start`, `get race` and `type` alike — and the page words it

@@ -1,0 +1,21 @@
+// a screen with no keyboard in front of it: a phone, or a tablet with nothing plugged in. nothing
+// here can be typed on one — the typing surface is a box rather than a field, so no on-screen
+// keyboard comes up — and the pages that need typing show components/KeyboardNeeded instead.
+//
+// two ways to be one, because neither catches every phone alone:
+//   - no mouse and no trackpad anywhere, which is a phone in either orientation and a tablet
+//     on its own. a tablet with a trackpad attached is a computer for this purpose, keyboard and
+//     all, which is the case this half was written for;
+//   - a narrow screen whose main pointer cannot hover, for a phone with a stylus, which reports
+//     a fine pointer. `hover: none` is what keeps a narrow window on a computer out of it: that
+//     visitor has a keyboard, and being told to come back on a computer would be untrue.
+//
+// components/KeyboardNeeded/keyboardless.ts holds the same query for the one thing a stylesheet
+// cannot stop — a page doing something as it arrives — and the two have to stay the same
+$keyboardless-query: '(max-width: 47.99rem) and (hover: none), not all and (any-pointer: fine)';
+
+@mixin keyboardless {
+  @media #{$keyboardless-query} {
+    @content;
+  }
+}

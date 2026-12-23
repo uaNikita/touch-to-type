@@ -87,6 +87,13 @@
   }
 }
 
+// a phone's width holds one card to a row
+@media (max-width: 47.99rem) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 // two ways on: into a lesson, and across to how the app works
 .door {
   display: flex;

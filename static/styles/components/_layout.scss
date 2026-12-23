@@ -1,5 +1,8 @@
-// the design's frame: above 1440 the margins grow rather than the layout. below its own
-// minimum there is no mobile layout yet, which is what min-width says
+@use '../keyboardless' as *;
+
+// the design's frame: above 1440 the margins grow rather than the layout. below its own minimum
+// a computer's window scrolls sideways, which is what min-width says; a phone has no minimum —
+// see the end of this file
 .layout {
   max-width: 1440px;
   min-width: 770px;
@@ -29,4 +32,25 @@
 // what the column above and this are between them
 .layout > footer:last-child {
   margin-top: auto;
+}
+
+// a screen with nothing to type on. the frame lets go of its minimum, and a page that needs typing
+// is swapped for components/KeyboardNeeded, which routes/layout.tsx puts beside it in the same
+// <main>. it is a swap in css rather than in react because the server cannot tell a phone from a
+// computer, and the first paint has to be right — so the page is still rendered, only not drawn.
+// a page marked `readable` gets no notice and no `keyboard-only`, and stays as it is
+@include keyboardless {
+  .layout {
+    min-width: 0;
+    padding-left: var(--tt-space-4);
+    padding-right: var(--tt-space-4);
+  }
+
+  .layout > main.keyboard-only > :not(.keyboard-needed) {
+    display: none;
+  }
+
+  .layout > main.keyboard-only > .keyboard-needed {
+    display: flex;
+  }
 }

@@ -7,6 +7,7 @@ import {
 import Link from 'components/Link';
 import { pageMeta } from 'constants/meta';
 import Button from 'components/Button';
+import { readable } from 'components/KeyboardNeeded/keyboardless';
 
 import type { GuideSection } from 'constants/guide';
 import type { Route } from './+types/index';
@@ -14,6 +15,9 @@ import type { Route } from './+types/index';
 import styles from './guide.module.scss';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'guide');
+
+// advice is something to read on the way somewhere, so a phone is shown it rather than the notice
+export const handle = readable;
 
 // where each card comes from. the page names no study, since it is advice rather than a
 // paper, but every figure on it is a study's own: change one only against the paper, and a

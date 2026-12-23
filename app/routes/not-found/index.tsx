@@ -2,10 +2,14 @@ import { data } from 'react-router';
 
 import { pageMeta } from 'constants/meta';
 import NotFound from 'components/NotFound';
+import { readable } from 'components/KeyboardNeeded/keyboardless';
 
 import type { Route } from './+types/index';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'notFound');
+
+// a wrong address is wrong on a phone too, and saying so is more use than the notice
+export const handle = readable;
 
 // the page is rendered in place and the response says 404, which is what `Status` reported back
 // out through a react context before there was a loader to say it here. it is not a redirect for

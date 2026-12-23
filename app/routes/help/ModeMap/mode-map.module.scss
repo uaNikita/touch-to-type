@@ -59,3 +59,27 @@
     border-top: 0;
   }
 }
+
+// a phone's width has room for one mode to a row, so the shape turns on its side: Learn, the
+// chevron pointing down at Practice, then Race. a bracket under the last two cannot lie on its
+// side here, so what it says is a line under them, set off by the rule above it
+@media (max-width: 47.99rem) {
+  .map {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .arrow {
+    margin-top: 0;
+    transform: rotate(90deg);
+  }
+
+  .shared {
+    grid-column: 1;
+    padding-top: var(--tt-space-2);
+    border-top: 1px solid var(--tt-rule);
+    text-align: left;
+    &::before {
+      display: none;
+    }
+  }
+}

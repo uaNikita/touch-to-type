@@ -2,7 +2,8 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: var(--tt-space-2) 14px;
   margin-top: var(--tt-space-6);
   padding: 22px 24px 24px;
   font-size: var(--tt-text-xs);

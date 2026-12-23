@@ -1,3 +1,5 @@
+@use '../../../static/styles/keyboardless' as *;
+
 // one row, one hairline under it, and nothing else drawn. the design runs that hairline edge
 // to edge; here it stops at the column, because #root carries `.layout` and everything on the
 // page sits inside those margins.
@@ -67,6 +69,15 @@
     color: var(--tt-ink);
     background-color: var(--tt-surface);
     cursor: default;
+  }
+}
+
+// on a screen with nothing to type on the row is the logo alone. every section, the gear and the
+// account all lead to pages that need typing, which a phone is shown the notice in place of — and
+// the logo is the way back to that notice from the pages it points at
+@include keyboardless {
+  .root > :not(:first-child) {
+    display: none;
   }
 }
 

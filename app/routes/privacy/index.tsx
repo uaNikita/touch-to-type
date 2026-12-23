@@ -4,6 +4,7 @@ import { pageMeta } from 'constants/meta';
 import { dateOf } from 'constants/i18n';
 import Contents from 'components/Contents';
 import { useLocale } from 'components/useLocale';
+import { readable } from 'components/KeyboardNeeded/keyboardless';
 
 import English, { sections as englishSections } from './English';
 import Russian, { sections as russianSections } from './Russian';
@@ -17,6 +18,9 @@ import type { PrivacyProps } from './types';
 import getConfig from '../../../server/config.mts';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'privacy');
+
+// what is kept about a person has to be readable on whatever they read it on
+export const handle = readable;
 
 // who answers for the data is a deployment fact rather than copy: it comes out of
 // CONTROLLER_NAME and CONTROLLER_ADDRESS, so somebody's postal address never lands in a

@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 import { pageMeta } from 'constants/meta';
 import Contents from 'components/Contents';
 import { useLocale } from 'components/useLocale';
+import { readable } from 'components/KeyboardNeeded/keyboardless';
 
 import English, { sections as englishSections } from './English';
 import Russian, { sections as russianSections } from './Russian';
@@ -13,6 +14,9 @@ import type { Locale } from 'utils/locale';
 import type { Route } from './+types/index';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'help');
+
+// read on a phone as well as anywhere, so a phone is not shown the notice in its place
+export const handle = readable;
 
 // the page is written once per language rather than translated key by key: it is prose with
 // links and figures inside its sentences, and each language says some things the other does not

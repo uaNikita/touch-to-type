@@ -428,6 +428,15 @@
       "walrus": "Walross"
     }
   },
+  "keyboardNeeded": {
+    "kicker": "Blind tippen",
+    "title": "Das lernt man an einer Tastatur",
+    "what": "{{site}} bringt dir bei, ohne Hinsehen zu tippen: erst Buchstabe für Buchstabe, dann echte Texte, dann Rennen gegen andere.",
+    "why": "Auf einem Touchscreen klappt nichts davon — deine Finger brauchen echte Tasten, die sie ertasten können. Öffne die Seite am Computer: Diese Adresse führt dort zur selben Seite.",
+    "send": "Link an dich selbst schicken",
+    "copied": "Der Link ist kopiert",
+    "meanwhile": "Bis dahin lässt sich das hier gut lesen:"
+  },
   "options": {
     "tabs": {
       "keypad": "Tastatur",

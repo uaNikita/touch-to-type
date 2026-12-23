@@ -14,6 +14,7 @@ import Loader from 'components/Loader';
 import Button from 'components/Button';
 
 import Keypad from 'components/Keypad';
+import { isKeyboardless } from 'components/KeyboardNeeded/keyboardless';
 import ModeHead from 'components/ModeHead';
 import Metronome from 'components/TypingActions/Metronome';
 import TypingText from 'components/TypingText';
@@ -605,8 +606,11 @@ const Race = () => {
   // so the effect re-runs and this is what keeps it from asking for a second race each time
   const asked = useRef(false);
 
+  //
+  // nor on a screen with nothing to type on, which is shown the notice in place of this page:
+  // hidden is not stopped, and a racer who can never type would hold a lane in somebody else's race
   useEffect(() => {
-    if (asked.current || activeRace) {
+    if (asked.current || activeRace || isKeyboardless()) {
       return;
     }
 

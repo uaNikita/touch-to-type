@@ -63,6 +63,11 @@
 // their own settings, rather than a screenshot of somebody else's
 .figure {
   margin: var(--tt-space-5) 0;
+  // the board is a drawing 840px wide and keeps its size — it is not text, to reflow. a phone's
+  // column scrolls it sideways rather than spilling it over the page
+  @media (max-width: 47.99rem) {
+    overflow-x: auto;
+  }
   figcaption {
     margin-top: var(--tt-space-3);
     font-size: var(--tt-text-sm);

@@ -1,3 +1,5 @@
+@use '../../../../static/styles/keyboardless' as *;
+
 // a toast at the bottom, in the middle: a card on the page's own ground, lifted off a page of the
 // same colour by the hairline and the shadow. it was an ink bar across the top, which sat over
 // the header for five seconds, while a lesson's note is read with the line already in front of you
@@ -19,6 +21,14 @@
   transition: opacity .3s linear, transform .3s ease-out;
   // it stands over the keyboard and its gear, so until it has come in it is not there to a click
   pointer-events: none;
+}
+
+// what a page that needs typing says — a lesson's note, mostly — is about a page a phone is not
+// shown, so it would be a card about nothing over the notice that stands in for it
+@include keyboardless {
+  :global(body:has(main.keyboard-only)) .root {
+    display: none;
+  }
 }
 
 .content {

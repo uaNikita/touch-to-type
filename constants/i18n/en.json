@@ -391,6 +391,15 @@
       "walrus": "Walrus"
     }
   },
+  "keyboardNeeded": {
+    "kicker": "Touch typing",
+    "title": "This is learnt at a keyboard",
+    "what": "{{site}} teaches you to type without looking: a letter at a time to begin with, then real passages, then races against other people.",
+    "why": "None of it works on a touch screen — your fingers need real keys to find. Open the site on a computer, and this same address takes you to the same page there.",
+    "send": "Send yourself the link",
+    "copied": "The link is copied",
+    "meanwhile": "Until then, these two read well here:"
+  },
   "options": {
     "tabs": {
       "keypad": "Keyboard",

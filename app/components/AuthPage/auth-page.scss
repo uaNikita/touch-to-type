@@ -1,3 +1,5 @@
+@use '../../../static/styles/keyboardless' as *;
+
 // the screen the five pages outside the header are drawn on. global rather than a module for
 // the same reason components/RenderField/field.scss is: half of what it sets belongs to the
 // shared field, whose class names come from there, and three of its own classes are the
@@ -246,6 +248,22 @@
     }
     &rule {
       display: none;
+    }
+  }
+}
+
+// these five are the pages a phone must be able to use, since the links in the mail land on two
+// of them — a confirmed address, and the form for a new password — and mail is read on a phone.
+// the one column above already fits; what is left is less air, and a top row that may wrap
+@include keyboardless {
+  .auth-page__ {
+    &nav {
+      flex-wrap: wrap;
+      row-gap: var(--tt-space-2);
+      padding: var(--tt-space-2) 0;
+    }
+    &body {
+      padding: var(--tt-space-5) 0 var(--tt-space-6);
     }
   }
 }

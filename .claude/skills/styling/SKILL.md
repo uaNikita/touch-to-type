@@ -338,6 +338,17 @@ has to be decided in css for the same reason**: the switch can be drawn on the s
 it shows the *stored* value, never which colours that value came out as. A row that held `light`
 before `system` existed keeps it, since nothing says whether it was chosen.
 
+## Phones
+
+**Two kinds of narrow, and they are different questions.** `static/styles/_keyboardless.scss` is
+*a screen with nothing to type on* — no fine pointer anywhere, or a narrow screen that cannot
+hover — and a module reaches it with `@use '<relative path>/static/styles/keyboardless' as *;`
+and `@include keyboardless { … }` (there are no sass load paths, so the path is relative). It is
+what swaps a typing page for `components/KeyboardNeeded`, lets `.layout` drop its 770px minimum,
+cuts the header to the logo and the auth screen's air down. **A page that is only read reflows by
+width instead**, at `@media (max-width: 47.99rem)`: a tablet without a trackpad is keyboardless
+and still wide enough for /help's two columns. `CLAUDE.md` has why the swap is css.
+
 ## The auth screen
 
 **The five pages outside the header are one screen, and `components/AuthPage` is it.** A kicker,

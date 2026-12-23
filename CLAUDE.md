@@ -308,7 +308,24 @@ theirs from `components/AuthPage`, because `/verify` is the same screen from out
 `routes/authorization` altogether. `.layout > main` in `_layout.scss` passes the column flex
 through, since the pages were written as direct children of it. The heading rule is why
 `ModeHead` draws the mode's name as an `<h1>` rather than a `<span>`, and why `/statistic` has
-one over its filters.
+one over its filters. The one page that has two in its markup is one that needs typing, which
+carries the phone's notice beside it (below) — and only one of the two is ever drawn.
+
+**A phone is shown a notice in place of every page that needs typing.** Nothing can be typed on
+one: the typing surface is a box rather than a field, so no on-screen keyboard comes up.
+`static/styles/_keyboardless.scss` is the one query for a screen with nothing to type on — no
+mouse or trackpad anywhere, or a narrow screen that cannot hover, which keeps a narrow window on a
+computer out of it — and `@include keyboardless` is how a stylesheet reaches it. **The swap is
+css rather than react**, because the server cannot tell a phone from a computer and the first
+paint has to be right: `routes/layout.tsx` renders `components/KeyboardNeeded` beside the
+`<Outlet />` and puts `keyboard-only` on the `<main>`, and `_layout.scss` hides one of the two.
+**A page that reads well anywhere opts out** with `export const handle = readable` — `/help`,
+`/guide`, `/privacy` and the 404 do, and reflow at `47.99rem`; the five auth pages are outside the
+layout and fit a phone on their own, since the links in the mail land on two of them. On a phone
+the header is the logo alone. **Hidden is not stopped**: a page still renders and runs its
+effects, so anything one does on arrival that a phone must not — `/race` asking for a race — checks
+`isKeyboardless()`, which holds the same query for the browser and has to stay equal to the
+stylesheet's.
 
 **A page that wants an error boundary of its own exports one**: `routes/practice` does, so a
 failed request for the next passage stops at the mode rather than taking the header down with it
