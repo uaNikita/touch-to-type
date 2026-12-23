@@ -26,7 +26,8 @@ fatal — the store's background saves are fire-and-forget) and an **uncaught ex
 are commented in the file.
 
 `server/app.mts` is the express app *and the entry of the ssr build*, so everything a request
-touches is on vite's side of the line: `trust proxy` → **`X-Request-Id`** → **better-auth** →
+touches is on vite's side of the line: `trust proxy` → **`X-Request-Id`** →
+`alertOnServerError` → `GET /health` → **better-auth** →
 `express.json` → `express.urlencoded` → the cookies (`parseCookie`) → `X-Robots-Tag` → `server/controllers` →
 the react-router request handler → `server/errors.mts`. Express 5 ships body-parser as
 `express.json`/`express.urlencoded`; don't add the standalone dependency back.
@@ -37,6 +38,14 @@ otherwise — it goes straight back out in a response header, so it is not a val
 unchecked. It lands on `res.locals.requestId`, and `errors.mts` puts it in the body of a 500 as
 well: the same id is in the header the visitor saw and in the log line, which is what makes a
 report of "it broke" findable.
+
+**The two after it are the monitoring, and both say why in their headers.** `server/health.mts`
+answers 200 or 503 with the names of the failed checks — postgres within three seconds, a tenth
+of the disk free, and a dump in `monitoring.backupsDir` (`BACKUPS_DIR`, which `compose.yaml`
+mounts read-only) under 26 hours old — and sits ahead of better-auth and the body parsers, which
+a probe has no use for. `server/alerts.mts` mails `monitoring.alertTo` (`ALERT_EMAIL`) about any
+response that *finished* at 500 or more, at most once an hour, with the path but never its query
+string. Both are off while their variable is empty, which is the local state.
 
 That is what keeps one module graph over the request, which is what lets a route loader
 `import` from `server/queries/` and reach the same connection pool the api routers use. The

@@ -26,6 +26,17 @@ module.exports = {
     address: env.CONTROLLER_ADDRESS || '',
   },
 
+  // what server/health.mts checks and where server/alerts.mts writes. both empty unless the
+  // environment says otherwise: a local server has no backups to watch, and its 500s are
+  // somebody debugging rather than news
+  monitoring: {
+    // where a server error is mailed, at most once an hour
+    alertTo: env.ALERT_EMAIL || '',
+    // the folder the nightly pg_dump writes into, as the app sees it. /health fails once the
+    // newest dump there is more than a day old
+    backupsDir: env.BACKUPS_DIR || '',
+  },
+
   // how better-auth is to work out which address a request came from — server/auth.mts is the
   // only reader, and the comment there says what turns on it. both are empty here because
   // nothing sits in front of a local server, and because better-auth answers localhost for

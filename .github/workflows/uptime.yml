@@ -1,0 +1,33 @@
+# Opens /health on the live site every five minutes. A site that is down, a database that stopped
+# answering, a disk running out or a backup that stopped arriving is then a failed run, and GitHub
+# mails a failed scheduled run to whoever last changed its schedule — so nothing has to be signed
+# up for anywhere, and nothing on the server watches the server. The run's log carries the
+# answer, which names the checks that failed.
+#
+# Two limits worth knowing. GitHub starts scheduled runs late when it is busy, sometimes by a
+# quarter of an hour, and mails every failed run, so an outage is a mail every few minutes until
+# it is over. And it switches the schedule off in a public repository after sixty days without a
+# commit, mailing a warning first. A dedicated uptime service checks every minute and mails once
+# per outage; it can be pointed at the same url without touching anything here.
+
+name: uptime
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # four tries twenty seconds apart, so that a deploy restarting the app is not an outage.
+      # HEALTH_URL is a repository variable, for the day the site answers somewhere else
+      - name: GET /health
+        run: >-
+          curl --fail-with-body --silent --show-error --max-time 15
+          --retry 3 --retry-delay 20 --retry-all-errors
+          "${{ vars.HEALTH_URL || 'https://touchtotype.com/health' }}"

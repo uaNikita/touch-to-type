@@ -76,6 +76,12 @@ interface ControllerConfig {
   address: string;
 }
 
+// ALERT_EMAIL and BACKUPS_DIR, read in every mode. empty means that half is off
+interface MonitoringConfig {
+  alertTo: string;
+  backupsDir: string;
+}
+
 // what server/config/*.cjs must between them provide. default.cjs holds all of it, and
 // production.cjs overrides the deployment-specific half out of the environment.
 // no secret is declared here: the database credentials come from PGUSER/PGPASSWORD, the
@@ -91,6 +97,7 @@ interface AppConfig {
   analyticsToken: string;
   controller: ControllerConfig;
   clientIp: ClientIpConfig;
+  monitoring: MonitoringConfig;
 }
 
 // config.get is generic over a type it has no way to infer, so without this every

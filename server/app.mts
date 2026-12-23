@@ -14,10 +14,12 @@ import express from 'express';
 import { createRequestHandler } from '@react-router/express';
 import { RouterContextProvider } from 'react-router';
 
+import { alertOnServerError } from './alerts.mts';
 import { auth } from './auth.mts';
 import getConfig from './config.mts';
 import controllers from './controllers/index.mts';
 import setupErrors from './errors.mts';
+import health from './health.mts';
 import hydrateStore from './hydrateStore.mts';
 import preloadedState from './loadContext.mts';
 
@@ -59,6 +61,12 @@ app.use((req, res, next) => {
 
   next();
 });
+
+// right behind the id, so every response after it is watched and the id is in the mail
+app.use(alertOnServerError);
+
+// ahead of better-auth and the body parsers, which a probe every few minutes has no use for
+app.get('/health', health);
 
 // **before the body parsers, and that is load-bearing.** better-auth reads the request body
 // itself, and its own documentation is explicit that an express.json() ahead of it leaves the

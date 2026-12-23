@@ -212,6 +212,18 @@ docker compose exec backup pg_restore --clean --if-exists -d ttt /backups/ttt-<d
 docker compose start app
 ```
 
+### Monitoring
+
+`GET /health` answers 200 when the database answers, a tenth of the disk is still free and the
+newest dump in `backups/` is less than a day old, and 503 with the names of the failed checks
+otherwise. `.github/workflows/uptime.yml` asks it every five minutes, and GitHub mails a failed
+run to whoever last changed that file's schedule. Run it by hand from the *Actions* tab to see
+that it reaches the site.
+
+Every response of 500 or more is mailed to `ALERT_EMAIL`, at most once an hour, once that is in
+`.env` beside the three `MAIL_*` values and `docker compose up -d` has picked it up. The mail
+names the path, the time and the `docker compose logs` command for the minutes around it.
+
 ### Opening the site
 
 It is closed to crawlers until `ALLOW_INDEXING=1` is in `.env`. Set `CONTROLLER_NAME` and

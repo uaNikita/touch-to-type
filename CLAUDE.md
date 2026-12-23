@@ -418,6 +418,13 @@ more, so moving is a `git clone` somewhere else.
 - **`TRUSTED_PROXIES` names Caddy by a fixed subnet**, which is the only reason `compose.yaml`
   declares its network. Caddy discards an `X-Forwarded-For` a client sends, so the chain the
   app sees cannot be spoofed.
+- **Monitoring is `/health` asked from outside, plus a mail per hour of server errors.**
+  Outside, because a server cannot report its own death; from a scheduled GitHub workflow
+  (`uptime.yml`), because that needs no account anywhere and knows nothing of the host. The
+  endpoint queries postgres because nothing else on a first visit does — an anonymous home page
+  renders over a dead database. `server/alerts.mts` watches the status a response *finished*
+  with rather than the errors thrown, because a loader's error never reaches `errors.mts`.
+  `readme.md` has the two variables.
 - **Mail goes out on 587.** Cloud hosts block outgoing 25 and 465 against spam, Hetzner among
   them; `server/utils/transporter.mts` says so beside the port.
 - **`/privacy` names the host**, beside Gmail and Cloudflare — the mail to the contact address

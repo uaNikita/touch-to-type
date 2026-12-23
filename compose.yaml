@@ -93,6 +93,11 @@ services:
       # then reads the visitor's address out of the X-Forwarded-For Caddy writes, rather than
       # putting every visitor in one rate-limit bucket
       TRUSTED_PROXIES: 172.30.0.0/24
+      BACKUPS_DIR: /backups
+    # read-only, so /health can tell when the backup service above last wrote a dump — the only
+    # sign there is that it still does
+    volumes:
+      - ./backups:/backups:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
