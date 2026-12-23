@@ -13,7 +13,8 @@ const base = '/options';
 
 // the three things there are to set: the keyboard, the line, and the colours of the whole page.
 // the layout is part of the keyboard tab — which keys exist and how they are drawn are both
-// about the board under the visitor's hands
+// about the board under the visitor's hands. the fourth tab sets nothing: it is the courses,
+// and the one way to start one over
 const menuLinks = [
   {
     url: '/keypad',
@@ -26,6 +27,10 @@ const menuLinks = [
   {
     url: '/appearance',
     text: 'appearance',
+  },
+  {
+    url: '/courses',
+    text: 'courses',
   },
 ] as const;
 

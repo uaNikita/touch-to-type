@@ -279,7 +279,9 @@ const German = () => {
           <strong>Und eine Stufe wird nie zurückgenommen.</strong> Punkte gehen runter wie rauf,
           genau dafür zählen die letzten Lektionen mehr — aber ein Buchstabe, der unter 85 rutscht,
           heißt nur, dass die nächsten Lektionen ihn üben, nicht, dass du verlierst, was du dir
-          verdient hast. Eine richtig gute Lektion kann sogar mehr als einen Buchstaben auf einmal
+          verdient hast. Zurück auf Stufe 1 geht es nur, wenn du es willst: mit{' '}
+          <em>Neu beginnen</em> im Tab <Link to="/options/courses">Kurse</Link> der Optionen. Eine
+          richtig gute Lektion kann sogar mehr als einen Buchstaben auf einmal
           freischalten. So oder so zeigt dir eine Karte, was freigeschaltet wurde: den Buchstaben,
           den Finger, der ihn erreicht, und ein paar der Wörter, die er mitbringt.
         </p>

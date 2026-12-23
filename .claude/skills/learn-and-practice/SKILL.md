@@ -71,7 +71,8 @@ threshold, and not passed yet. It is dealt in place of the next lesson — one o
 `learnExams`, whole, each written to carry every unit of its course, since random words once
 left an exam without a j — over a board with no labels and no next key (`Keypad`'s `blank`), and
 `examResult` judges the lesson's own tally: `EXAM_ACCURACY` and `EXAM_REACH_MS`. Passing sets
-`finished` on the course, which is never taken back and changes nothing else: lessons go on.
+`finished` on the course, which nothing takes back but starting the course over (below), and
+which changes nothing else: lessons go on.
 Missing it costs nothing and has no rule of its own. The exam's tally scores like any lesson's, so
 a letter it knocks under the threshold is drilled and the exam is due again after. The result
 waits in `learn.exam` for `routes/home/Exam`, the card that says how it went. **What it cannot
@@ -131,6 +132,15 @@ opens nothing. The words on it are the card's own pick and nothing the lesson ge
 weighting recent lessons; a letter slipping under the threshold should mean the next lessons
 drill it, not that the letter it unlocked disappears from under the visitor. `applyLesson` only
 ever raises the level.
+
+**The one way down is the visitor's own: *Start over* on `/options/courses`.** It takes one
+course back to level 1 with no letter scores and `finished` cleared, and leaves the statistic and
+`history` alone — they are a record of what was typed. For an account it is
+`resetLearnCourse` (`DELETE /api/learn/:language`), which **keeps the course's row at level 1
+rather than deleting it**: a course with no row is one `carryLearnProgress` would fill from the
+next browser still holding an old copy. Unlike a lesson it is not applied ahead of the server,
+since a reset the server refused would leave the page and the account disagreeing until a reload.
+If the course is the active one, the lesson in hand is dealt again.
 
 **A piece of advice sits level with the mode's name**, a different one every lesson, as
 `ModeHead`'s `aside` (`routes/home/Advice`). **It is out of the flow, and that is the point of

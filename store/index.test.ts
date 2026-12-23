@@ -1198,6 +1198,80 @@ describe('the exam', () => {
   });
 });
 
+// the one way a level goes down, and only ever at the visitor's asking
+describe('starting a course over', () => {
+  const everything = () => EN.order.map(character => ({
+    character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 20, ms: 400, mastery: 100,
+  }));
+
+  const finishedStore = () => {
+    const store = makeStore();
+
+    init(store);
+    learnActions(store).setCourseProgress('english', {
+      level: EN.maxLevel, letters: everything(), finished: true,
+    });
+    learnActions(store).setCourseProgress('russian', {
+      level: 3, letters: [], finished: false,
+    });
+    learnActions(store).startNewLesson();
+
+    return store;
+  };
+
+  beforeEach(() => anonymousState.clear());
+
+  it('takes one course back to level 1 in the browser, and deals a lesson for it', async () => {
+    const store = finishedStore();
+
+    expect(await learnActions(store).processResetCourse('english')).toBe(true);
+
+    expect(englishOf(store)).toStrictEqual({ level: 1, letters: [], finished: false });
+    expect(store.getState().learn.progress.russian.level, 'the other courses wait').toBe(3);
+    expect(store.getState().learn.lesson.rest.replace(/ /g, '').split(''))
+      .toSatisfy((typed: string[]) => typed.every(character => unlockedAt(1).includes(character)));
+
+    const stored = anonymousState.get() as { learn: { progress: Record<string, LearnProgress> } };
+
+    expect(stored.learn.progress.english).toMatchObject({ level: 1, letters: [], finished: false });
+  });
+
+  it('asks the server for an account, and changes nothing when it refuses', async () => {
+    const store = finishedStore();
+    const asked: [string, RequestParams | undefined][] = [];
+
+    store.setState({
+      user: { ...store.getState().user, email: 'a@b.c' },
+      fetchJSON: <T>(url: string, params?: RequestParams) => {
+        asked.push([url, params]);
+
+        return Promise.resolve({ data: undefined as T, ok: false, status: 500 });
+      },
+    });
+
+    expect(await learnActions(store).processResetCourse('english')).toBe(false);
+
+    expect(asked).toStrictEqual([['/api/learn/english', { method: 'DELETE' }]]);
+    expect(englishOf(store).level, 'not applied ahead of the answer').toBe(EN.maxLevel);
+    expect(englishOf(store).finished).toBe(true);
+  });
+
+  it('takes the server’s answer as the course when it agrees', async () => {
+    const store = finishedStore();
+
+    store.setState({
+      user: { ...store.getState().user, email: 'a@b.c' },
+      fetchJSON: <T>() => Promise.resolve({
+        data: { level: 1, letters: [], finished: false } as T, ok: true, status: 200,
+      }),
+    });
+
+    expect(await learnActions(store).processResetCourse('english')).toBe(true);
+    expect(englishOf(store)).toStrictEqual({ level: 1, letters: [], finished: false });
+    expect(store.getState().learn.lesson.kind, 'the exam is not dealt at level 1').not.toBe('exam');
+  });
+});
+
 // the layout decides which keys exist and which language a run is spelled in, so every run in
 // progress is stale the moment it changes. this is the invariant nothing else holds: it was
 // three calls in a component, and practice was added without being added to them

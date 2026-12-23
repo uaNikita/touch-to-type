@@ -164,6 +164,33 @@ export const saveLearnLesson = async (
   return next;
 });
 
+// a course started over, at the visitor's own asking: level 1, no letter scores, the exam not
+// passed. the one way a level goes down, and the one way `finished` is taken back.
+//
+// the course row stays, at level 1, rather than going with the letters. a course with no row is
+// one the account has not made its own, and `carryLearnProgress` would then fill it from the next
+// browser that signs in still holding an old copy — the progress the visitor just threw away.
+// the upsert also takes the row's lock, so a lesson saving in another tab lands wholly before
+// the reset or wholly after it
+export const resetLearnCourse = async (
+  userId: string,
+  language: LanguageName,
+): Promise<LearnProgress> => db.transaction(async tx => {
+  await tx
+    .insert(learnProgress)
+    .values({ userId, language, level: 1 })
+    .onConflictDoUpdate({
+      target: [learnProgress.userId, learnProgress.language],
+      set: { level: 1, finished: false },
+    });
+
+  await tx
+    .delete(learnLetters)
+    .where(and(eq(learnLetters.userId, userId), eq(learnLetters.language, language)));
+
+  return getCourseProgress(userId, language, tx);
+});
+
 // the courses a browser kept before its visitor had an account, each taken only where the account
 // has no row of its own for that language. a course with a row is left exactly as it is: it was
 // typed on the account, and a browser the account signs into does not get to replace it.

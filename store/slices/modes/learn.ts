@@ -218,6 +218,8 @@ export interface LearnActions {
   typeCharacter: (character: string) => void;
   // folds the finished lesson's tally into the scores, persists it, and starts the next one
   processFinishLesson: (tally: LetterTally[]) => Promise<unknown>;
+  // starts one course over, at the visitor's asking, and answers whether it was
+  processResetCourse: (language: LanguageName) => Promise<boolean>;
   // builds one from the letters the level has unlocked, weighted by where the visitor is weak,
   // and makes it the lesson in hand. also how a layout change replaces a lesson spelled in the
   // language that is no longer being typed
@@ -362,6 +364,43 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     return saved;
   };
 
+  // the one way a level goes down, asked for on /options/courses. unlike a lesson it is not
+  // applied ahead of the server: a lesson's arithmetic is the same on both sides, but a reset the
+  // server refused would leave the page at level 1 and the account where it was, until a reload
+  // put it back. an anonymous visitor's browser is the only keeping there is, so it is done there.
+  //
+  // the lesson in hand was built for the level that is gone, so if it is this course's it is dealt
+  // again, and an exam result waiting to be read goes with it
+  const processResetCourse: LearnActions['processResetCourse'] = language => {
+    const start = (progress: LearnProgress) => {
+      setCourseProgress(language, progress);
+
+      if (languageOf(core().user.keyboard) === language) {
+        patch({ exam: null });
+        dealLesson();
+      }
+    };
+
+    let reset = false;
+
+    return core().processAction(
+      () => {
+        start(_.cloneDeep(defaults.learn.progress[language]));
+        anonymousState.path('learn', _.pick(core().learn, ['progress', 'tip']));
+        reset = true;
+      },
+      () => core().fetchJSON(`/api/learn/${language}`, { method: 'DELETE' })
+        .then(response => {
+          if (response.ok && _.isArray(response.data?.letters)) {
+            start(response.data);
+            reset = true;
+          }
+        }),
+    )
+      .catch(() => undefined)
+      .then(() => reset);
+  };
+
   const updateCharToType = () => {
     const { rest } = core().learn.lesson;
 
@@ -380,6 +419,8 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     setCurrentLesson,
 
     startNewLesson,
+
+    processResetCourse,
 
     dismissExam,
 

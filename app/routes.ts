@@ -65,6 +65,7 @@ const pages = (locale: Locale): RouteConfigEntry[] => {
         page('options/keypad', 'routes/options/keypad/index.tsx'),
         page('options/text', 'routes/options/text/index.tsx'),
         page('options/appearance', 'routes/options/appearance/index.tsx'),
+        page('options/courses', 'routes/options/courses/index.tsx'),
       ]),
 
       // the redirect sits inside the layout so that the guard on it runs first: a visitor without

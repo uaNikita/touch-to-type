@@ -1258,7 +1258,8 @@ sentence to change.
 `components/KeypadSettings` are the groups, and the pages are one of two ways in, the other
 being the gear beside the thing it changes — and **a setting applies as it is pressed**, so
 there is nothing to submit and nothing is a form. The third tab, appearance, is the theme and
-the two palettes, and has no gear.
+the two palettes, and has no gear. The fourth, courses, sets nothing: it is where a visitor starts
+a Learn course over, the one way a level ever goes down.
 
 ## Learn and Practice
 

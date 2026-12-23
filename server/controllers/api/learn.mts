@@ -5,14 +5,15 @@
 //
 // it deliberately does not accept a mastery score or a level. those are conclusions, and the
 // whole reason progression lives on this side is that a conclusion the client draws is a
-// conclusion the client can invent.
+// conclusion the client can invent. the one other thing it does is start a course over, which
+// asks for no number at all.
 //
 // there is no GET: the progress rides down with the hydration payload, the same way settings
 // do, so a page render never makes a request for it.
 
 import express from 'express';
 
-import { saveLearnLesson } from '../../queries/learn.mts';
+import { resetLearnCourse, saveLearnLesson } from '../../queries/learn.mts';
 import APIError from '../../utils/APIError.mts';
 import authenticate from './authenticate.mts';
 import rateLimit from './rateLimit.mts';
@@ -73,8 +74,25 @@ const save: SessionHandler = (req, res, next) => {
     .catch(next);
 };
 
+// one course back to its start, which the visitor asks for on /options/courses. it takes nothing
+// but the language, since there is nothing about the result to choose
+const reset: SessionHandler = (req, res, next) => {
+  const { language } = req.params;
+
+  if (!LANGUAGE_NAMES.includes(language as LanguageName)) {
+    next(new APIError({ message: 'There is no course in that language', status: 404 }));
+
+    return;
+  }
+
+  resetLearnCourse(req.authUser!.id, language as LanguageName)
+    .then(progress => res.json(progress))
+    .catch(next);
+};
+
 const router = express.Router();
 
 router.post('/', authenticate, rateLimit, save);
+router.delete('/:language', authenticate, rateLimit, reset);
 
 export default router;

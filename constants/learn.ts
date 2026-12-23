@@ -187,8 +187,8 @@ export interface LetterTally {
 export interface LearnProgress {
   level: number;
   letters: LetterMastery[];
-  // whether the course's exam has been passed, which is never taken back. missing from a progress
-  // saved before there was one, which reads as not yet
+  // whether the course's exam has been passed, which nothing takes back but the visitor starting
+  // the course over. missing from a progress saved before there was one, which reads as not yet
   finished?: boolean;
 }
 

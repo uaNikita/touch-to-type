@@ -432,7 +432,37 @@
     "tabs": {
       "keypad": "Tastatur",
       "text": "Text",
-      "appearance": "Darstellung"
+      "appearance": "Darstellung",
+      "courses": "Kurse"
+    },
+    "courses": {
+      "intro": "Im Lernmodus hat jede Sprache ihren eigenen Kurs, und das Layout, auf dem du tippst, entscheidet, in welchem du gerade bist. Fängst du einen neu an, bleiben die anderen, wo sie sind.",
+      "names": {
+        "english": "Englisch",
+        "russian": "Russisch",
+        "german": "Deutsch"
+      },
+      "current": "Gerade auf deiner Tastatur",
+      "level": "Stufe {{level}} von {{max}}",
+      "finished": "Stufe {{level}} von {{max}} · Prüfung bestanden",
+      "notStarted": "Noch nicht begonnen",
+      "reset": "Neu beginnen",
+      "sure": {
+        "english": "Den Englischkurs neu beginnen?",
+        "russian": "Den Russischkurs neu beginnen?",
+        "german": "Den Deutschkurs neu beginnen?"
+      },
+      "what": "Du gehst zurück auf Stufe 1 und ihre ersten fünf Buchstaben. Die Punkte jedes Buchstabens fangen wieder bei null an, und wenn du die Prüfung bestanden hast, wartet sie am Ende noch einmal auf dich.",
+      "kept": "Deine Statistik bleibt, wie sie ist: Sie hält fest, was du getippt hast, und das ist ja passiert.",
+      "final": "Das lässt sich nicht rückgängig machen.",
+      "confirm": "Neu beginnen",
+      "keep": "Fortschritt behalten",
+      "failed": "Das hat nicht geklappt, also hat sich nichts geändert. Versuch es gleich noch einmal.",
+      "done": {
+        "english": "Der Englischkurs beginnt wieder bei Stufe 1.",
+        "russian": "Der Russischkurs beginnt wieder bei Stufe 1.",
+        "german": "Der Deutschkurs beginnt wieder bei Stufe 1."
+      }
     },
     "sample": "Victor jagt zwölf Boxkämpfer quer über den großen Sylter Deich",
     "on": "An",

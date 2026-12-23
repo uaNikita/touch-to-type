@@ -395,7 +395,37 @@
     "tabs": {
       "keypad": "Keyboard",
       "text": "Typing text",
-      "appearance": "Appearance"
+      "appearance": "Appearance",
+      "courses": "Courses"
+    },
+    "courses": {
+      "intro": "Learn keeps a course for each language, and the layout you type on decides which one you are in. Starting one over leaves the others where they are.",
+      "names": {
+        "english": "English",
+        "russian": "Russian",
+        "german": "German"
+      },
+      "current": "On your keyboard now",
+      "level": "Level {{level}} of {{max}}",
+      "finished": "Level {{level}} of {{max}} · exam passed",
+      "notStarted": "Not started yet",
+      "reset": "Start over",
+      "sure": {
+        "english": "Start the English course over?",
+        "russian": "Start the Russian course over?",
+        "german": "Start the German course over?"
+      },
+      "what": "You go back to level 1 and its first five letters. Every letter’s score starts from nothing again, and if you passed the exam, it waits for you at the end once more.",
+      "kept": "Your statistic stays as it is: it is a record of what you typed, and that still happened.",
+      "final": "This can’t be undone.",
+      "confirm": "Start over",
+      "keep": "Keep my progress",
+      "failed": "That did not go through, so nothing has changed. Try again in a moment.",
+      "done": {
+        "english": "The English course starts again from level 1.",
+        "russian": "The Russian course starts again from level 1.",
+        "german": "The German course starts again from level 1."
+      }
     },
     "sample": "the quick brown fox jumps over the lazy dog",
     "on": "On",

@@ -265,7 +265,9 @@ const English = () => {
         <p>
           <strong>And a level is never taken back.</strong> Scores go down as well as up, which is
           the point of weighting recent lessons — but a letter slipping under 85 only means the
-          next lessons will drill it, not that you lose what you earned. A really good lesson can
+          next lessons will drill it, not that you lose what you earned. The one way back to level
+          1 is yours to take: <em>Start over</em>, on the{' '}
+          <Link to="/options/courses">Courses</Link> tab of Options. A really good lesson can
           even open more than one letter at once. Either way, a card shows you what opened: the
           letter, the finger that reaches it, and a few of the words it brings.
         </p>

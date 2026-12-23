@@ -1,6 +1,6 @@
 ---
 name: visitor-settings
-description: What a visitor can set and how each control behaves — the two /options tabs and what lives on each, ContextualSettings (the gear beside the line and the board) and why Escape closes it while an outside click does not, the whitespace pair, the four caret shapes and the smooth-movement mode, and the synthesised keystroke click. Use whenever you touch app/routes/options/, components/ContextualSettings, LineSettings, KeypadSettings, Segmented, Setting, utils/keySound.ts, the caret, or any user_settings field a control writes.
+description: What a visitor can set and how each control behaves — the /options tabs and what lives on each (the fourth, courses, is where a course starts over), ContextualSettings (the gear beside the line and the board) and why Escape closes it while an outside click does not, the whitespace pair, the four caret shapes and the smooth-movement mode, and the synthesised keystroke click. Use whenever you touch app/routes/options/, components/ContextualSettings, LineSettings, KeypadSettings, Segmented, Setting, utils/keySound.ts, the caret, or any user_settings field a control writes.
 ---
 
 # Settings
@@ -10,7 +10,7 @@ How things are *drawn* is the `styling` skill; where a setting is stored and val
 skill. What follows is the controls themselves. When a rule here and `CLAUDE.md` disagree, say so
 rather than guessing — one of the two is stale.
 
-**`/options` has three tabs, one per thing there is to set.** `/options/keypad` is the keyboard —
+**`/options` has three tabs for the three things there are to set, and a fourth (below).** `/options/keypad` is the keyboard —
 the layout (`keyboard`) and how much the drawing of it gives away (`design` · `labels` ·
 `fingerColours` · `nextKey` · `sound`); `/options/text` is the line (`font` · `weight` ·
 `whitespace` + `whitespaceMark` · `caret` · `caretMovement`) **and the metronome**, which is
@@ -22,6 +22,12 @@ The first two pages end in the real component reading the real store, so a setti
 rather than described; the third needs no preview, because the page is one, and each palette's
 swatch is drawn in that palette by carrying the attributes `<html>` does — the `styling` skill
 says how.
+
+**`/options/courses` is the fourth tab, and it sets nothing.** It lists every course, how far
+along it is, and *Start over* behind a confirming `Modal` — `processResetCourse` in the learn
+module, `DELETE /api/learn/:language` for an account. It is the one place a level goes down, and
+it is a tab rather than a link beside the lesson on purpose: a stray click there would cost weeks.
+The `learn-and-practice` skill has what a reset takes and what it leaves.
 
 **`nextKey` is on or off, and on does not mean always lit.** A key the visitor already knows —
 `isKnown` in `constants/learn.ts`: every unit it asks for at the threshold, and the space — waits
