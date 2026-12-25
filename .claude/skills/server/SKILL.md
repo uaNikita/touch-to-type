@@ -29,7 +29,7 @@ are commented in the file.
 touches is on vite's side of the line: `trust proxy` → **`X-Request-Id`** →
 `alertOnServerError` → `GET /health` → **better-auth** →
 `express.json` → `express.urlencoded` → the cookies (`parseCookie`) → `X-Robots-Tag` → `server/controllers` →
-the react-router request handler → `server/errors.mts`. Express 5 ships body-parser as
+the 301 to a path's one spelling → the react-router request handler → `server/errors.mts`. Express 5 ships body-parser as
 `express.json`/`express.urlencoded`; don't add the standalone dependency back.
 
 **The request id is first of everything**, so that better-auth's own requests carry one too. An

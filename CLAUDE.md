@@ -473,6 +473,10 @@ is `public/og.png`, one for every page, and **it is drawn from `scripts/og-image
 in the site's own face and light-theme tokens, rendered to png by a headless browser with the
 command written at its top. Change the card there and re-render; never edit the png.
 
+**A page has one address.** The router matches regardless of case and of a trailing slash, so
+`server/app.mts` answers a path with either by a 301 to its lowercase, slashless spelling — the
+only one a `canonical` then ever names.
+
 **A route-by-route check is the only thing that catches an SSR regression**, since nothing
 renders in the test suite. Worth scripting each time: walk every url and record its status, its
 `<title>`, whether anything hoistable leaked inside `#root`, and the `X-Robots-Tag` — then diff

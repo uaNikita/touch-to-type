@@ -29,10 +29,19 @@ import {
 
 const allowIndexing = getConfig('allowIndexing');
 
-// closed for good regardless of the switch: personal pages, a url that carries a
-// verification token, and the error page itself — in every locale, whose prefix comes first
+// closed for good regardless of the switch: personal pages, the forms an account is opened
+// with (nobody searches for a sign-in form), a url that carries a verification token, and the
+// error page itself — in every locale, whose prefix comes first
 const prefixes = LOCALES.filter(locale => locale !== DEFAULT_LOCALE).join('|');
-const neverIndexed = new RegExp(`^/(?:(?:${prefixes})/)?(settings|statistic|options|verify|404)(/|$)`);
+const neverIndexed = new RegExp(
+  `^/(?:(?:${prefixes})/)?(settings|statistic|options|authorization|race/laps|verify|404)(/|$)`,
+);
+
+// the one spelling of a path: lowercase, with no slash at the end. a percent-escape is kept as it
+// is, since its hex is the byte's spelling rather than the path's
+const canonicalPath = (path: string) => path
+  .replace(/%[\da-f]{2}|[^%]+/gi, part => (part.startsWith('%') ? part : part.toLowerCase()))
+  .replace(/(.)\/+$/, '$1');
 
 // a proxy or a client may bring its own, and honouring it is what lets one id span a whole
 // hop chain. anything unreasonable is replaced rather than logged and echoed, since this value
@@ -116,9 +125,9 @@ app.use((req, res, next) => {
 });
 
 // robots.txt only asks a crawler not to fetch the page. this asks it not to index it, which
-// is the part that matters when someone else links to it. a 404 anywhere adds the header from
-// the route module instead, since only the router knows a path matched nothing. and a locale the
-// site does not offer yet is closed whole: its pages are still the english ones
+// is the part that matters when someone else links to it. a 404 needs nothing on top, since a
+// crawler does not index an error response. and a locale the site does not offer yet is closed
+// whole: its pages are still the english ones
 app.use((req, res, next) => {
   if (!allowIndexing || neverIndexed.test(req.path) || !OFFERED.includes(localeOf(req.path))) {
     res.set('X-Robots-Tag', 'noindex, nofollow');
@@ -128,6 +137,25 @@ app.use((req, res, next) => {
 });
 
 app.use(controllers);
+
+// one address per page. the router matches regardless of case and of a slash at the end, so
+// /Practice and /practice/ each answered 200 with a canonical naming itself — a second copy for
+// a search engine to split the page with. here rather than ahead of the api, which ends in a
+// 404 of its own, so nothing but a page reaches it. a path opening on two slashes is left
+// alone: redirected, `//host` would be a link off the site
+app.use((req, res, next) => {
+  const path = canonicalPath(req.path);
+  const movable = ['GET', 'HEAD'].includes(req.method) && !/^\/[/\\]/.test(req.path);
+
+  if (movable && path !== req.path) {
+    const query = req.originalUrl.indexOf('?');
+
+    res.redirect(301, path + (query === -1 ? '' : req.originalUrl.slice(query)));
+  }
+  else {
+    next();
+  }
+});
 
 // everything the api did not answer, which is every page — the route modules own the html,
 // /robots.txt and the response status of a url that matches nothing
