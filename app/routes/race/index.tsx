@@ -10,7 +10,6 @@ import { RACE_LANGUAGE } from 'constants/race';
 import { useActions, useSelector } from 'store/react';
 import type { StoreActions } from 'store/types';
 
-import Loader from 'components/Loader';
 import Button from 'components/Button';
 
 import Keypad from 'components/Keypad';
@@ -20,6 +19,7 @@ import Metronome from 'components/TypingActions/Metronome';
 import TypingText from 'components/TypingText';
 
 import Lanes from './Lanes';
+import Pending from './Pending';
 import Results from './Results';
 import raceRefusal from './refusal';
 import useQuickStart from './useQuickStart';
@@ -496,7 +496,7 @@ class Track extends Component<TrackProps, TrackState> {
     }
 
     if (!status) {
-      return <Loader className={styles.loader} />;
+      return <Pending />;
     }
 
     const finished = status === 'endend';
@@ -661,7 +661,7 @@ const Race = () => {
     );
   }
 
-  return <Loader className={styles.loader} />;
+  return <Pending />;
 };
 
 export default Race;

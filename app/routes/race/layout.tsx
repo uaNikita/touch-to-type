@@ -6,11 +6,10 @@ import * as _ from 'lodash-es';
 
 import { pageMeta } from 'constants/meta';
 import { useRaceActions, useSelector } from 'store/react';
-import Loader from 'components/Loader';
+
+import Pending from './Pending';
 
 import type { Route } from './+types/layout';
-
-import styles from './races.module.scss';
 
 // the whole mode sits under this — the socket has to be open before anything below it can
 // render, and whether the visitor is already in a race is the first thing it asks
@@ -77,7 +76,7 @@ const RaceLayout = () => {
   // undefined is "not asked yet", where null is "no race" — the page below has to tell them
   // apart, since one of them means ask for one
   if (_.isUndefined(activeRace)) {
-    return <Loader className={styles.loader} />;
+    return <Pending />;
   }
 
   // no redirect: the race has no url of its own, and /race renders whichever race they are in

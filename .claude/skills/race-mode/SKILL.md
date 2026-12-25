@@ -14,8 +14,9 @@ memory**, so a restart takes any race in progress with it
 and the mode cannot span two processes. `store.mts` is the seam that closes it.
 
 **Race is a layout over one page and one url.** `routes/race/layout.tsx` opens the `/races`
-connection, puts it in the store, asks whether the visitor is already racing and holds a `Loader`
-until that resolves — `undefined` is "not asked yet" and `null` is "no race", and the page below
+connection, puts it in the store, asks whether the visitor is already racing and holds `Pending`
+— the mode's name over a loader, which the page draws for its own waits too, and all the server
+can render of the mode — until that resolves — `undefined` is "not asked yet" and `null` is "no race", and the page below
 needs to tell them apart because one of them means ask for one.
 
 **The connection lives exactly as long as that layout, and closing it is load-bearing.** It used

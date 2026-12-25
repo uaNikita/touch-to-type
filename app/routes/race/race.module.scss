@@ -1,12 +1,6 @@
 // the whole mode is one page and one stylesheet: asking for a race, waiting in it, running it
-// and reading what it came to are states rather than screens.
-
-// the wait — both of them. asking the server for a room, and the socket resolving before that.
-// the same shape as the layout's, so arriving at /race is one loader rather than two
-.loader {
-  min-height: 300px;
-  position: relative;
-}
+// and reading what it came to are states rather than screens. the wait before all of them is
+// Pending's, since the layout draws it too.
 
 // the same column the mode's name stands in, so a message lines up under it
 .refused {
