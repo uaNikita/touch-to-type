@@ -1,12 +1,21 @@
+// two to a row while both controls fit in half of it, and a setting alone on its row when its
+// control is wider than half. the russian and german labels run up to half as long again as the
+// english — the keyboard's four designs are 572px in russian — and a control squeezed into half
+// a row broke every label on it over two lines
 .grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--tt-space-4) var(--tt-space-5);
 }
 
 // the row stacks its three parts and stays narrow, so a page of them can be laid out in
 // however many columns the page has room for — see the options pages' own stylesheet
 .root {
+  // half the row, less half the gap between the two; alone on a row it grows to the whole of it
+  flex: 1 1 calc(50% - var(--tt-space-5) / 2);
+  // never narrower than its control, unless the row itself is — then the control breaks its
+  // options into rows instead (components/Segmented)
+  min-width: fit-content;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -14,7 +23,7 @@
 }
 
 .wide {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
 }
 
 .title {
@@ -22,7 +31,11 @@
   color: var(--tt-ink);
 }
 
+// no width of its own: the hint wraps to whatever the control leaves it, rather than a long
+// sentence being what decides how wide the setting is
 .hint {
+  width: 0;
+  min-width: 100%;
   font-size: var(--tt-text-xs);
   line-height: 1.5;
   color: var(--tt-chrome);
