@@ -151,7 +151,7 @@ const KeyPad = ({ settings = true, blank = false }: KeypadProps) => {
   });
 
   return (
-    <div className={styles.column}>
+    <div className={classNames(styles.column, { [styles.geared]: settings })}>
       {settings && (
         <ContextualSettings title={t('surface.keypadSettings')} onToggle={setSettingsOpen}>
           <KeypadSettings />

@@ -1,3 +1,5 @@
+@use 'sass:math';
+
 // the on-screen keyboard, in four treatments over one geometry. the board itself — which key
 // is where and how wide it is — is the same in all four, because it is the layout the visitor
 // is actually typing on; what changes is how a key is painted and how much it gives away.
@@ -19,9 +21,21 @@
 // page — see components/ContextualSettings
 .column {
   position: relative;
-  width: 840px;
-  max-width: 100%;
+  // the board's width, and never more than the room it is given. a percentage inside the width
+  // rather than a max-width, because then the 840px is not the column's claim on a parent that
+  // sizes to its content — the options page and /help both do, and a board claiming 840 there
+  // pushed the whole page sideways
+  width: min(840px, 100%);
   margin: 0 auto;
+  // what the board measures itself against, below
+  container-type: inline-size;
+}
+
+// the gear stands outside the board on the right, 14px off and 44px wide (see
+// components/ContextualSettings), so a board that carries one leaves that much room on both
+// sides — on one alone the board would sit off-centre
+.geared {
+  width: min(840px, 100% - 116px);
 }
 
 // relative for the hands, which are drawn against the board's own corner — see ./Hands
@@ -34,6 +48,22 @@
   // no top margin: whatever is above the keyboard carries the gap, and every mode uses the
   // same one — see app/components/TypingText
   margin: 0 auto;
+}
+
+// a column narrower than the board — a narrow window, or a page that gives the board less than
+// the whole width, as Options and /help do — draws the whole board smaller rather than letting it
+// run out of the column and push the page sideways. `zoom` rather than a transform, because it
+// scales the layout as well as the paint, so the board takes only the room it is drawn in. in
+// steps 50px apart, each at the scale that fits the narrowest column it covers: nothing turns a
+// width into a scale continuously in every browser yet
+@for $step from 1 through 10 {
+  $narrowest: 840 - 50 * $step;
+
+  @container (max-width: #{$narrowest + 49.98}px) {
+    .root {
+      zoom: math.div(math.floor(math.div($narrowest, 840) * 100), 100);
+    }
+  }
 }
 
 // deliberately not nested under `.root`: every treatment below paints the key through one

@@ -211,8 +211,11 @@ Three rules the design turns on, and each of them is why a token exists rather t
 
 The keyboard (`keypad.module.scss`) is **outside the size system and inside the colour one** — its
 px sizes are kept as drawn, because it is a drawing of a physical board rather than a piece of
-text and has no business growing with a font setting. Its colours are tokens like everything
-else. That split matters for **`classic`**, the treatment that is that keyboard: `user.keypad.design`
+text and has no business growing with a font setting. **It does shrink, whole, to fit its
+column**: the board is 840px, and in a narrower column (a narrow window, the options page, /help)
+a container query sets `zoom` on it in 50px steps — zoom rather than a transform, so the board
+takes only the room it is drawn in, and the hands scale with it. Its colours are tokens like
+everything else. That split matters for **`classic`**, the treatment that is that keyboard: `user.keypad.design`
 picks between it and the design's three, and all four follow the theme now. Classic's own set is
 **`--tt-cap-*`**, and what is its own there is the *cap* rather than the colours on it: each one is
 a two-stop gradient rather than a wash, because it draws an *object* — a lit corner, a face
