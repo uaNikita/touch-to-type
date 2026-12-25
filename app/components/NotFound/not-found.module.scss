@@ -24,3 +24,17 @@
 .title {
   margin-bottom: 4px;
 }
+
+// a phone has no room for the two halves side by side: the status took half the width at a size
+// wider than that half, and ran under the heading beside it
+@media (max-width: 47.99rem) {
+  .root {
+    flex-direction: column;
+    margin: calc(var(--tt-space-6) * 2) 0;
+  }
+
+  .status {
+    width: auto;
+    text-align: left;
+  }
+}
