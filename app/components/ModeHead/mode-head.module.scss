@@ -57,3 +57,9 @@
   color: var(--tt-chrome);
   text-wrap: pretty;
 }
+
+// the link moves to the next line whole rather than leaving half of itself at the end of this one
+// — "как / это устроено" read as two links
+.sub > a {
+  white-space: nowrap;
+}
