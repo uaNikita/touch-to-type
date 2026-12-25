@@ -1,3 +1,5 @@
+@use '../../../static/styles/keyboardless' as *;
+
 .logo {
   display: inline-flex;
   align-items: center;
@@ -21,4 +23,30 @@
   font-weight: 600;
   font-size: var(--tt-text-lg);
   letter-spacing: -0.02em;
+  // the name is one thing: squeezed, it broke into three words on three lines
+  white-space: nowrap;
+}
+
+// in the header of a window this narrow the mark stands for the name, which stays for a screen
+// reader. the row is never narrower than the 770px components/_layout.scss holds the page to, and
+// in russian it needs about 785px with the word in it (see components/Header)
+@media (max-width: 49.99rem) {
+  .shrinks .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+// a phone's header is the logo alone, so there the word comes back
+@include keyboardless {
+  .shrinks .word {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
 }

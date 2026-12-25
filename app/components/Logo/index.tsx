@@ -1,3 +1,4 @@
+import classNames from 'classnames';
 import { useLocation } from 'react-router';
 
 import Link from '../Link';
@@ -26,11 +27,17 @@ const Mark = () => (
   </svg>
 );
 
+interface LogoProps {
+  // the header's logo gives up its word in a narrow window, so the row it shares still fits
+  shrinks?: boolean;
+}
+
 // the home page's own logo is not a link to the home page — it was a span there before and
 // still is. what changed is that the wordmark makes it read as a title rather than as a
 // dead icon
-const Logo = () => {
+const Logo = ({ shrinks = false }: LogoProps) => {
   const { pathname } = useLocation();
+  const className = classNames(styles.logo, { [styles.shrinks]: shrinks });
 
   const content = (
     <>
@@ -41,8 +48,8 @@ const Logo = () => {
   );
 
   return barePath(pathname) === '/'
-    ? <span className={styles.logo}>{content}</span>
-    : <Link className={styles.logo} to="/">{content}</Link>;
+    ? <span className={className}>{content}</span>
+    : <Link className={className} to="/">{content}</Link>;
 };
 
 export default Logo;

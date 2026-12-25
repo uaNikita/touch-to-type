@@ -30,7 +30,7 @@ const Header = () => {
 
   return (
     <header className={styles.root}>
-      <Logo />
+      <Logo shrinks />
 
       <nav className={styles.sections}>
         {items}
@@ -38,7 +38,10 @@ const Header = () => {
 
       <span className={styles.spacer} />
 
-      <ThemeSwitch />
+      {/* a wrapper so the stylesheet can take the switch out of a narrow row */}
+      <div className={styles.theme}>
+        <ThemeSwitch />
+      </div>
 
       {/* the gear carries no label in the row — its name is there for a screen reader alone */}
       <NavLink

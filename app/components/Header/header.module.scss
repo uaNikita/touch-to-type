@@ -14,6 +14,11 @@
   gap: 26px;
   margin-bottom: 32px;
   border-bottom: 1px solid var(--tt-rule);
+  // nothing in the row gives way by squeezing — a squeezed name or label breaks onto a second
+  // line. what gives way is decided below, a piece at a time, as the window narrows
+  > * {
+    flex-shrink: 0;
+  }
 }
 
 // stretched to the row rather than centred in it, so that the gold underline on the current
@@ -26,8 +31,9 @@
   gap: 22px;
 }
 
-.spacer {
-  flex: 1;
+// the one thing in the row that does give way, which the rule above would otherwise take from it
+.root > .spacer {
+  flex: 1 1 0;
 }
 
 // the active section is marked by a gold underline and by the ink it is set in — and by being
@@ -39,6 +45,7 @@
   padding: 0 2px;
   border-bottom: 2px solid transparent;
   font-size: var(--tt-text-sm);
+  white-space: nowrap;
   text-decoration: none;
   color: var(--tt-chrome);
   &:hover {
@@ -69,6 +76,28 @@
     color: var(--tt-ink);
     background-color: var(--tt-surface);
     cursor: default;
+  }
+}
+
+.theme {
+  display: flex;
+}
+
+// a window narrower than the whole row. it is the translations that decide where: the row wants
+// about 955px of window in russian, 912 in german and 861 in english. the theme switch goes
+// first, since Options → Appearance has it too, and the gaps close up; that holds down to 800px
+// in russian, and below it the logo gives up its word (components/Logo)
+@media (max-width: 64rem) {
+  .root {
+    gap: 16px;
+  }
+
+  .sections {
+    gap: 14px;
+  }
+
+  .theme {
+    display: none;
   }
 }
 
