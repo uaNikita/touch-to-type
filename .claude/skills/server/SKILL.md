@@ -1,6 +1,6 @@
 ---
 name: server
-description: How the server half works — the index.mts/app.mts split and the one module graph over a request, the middleware order and why better-auth must be first, the four security headers, the REST routers behind authenticate and rateLimit, the queries and the two schema files, APIError and the log module, nodemailer and the email templates, and the config package. Use whenever you touch anything under server/ — app.mts, index.mts, controllers/, queries/, schema.mts, authSchema.mts, auth.mts, errors.mts, email-templates/, config/, migrations/ — or a route loader that imports from server/, or when a request 401s, 429s, 500s or stalls.
+description: How the server half works — the index.mts/app.mts split and the one module graph over a request, the middleware order and why better-auth must be first, the five security headers and the content security policy's nonce, the monitoring and the browser's error reports, the REST routers behind authenticate and rateLimit, the queries and the two schema files, APIError and the log module, nodemailer and the email templates, and the config package. Use whenever you touch anything under server/ — app.mts, index.mts, controllers/, queries/, schema.mts, authSchema.mts, auth.mts, errors.mts, reports.mts, email-templates/, config/, migrations/ — or app/entry.server.tsx, app/entry.client.tsx, a route loader that imports from server/, a script or a resource the policy refuses, or when a request 401s, 429s, 500s or stalls.
 ---
 
 # Server
@@ -28,8 +28,9 @@ are commented in the file.
 `server/app.mts` is the express app *and the entry of the ssr build*, so everything a request
 touches is on vite's side of the line: `trust proxy` → **`X-Request-Id`** →
 `alertOnServerError` → `GET /health` → **better-auth** →
-`express.json` → `express.urlencoded` → the cookies (`parseCookie`) → `X-Robots-Tag` → `server/controllers` →
-the 301 to a path's one spelling → the react-router request handler → `server/errors.mts`. Express 5 ships body-parser as
+`express.json` → `express.urlencoded` → the cookies (`parseCookie`) → the security headers →
+`X-Robots-Tag` → `server/reports.mts` → `server/controllers` → the 301 to a path's one spelling →
+the react-router request handler → `server/errors.mts`. Express 5 ships body-parser as
 `express.json`/`express.urlencoded`; don't add the standalone dependency back.
 
 **The request id is first of everything**, so that better-auth's own requests carry one too. An
@@ -46,6 +47,20 @@ mounts read-only) under 26 hours old — and sits ahead of better-auth and the b
 a probe has no use for. `server/alerts.mts` mails `monitoring.alertTo` (`ALERT_EMAIL`) about any
 response that *finished* at 500 or more, at most once an hour, with the path but never its query
 string. Both are off while their variable is empty, which is the local state.
+
+**`server/reports.mts` is the browser's half of the same mail**: `POST /api/client-error`, which
+`app/entry.client.tsx` sends when a script throws, a promise is dropped or an error boundary
+catches something, and `POST /api/csp-report`, where the browser itself reports what the policy
+refused. Both are logged and go through `mailBrowserReport` in `alerts.mts` — an hour apart like
+a 500, counted apart from them so one kind cannot hold the other back, and the same report
+mailed once a day, since a browser error that comes back on every page view would otherwise be
+a mail an hour for good. They are ours and **not behind `authenticate`**, since a page breaks
+for an anonymous visitor as readily; so every field is anybody's, checked for its type, cut to
+a length and stripped of its query, and the two share a limiter of 30 a minute **keyed by
+address** — the one thing in the app that reads `req.ip`, which behind Caddy is the visitor's.
+Three kinds of noise stop before the server: a dropped connection (fetchJSON has said so on
+screen), a script from another origin, and the sixth report from one page; a policy report
+about an extension's own script stops at the server.
 
 That is what keeps one module graph over the request, which is what lets a route loader
 `import` from `server/queries/` and reach the same connection pool the api routers use. The
@@ -73,16 +88,36 @@ carry a token. `robots.txt` only asks a crawler not to fetch; the header is what
 of the index when someone links to it from outside. A 404 adds nothing on top: a crawler does not
 index an error response, and a route that also set the header would append a second copy of it.
 
-**Four security headers sit on the middleware above it**, hand-written rather than pulled in with
-`helmet`, because there are four and each is a decision: `nosniff`; `X-Frame-Options: DENY` with
+**Five security headers sit on the middleware above it**, hand-written rather than pulled in with
+`helmet`, because there are five and each is a decision: `nosniff`; `X-Frame-Options: DENY` with
 `frame-ancestors 'none'` beside it, since a typing surface in somebody else's frame is
 clickjacking with every keystroke going to a drill the visitor cannot see; a referrer policy,
-because `/verify` carries a token in its query; and HSTS **only when `req.secure`** — set over
+because `/verify` carries a token in its query; HSTS **only when `req.secure`** — set over
 plain http it is a promise the deployment may not be able to keep, which is a site nobody can
-reach. **There is deliberately no full Content-Security-Policy yet**, and it is the one that
-would actually buy something: the react-router handler emits inline scripts to carry the loader
-data across and the race mode opens a websocket, so it needs an inventory and a route-by-route
-check in a real browser rather than a line in that middleware.
+reach; and the content security policy.
+
+**The policy is built per response around a fresh nonce, and only in the built app** —
+development sends `frame-ancestors 'none'` alone, since vite writes inline scripts and styles of
+its own with no nonce on them. So a violation shows up only under `SERVE_BUILD`, and the way to
+check one is a route-by-route walk in a real browser, listening for `securitypolicyviolation`
+and watching the test server's log for the reports. What it allows, and why each line:
+
+- **scripts: `'self'` and the nonce**, which is the part that buys something — react-router
+  writes the loader data and the module imports into every page as inline scripts, and an
+  injected one carries no nonce. The nonce rides from `app.mts` through the router context
+  (`cspNonce` in `loadContext.mts`) to `app/entry.server.tsx`, which hands it to `<ServerRouter
+  nonce>` — that puts it on `<Scripts>`, `<Links>` and `<ScrollRestoration>` by itself, so
+  `root.tsx` passes none — and to react's own render option for what it streams.
+- **styles: `'self' 'unsafe-inline'`**, deliberately: the server markup carries style
+  attributes — recharts, the slider, the hands over the board — and a nonce cannot reach an
+  attribute. A nonce added to `style-src` would switch `'unsafe-inline'` off and unstyle them.
+- **the race socket's own origin beside `'self'`** in `connect-src`, out of `publicUrl`, because
+  older safari does not count it; **Cloudflare's beacon and its endpoint** only while
+  `analyticsToken` is set, the same condition that renders the beacon and the paragraph on
+  `/privacy`.
+- `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, and a
+  `report-uri` at `server/reports.mts`. No `img-src` or `font-src` of their own: the build
+  inlines no `data:` url, so `default-src 'self'` covers both. Add one when the code asks.
 
 `controllers/index.mts` mounts `notFound` from `errors.mts` under `/api` after the api router,
 because what follows is the react-router handler, and without it an
@@ -163,7 +198,8 @@ REST routers, all under `/api` (`server/controllers/api/index.mts`):
 There is no `/api/text`: the practice catalogue is read through `queries/texts.mts` by a resource route, the way the statistic page's
 loader reads its rows.
 
-**Every one of ours sits behind `controllers/api/authenticate.mts`**, which asks better-auth for
+**Every one of ours sits behind `controllers/api/authenticate.mts`** — but for the two browser
+reports above, which are mounted in `app.mts` rather than here — which asks better-auth for
 the session behind the request and hangs the account on `req.authUser`. Sessions are rows in
 `session`, so authenticating is a lookup rather than a signature check and a logout is a delete.
 `fetchJSON` in `store/slices/fetch.ts` sends the cookie and clears all app data on a 401 —

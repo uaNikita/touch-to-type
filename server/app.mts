@@ -14,6 +14,8 @@ import express from 'express';
 import { createRequestHandler } from '@react-router/express';
 import { RouterContextProvider } from 'react-router';
 
+import type { RouterContext } from 'react-router';
+
 import { alertOnServerError } from './alerts.mts';
 import { auth } from './auth.mts';
 import getConfig from './config.mts';
@@ -21,7 +23,8 @@ import controllers from './controllers/index.mts';
 import setupErrors from './errors.mts';
 import health from './health.mts';
 import hydrateStore from './hydrateStore.mts';
-import preloadedState from './loadContext.mts';
+import { cspNonce, preloadedState } from './loadContext.mts';
+import reports from './reports.mts';
 
 import {
   DEFAULT_LOCALE, LOCALES, OFFERED, localeOf,
@@ -54,8 +57,9 @@ const app = express();
 
 // anything this will ever be deployed behind terminates tls itself, and without this
 // req.secure and req.protocol report the hop rather than the visitor — which would leave
-// the anonymous id cookie unmarked on an https site. nothing here reads req.ip, which is
-// the other thing the header can lie about
+// the anonymous id cookie unmarked on an https site. req.ip is the other thing the header can
+// lie about, and only the browser reports' limiter reads it — behind Caddy, which replaces any
+// x-forwarded-for a client sends, it is the visitor's
 app.set('trust proxy', true);
 
 // first of everything, so that better-auth's own requests carry one too. the id ties the log
@@ -93,23 +97,53 @@ app.use((req, _res, next) => {
   next();
 });
 
+const analytics = Boolean(getConfig('analyticsToken'));
+
+// the race socket's origin, named beside 'self' because older safari does not count a
+// websocket to the page's own host as 'self'
+const socketOrigin = getConfig('publicUrl').replace(/^http/, 'ws');
+
+// what a page may load and run. the nonce is what lets react-router's inline scripts through —
+// the loader data and the module imports it writes into every page — and nothing injected into
+// one, which is the attack the policy is for. styles stay 'unsafe-inline': the server markup
+// carries style attributes (recharts, the slider, the hands over the board), no nonce reaches an
+// attribute, and a style is not a script. the beacon is the one script from elsewhere, and only
+// where /privacy describes it
+const policy = (nonce: string) => [
+  'default-src \'self\'',
+  `script-src 'self' 'nonce-${nonce}'${analytics ? ' https://static.cloudflareinsights.com' : ''}`,
+  'style-src \'self\' \'unsafe-inline\'',
+  ['connect-src \'self\'', socketOrigin, analytics && 'https://cloudflareinsights.com']
+    .filter(Boolean).join(' '),
+  'object-src \'none\'',
+  'base-uri \'none\'',
+  'form-action \'self\'',
+  'frame-ancestors \'none\'',
+  'report-uri /api/csp-report',
+].join('; ');
+
 // the headers every response carries whatever answers it, and the reason each is here rather
-// than left to a `helmet` dependency: there are four of them and each one is a decision.
-//
-// **there is deliberately no Content-Security-Policy yet.** it is the one that would actually
-// buy something, and it is also the one that silently breaks a page when it is wrong — the
-// react-router handler emits inline scripts to carry the loader data across, and the race mode
-// opens a websocket. it needs an inventory and a route-by-route check in a real browser, which
-// is a piece of work rather than a line here.
+// than left to a `helmet` dependency: there are five of them and each one is a decision.
 app.use((req, res, next) => {
   // a stylesheet served as text/plain is a stylesheet a browser may decide is a script
   res.set('X-Content-Type-Options', 'nosniff');
 
   // nothing here belongs in a frame, and the two headers are the same statement to browsers
   // eight years apart. a typing surface inside somebody else's page is clickjacking with extra
-  // steps: every keystroke goes to a drill the visitor cannot see
+  // steps: every keystroke goes to a drill the visitor cannot see. the policy below says it too
   res.set('X-Frame-Options', 'DENY');
-  res.set('Content-Security-Policy', 'frame-ancestors \'none\'');
+
+  // the built app only: in development vite writes inline scripts and styles of its own, with
+  // no nonce on them. a fresh nonce per response, since a guessable one allows anything
+  if (import.meta.env.PROD) {
+    const nonce = crypto.randomBytes(16).toString('base64');
+
+    res.locals.cspNonce = nonce;
+    res.set('Content-Security-Policy', policy(nonce));
+  }
+  else {
+    res.set('Content-Security-Policy', 'frame-ancestors \'none\'');
+  }
 
   // the path is on no referrer that leaves the origin. /verify carries a token in its query
   // and the personal pages are personal — an outbound link from either should not name them
@@ -136,6 +170,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(reports);
 app.use(controllers);
 
 // one address per page. the router matches regardless of case and of a slash at the end, so
@@ -164,9 +199,10 @@ app.all('/{*splat}', createRequestHandler({
 
   // the express request is the only place the session cookie, the anonymous-state cookie and
   // the response that mints a new token all exist at once
-  getLoadContext: (req, res) => new RouterContextProvider(
-    new Map([[preloadedState, () => hydrateStore(req, res)]]),
-  ),
+  getLoadContext: (req, res) => new RouterContextProvider(new Map<RouterContext, unknown>([
+    [preloadedState, () => hydrateStore(req, res)],
+    [cspNonce, res.locals.cspNonce ?? ''],
+  ])),
 }));
 
 // last, so it catches the APIError an api controller handed to next()

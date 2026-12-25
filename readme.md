@@ -224,6 +224,11 @@ Every response of 500 or more is mailed to `ALERT_EMAIL`, at most once an hour, 
 `.env` beside the three `MAIL_*` values and `docker compose up -d` has picked it up. The mail
 names the path, the time and the `docker compose logs` command for the minutes around it.
 
+What breaks in a visitor's browser goes to the same address the same way: a script that threw,
+with its stack (minified, so the message and the page say more than the line numbers), and
+anything the content security policy refused. Each distinct one is mailed once a day at most;
+every one of them is in the log as `browser error` or `content security policy refused`.
+
 ### Opening the site
 
 It is closed to crawlers until `ALLOW_INDEXING=1` is in `.env`. Set `CONTROLLER_NAME` and

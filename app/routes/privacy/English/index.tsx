@@ -64,6 +64,17 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
     </p>
 
     <p>
+      With an account or without, one thing does reach the server, and only when something goes
+      wrong in this browser: a script on the page fails, or the browser refuses to load something
+      the page didn’t ask for. Then it sends what failed, the page’s address without anything
+      after a <code>?</code> in it, and which browser it is. That goes into the server’s log —
+      which keeps about the last 30 megabytes and writes over the oldest — and into a mail to the
+      site’s own inbox, so the bug gets found and fixed. Nothing in it says who you are: the IP
+      address it came from is used only to count how many arrived in the last minute, and is not
+      written down.
+    </p>
+
+    <p>
       Make an account, and the first time you sign in on this browser, what it has kept — your
       settings, each course’s level, whether its exam is passed, and the letter scores — is sent
       to the server and written into the account, and the copy in the browser is cleared. Only

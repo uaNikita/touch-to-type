@@ -9,7 +9,7 @@ import 'static/styles/main.scss';
 // both are read by the loader alone, which react-router strips out of the client build along
 // with whatever only it imported — this is the one route module allowed to reach the server
 import getConfig from '../server/config.mts';
-import preloadedState from '../server/loadContext.mts';
+import { preloadedState } from '../server/loadContext.mts';
 
 import { createAppStore } from 'store';
 import { restoreLetters } from 'store/bootstrap';

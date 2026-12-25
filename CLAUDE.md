@@ -269,15 +269,15 @@ as a value, which would keep the whole namespace.
 
 ### Routes and types
 
-`react-router.config.ts` sets `appDirectory: 'app'`, and `app/` holds three things: `root.tsx`,
-`routes.ts`, and the two directories the tree is split into. `routes/` is where a page *lives* —
-not a re-export pointing at one somewhere else — and its directories are named after the urls
-they answer, so `app/routes.ts` and the tree beside it say the same thing twice on purpose. One
-filename in there is not a url segment: `layout.tsx`, a component around its children, which
-`layout()` adds without a path — a section's submenu and the pages it frames are both that. A
-param directory would be written `$raceId`, react-router's own spelling, though nothing resolves
-it by convention and there is none left in the tree — `app/routes.ts` names every file
-explicitly.
+`react-router.config.ts` sets `appDirectory: 'app'`, and `app/` holds `root.tsx`, `routes.ts`,
+the two entries, and the two directories the tree is split into. `routes/` is where a page
+*lives* — not a re-export pointing at one somewhere else — and its directories are named after
+the urls they answer, so `app/routes.ts` and the tree beside it say the same thing twice on
+purpose. One filename in there is not a url segment: `layout.tsx`, a component around its
+children, which `layout()` adds without a path — a section's submenu and the pages it frames are
+both that. A param directory would be written `$raceId`, react-router's own spelling, though
+nothing resolves it by convention and there is none left in the tree — `app/routes.ts` names
+every file explicitly.
 
 **A route's own parts may not be called `Index`.** Such a directory sits beside its parent's own
 `index.tsx`, Windows resolves `./Index` to that file instead, and the route then imports itself
@@ -424,6 +424,9 @@ more, so moving is a `git clone` somewhere else.
   endpoint queries postgres because nothing else on a first visit does — an anonymous home page
   renders over a dead database. `server/alerts.mts` watches the status a response *finished*
   with rather than the errors thrown, because a loader's error never reaches `errors.mts`.
+  **What breaks in a visitor's browser is mailed the same way** — a script that throws, sent by
+  `app/entry.client.tsx`, and whatever the content security policy refused, sent by the browser
+  itself — through `server/reports.mts`, each the same report once a day at most.
   `readme.md` has the two variables.
 - **Mail goes out on 587.** Cloud hosts block outgoing 25 and 465 against spam, Hetzner among
   them; `server/utils/transporter.mts` says so beside the port.
@@ -633,6 +636,8 @@ not write; those two guards are what says so.
 ```
 app/            The app directory react-router is pointed at.
   root.tsx        The document, the root loader that builds the store, StoreContext.
+  entry.client.tsx  The hydration, and what sends a broken page's error to the server.
+  entry.server.tsx  The render, carrying the content security policy's nonce.
   routes.ts       The url surface, flat.
   routes/         One directory per url, named after it. A page is index.tsx with the
                   framework exports beside it; layout.tsx is the frame. robots-txt.ts,
@@ -670,9 +675,11 @@ scripts/        `npm run fonts` (downloads the faces, writes _fonts.scss),
                 screenshot.mts (which renders either to a png).
 ```
 
-There is no `client/`: react-router's default `entry.client.tsx` does the hydrating, and the css
-imports and store creation sit in `app/root.tsx`. **Adding a custom client or server entry means
-`react-router reveal`**, which writes the defaults out to be edited — don't hand-write one. See
+There is no `client/`: the css imports and store creation sit in `app/root.tsx`. **The two
+entries are react-router's own defaults, written out with `react-router reveal` for one change
+each** — the client reports what breaks in the browser, the server hands the nonce to the render
+— so the rest of each is the default and should stay it; don't hand-write either. A running dev
+server only notices an entry appearing or going on a restart. See
 [Routes and types](#routes-and-types) for why the app directory may not be the repo root.
 
 The `static/` ↔ `public/` split is the rule for every asset: if something is reached through

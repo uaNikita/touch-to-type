@@ -55,6 +55,18 @@ const German = ({ controller, analytics, changed }: PrivacyProps) => (
     </p>
 
     <p>
+      Mit Konto oder ohne erreicht eine Sache den Server doch, und nur, wenn in diesem Browser
+      etwas schiefgeht: Ein Skript auf der Seite scheitert, oder der Browser weigert sich, etwas
+      zu laden, worum die Seite nicht gebeten hat. Dann schickt er, was gescheitert ist, die
+      Adresse der Seite ohne alles hinter einem <code>?</code> und welcher Browser es ist. Das
+      landet im Protokoll des Servers — es behält etwa die letzten 30 Megabyte und überschreibt
+      das Älteste — und in einer Mail an das Postfach der Seite, damit der Fehler gefunden und
+      behoben wird. Nichts davon sagt, wer du bist: Die IP-Adresse, von der die Meldung kam, dient
+      nur dazu, zu zählen, wie viele in der letzten Minute ankamen, und wird nirgends
+      aufgeschrieben.
+    </p>
+
+    <p>
       Legst du ein Konto an und meldest dich zum ersten Mal in diesem Browser an, wird, was er
       gespeichert hat — deine Einstellungen, die Stufe jedes Kurses, ob seine Prüfung bestanden
       ist, und die Punkte der Buchstaben —, an den Server geschickt und ins Konto geschrieben, und
