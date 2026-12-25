@@ -5,27 +5,43 @@
 //
 // the two routes are ours and sit outside `authenticate`, since a page breaks for an anonymous
 // visitor as readily as for anybody. what they take in is anybody's to send, so every field is
-// checked for its type, cut to a length and stripped of a query string, which can carry a token
+// checked for its type and cut to a length, and every address in it — the stack's included — is
+// stripped of its query, which can carry a token
+
+import { BlockList, isIP } from 'node:net';
 
 import express from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 
 import { mailBrowserReport } from './alerts.mts';
+import getConfig from './config.mts';
 import log from './utils/log.mts';
 
-const KINDS = ['error', 'rejection', 'render'];
+import type { Request } from 'express';
+
+// 'hydration' is react redrawing a page whose server markup it could not take over
+const KINDS = ['error', 'rejection', 'render', 'hydration'];
 
 // a policy report about an extension's own script or a page it injected into is the
-// extension's business, and browsers report plenty of them
-const EXTENSION = /^(?:chrome|moz|safari(?:-web)?|ms-browser)-extension:|^webkit-masked-url:/;
+// extension's business, and browsers report plenty of them. CSP level 3 reports any address
+// that is not http(s) as its bare scheme, so the colon is optional
+const EXTENSION = /^(?:chrome|moz|safari(?:-web)?|ms-browser)-extension(?::|$)|^webkit-masked-url:/;
+
+// an element name the browser saw in the page that no part of this app renders, as
+// app/entry.client.tsx lists them
+const ELEMENT = /^[a-z][a-z0-9-]{0,40}$/;
 
 const text = (value: unknown, max: number) => (
   typeof value === 'string' && value ? value.slice(0, max) : undefined
 );
 
-// an address without what follows the path, cut by hand rather than through URL: an extension's
-// address has no origin and would come back as `null/…`. `inline`, `eval` and the like are not
-// addresses and come back as they are
+// every address in a piece of text, without what follows its path. a stack names the page an
+// inline script ran in, `/verify?token=…:1:200`, and a message may quote `location.href`
+const scrub = (value?: string) => value?.replace(/(\w+:\/\/[^\s?#)'"]*)[?#][^\s)'"]*/g, '$1');
+
+// one address, cut by hand rather than through URL: an extension's address has no origin and
+// would come back as `null/…`. `inline`, `eval` and the like are not addresses and come back as
+// they are
 const bare = (value: unknown) => text(value, 500)?.split(/[?#]/)[0].slice(0, 300);
 
 const pathOf = (value: unknown) => {
@@ -44,19 +60,23 @@ const fieldsOf = (body: unknown) => (
 );
 
 export const browserError = (body: unknown, userAgent?: string) => {
-  const { kind, message, stack, page } = fieldsOf(body);
+  const { kind, message, stack, page, foreign } = fieldsOf(body);
 
   if (typeof kind !== 'string' || !KINDS.includes(kind) || !text(message, 1)
     || typeof page !== 'string' || !page.startsWith('/')) {
     return undefined;
   }
 
-  // `error` rather than `message`, which is the log line's own field and would be written over
+  // `error` rather than `message`, which is the log line's own field and would be written over.
+  // the stack is kept short: each report is a log line, and the log is 30 MB in all
   return {
     kind,
-    error: text(message, 500)!,
+    error: scrub(text(message, 500))!,
     page: page.split(/[?#]/)[0].slice(0, 300),
-    stack: text(stack, 4000),
+    stack: scrub(text(stack, 2000)),
+    foreign: Array.isArray(foreign)
+      ? foreign.filter(name => typeof name === 'string' && ELEMENT.test(name)).slice(0, 5)
+      : [],
     browser: text(userAgent, 300),
   };
 };
@@ -65,30 +85,76 @@ export const browserError = (body: unknown, userAgent?: string) => {
 export const policyViolation = (body: unknown, userAgent?: string) => {
   const report = fieldsOf(fieldsOf(body)['csp-report']);
   const directive = text(report['effective-directive'] ?? report['violated-directive'], 100);
-  const blocked = bare(report['blocked-uri']) ?? 'inline';
-  const source = bare(report['source-file']);
+  const raw = text(report['blocked-uri'], 500) ?? 'inline';
+  const source = text(report['source-file'], 500);
 
-  if (!directive || EXTENSION.test(blocked) || (source && EXTENSION.test(source))) {
+  if (!directive || EXTENSION.test(raw) || (source && EXTENSION.test(source))) {
     return undefined;
   }
 
   return {
     directive,
-    blocked,
+    blocked: bare(raw)!,
     page: pathOf(report['document-uri']),
-    source,
+    source: bare(source),
     line: typeof report['line-number'] === 'number' ? report['line-number'] : undefined,
-    sample: text(report['script-sample'], 100),
+    sample: scrub(text(report['script-sample'], 100)),
     browser: text(userAgent, 300),
   };
 };
 
-// a visitor's page sends five at most, so this is a ceiling on somebody filling the log rather
-// than on anybody's page. keyed by address, which behind Caddy is the visitor's own: it replaces
-// any x-forwarded-for a client sends rather than appending to it
-const limiter = rateLimit({
+const { header: clientIpHeader, trustedProxies } = getConfig('clientIp');
+
+const trusted = new BlockList();
+
+for (const proxy of trustedProxies) {
+  const [address, prefix] = proxy.split('/');
+  const family = isIP(address) === 6 ? 'ipv6' : 'ipv4';
+
+  if (prefix) {
+    trusted.addSubnet(address, Number(prefix), family);
+  }
+  else {
+    trusted.addAddress(address, family);
+  }
+}
+
+// the socket gives an ipv4 peer as `::ffff:172.30.0.2`, which a list of ipv4 ranges does not match
+const plain = (address: string) => address.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/, '');
+
+const isTrusted = (address: string) => {
+  const family = isIP(address);
+
+  return family !== 0 && trusted.check(address, family === 6 ? 'ipv6' : 'ipv4');
+};
+
+// the visitor's address by the same two settings better-auth's limiter reads (see auth.mts):
+// the one header the platform sets and overwrites, or the forwarded chain walked from the right
+// past the proxies named as ours. with neither, the peer — behind a proxy that is one bucket for
+// everybody, the same honest fallback better-auth takes. never `req.ip`, which under `trust
+// proxy` is the leftmost address of the chain, and a proxy that appends lets a client write that
+const clientAddress = (request: Request) => {
+  const peer = plain(request.socket.remoteAddress ?? '');
+
+  if (clientIpHeader) {
+    return text(request.get(clientIpHeader), 100) ?? peer;
+  }
+
+  if (!trustedProxies.length) {
+    return peer;
+  }
+
+  const chain = [...(request.get('x-forwarded-for') ?? '').split(','), peer]
+    .map(address => plain(address.trim()))
+    .filter(Boolean);
+
+  return chain.findLast(address => !isTrusted(address)) ?? chain[0];
+};
+
+const limit = (max: number, keyGenerator: (request: Request) => string) => rateLimit({
   windowMs: 60_000,
-  limit: 30,
+  limit: max,
+  keyGenerator,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
 
@@ -97,21 +163,38 @@ const limiter = rateLimit({
     response.status(429).end();
   },
 
-  // `trust proxy` is on in app.mts for the reason above, which is the case this check warns of
-  validate: { trustProxy: false },
+  // both are about keying by `req.ip`, which neither of these does
+  validate: { trustProxy: false, keyGeneratorIpFallback: false },
 });
+
+// a visitor's page sends five at most, so the first is a ceiling on one sender rather than on
+// anybody's page — by address, masked to a /56 for ipv6 as the library does. the second is the
+// whole site's, since enough addresses would otherwise get past the first: at most sixty lines
+// a minute, which takes hours to turn over the log a 500's mail points into
+const perSender = limit(30, request => ipKeyGenerator(clientAddress(request)));
+const perSite = limit(60, () => 'site');
 
 const reports = express.Router();
 
-reports.post('/api/client-error', limiter, (req, res) => {
+reports.post('/api/client-error', perSender, perSite, (req, res) => {
   const report = browserError(req.body, req.get('user-agent'));
 
-  if (report) {
-    log.warn('browser error', report);
+  if (!report) {
+    res.status(400).end();
 
+    return;
+  }
+
+  log.warn('browser error', report);
+
+  // a password manager or a grammar checker puts elements of its own into a form, and a redrawn
+  // page is the price react pays for them rather than a bug of ours: written down, never mailed
+  if (!report.foreign.length) {
+    // the page is part of the key because react's production errors are a number and nothing
+    // else: every hydration failure reads the same, wherever it happened
     mailBrowserReport({
-      key: `error ${report.error}`,
-      subject: `browser error on ${report.page}: ${report.error.slice(0, 80)}`,
+      key: `${report.kind} ${report.page} ${report.error}`,
+      subject: `browser ${report.kind} on ${report.page}: ${report.error.slice(0, 80)}`,
       lines: [
         report.error,
         '',
@@ -123,31 +206,37 @@ reports.post('/api/client-error', limiter, (req, res) => {
     });
   }
 
-  res.status(report ? 204 : 400).end();
+  res.status(204).end();
 });
 
 // a browser sends these under its own content type, which the json parser in app.mts skips
-reports.post('/api/csp-report', limiter, express.json({ type: 'application/csp-report' }), (req, res) => {
-  const report = policyViolation(req.body, req.get('user-agent'));
+reports.post(
+  '/api/csp-report',
+  perSender,
+  perSite,
+  express.json({ type: 'application/csp-report' }),
+  (req, res) => {
+    const report = policyViolation(req.body, req.get('user-agent'));
 
-  if (report) {
-    log.warn('content security policy refused', report);
+    if (report) {
+      log.warn('content security policy refused', report);
 
-    mailBrowserReport({
-      key: `policy ${report.directive} ${report.blocked}`,
-      subject: `${report.directive} refused ${report.blocked} on ${report.page ?? 'a page'}`,
-      lines: [
-        `The content security policy refused ${report.blocked} under ${report.directive}.`,
-        '',
-        `page: ${report.page ?? 'unknown'}`,
-        ...report.source ? [`from: ${report.source}${report.line ? `:${report.line}` : ''}`] : [],
-        ...report.sample ? [`sample: ${report.sample}`] : [],
-        `browser: ${report.browser ?? 'unknown'}`,
-      ],
-    });
-  }
+      mailBrowserReport({
+        key: `policy ${report.directive} ${report.blocked}`,
+        subject: `${report.directive} refused ${report.blocked} on ${report.page ?? 'a page'}`,
+        lines: [
+          `The content security policy refused ${report.blocked} under ${report.directive}.`,
+          '',
+          `page: ${report.page ?? 'unknown'}`,
+          ...report.source ? [`from: ${report.source}${report.line ? `:${report.line}` : ''}`] : [],
+          ...report.sample ? [`sample: ${report.sample}`] : [],
+          `browser: ${report.browser ?? 'unknown'}`,
+        ],
+      });
+    }
 
-  res.status(204).end();
-});
+    res.status(204).end();
+  },
+);
 
 export default reports;

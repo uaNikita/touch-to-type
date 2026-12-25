@@ -46,21 +46,41 @@ of the disk free, and a dump in `monitoring.backupsDir` (`BACKUPS_DIR`, which `c
 mounts read-only) under 26 hours old — and sits ahead of better-auth and the body parsers, which
 a probe has no use for. `server/alerts.mts` mails `monitoring.alertTo` (`ALERT_EMAIL`) about any
 response that *finished* at 500 or more, at most once an hour, with the path but never its query
-string. Both are off while their variable is empty, which is the local state.
+string. **What comes in during that hour is named in a summary that goes out when it is up** —
+on a timer, rather than riding on the next report, which may never come; and by subject rather
+than as a count, so a report somebody sends to take the hour cannot hide the ones behind it.
+Both are off while their variable is empty, which is the local state.
 
 **`server/reports.mts` is the browser's half of the same mail**: `POST /api/client-error`, which
-`app/entry.client.tsx` sends when a script throws, a promise is dropped or an error boundary
-catches something, and `POST /api/csp-report`, where the browser itself reports what the policy
-refused. Both are logged and go through `mailBrowserReport` in `alerts.mts` — an hour apart like
-a 500, counted apart from them so one kind cannot hold the other back, and the same report
-mailed once a day, since a browser error that comes back on every page view would otherwise be
-a mail an hour for good. They are ours and **not behind `authenticate`**, since a page breaks
-for an anonymous visitor as readily; so every field is anybody's, checked for its type, cut to
-a length and stripped of its query, and the two share a limiter of 30 a minute **keyed by
-address** — the one thing in the app that reads `req.ip`, which behind Caddy is the visitor's.
+`app/entry.client.tsx` sends when a script throws, a promise is dropped, an error boundary
+catches something or react redraws a page it could not hydrate, and `POST /api/csp-report`,
+where the browser itself reports what the policy refused. Both are logged and go through
+`mailBrowserReport` in `alerts.mts` — an hour apart like a 500, counted apart from them so one
+kind cannot hold the other back, and the same report mailed once a day, since a browser error
+that comes back on every page view would otherwise be a mail an hour for good. **The page is
+part of what makes a report the same**: react's production errors are a number and nothing else,
+so every hydration failure reads alike wherever it happened.
+
+**A hydration failure is usually an extension's, and is then logged and never mailed.** A
+password manager puts elements of its own into a form — Keeper's `<keeper-lock>` beside the
+email field, found on the sign-in page — and if it gets there before react, react meets markup
+it did not render and redraws the page. Nothing breaks for the visitor and nothing here can stop
+it, so the browser looks for elements no part of this app renders (any custom element, and
+LastPass's container) in the page as it arrived and again two seconds after the redraw, by
+which time the extension has put its own back, and sends their names along.
+
+They are ours and **not behind `authenticate`**, since a page breaks for an anonymous visitor as
+readily, so every field is anybody's: checked for its type, cut to a length, and every address
+in it — the stack's included, which names the page an inline script ran in — stripped of its
+query. Two limiters stand in front: **30 a minute per sender**, whose address is worked out the
+way better-auth works out its own (`clientIp`: the header, or the chain walked from the right
+past `TRUSTED_PROXIES`) and never read off `req.ip`, which under `trust proxy` is the leftmost
+address and so the client's to write; and **60 a minute for the whole site**, since enough
+addresses would get past the first — that keeps the 30 MB log a 500's mail points into from
+turning over in less than hours, at the price of real reports refused while somebody floods it.
 Three kinds of noise stop before the server: a dropped connection (fetchJSON has said so on
 screen), a script from another origin, and the sixth report from one page; a policy report
-about an extension's own script stops at the server.
+about an extension's own script stops at the server, under either way a browser spells it.
 
 That is what keeps one module graph over the request, which is what lets a route loader
 `import` from `server/queries/` and reach the same connection pool the api routers use. The

@@ -58,7 +58,9 @@ const German = ({ controller, analytics, changed }: PrivacyProps) => (
       Mit Konto oder ohne erreicht eine Sache den Server doch, und nur, wenn in diesem Browser
       etwas schiefgeht: Ein Skript auf der Seite scheitert, oder der Browser weigert sich, etwas
       zu laden, worum die Seite nicht gebeten hat. Dann schickt er, was gescheitert ist, die
-      Adresse der Seite ohne alles hinter einem <code>?</code> und welcher Browser es ist. Das
+      Adresse der Seite ohne alles hinter einem <code>?</code> und welcher Browser es ist — und,
+      falls eine Browsererweiterung eigene Elemente in die Seite gesetzt hat, deren Namen: So
+      lässt sich das Werk eines Passwortmanagers von unserem unterscheiden. Das
       landet im Protokoll des Servers — es behält etwa die letzten 30 Megabyte und überschreibt
       das Älteste — und in einer Mail an das Postfach der Seite, damit der Fehler gefunden und
       behoben wird. Nichts davon sagt, wer du bist: Die IP-Adresse, von der die Meldung kam, dient

@@ -426,7 +426,8 @@ more, so moving is a `git clone` somewhere else.
   with rather than the errors thrown, because a loader's error never reaches `errors.mts`.
   **What breaks in a visitor's browser is mailed the same way** — a script that throws, sent by
   `app/entry.client.tsx`, and whatever the content security policy refused, sent by the browser
-  itself — through `server/reports.mts`, each the same report once a day at most.
+  itself — through `server/reports.mts`, each the same report once a day at most, and a
+  hydration failure an extension's elements caused not at all.
   `readme.md` has the two variables.
 - **Mail goes out on 587.** Cloud hosts block outgoing 25 and 465 against spam, Hetzner among
   them; `server/utils/transporter.mts` says so beside the port.

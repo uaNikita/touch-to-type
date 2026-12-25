@@ -67,7 +67,9 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
       With an account or without, one thing does reach the server, and only when something goes
       wrong in this browser: a script on the page fails, or the browser refuses to load something
       the page didn’t ask for. Then it sends what failed, the page’s address without anything
-      after a <code>?</code> in it, and which browser it is. That goes into the server’s log —
+      after a <code>?</code> in it, and which browser it is — and, if a browser extension has put
+      elements of its own into the page, their names, which is how a password manager’s doing is
+      told apart from ours. That goes into the server’s log —
       which keeps about the last 30 megabytes and writes over the oldest — and into a mail to the
       site’s own inbox, so the bug gets found and fixed. Nothing in it says who you are: the IP
       address it came from is used only to count how many arrived in the last minute, and is not
