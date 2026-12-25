@@ -1,0 +1,47 @@
+<!doctype html>
+<!--
+  the source of the two square icons in public/, the mark components/Logo draws on the light
+  theme's ground. it fills whatever window it is opened in, so one page draws both — from the
+  repository root:
+
+    msedge --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=96,96
+      --screenshot=public/favicon.png scripts/icon.html
+    msedge --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=180,180
+      --screenshot=public/apple-touch-icon.png scripts/icon.html
+
+  (the same caveats as scripts/og-image.html: an absolute file:// url, and --user-data-dir with
+  the browser already open.) favicon.png is what a search result and /favicon.ico show, 96 being
+  a multiple of the 48 google asks for; apple-touch-icon.png is a phone's home screen and the
+  logo constants/meta.ts names. both have a ground, since either may be drawn on dark. a tab gets
+  public/favicon.svg instead, which follows the system's theme and so needs none.
+
+  the colours are the light theme's, copied from static/styles/_tokens.scss
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>icon</title>
+<style>
+  * { margin: 0; }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #f3f2f2;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <rect x="18" y="18" width="64" height="64" rx="14" fill="none" stroke="#b68235" stroke-width="8" />
+    <rect x="46" y="34" width="8" height="32" rx="4" fill="#201f1d" />
+  </svg>
+</body>
+</html>

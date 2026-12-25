@@ -1,20 +1,18 @@
 <!doctype html>
 <!--
-  the source of public/og.png, the card a link to the site unfurls into. it is a page rather than
-  a design file so that it is drawn in the site's own face and its own tokens, and redrawn with
-  one command from the repository root:
+  the source of public/og-<locale>.png, the card a link to the site unfurls into — one per
+  language, so a link to /ru unfurls in russian. it is a page rather than a design file so that
+  it is drawn in the site's own face and its own tokens, and redrawn from the repository root
+  with one command per language:
 
-    msedge --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630
-      --virtual-time-budget=3000 --screenshot=public/og.png scripts/og-image.html
-
-  (chrome takes the same flags; the path to the html has to be absolute, as a file:// url. with
-  the browser already open, add --user-data-dir=<an empty folder> as well — otherwise the
-  command hands itself to the running browser and writes nothing.)
+    node scripts/screenshot.mts "scripts/og-image.html?lang=ru" 1200x630 public/og-ru.png
 
   the colours are the light theme's, copied from static/styles/_tokens.scss — a card is one
-  picture and cannot follow a theme. the five caps are the letters Learn opens with
-  (LETTER_ORDER's first INITIAL_LETTERS in constants/learn.ts), each in its finger's ink.
-  1200×630 is what every unfurler crops to, and constants/meta.ts declares that size
+  picture and cannot follow a theme. the five caps are the letters each language's course opens
+  with (the first INITIAL_LETTERS of its order in constants/learn.ts), each in the ink of the
+  finger that types it on that language's first layout. the heading is the first sentence of
+  `meta.pages.home.description` in the message files, and `meta.imageAlt` says what the card
+  shows. 1200×630 is what every unfurler crops to, and constants/meta.ts declares that size
 -->
 <html lang="en">
 <head>
@@ -27,10 +25,17 @@
     src: url('../static/fonts/inter-latin.woff2') format('woff2');
   }
 
+  @font-face {
+    font-family: 'Inter';
+    font-weight: 400 600;
+    src: url('../static/fonts/inter-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+  }
+
   :root {
     --bg: #f3f2f2;
     --ink: #201f1d;
-    --muted: #7d7979;
+    --muted: #726e6e;
     --gold: #b68235;
     --rule: rgba(32, 31, 29, 0.16);
   }
@@ -96,6 +101,7 @@
 
   .middle { --top: oklch(0.861 0.078 130); --bottom: oklch(0.754 0.078 130); }
   .left-index { --top: oklch(0.861 0.078 48); --bottom: oklch(0.754 0.078 48); }
+  .right-index { --top: oklch(0.861 0.078 88); --bottom: oklch(0.754 0.078 88); }
   .ring { --top: oklch(0.861 0.078 175); --bottom: oklch(0.754 0.078 175); }
   .pinky { --top: oklch(0.861 0.078 222); --bottom: oklch(0.754 0.078 222); }
 
@@ -114,18 +120,48 @@
     Touch to Type
   </div>
 
-  <h1>Learn the keyboard by touch, one letter at a time.</h1>
+  <h1></h1>
 
   <div class="foot">
-    <div class="caps">
-      <span class="cap middle">e</span>
-      <span class="cap left-index">t</span>
-      <span class="cap pinky">a</span>
-      <span class="cap ring">o</span>
-      <span class="cap middle">i</span>
-    </div>
+    <div class="caps"></div>
 
-    <p class="note">Free. No ads, no tracking.</p>
+    <p class="note"></p>
   </div>
+
+  <script>
+    // ?lang= picks the card, and english is the one drawn without it
+    const cards = {
+      en: {
+        heading: 'Learn the keyboard by touch, one letter at a time.',
+        note: 'Free. No ads, no tracking.',
+        caps: [['e', 'middle'], ['t', 'left-index'], ['a', 'pinky'], ['o', 'ring'], ['i', 'middle']],
+      },
+      ru: {
+        heading: 'Освойте клавиатуру вслепую, по одной букве.',
+        note: 'Бесплатно. Без рекламы и слежки.',
+        caps: [['о', 'right-index'], ['е', 'left-index'], ['а', 'left-index'], ['и', 'left-index'], ['н', 'right-index']],
+      },
+      de: {
+        heading: 'Lerne das Zehnfingersystem, Buchstabe für Buchstabe.',
+        note: 'Kostenlos. Ohne Werbung, ohne Tracking.',
+        caps: [['e', 'middle'], ['n', 'right-index'], ['r', 'left-index'], ['i', 'middle'], ['s', 'ring']],
+      },
+    };
+
+    const lang = new URLSearchParams(location.search).get('lang') ?? 'en';
+    const card = cards[lang];
+
+    document.documentElement.lang = lang;
+    document.querySelector('h1').textContent = card.heading;
+    document.querySelector('.note').textContent = card.note;
+
+    for (const [letter, finger] of card.caps) {
+      const cap = document.createElement('span');
+
+      cap.className = `cap ${finger}`;
+      cap.textContent = letter;
+      document.querySelector('.caps').append(cap);
+    }
+  </script>
 </body>
 </html>

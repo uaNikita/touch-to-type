@@ -17,8 +17,6 @@ export type Section = keyof typeof en.meta.pages;
 // are (`INTL` in constants/i18n)
 const OG_LOCALES: Record<Locale, string> = { en: 'en_GB', ru: 'ru_RU', de: 'de_DE' };
 
-// react-router hands `meta` the deepest match that exports one, and does not merge an ancestor's
-// tags into it — so everything every page needs is built here rather than once in root.tsx
 // the generated MetaArgs of every route, widened to the two fields this reads. its `matches` is
 // a tuple whose tail is optional — a route deeper than the one being described may not be there
 interface MetaContext {
@@ -26,6 +24,36 @@ interface MetaContext {
   matches: readonly ({ loaderData?: unknown } | undefined)[];
 }
 
+// who the site is, in the vocabulary search engines read: the name a result is titled with
+// instead of the bare domain, and the picture beside it. it belongs on the home page, and a
+// search engine reads it off the root alone — the copies under the other locales repeat it
+const identity = (origin: string): MetaDescriptor => ({
+  'script:ld+json': {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${origin}/#website`,
+        name: site,
+        url: `${origin}/`,
+        inLanguage: [...OFFERED],
+        publisher: { '@id': `${origin}/#organization` },
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${origin}/#organization`,
+        name: site,
+        url: `${origin}/`,
+        // a logo has to be 112px or more and read on white: the touch icon is both, being drawn
+        // on the page's own ground
+        logo: `${origin}/apple-touch-icon.png`,
+      },
+    ],
+  },
+});
+
+// react-router hands `meta` the deepest match that exports one, and does not merge an ancestor's
+// tags into it — so everything every page needs is built here rather than once in root.tsx
 export const pageMeta = (
   { location, matches }: MetaContext,
   section: Section,
@@ -43,7 +71,7 @@ export const pageMeta = (
   //
   // og:image has to be absolute as well, so it rides on the same condition — and the large
   // card with it, since without a picture `summary_large_image` draws an empty frame. the
-  // picture is public/og.png, one for every page; scripts/og-image.html is what it is drawn from
+  // picture is public/og-<locale>.png, one per language, drawn from scripts/og-image.html
   const { publicUrl } = (matches[0]?.loaderData ?? {}) as { publicUrl?: string };
 
   // the same page in every language the site offers, and which of them to show anybody whose
@@ -72,10 +100,11 @@ export const pageMeta = (
         { tagName: 'link' as const, rel: 'canonical', href: publicUrl + location.pathname },
         ...alternates(publicUrl).map(link => ({ tagName: 'link' as const, rel: 'alternate', ...link })),
         { property: 'og:url', content: publicUrl + location.pathname },
-        { property: 'og:image', content: `${publicUrl}/og.png` },
+        { property: 'og:image', content: `${publicUrl}/og-${locale}.png` },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
         { property: 'og:image:alt', content: t('meta.imageAlt', { site }) },
+        ...(section === 'home' ? [identity(publicUrl)] : []),
       ]
       : []),
   ];

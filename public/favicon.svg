@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 12 76 76">
+  <!-- the mark components/Logo draws, cropped close for a tab. the browser draws a tab, not the
+       page, so it follows the system's theme rather than ours, and the colours are the default
+       palettes' accent and ink copied out of static/styles/_tokens.scss -->
+  <style>
+    .cap { stroke: #b68235; }
+    .caret { fill: #201f1d; }
+
+    @media (prefers-color-scheme: dark) {
+      .cap { stroke: #e1ad66; }
+      .caret { fill: #f3f2f2; }
+    }
+  </style>
+  <rect class="cap" x="18" y="18" width="64" height="64" rx="14" fill="none" stroke-width="8" />
+  <rect class="caret" x="46" y="34" width="8" height="32" rx="4" />
+</svg>

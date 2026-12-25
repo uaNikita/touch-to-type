@@ -116,7 +116,7 @@ constants/   initial state, page copy and meta tags, keyboard layouts, learn voc
 utils/       isomorphic helpers
 static/      SCSS sources — the global sheet and the per-component partials — and fonts/
 scripts/     one-off tooling: fonts.mts, which fetches the three faces
-public/      copied to build/client/ verbatim — images, media, favicon
+public/      copied to build/client/ verbatim — the icons, the link cards, media
 types/       ambient declarations: stylesheets, vite's client types
 ```
 

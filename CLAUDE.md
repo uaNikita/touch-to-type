@@ -460,8 +460,8 @@ Two kinds of head content, and the split is what it always was:
 
 | what | where | why |
 |---|---|---|
-| `charset`, `viewport`, `data-theme` and the two palettes on `<html>` | `app/root.tsx`'s `Layout` | never varies by route |
-| `title`, `description`, `og:*`, `twitter:card`, `canonical`, the `hreflang` alternates | `pageMeta` | per route, and must follow client-side navigation |
+| `charset`, `viewport`, the icons, `data-theme` and the two palettes on `<html>` | `app/root.tsx`'s `Layout` | never varies by route |
+| `title`, `description`, `og:*`, `twitter:card`, `canonical`, the `hreflang` alternates, and on the home page the site's identity as JSON-LD | `pageMeta` | per route, and must follow client-side navigation |
 
 `canonical` and `og:url` are absolute, so `pageMeta` needs the public origin, and it reads it
 out of the **root loader's data** through `matches[0]` — `publicUrl` is a deployment fact, and
@@ -469,9 +469,11 @@ that is how it reaches a function that also runs in the browser. It is empty whe
 is unset in production, and then both tags are left out rather than emitted with an `undefined`
 origin. **`og:image` rides on the same condition**, since it has to be absolute too, and so does
 `twitter:card`'s `summary_large_image`, which without a picture draws an empty frame. The picture
-is `public/og.png`, one for every page, and **it is drawn from `scripts/og-image.html`** — a page
-in the site's own face and light-theme tokens, rendered to png by a headless browser with the
-command written at its top. Change the card there and re-render; never edit the png.
+is `public/og-<locale>.png`, one per language, and **it is drawn from `scripts/og-image.html`** —
+a page in the site's own face and light-theme tokens, rendered to png by `scripts/screenshot.mts`
+with the command written at its top. The icons are the same arrangement, out of
+`scripts/icon.html`. Change the card there and re-render; never edit the png. A new language
+is a card too, or its links unfurl into a 404.
 
 **A page has one address.** The router matches regardless of case and of a trailing slash, so
 `server/app.mts` answers a path with either by a 301 to its lowercase, slashless spelling — the
@@ -658,13 +660,14 @@ constants/      i18n/ (the words on screen, a json per locale), defaultState.ts,
 utils/          Shared helpers, all isomorphic and none holding state: api.ts is the
                 http client, session.ts builds the row a finished run is filed as.
 static/         SCSS sources, and fonts/ — the seven woff2 files, and nothing else.
-public/         Copied to build/client/ verbatim: the favicon, the metronome sample and
-                og.png (the link card), and deliberately no images/.
+public/         Copied to build/client/ verbatim: the icons, the metronome sample and
+                og-<locale>.png (the link cards), and deliberately no images/.
 types/          Ambient declarations: stylesheets, vite's client types, jsx-a11y, and
                 i18next's typed keys.
 scripts/        `npm run fonts` (downloads the faces, writes _fonts.scss),
-                `npm run mail-token` (mints the gmail refresh token), and og-image.html
-                (what public/og.png is rendered from).
+                `npm run mail-token` (mints the gmail refresh token), og-image.html and
+                icon.html (what the link cards and the icons are drawn from), and
+                screenshot.mts (which renders either to a png).
 ```
 
 There is no `client/`: react-router's default `entry.client.tsx` does the hydrating, and the css
@@ -780,7 +783,8 @@ than an exception. English is the source: a key is added there first.
   `_many` `_other` in russian. The test beside it checks the rest against english, so a locale cannot
   ship with a key missing, a stale one kept, or a plural form its language needs left out.
 - **A new language is a json, a line in `resources` and an entry in `LOCALES`** (`utils/locale.ts`),
-  and then its pages; `OFFERED` only once they are written.
+  and then its pages and its link card (`scripts/og-image.html`); `OFFERED` only once they are
+  written.
 
 ### Buttons
 

@@ -70,9 +70,10 @@ const start = async () => {
     }
   }
 
-  // what a browser asks for when a page names no icon, which changes about never
+  // what a crawler or an old browser asks for without reading the page. cached like the rest of
+  // public/: the name carries no hash, so a long cache keeps a new drawing from showing at all
   app.get('/favicon.ico', (_req, res) => {
-    res.sendFile(path.join(import.meta.dirname, '../public/favicon.png'), { maxAge: '1y' });
+    res.sendFile(path.join(import.meta.dirname, '../public/favicon.png'), { maxAge: '1h' });
   });
 
   if (serveBuild) {
