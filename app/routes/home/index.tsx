@@ -89,10 +89,13 @@ const Learn = () => {
 
   return (
     <>
-      {/* no tagline: anything about starting out ("five letters, then one at a time") stops
-          being true at level three, and the row of caps below says the same thing more
-          precisely — how much is open, how much is left, how each letter is going */}
-      <ModeHead mode="learn" aside={<Advice {...adviceAt(tip)} />} />
+      {/* the tagline says what holds at every level — the weakest letters drive the lesson.
+          anything about starting out ("five letters, then one at a time") stops being true at
+          level three, and the row of caps below says that more precisely anyway. it is also
+          the home page's one line of copy a search engine reads above the lesson */}
+      <ModeHead mode="learn" aside={<Advice {...adviceAt(tip)} />}>
+        {t('mode.learn')}
+      </ModeHead>
 
       <Actions statistic={<Metrics />} />
 

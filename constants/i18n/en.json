@@ -30,6 +30,7 @@
   },
   "mode": {
     "how": "how it works",
+    "learn": "Touch typing, drilled where you are weakest",
     "practice": "Real passages, one after another"
   },
   "surface": {
@@ -792,7 +793,7 @@
         "description": "Learn the keyboard by touch, one letter at a time. Each level adds a letter, and every lesson is built out of the ones you are weakest on."
       },
       "help": {
-        "title": "Help — {{site}}",
+        "title": "How the typing tutor works — {{site}}",
         "description": "How the tutor works — what each of the three modes drills, how a level is earned, what you can change while you type, and what the statistics measure."
       },
       "guide": {
@@ -820,11 +821,11 @@
         "description": "Forgotten your password? Enter the address you signed up with and a link to set a new one will be sent to it."
       },
       "practice": {
-        "title": "Practice — {{site}}",
+        "title": "Typing practice on real passages — {{site}}",
         "description": "Real passages, one after another — quotes, things worth knowing, and lines written for this app. Finish one and the next arrives on its own."
       },
       "race": {
-        "title": "Race — {{site}}",
+        "title": "Typing races in real time — {{site}}",
         "description": "Race other typists in real time and see who finishes the text first."
       },
       "laps": {

@@ -30,6 +30,7 @@
   },
   "mode": {
     "how": "so funktioniert’s",
+    "learn": "Zehnfingersystem: geübt an den Buchstaben, die dir am schwersten fallen",
     "practice": "Echte Texte, einer nach dem anderen"
   },
   "surface": {
@@ -829,11 +830,11 @@
         "description": "Lerne das Zehnfingersystem, Buchstabe für Buchstabe. Jede Stufe bringt einen Buchstaben dazu, und jede Lektion ist aus denen gebaut, die dir am schwersten fallen."
       },
       "help": {
-        "title": "Hilfe — {{site}}",
+        "title": "So funktioniert der Tipptrainer — {{site}}",
         "description": "Wie der Trainer funktioniert — was jeder der drei Modi übt, wie man eine Stufe erreicht, was du beim Tippen ändern kannst und was die Statistik misst."
       },
       "guide": {
-        "title": "Wie man tippen lernt — {{site}}",
+        "title": "Wie man das Zehnfingersystem lernt — {{site}}",
         "description": "Was jahrzehntelange Forschung über das Erlernen des Zehnfingersystems sagt: wann man hinschauen darf, wie lange man üben sollte, warum Pausen helfen und was zu tun ist, wenn das Tempo stehen bleibt."
       },
       "privacy": {
@@ -857,11 +858,11 @@
         "description": "Passwort vergessen? Gib die Adresse ein, mit der du dich registriert hast, und wir schicken dir einen Link, um ein neues festzulegen."
       },
       "practice": {
-        "title": "Üben — {{site}}",
+        "title": "Tippen üben mit echten Texten — {{site}}",
         "description": "Echte Texte, einer nach dem anderen — Zitate, Wissenswertes und Zeilen, die für diese App geschrieben wurden. Ist einer fertig, kommt der nächste von selbst."
       },
       "race": {
-        "title": "Rennen — {{site}}",
+        "title": "Tipprennen in Echtzeit — {{site}}",
         "description": "Tritt in Echtzeit gegen andere an und sieh, wer den Text zuerst fertig hat."
       },
       "laps": {
