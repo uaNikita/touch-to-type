@@ -43,6 +43,19 @@
 
 // above the tile rather than below it: below is the line being typed, and a pointer left resting
 // on a figure would otherwise cover it. drawn the way the letter card is
+// a narrow window has no room to the right of the last tile for a long sum — the russian and
+// german captions run to nearly twice the english — so there every card hangs from the row's
+// left edge rather than from its own tile
+@media (max-width: 64rem) {
+  .root {
+    position: relative;
+  }
+
+  .hinted {
+    position: static;
+  }
+}
+
 .hinted:hover .hint {
   bottom: calc(100% + 6px);
   left: 0;
