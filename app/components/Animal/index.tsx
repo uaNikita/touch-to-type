@@ -1,5 +1,3 @@
-import { createElement } from 'react';
-
 import animals from 'constants/animals.json';
 
 // one of the forty drawings in constants/animals.json, by name.
@@ -13,22 +11,21 @@ import animals from 'constants/animals.json';
 // it is inlined rather than fetched from public/images/ for what `currentColor` then buys: the
 // lane's own colour reaches the animal by plain inheritance, so which lane is yours and which
 // theme is on are both already answered, with no mask to maintain and nothing that silently
-// paints a solid square where `mask-image` is not supported. the cost is ~45 kB of path data in
-// the chunk, which only a visitor who opens the Race section loads.
+// paints a solid square where `mask-image` is not supported. the cost is ~230 kB of path data
+// in a chunk of its own (~80 kB gzipped), which only a visitor who opens the Race section loads.
 //
-// the shapes carry react's own attribute spelling (`fillRule`), so they spread straight onto an
-// element. the cast below is where json's inferred type meets that and it has to go through
-// `unknown`: a json array is an array, and no annotation makes tsc read `["path", {…}]` back as
-// a two-element tuple. one cast, at the one boundary where nothing but the wiring can be wrong —
-// `constants/race.test.ts` is what checks the data behind it.
-type Shape = [tag: 'path' | 'ellipse' | 'circle', attrs: Record<string, string | number>];
-
-interface Drawing {
-  transform: string;
-  shapes: Shape[];
+// the first path of a drawing is the whole animal in the lane's colour, and the rest are its
+// light and shadow: black and white, mostly see-through. that is why they may name a colour
+// outside _tokens.scss — they darken and lighten whatever colour is under them, in either theme
+interface Shape {
+  d: string;
+  // react's own spelling, so a shape spreads straight onto the element
+  fillRule?: 'evenodd';
+  fill?: string;
+  opacity?: string;
 }
 
-const drawings = animals as unknown as Record<string, Drawing>;
+const drawings = animals as Record<string, Shape[]>;
 
 interface AnimalProps {
   name: string;
@@ -53,9 +50,7 @@ const Animal = ({ name, className }: AnimalProps) => {
       // lane, and reading the species out again would be the same thing twice
       aria-hidden="true"
     >
-      <g transform={drawing.transform}>
-        {drawing.shapes.map(([tag, attrs], index) => createElement(tag, { key: index, ...attrs }))}
-      </g>
+      {drawing.map((shape, index) => <path key={index} {...shape} />)}
     </svg>
   );
 };

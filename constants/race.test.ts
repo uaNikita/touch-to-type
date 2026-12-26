@@ -64,7 +64,7 @@ describe('animals.json', () => {
 
   it('draws something in each of them', () => {
     const empty = Object.entries(animals)
-      .filter(([, { shapes }]) => !shapes.length)
+      .filter(([, shapes]) => !shapes.length)
       .map(([name]) => name);
 
     expect(empty).toEqual([]);
