@@ -371,8 +371,8 @@ three is persisted, exactly as in Learn.
 
 `npm run db-seed` fills the catalogue (`server/seed/catalogue.mts`), and **every row in it is
 prose somebody might be glad to have read** — quotes, motivational lines written for this app,
-and a page of things that are simply true and worth knowing: 84 rows across the three
-languages, 36 of them english. That is a rule about the race as much as about practice, since the two modes draw on
+and a page of things that are simply true and worth knowing: 180 rows, sixty in each of the three
+languages. That is a rule about the race as much as about practice, since the two modes draw on
 the same rows and a race is the one place a text is handed to somebody while other people watch
 them type it. Don't add a source of random words: a drill of that shape is what the learn mode is for. Russian is written rather than
 translated, and carries only letters, commas and full stops, which is every mark both russian

@@ -79,6 +79,30 @@ const english: Groups = {
 
     'Nothing worth having comes without some kind of fight. You have to go through the years '
     + 'when nothing is working to arrive at the ones where it does.',
+
+    'Little by little, the bird builds its nest. No single twig looks like a home, and yet one '
+    + 'evening there is somewhere warm to come back to.',
+
+    'Smooth seas never made a skilled sailor. Nobody asks for the rough ones, but it is always '
+    + 'those that turn up later in the stories.',
+
+    'Many hands make light work, and one pair of patient hands, given enough evenings, will '
+    + 'usually get to the end of the same work as well.',
+
+    'A watched pot never boils, or at least it never seems to. Put the lid on, do something '
+    + 'useful, and let time get on with its half of the job.',
+
+    'Measure twice and cut once. The second measurement feels like wasted time only until the day '
+    + 'it saves you a whole plank of good wood.',
+
+    'The darkest hour is just before the dawn, people say. It is not strictly true of the sky, but '
+    + 'it has kept a great many people walking.',
+
+    'Old habits die hard, which is bad news about the poor ones and very good news about every '
+    + 'good one you take the trouble to build.',
+
+    'You cannot step into the same river twice. The water has moved on and so have you, which is '
+    + 'the best reason there is to go back and try.',
   ],
 
   motivational: [
@@ -117,6 +141,30 @@ const english: Groups = {
 
     'Ten minutes today beats an hour next Sunday. Hands remember how often far better than they '
     + 'remember how long, and they forgive a short session.',
+
+    'Read a few words ahead of your hands. The eyes choose the road, the fingers only follow it, '
+    + 'and they do it better when nothing surprises them.',
+
+    'A mistake is a message with an address on it. It names the exact key that needs your '
+    + 'attention, which is more than most teachers can do.',
+
+    'Keep your shoulders down and your wrists loose. Tension never made anybody faster, it only '
+    + 'makes the last ten minutes longer than the first.',
+
+    'There will be an evening when you finish a line and realise you never thought about a single '
+    + 'key. Everything before it was the way there.',
+
+    'Do not race the person at the next desk. Race the version of you that sat down here last '
+    + 'month, because that is the only fair contest around.',
+
+    'An even pace beats a fast start. Let every key take about the same time, and the words will '
+    + 'begin to walk instead of stumbling.',
+
+    'When a word keeps tripping you, type it slowly three times and move on. Persistence is useful '
+    + 'here, and stubbornness is not.',
+
+    'Stop while it is still going well. Tomorrow is easier to begin when the last thing your hands '
+    + 'remember is a line that came out clean.',
   ],
 
   facts: [
@@ -155,6 +203,30 @@ const english: Groups = {
 
     'Bananas are berries and strawberries are not. Botany draws its lines around the way a fruit '
     + 'forms, and almost nothing in the supermarket agrees with it.',
+
+    'Light needs a little over eight minutes to get here from the sun, so the sun you see is '
+    + 'always the sun as it was eight minutes ago.',
+
+    'The shortest war in history was over in less than an hour. Britain and Zanzibar fought it one '
+    + 'August morning, and it ended well before lunch.',
+
+    'Oxford was teaching students before the Aztecs had founded their capital. The university is '
+    + 'older than the city by more than two centuries.',
+
+    'Scotland has the unicorn as its national animal. It has stood on the royal arms for '
+    + 'centuries, and it is usually drawn wearing a golden chain.',
+
+    'The word robot is Czech, and it comes from a play written about a century ago. Its root means '
+    + 'forced labour, the work a serf owed to a landlord.',
+
+    'Antarctica is the largest desert on the planet. What makes a desert is how little falls from '
+    + 'the sky, and in the middle of it almost nothing does.',
+
+    'The word typewriter can be typed on the top row of a qwerty keyboard alone, and very few '
+    + 'English words of that length can say the same.',
+
+    'Crows remember faces. Years after being trapped, birds in one city still scolded anybody '
+    + 'wearing the mask their captors had worn that day.',
   ],
 };
 
@@ -186,6 +258,42 @@ const russian: Groups = {
 
     'Хорошо получается только то, что любишь, а узнать, что именно, можно только если '
     + 'перебирать занятия, пока одно из них не откажется вас отпускать.',
+
+    'Капля камень точит. Не силой, а тем, что падает снова и снова, и камень в этом споре всегда '
+    + 'сдается первым.',
+
+    'Тише едешь, дальше будешь. Тот, кто спешит, дважды возвращается за забытым и приезжает позже '
+    + 'того, кто просто не торопился.',
+
+    'Повторение мать учения. Мать эта скучная, зато надежная, и все, что вы умеете делать не '
+    + 'задумываясь, вырастила именно она.',
+
+    'Глаза боятся, а руки делают. Страшной работа выглядит только целиком, а по кусочкам в ней не '
+    + 'оказывается ничего особенного.',
+
+    'Семь раз отмерь, один раз отрежь. Лишняя минута с линейкой кажется потерянной ровно до того '
+    + 'дня, когда она спасает всю доску.',
+
+    'Не ошибается тот, кто ничего не делает. Остальные ошибаются каждый день, и по этим ошибкам '
+    + 'легче всего понять, куда идти дальше.',
+
+    'Под лежачий камень вода не течет. Иногда достаточно сдвинуть его совсем немного, а остальное '
+    + 'вода уже сделает сама.',
+
+    'Москва не сразу строилась. Сначала был деревянный частокол на холме, и никто из тех, кто его '
+    + 'ставил, не видел целого города.',
+
+    'В одну реку нельзя войти дважды. Вода успела уйти, да и вы уже не тот человек, и это хорошая '
+    + 'причина попробовать еще раз.',
+
+    'Терпение и труд все перетрут. Про талант в этой пословице нет ни слова, и за все эти годы '
+    + 'никто не счел это ошибкой.',
+
+    'Без труда не вытащишь и рыбку из пруда. Зато тот, кто сидит у пруда с утра, знает о нем '
+    + 'больше любого советчика с берега.',
+
+    'Утро вечера мудренее. То, что вечером казалось тупиком, утром часто оказывается обычной '
+    + 'дверью, которую вы тянули не в ту сторону.',
   ],
 
   motivational: [
@@ -198,8 +306,8 @@ const russian: Groups = {
     'Замедляйтесь, пока ошибки не закончатся, и оставайтесь там подольше. Плохо выученная точность '
     + 'станет привычкой, которую придется разучивать дважды.',
 
-    'Смотрите на экран, а не на пальцы. Примерно неделю будет хуже, а потом станет никак, и '
-    + 'ровно ради этого все и затевалось.',
+    'Смотрите на экран, а не на пальцы. Примерно неделю будет хуже, а потом вы перестанете это '
+    + 'замечать, и ровно ради этого все и затевалось.',
 
     'Одна трудная буква стоит десяти простых. Найдите клавишу, на которой вы медлите, и отдайте ей '
     + 'время, которое собирались потратить на знакомые.',
@@ -212,6 +320,42 @@ const russian: Groups = {
 
     'Клавиатуре все равно, что вы о ней сегодня думаете. Сядьте, наберите один текст аккуратно, и '
     + 'пусть на сегодня этого будет достаточно.',
+
+    'Читайте чуть впереди того, что печатаете. Дорогу выбирают глаза, а пальцы идут следом, и идут '
+    + 'они ровнее, когда ничто не застает их врасплох.',
+
+    'Ошибка приходит с точным адресом. Она называет клавишу, которой не хватает внимания, а это '
+    + 'больше, чем умеют многие учителя.',
+
+    'Опустите плечи и расслабьте кисти. Напряжение еще никого не сделало быстрее, от него только '
+    + 'последние десять минут длиннее первых.',
+
+    'Однажды вы допечатаете строку и поймете, что не думали ни об одной клавише. Все, что было до '
+    + 'этого вечера, было дорогой к нему.',
+
+    'Не соревнуйтесь с соседом. Сравнивайте себя с собой месяц назад, потому что только в этом '
+    + 'сравнении условия действительно равны.',
+
+    'Ровный темп лучше быстрого начала. Пусть каждая клавиша занимает примерно одинаковое время, и '
+    + 'слова перестанут спотыкаться.',
+
+    'Если слово каждый раз сбивает вас с ритма, наберите его медленно три раза и идите дальше. '
+    + 'Упорство здесь полезно, а упрямство нет.',
+
+    'Заканчивайте, пока еще получается. Завтра будет легче начать, если последним руки запомнили '
+    + 'чистую строку, а не усталость.',
+
+    'Десять минут сегодня полезнее часа в воскресенье. Руки гораздо лучше помнят, как часто с ними '
+    + 'занимались, чем как долго.',
+
+    'Печатайте слово, а не буквы. Когда привычное слово становится одним движением, фраза '
+    + 'складывается сама, и о буквах вы больше не вспоминаете.',
+
+    'Прогресс не похож на прямую линию, и никто не обещал, что будет. Неудачный день дает вам '
+    + 'сведения, а пригодятся они уже на следующем.',
+
+    'Там, где удобно, рост заканчивается. Прибавьте темп, пока не станет чуть неловко, подержите '
+    + 'его, и точность понемногу вас догонит.',
   ],
 
   facts: [
@@ -239,6 +383,42 @@ const russian: Groups = {
 
     'Луна отходит от нас примерно на четыре сантиметра в год. Каждое затмение, которое вы видели, '
     + 'было чуть больше того, что достанется вашим внукам.',
+
+    'Свет от солнца идет до нас чуть больше восьми минут. Поэтому мы всегда видим солнце таким, '
+    + 'каким оно было восемь минут назад.',
+
+    'Самая короткая война в истории длилась меньше часа. Британия и Занзибар начали ее '
+    + 'августовским утром и закончили задолго до обеда.',
+
+    'Антарктида считается самой большой пустыней на планете. Пустыню делает не жара, а сухость, и '
+    + 'в глубине материка снега выпадает совсем мало.',
+
+    'Ботаники считают ягодой банан, а клубнику не считают. Им важно, из чего вырастает плод, а не '
+    + 'то, на какой полке он лежит в магазине.',
+
+    'Слово робот придумали в Чехии около ста лет назад для одной пьесы. Оно происходит от слова, '
+    + 'которым называли подневольный труд крестьян.',
+
+    'Вороны запоминают человеческие лица. Птицы, которых однажды поймали, годами ругались на маску '
+    + 'ловца и научили этому других.',
+
+    'Оксфордский университет старше столицы ацтеков. Студентов в нем учили уже больше двухсот лет, '
+    + 'когда ацтеки основали свой город посреди озера.',
+
+    'Звук в воде бежит примерно вчетверо быстрее, чем в воздухе. Отчасти поэтому киты слышат друг '
+    + 'друга на огромных расстояниях.',
+
+    'Поезд из Москвы во Владивосток идет почти неделю и проходит больше девяти тысяч километров. '
+    + 'За это время часы за окном уходят вперед на семь часов.',
+
+    'Снег кажется белым, хотя сами льдинки прозрачны. Свет отражается от множества их граней, и до '
+    + 'глаза доходят сразу все цвета.',
+
+    'Кошки спят больше половины суток. Они охотники, а охотнику выгодно беречь силы и тратить их '
+    + 'короткими рывками.',
+
+    'Марианская впадина глубже, чем высок Эверест. Если поставить гору на ее дно, над вершиной '
+    + 'осталось бы еще около двух километров воды.',
   ],
 };
 
@@ -270,6 +450,42 @@ const german: Groups = {
 
     'Ohne Fleiß kein Preis. Nur ist der Fleiß selten so anstrengend, wie man ihn sich vorher '
     + 'ausmalt, sobald man einmal angefangen hat.',
+
+    'Der Weg ist das Ziel. Wer unterwegs nur auf die Uhr schaut, kommt zwar an, hat aber vom Weg '
+    + 'selbst kaum etwas mitbekommen.',
+
+    'Es ist noch kein Meister vom Himmel gefallen. Wer heute mühelos arbeitet, hat früher einfach '
+    + 'länger geübt, als man ihm ansieht.',
+
+    'Morgenstund hat Gold im Mund, heißt es. Wer lieber abends lernt, findet das Gold eben später, '
+    + 'denn es liegt den ganzen Tag herum.',
+
+    'Wer nicht wagt, der nicht gewinnt. Meistens kostet der Versuch weniger, als man in der Nacht '
+    + 'davor befürchtet hat.',
+
+    'Aus Fehlern wird man klug. Deshalb ist einer nicht genug, und wer sich keinen erlaubt, lernt '
+    + 'am Ende am langsamsten.',
+
+    'Viele Wege führen nach Rom. Einer ist kürzer und einer schöner, aber ankommen wird nur, wer '
+    + 'sich für einen entscheidet.',
+
+    'Kleinvieh macht auch Mist. Zehn Minuten hier und eine Viertelstunde dort, und am Ende des '
+    + 'Jahres ist daraus etwas Großes geworden.',
+
+    'Was lange währt, wird endlich gut. Das gilt für Käse, für Freundschaften und für alles, was '
+    + 'die Hände lernen sollen.',
+
+    'Man steigt nie zweimal in denselben Fluss. Das Wasser ist ein anderes und man selbst auch, '
+    + 'und genau darum lohnt sich der zweite Versuch.',
+
+    'In der Ruhe liegt die Kraft. Das merkt man spätestens dann, wenn man in Eile etwas sucht, das '
+    + 'die ganze Zeit vor einem lag.',
+
+    'Auch die längste Reise beginnt mit dem ersten Schritt. Über den zweiten spricht niemand, '
+    + 'dabei kommt es gerade auf ihn an.',
+
+    'Der Apfel fällt nicht weit vom Stamm. Was danach aus ihm wird, hängt aber vom Boden ab, und '
+    + 'den kann man sich manchmal aussuchen.',
   ],
 
   motivational: [
@@ -296,6 +512,42 @@ const german: Groups = {
 
     'Zehn Minuten am Tag bringen mehr als zwei Stunden am Sonntag. Die Finger behalten kurze, '
     + 'häufige Besuche besser als lange, seltene.',
+
+    'Das Tempo kommt von allein. Triff jedes Mal die richtige Taste, und irgendwann bist du '
+    + 'schneller, ohne dass du darauf geachtet hast.',
+
+    'Lies ein paar Wörter voraus. Die Augen suchen den Weg, die Finger folgen nur, und sie folgen '
+    + 'besser, wenn nichts sie überrascht.',
+
+    'Ein Fehler ist eine Nachricht mit genauer Adresse. Er nennt dir die Taste, die Aufmerksamkeit '
+    + 'braucht, und das kann kaum ein Lehrer so gut.',
+
+    'Lass die Schultern sinken und die Handgelenke locker. Anspannung hat noch niemanden schneller '
+    + 'gemacht, nur die letzten Minuten länger.',
+
+    'Eines Abends tippst du eine Zeile zu Ende und merkst, dass du an keine einzige Taste gedacht '
+    + 'hast. Alles davor war der Weg dorthin.',
+
+    'Miss dich nicht mit anderen. Vergleich dich mit dir selbst vor einem Monat, denn nur dort '
+    + 'sind die Bedingungen wirklich gleich.',
+
+    'Ein gleichmäßiges Tempo schlägt einen schnellen Start. Gib jeder Taste ungefähr gleich viel '
+    + 'Zeit, und die Wörter hören auf zu stolpern.',
+
+    'Wenn dich ein Wort immer wieder aus dem Takt bringt, tipp es dreimal langsam und mach dann '
+    + 'weiter. Ausdauer hilft, Sturheit nicht.',
+
+    'Hör auf, solange es gut läuft. Morgen fängt es sich leichter an, wenn deine Hände sich '
+    + 'zuletzt an eine saubere Zeile erinnern.',
+
+    'Tipp das Wort und nicht die Buchstaben. Sobald ein häufiges Wort eine einzige Bewegung ist, '
+    + 'fügen sich ganze Sätze wie von selbst.',
+
+    'Fortschritt ist keine gerade Linie. Ein schlechter Tag zeigt dir nur, woran es hakt, und am '
+    + 'nächsten kannst du genau dort weitermachen.',
+
+    'Wo es bequem ist, hört das Lernen auf. Zieh das Tempo an, bis es sich etwas wacklig anfühlt, '
+    + 'und lass die Genauigkeit nachkommen.',
   ],
 
   facts: [
@@ -322,6 +574,42 @@ const german: Groups = {
 
     'In der Schweiz schreibt man seit Jahrzehnten kein ß mehr. Dort steht Strasse statt Straße, '
     + 'und das Schweizer Hochdeutsch kommt bestens ohne ihn aus.',
+
+    'Der kürzeste Krieg der Geschichte dauerte weniger als eine Stunde. Großbritannien und '
+    + 'Sansibar führten ihn an einem Morgen im August.',
+
+    'Die größte Wüste der Erde ist die Antarktis. Eine Wüste erkennt man nicht an der Hitze, '
+    + 'sondern daran, wie wenig Niederschlag fällt.',
+
+    'Das Wort Roboter stammt aus einem tschechischen Theaterstück. Es geht auf ein Wort zurück, '
+    + 'das die Zwangsarbeit der Bauern bezeichnete.',
+
+    'Krähen merken sich Gesichter. Wer sie einmal gefangen hat, wird noch Jahre später beschimpft, '
+    + 'sogar von Vögeln, die gar nicht dabei waren.',
+
+    'Die Universität Oxford ist älter als die Hauptstadt der Azteken. Dort wurde schon über '
+    + 'zweihundert Jahre gelehrt, als die Stadt entstand.',
+
+    'Schall ist im Wasser etwa viermal so schnell wie in der Luft. Auch deshalb hören sich Wale '
+    + 'über Entfernungen von vielen Kilometern.',
+
+    'Eine Wolke kann mehrere hundert Tonnen wiegen. Sie schwebt trotzdem, weil ihre Tropfen winzig '
+    + 'sind und aufsteigende Luft sie trägt.',
+
+    'Der Mond entfernt sich jedes Jahr um knapp vier Zentimeter von der Erde. In ferner Zukunft '
+    + 'wird er die Sonne nicht mehr ganz verdecken.',
+
+    'Der Marianengraben ist tiefer, als der Mount Everest hoch ist. Stünde der Berg darin, lägen '
+    + 'über dem Gipfel noch rund zwei Kilometer Wasser.',
+
+    'Schnee sieht weiß aus, obwohl jeder Kristall durchsichtig ist. An den vielen Flächen wird das '
+    + 'Licht in allen Farben zurückgeworfen.',
+
+    'Der Kölner Dom war erst nach über sechshundert Jahren fertig. Jahrhundertelang stand auf dem '
+    + 'halben Turm ein mittelalterlicher Kran.',
+
+    'Auf deutschen Tastaturen sind Z und Y gegenüber den englischen vertauscht. Das Z kommt im '
+    + 'Deutschen sehr oft vor, das Y dagegen kaum.',
   ],
 };
 
