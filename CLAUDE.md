@@ -36,7 +36,7 @@ Socket.IO multiplayer "Race" mode. Supports English
 (QWERTY, Dvorak, Colemak), Russian (ЙЦУКЕН, its Mac variant, typewriter) and German (QWERTZ)
 keyboard layouts, and its interface speaks the same three languages.
 
-~15k lines of code (plus ~3k of scss), and **eleven test files**. None renders a component, and
+~15k lines of code (plus ~3k of scss), and **twelve test files**. None renders a component, and
 only `Race.test.mts` reaches server code. What each guards, and why that needs a test:
 
 - `store/index.test.ts` — the store's actions, which SSR never reaches and only the browser
@@ -50,7 +50,11 @@ only `Race.test.mts` reaches server code. What each guards, and why that needs a
   postgres answers, and the filter's two directions, which must agree with each other; and the
   practice calendar's days, which are the visitor's local ones and so the zone's to get wrong.
 - `constants/race.test.ts` — a racer's identity (no two on one track are the same animal) and
-  the ranking, which the result screen and a saved result must read the same way.
+  the ranking, which the result screen and a saved result must read the same way; and that every
+  animal has its five drawings in `public/animals/`.
+- `app/routes/race/Lanes/Runner/gait.test.ts` — when a racer's animal tires, recovers and stands
+  still. It is all timing, and the way it goes wrong is a drawing that flips back and forth, which
+  no screenshot shows.
 - `server/controllers/modes/race/Race.test.mts` — the race lifecycle, where a failure is a race
   that hangs rather than a wrong value; the only one about *timers*. It also pins who a finished
   race is written down for, and the lobby's two clocks (the `race-mode` skill has the rules).
@@ -670,14 +674,15 @@ constants/      i18n/ (the words on screen, a json per locale), defaultState.ts,
                 how often), metrics.ts (what a finished run is reported as),
                 texts.ts (the catalogue's bounds), tips.ts (the advice's order and links) +
                 quotes/ (a list of quotes per language),
-                guide.ts (/guide's sections, which the advice links into), race.ts +
-                animals.json (the forty drawings, which only components/Animal reads),
+                guide.ts (/guide's sections, which the advice links into), race.ts,
                 and the per-language keyboard data.
 utils/          Shared helpers, all isomorphic and none holding state: api.ts is the
                 http client, session.ts builds the row a finished run is filed as.
 static/         SCSS sources, and fonts/ — the seven woff2 files, and nothing else.
 public/         Copied to build/client/ verbatim: the icons, the metronome sample,
-                og-<locale>.png (the link cards) and avatars/ — the pictures an account can
+                og-<locale>.png (the link cards), animals/ — the forty racers, each still and
+                in four moving states, fetched one racer at a time and drawn inline by
+                components/Animal — and avatars/ — the pictures an account can
                 wear, by a fixed path so the header loads the one it shows rather than a
                 chunk of all of them, with their MIT license — and deliberately no images/.
 types/          Ambient declarations: stylesheets, vite's client types, jsx-a11y, and
@@ -1293,8 +1298,9 @@ figure came from, in the visitor's own numbers, which `hints.tsx` beside it writ
 `aside` slot on the right of that row — Race puts its state there, and Learn a piece of advice,
 drawn out of the flow so the row never grows with it),
 `TypingText` (the line itself), `TypingSurface` (the focusable box it is drawn in — see
-[the `typing-loop` skill](.claude/skills/typing-loop/SKILL.md)), `Animal` (one of the forty racer drawings, by name — the one
-component that turns data into elements, and the Race mode is its only caller) and `Slider` (a Radix Slider behind an
+[the `typing-loop` skill](.claude/skills/typing-loop/SKILL.md)), `Animal` (one of the forty racers, by name, still or in
+one of its four moving states — it fetches the svg and puts it into the page, and the Race mode is
+its only caller) and `Slider` (a Radix Slider behind an
 rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`, plus a
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
 slider gets no height from `static/styles/components/_slider.scss`; the consumer must set one.

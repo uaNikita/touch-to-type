@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 import {
   LANES, cpm, rank, wpm,
 } from 'constants/race';
-import Animal from 'components/Animal';
 import { useFigures } from 'components/Metrics/hints';
 import useRacerName from '../useRacerName';
+import Runner from './Runner';
 
 import type { RaceUser } from '../types';
 
@@ -108,16 +108,14 @@ const Lanes = ({
             <span className={styles.track}>
               <span className={styles.fill} style={{ width: `${progress * 100}%` }} />
 
-              {/* the drawing is inline, so it takes the lane's own colour — ink for the field
-                  and gold for yours, both from the rule beside .you. a background-image is a
-                  separate document and can be handed no colour at all */}
-              <span
-                className={styles.mark}
-                // inside the track rather than centred on the point — the stylesheet says why
-                style={{ left: `calc(${progress} * (100% - var(--mark)))` }}
-              >
-                <Animal name={animal} className={styles.animal} />
-              </span>
+              <Runner
+                animal={animal}
+                progress={progress}
+                textLength={textLength}
+                started={started}
+                over={done || finished || Boolean(dropped)}
+                won={done && at === 1}
+              />
             </span>
 
             <div className={styles.caption}>

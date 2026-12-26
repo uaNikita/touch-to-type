@@ -19,7 +19,7 @@ export interface RaceUser {
   id: string;
   // the first word of their name, as an id — see useRacerName
   adjective: Adjective;
-  // which of the forty drawings in constants/animals.json is theirs, and the second word of their
+  // which of the forty drawings in public/animals is theirs, and the second word of their
   // name, so the picture and the label cannot disagree
   animal: string;
   progress: number;

@@ -1,0 +1,34 @@
+// as wide as the way the drawing can go rather than as the drawing, so a per cent of it is a per
+// cent of the race. that keeps the animal inside the track: whole at both ends, and its nose
+// claims no progress the fill below it does not show
+.runner {
+  height: var(--mark);
+  position: absolute;
+  left: 0;
+  right: var(--mark);
+  // a land animal's feet are 2 of the drawing's 24 units above its frame, so the frame hangs
+  // that far below the top of the road for them to land on it. the birds are drawn higher up
+  bottom: calc(var(--road) - var(--mark) / 12);
+  display: block;
+  color: var(--lane, var(--tt-chrome));
+  // matched to how often the server broadcasts progress, and linear rather than eased: a lane's
+  // next position arrives every 500ms, so anything shorter animates for a moment and then sits
+  // still for the rest of the tick, which reads as a twitch rather than as movement
+  transition: transform 500ms linear;
+}
+
+.animal {
+  width: var(--mark);
+  height: var(--mark);
+}
+
+// the frames are moved by a rule inside the svg, one class strong, and this outranks it
+.still g {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runner {
+    transition: none;
+  }
+}

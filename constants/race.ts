@@ -25,10 +25,10 @@ export const RACE_REFUSALS = [
 
 export type RaceRefusal = typeof RACE_REFUSALS[number];
 
-// the forty animals a racer can be, and the same names the drawings in constants/animals.json
-// carry: a racer's name says which animal they are, so the picture and the name are one thing
-// rather than two that can disagree. the list is deliberately shape-diverse — a silhouette has
-// to be namable at twenty pixels, which is why there is no second cat beside the lynx.
+// the forty animals a racer can be, and the same names the drawings in public/animals carry: a
+// racer's name says which animal they are, so the picture and the name are one thing rather than
+// two that can disagree. the list is deliberately shape-diverse — a silhouette has to be namable
+// at twenty pixels, which is why there is no second cat beside the lynx.
 export const ANIMALS = [
   'otter', 'pelican', 'badger', 'heron', 'fox',
   'hare', 'lynx', 'marten', 'ibex', 'tapir',

@@ -45,29 +45,6 @@
   background: color-mix(in srgb, var(--lane, var(--tt-chrome)) 60%, var(--tt-track));
 }
 
-// placed inside the track rather than centred on the point, so the animal is whole at both ends
-// and its nose cannot claim a progress the fill below it does not show
-.mark {
-  width: var(--mark);
-  height: var(--mark);
-  position: absolute;
-  // a land animal's feet are 2 of the drawing's 24 units above its frame, so the frame hangs
-  // that far below the top of the road for them to land on it. the birds are drawn higher up
-  bottom: calc(var(--road) - var(--mark) / 12);
-  display: block;
-  color: var(--lane, var(--tt-chrome));
-  // matched to how often the server broadcasts progress, and linear rather than eased: a lane's
-  // next position arrives every 500ms, so anything shorter animates for a moment and then sits
-  // still for the rest of the tick, which reads as a twitch rather than as movement
-  transition: left 500ms linear;
-}
-
-.animal {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
 // a min-height, so the figures arriving at the gun push nothing down
 .caption {
   min-height: 1.5em;

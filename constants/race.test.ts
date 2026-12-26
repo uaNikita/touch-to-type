@@ -4,9 +4,12 @@
 // ranking, which is what the screen after the flag is drawn from and what a saved result will
 // have to agree with.
 
+import fs from 'node:fs';
+import path from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-import animals from './animals.json';
+import { ANIMAL_STATES } from 'components/Animal/drawings';
 import { i18nFor, resources } from './i18n';
 import {
   ADJECTIVES, ANIMALS, racerIdentity, rank,
@@ -52,22 +55,27 @@ describe('racerIdentity', () => {
 });
 
 // the drawings and the names are two halves of one contract, and nothing else holds them
-// together: a name with no drawing is an empty lane, which no build and no typecheck can see.
-// `components/Animal` takes a string on purpose — a name off a socket is not proof — so this is
-// where the forty we do ship are checked
-describe('animals.json', () => {
-  it('has a drawing for every animal a racer can be', () => {
-    const drawn = new Set(Object.keys(animals));
+// together: a name with no drawing is an empty lane, and one missing a state is an animal that
+// stops moving halfway through a race. neither a build nor a typecheck can see it
+describe('public/animals', () => {
+  const DIR = path.join(process.cwd(), 'public', 'animals');
 
-    expect(ANIMALS.filter(animal => !drawn.has(animal))).toEqual([]);
+  const expected = ANIMALS.flatMap(animal => [
+    `${animal}.svg`,
+    ...ANIMAL_STATES.map(state => `${animal}-${state}.svg`),
+  ]);
+
+  it('has every animal a racer can be, still and in each state, and nothing else', () => {
+    expect(fs.readdirSync(DIR).sort()).toEqual([...expected].sort());
   });
 
-  it('draws something in each of them', () => {
-    const empty = Object.entries(animals)
-      .filter(([, shapes]) => !shapes.length)
-      .map(([name]) => name);
-
-    expect(empty).toEqual([]);
+  // the lane draws the frame 24 units wide, and the row of frames is hidden by the svg itself.
+  // an optimizer run over the folder takes either away
+  it('holds svgs in the frame the lanes expect', () => {
+    expected.forEach(file => {
+      expect(fs.readFileSync(path.join(DIR, file), 'utf8'), file)
+        .toMatch(/^<svg [^>]*viewBox="0 0 24 24"/);
+    });
   });
 });
 

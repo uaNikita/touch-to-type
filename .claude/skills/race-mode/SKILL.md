@@ -1,6 +1,6 @@
 ---
 name: race-mode
-description: How the multiplayer Race mode works — the Socket.IO namespace and its four events, the Race status machine and its five endings, the lobby's two clocks, the in-memory store, a racer's identity and the forty animals, the lanes and the result screen, and the two ways a finished race is written down. Use whenever you touch anything under app/routes/race/, server/controllers/modes/race/, constants/race.ts, constants/animals.json, components/Animal, queries/race.mts, race_results, or /race/laps — and before answering any question about racing, lobbies, racers, lanes, laps or race results.
+description: How the multiplayer Race mode works — the Socket.IO namespace and its four events, the Race status machine and its five endings, the lobby's two clocks, the in-memory store, a racer's identity and the forty animals, the lanes and the result screen, and the two ways a finished race is written down. Use whenever you touch anything under app/routes/race/, server/controllers/modes/race/, constants/race.ts, public/animals/, components/Animal, queries/race.mts, race_results, or /race/laps — and before answering any question about racing, lobbies, racers, lanes, laps or race results.
 ---
 
 # Race mode
@@ -230,39 +230,47 @@ the list, and the type of the gender table holds the last.
 in the room, so the account id or the anonymous cookie token may not be in it. `RacerData.you` is
 how a client knows which lane is its own.
 
-**The forty drawings are `constants/animals.json`, and `components/Animal` is what renders one.**
-That is a wrapper component where the [icons rule](../../../CLAUDE.md#icons) says there should
-not be one, and the reason is that lucide's rule does not reach: an icon is `import { Flag }`,
-chosen where it is drawn, and an animal is chosen by the *server* — the name arrives over a
-socket, and no import takes a string. So the drawing has to be data, and something has to turn
-data into elements.
+**The drawings are `public/animals/`, five svgs to an animal, and `components/Animal` puts one
+into the page.** `otter.svg` is the still one, for a list and for the moment before the rest has
+arrived; `otter-ready`, `-run`, `-joy` and `-tired` move. That is a wrapper component where the
+[icons rule](../../../CLAUDE.md#icons) says there should not be one, and the reason is that lucide's
+rule does not reach: an icon is `import { Flag }`, chosen where it is drawn, and an animal is chosen
+by the *server* — the name arrives over a socket, and no import takes a string.
 
-**It is inlined rather than served from `public/images/`, for what `currentColor` then buys.** The
-lane's own colour reaches the animal by plain inheritance, so which lane is yours (gold) and which
-theme is on are both already answered — where an svg behind `background-image` is a separate
-document that no page variable can reach, and the alternative, `mask-image`, reads alpha only and
-paints a solid square wherever it is unsupported. The cost is ~230 kB of path data, which rolldown
-puts in a chunk of its own (`Animal-*.js`, ~80 kB gzipped) that only a visitor who opens the Race
-section loads. It also means Laps can draw thirty rows without thirty requests.
+- **Fetched, and only for who is racing.** The folder is ~8 MB, and one animal's five files are
+  ~60 kB compressed. `Animal` asks for all four states as soon as a racer is in the lobby, so by the
+  gun no change of state waits for the network. `drawings.ts` keeps what came, for as long as the
+  page lives.
+- **Inline, never an `<img>`.** The colour is the css `color` around the svg and the tempo is
+  `--pace`, and neither reaches a separate document. The shading is black and white at a low
+  opacity, so it works over any lane in either theme. `--tex` turns it down, 1 to 0; nothing
+  sets it.
+- **Leave the files as they come.** The frames stand in a row inside the svg and a rule of its own
+  steps through them, so svgo breaks one and `overflow: visible` shows the whole row. The rule is
+  named after the number of frames (`rc8`), so several svgs on one page declare the same thing
+  twice rather than fight over it.
 
-**A drawing is a list of paths: the first is the whole animal, the rest are its light and shadow.**
-The first takes `currentColor`; the others are black or white at a low opacity, so they shade
-whatever colour the lane has and need no second set for the dark theme. That is the one reason a
-literal colour is allowed in that file. The paths are kept to two decimals of the 24-unit frame,
-which is finer than anybody can see and a third off what the design exports.
+`constants/race.test.ts` holds the folder to `ANIMALS` — a missing file is an empty lane, or an
+animal that stops moving halfway through a race, and no build or typecheck can see either.
 
-The data is json for the reason the language corpora are: 230 kB of generated path strings is not
-a file `@stylistic/max-len` should be run over. `constants/race.test.ts` is what holds it to
-`ANIMALS` — a name with no drawing is an empty lane, and no build or typecheck can see one, since
-`Animal` takes a `string` on purpose (a name off a socket is not proof). `server/utils/transports.mts`
-and the thirty svgs in `public/images/transport/` are **deleted**: the identity already carries
-the animal, so nothing needs a second set of drawings behind it.
+**Every drawing shares one ground, and the lanes stylesheet depends on it.** In the 24-unit frame a
+land animal's feet sit at 22, and a bird flies higher up. `.runner` hangs the frame
+`var(--mark) / 12` below the road so that the feet land on it, which nothing checks — a new drawing
+has to keep that line, or its animal runs under the road or floats above it.
 
-**Every drawing shares one ground, and the lanes stylesheet depends on it.** In the 24-unit
-frame a drawing is at most 21 units wide; a land animal's feet sit at 22, and a bird flies
-higher up, its lowest point at 17 or 18. `.mark` hangs the frame `var(--mark) / 12` below the
-road so that the feet land on it, which nothing checks — a new drawing has to keep that line, or
-its animal runs under the road or floats above it.
+**What the animal is doing is `Lanes/Runner`, and it is decided in the browser.** `ready` before
+the gun, `run` after it, `joy` for the first over the line, `tired` for everybody else who is done —
+and for a racer whose speed has dropped well below their own average and stayed there.
+
+- **`gait.ts` is that last rule, pure, on two thresholds**: under 60% of the average for three
+  seconds to tire, over 85% for one second to recover. One line would flip the drawing back and
+  forth. It runs on a clock of its own rather than on `move`, because the server sends nothing while
+  the whole field stands still, which is exactly when an animal has to notice that it stopped.
+- **`--pace` is written straight to the element, and the animation's time is stretched with it.** An
+  animation keeps its time and not its frame when its duration changes, so the pace alone would
+  throw the drawing to another frame of its stride twice a second.
+- **A tired animal that stands is held on its first frame**, or it would walk on the spot. The ones
+  that fly or swim are listed in `AFLOAT` and never held: they stay up by moving.
 
 **A racer's time is the race's clock, not their own.** `Race.startedAt` is stamped when the gun
 goes off and `RacerView.time` is milliseconds from it — one anchor for the whole field, which is
@@ -303,8 +311,8 @@ two-lane lobby; it read as a ladder. What it is now, and why:
   a lane changing colour there would read as a different racer. **It is counted over the other
   racers alone** — counted with you in, five racers wrapped round four colours and two of the
   others came out the same.
-- **The animal is placed *inside* the track**, `calc(progress * (100% - var(--mark)))`, rather
-  than centred on the progress point. Centred, a 36px drawing hangs half over each end — so the
+- **The animal is placed *inside* the track** rather than centred on the progress point:
+  `.runner` is as wide as the way the drawing can go, so a `translateX` in per cent is the progress. Centred, a 36px drawing hangs half over each end — so the
   nose would claim a progress the fill under it does not show.
 - **Empty seats are drawn while the race is open**, up to `LANES` (2) and no further. A second
   racer then fills a row that was already there instead of pushing the text and the keyboard
