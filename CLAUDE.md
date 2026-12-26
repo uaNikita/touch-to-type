@@ -402,8 +402,8 @@ more, so moving is a `git clone` somewhere else.
   and keeps the same journal table, so a database migrated by either is current for the other.
 - **The `migrate` service runs the seed after the migrations, on every deploy.** A language's
   texts are rows rather than schema, so a migration cannot bring them, and a step done by hand once
-  per language is one nobody remembers. Without `--replace` the seed only adds a language the
-  table has none of, so running it every time costs a query.
+  per language is one nobody remembers. The seed adds what the table lacks and removes what the
+  catalogue no longer has, so running it every time costs a query.
 - **The image carries the source as well as the bundle.** Node runs `server/index.mts` itself,
   and the sockets, the migrator and the seed are all on node's side of the split. `node_modules`
   is copied before the source so a code-only deploy reuses that layer.

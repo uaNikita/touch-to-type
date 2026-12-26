@@ -57,10 +57,8 @@ npm start
 
 `db-seed` fills the catalogue that `/practice` and `/race` both draw on. It is a separate step
 because those texts are content rather than schema; skip it and neither mode has anything to
-hand you. Once it is filled it stays filled, except that a language it has no texts in yet is
-added — which is how a new typing language reaches a database that has the others. When the
-texts themselves change, run `npm run db-seed -- --replace`, which empties the table first and
-so leaves past sessions without a text.
+hand you. Run it again whenever `server/seed/catalogue.mts` changes: it adds the texts the table
+lacks, takes out the ones no longer written there, and leaves the rest alone.
 
 Open **http://localhost:5550**. The server is listening in ~3 seconds and the first request
 takes another ~5 — Vite transforms the whole tree for SSR, and the server opens the pool and
@@ -97,7 +95,7 @@ otherwise resolve two different copies of `react-router`, and every page would a
 | `npm run start-prod` | serve the built bundle on the same port |
 | `npm run db-generate` | write a migration into `server/migrations/` from the schema |
 | `npm run db-migrate` | apply the pending migrations |
-| `npm run db-seed` | fill the text catalogue; over a non-empty table it only adds a language that has no texts yet, unless you add `-- --replace` |
+| `npm run db-seed` | bring the text catalogue in step with `server/seed/catalogue.mts`: new texts added, dropped ones removed |
 | `npm run db-studio` | drizzle's table browser |
 | `npm run avatars` | refetch the avatar pictures into `public/avatars/` — only needed when the table in `constants/avatars.ts` changes |
 | `npm run fonts` | refetch the three webfaces and rewrite `static/styles/_fonts.scss` — only needed when the request in `scripts/fonts.mts` changes |

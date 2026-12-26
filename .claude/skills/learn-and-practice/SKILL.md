@@ -378,13 +378,10 @@ them type it. Don't add a source of random words: a drill of that shape is what 
 translated, and carries only letters, commas and full stops, which is every mark both russian
 layouts have a key for.
 
-The seed's header says why it is a script rather than a migration, and why over a non-empty
-table it does only one thing without **`--replace`**: add the rows of a language the table has
-none of, which costs nothing, since no session points at a text that was not there. That is how
-a new language reaches a database holding the others, and why `compose.yaml`'s `migrate` service
-can run it on every deploy. `--replace` is how a catalogue that has
-grown reaches one holding the old. Not the default because of what the delete costs:
-`text_id` is `on delete set null` in `typing_sessions` and `race_results`, so a past session
-keeps its keystrokes and forgets which text they were, and `pickText` then offers texts the
-visitor has already been through.
+The seed's header says why it is a script rather than a migration. **It makes the table say what
+the file says**: a text already there keeps its row and its id, one the table lacks is added, one
+the file no longer has is removed. So new texts and a new language both reach the live database by
+a deploy, whose `migrate` service runs it every time. A text that is edited is removed and added,
+and that has a small price: `text_id` is `on delete set null` in `typing_sessions` and
+`race_results`, so a session typed on it keeps its keystrokes and forgets which text they were.
 

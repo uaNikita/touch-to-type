@@ -2,9 +2,10 @@
 //
 // this is content rather than schema, so it is a script and not a migration — a migration would
 // mean a new one every time a text is added, and drizzle's journal is a poor place to keep
-// prose. over a catalogue that already has rows it only adds a language that has none, and
-// changes nothing else unless you say `--replace`: `typing_sessions.text_id` points at these ids,
-// and re-seeding on top would quietly rewrite what a visitor has typed.
+// prose. it makes the table say what this file says, and nothing more than that: a text already
+// there keeps its row, because `typing_sessions.text_id` points at these ids. so a deploy can run
+// it every time, and an edited text is the old one gone and a new one in its place — the sessions
+// typed on the old one keep their keystrokes and forget which text they were.
 //
 // every row here is a sentence somebody might be glad to have read. that is the whole rule the
 // catalogue is written to, and it is a rule about the race as much as about practice: the two
@@ -16,6 +17,8 @@
 // goes through an alias.
 
 import { pathToFileURL } from 'node:url';
+
+import { inArray } from 'drizzle-orm';
 
 import db, { closeDatabase } from '../database.mts';
 import { texts } from '../schema.mts';
@@ -350,52 +353,34 @@ const seed = async () => {
 
   validate(rows);
 
-  const existing = await db.$count(texts);
+  const keyOf = ({ language, content }: Pick<Seed, 'language' | 'content'>) => (
+    `${language}:${content}`
+  );
 
-  // `--replace` is how a catalogue that has grown reaches a database that already has the old
-  // one. it is not the default because of what the delete costs: `text_id` is `on delete set
-  // null` in both `typing_sessions` and `race_results`, so every past session forgets which
-  // text it was typed on — which the statistic does not mind and `pickText` does, since a
-  // visitor is then offered texts they have already been through
-  const replace = process.argv.includes('--replace');
+  const existing = await db
+    .select({ id: texts.id, language: texts.language, content: texts.content })
+    .from(texts);
 
-  if (existing && !replace) {
-    // a language the catalogue has no rows in yet costs nothing to add: no session points at a
-    // text that does not exist. this is how a new language reaches a database that has the others
-    const there = new Set((await db.selectDistinct({ language: texts.language }).from(texts))
-      .map(({ language }) => language));
-    const added = rows.filter(({ language }) => !there.has(language));
+  const there = new Set(existing.map(keyOf));
+  const written = new Set(rows.map(keyOf));
 
-    if (added.length) {
-      await db.insert(texts).values(added);
+  const added = rows.filter(row => !there.has(keyOf(row)));
+  const gone = existing.filter(row => !written.has(keyOf(row))).map(({ id }) => id);
 
-      // eslint-disable-next-line no-console
-      console.log(`added ${added.length} text(s) in ${[...new Set(added.map(({ language }) => language))].join(', ')}, `
-        + `and left the ${existing} already there as they were.`);
-
-      return;
+  await db.transaction(async tx => {
+    if (gone.length) {
+      await tx.delete(texts).where(inArray(texts.id, gone));
     }
 
-    // eslint-disable-next-line no-console
-    console.log(
-      `texts already has ${existing} row(s) — nothing done. pass --replace to swap the catalogue `
-      + 'out, and note that past sessions will lose which text they were typed on.',
-    );
-
-    return;
-  }
-
-  if (existing) {
-    await db.delete(texts);
-
-    // eslint-disable-next-line no-console
-    console.log(`removed ${existing} old text(s).`);
-  }
-
-  await db.insert(texts).values(rows);
+    if (added.length) {
+      await tx.insert(texts).values(added);
+    }
+  });
 
   // eslint-disable-next-line no-console
-  console.log(`seeded ${rows.length} texts.`);
+  console.log(
+    `texts: ${added.length} added, ${gone.length} removed, ${existing.length - gone.length} left alone.`,
+  );
 };
 
 // only when node was pointed at this file. `catalogue` and `validate` are exported above so that
