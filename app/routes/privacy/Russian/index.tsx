@@ -8,7 +8,7 @@ import styles from '../privacy.module.scss';
 
 // the same ids as the english page, in the same order
 export const sections: Section[] = [
-  { id: 'top', label: 'Что известно приложению' },
+  { id: 'top', label: 'Что знает приложение' },
   { id: 'without', label: 'Без аккаунта' },
   { id: 'account', label: 'С аккаунтом' },
   { id: 'others', label: 'Что видят другие' },
