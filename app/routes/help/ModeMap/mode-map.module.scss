@@ -34,6 +34,14 @@
   color: var(--tt-chrome);
 }
 
+// a caption in a narrow column breaks after its comma before anywhere else: «один текст на всех,
+// наперегонки» broke after «на». each phrase is a box of its own, which still wraps inside, into
+// even lines, when the column is narrower than the phrase
+.phrase {
+  display: inline-block;
+  text-wrap: balance;
+}
+
 // between Learn and Practice and nowhere else: one of those builds on the other, where Practice
 // and Race are the same work with company — which is what the bracket below says instead. the
 // nudge is what puts it on the name's line rather than on the top of the cell

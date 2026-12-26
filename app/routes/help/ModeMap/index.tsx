@@ -29,7 +29,14 @@ const ModeMap = () => {
 
           <Link to={`#${id}`} className={styles.mode}>
             <span className={styles.name}>{t(`nav.${id}`)}</span>
-            <span className={styles.what}>{t(`help.modes.${id}`)}</span>
+            <span className={styles.what}>
+              {t(`help.modes.${id}`).split(/(?<=,) /).map((phrase, at) => (
+                <Fragment key={phrase}>
+                  {at > 0 && ' '}
+                  <span className={styles.phrase}>{phrase}</span>
+                </Fragment>
+              ))}
+            </span>
           </Link>
         </Fragment>
       ))}
