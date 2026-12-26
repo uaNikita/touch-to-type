@@ -19,7 +19,8 @@ export const RACE_ID_LENGTH = RACE_ID_BYTES * 2;
 // because the server knows no visitor's language: the page words it under `race.refusals`. none
 // is RACE_ID_LENGTH long, which is how the quick-start answer tells one from a race id
 export const RACE_REFUSALS = [
-  'gone', 'alreadyRacing', 'noTexts', 'notTyping', 'notRunning', 'allTyped', 'mismatch',
+  'gone', 'alreadyRacing', 'noTexts', 'unavailable', 'notTyping', 'notRunning', 'allTyped',
+  'mismatch',
 ] as const;
 
 export type RaceRefusal = typeof RACE_REFUSALS[number];

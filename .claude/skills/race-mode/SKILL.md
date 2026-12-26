@@ -31,8 +31,11 @@ one page rather than pages of their own. **Opening the url is the ask**, so ther
 button and no paragraph explaining the mode to somebody who has already chosen it — /help says
 it at length.
 
-The one answer that is not a race — no texts in a language, or a race the visitor is somehow
-already in — draws the mode's name, the reason in the visitor's language and a **Try again** button. That is
+The one answer that is not a race — no texts in a language, a race the visitor is somehow
+already in, a database that is not answering — draws `Refused`: the mode's name, the reason in the
+visitor's language and a **Try again** button. The layout draws the same screen when the connection
+itself is refused. **Every failure on the way to a race has to be answered**: a handler that threw
+into the log left the page on its loader for good. That button is
 the only button in the section before the flag: with the asking done on arrival, a refused
 visitor would otherwise be left on a page that has stopped and offers nothing. The ask is guarded
 by a ref rather than by an empty dependency array, because `useQuickStart`'s `start` is a new

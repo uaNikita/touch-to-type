@@ -285,6 +285,7 @@
       "gone": "Dieses Rennen gibt es auf dem Server nicht mehr.",
       "alreadyRacing": "Du bist schon in einem Rennen.",
       "noTexts": "Noch keine Texte für ein Rennen.",
+      "unavailable": "Der Server konnte gerade kein Rennen aufstellen. Warte einen Moment und versuch es noch einmal.",
       "notTyping": "Da kam etwas an, das kein Tippen war.",
       "notRunning": "Dieses Rennen läuft nicht.",
       "allTyped": "Du hast schon alles getippt.",

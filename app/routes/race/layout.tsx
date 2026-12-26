@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router';
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
@@ -8,6 +8,7 @@ import { pageMeta } from 'constants/meta';
 import { useRaceActions, useSelector } from 'store/react';
 
 import Pending from './Pending';
+import Refused from './Refused';
 
 import type { Route } from './+types/layout';
 
@@ -19,6 +20,16 @@ const RaceLayout = () => {
   const activeRace = useSelector(({ race }) => race.active);
 
   const { setRace, setSocket, clearState } = useRaceActions();
+
+  // why the server would not take the connection, and how many times the visitor has asked since:
+  // the count is what opens another one
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  const retry = () => {
+    setRefusal(null);
+    setAttempt(attempt + 1);
+  };
 
   // the connection lives exactly as long as the mode is on screen, and closing it is the
   // point: a socket kept open after the visitor navigated away leaves the server holding
@@ -48,12 +59,15 @@ const RaceLayout = () => {
     //
     // **and it is tried once.** a browser that stores no cookie at all is refused every time,
     // and a handler that answered by opening another socket was a loop with nothing between its
-    // turns: it reconnected as fast as the server could say no
+    // turns: it reconnected as fast as the server could say no. past that the visitor is told,
+    // since a refused connection says nothing more and the loader would stand there for good
     let socket = io('/races');
     let retried = false;
 
     const onError = (error: string) => {
       if (error !== 'Session expired' || retried) {
+        setRefusal(error);
+
         return;
       }
 
@@ -71,7 +85,11 @@ const RaceLayout = () => {
 
       clearState();
     };
-  }, [setRace, setSocket, clearState]);
+  }, [setRace, setSocket, clearState, attempt]);
+
+  if (refusal) {
+    return <Refused refusal={refusal} onRetry={retry} />;
+  }
 
   // undefined is "not asked yet", where null is "no race" — the page below has to tell them
   // apart, since one of them means ask for one

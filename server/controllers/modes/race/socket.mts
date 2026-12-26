@@ -39,7 +39,23 @@ racesNamespace
     // the session is looked up rather than a signature verified: this used to decode a
     // tt_access jwt with the shared secret and tell an expired one apart by its error name.
     // a session either exists or it does not, so there is one failure to report
-    const authUser = await getSessionUser(socket.request.headers);
+    let authUser;
+
+    try {
+      authUser = await getSessionUser(socket.request.headers);
+    }
+    catch (error) {
+      // unsaid, the browser waits for a 'registered' that is never coming
+      log.error('race handshake failed', errorFields(error));
+
+      const refusal: RaceRefusal = 'unavailable';
+
+      socket.emit('error', refusal);
+
+      socket.disconnect(true);
+
+      return;
+    }
 
     if (authUser) {
       socket.participant = authUser.id;
@@ -137,7 +153,18 @@ racesNamespace
         let race = findOpen('quick', RACE_LANGUAGE);
 
         if (!race) {
-          const text = await pickText({ language: RACE_LANGUAGE });
+          let text;
+
+          try {
+            text = await pickText({ language: RACE_LANGUAGE });
+          }
+          catch (error) {
+            log.error('no text for a race', errorFields(error));
+
+            refuse('unavailable');
+
+            return;
+          }
 
           // a race with no text is one nobody can finish — the callback already carries the
           // other refusals

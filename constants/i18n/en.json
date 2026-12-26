@@ -285,6 +285,7 @@
       "gone": "The server no longer has that race.",
       "alreadyRacing": "You are already in a race.",
       "noTexts": "No texts to race on yet.",
+      "unavailable": "The server could not set up a race just now. Give it a moment and try again.",
       "notTyping": "Something arrived that was not typing.",
       "notRunning": "That race is not running.",
       "allTyped": "You have already typed all of it.",

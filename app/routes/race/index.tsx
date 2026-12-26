@@ -20,6 +20,7 @@ import TypingText from 'components/TypingText';
 
 import Lanes from './Lanes';
 import Pending from './Pending';
+import Refused from './Refused';
 import Results from './Results';
 import raceRefusal from './refusal';
 import useQuickStart from './useQuickStart';
@@ -680,23 +681,8 @@ const Race = () => {
     );
   }
 
-  // no race and a reason why: an empty catalogue, or a race the server would not open. the
-  // button is the only one in the mode before the flag — with the asking done on arrival, a
-  // refused visitor would otherwise be left on a page that has stopped and offers nothing
   if (error) {
-    return (
-      <>
-        <ModeHead mode="race">{t('race.tagline')}</ModeHead>
-
-        <div className={styles.refused}>
-          <p className={styles.error}>{raceRefusal(t, error)}</p>
-
-          <Button onClick={start}>
-            {t('race.tryAgain')}
-          </Button>
-        </div>
-      </>
-    );
+    return <Refused refusal={error} onRetry={start} />;
   }
 
   return <Pending />;
