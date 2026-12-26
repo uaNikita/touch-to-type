@@ -803,6 +803,8 @@
     "avatar": {
       "label": "Avatar",
       "letter": "Anfangsbuchstabe deines Namens",
+      "show": "Anderen wählen",
+      "hide": "Einklappen",
       "themes": {
         "letter": "Buchstabe",
         "faces": "Gesichter",

@@ -1,10 +1,34 @@
-// the label reads on the first kicker's line rather than on a baseline, which a sheet of
-// pictures does not have
-.field {
-  align-items: start;
+// a field meets its label on a baseline, and a picture has none: the row's baseline would be the
+// picture's bottom edge, and the label would drop to it. so both stand at the top, and the
+// label is centred on the picture worn
+.label {
+  align-self: start;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 .picker {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-4);
+}
+
+// what is worn, beside the way to the rest
+.current {
+  display: flex;
+  align-items: center;
+  gap: var(--tt-space-3);
+}
+
+// an option's size, so the picture does not change size as the sheet opens under it
+.worn {
+  --avatar-size: 44px;
+  --avatar-text: var(--tt-text-md);
+}
+
+.sheet {
   display: flex;
   flex-direction: column;
   gap: var(--tt-space-3);
