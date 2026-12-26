@@ -54,14 +54,16 @@
     }
     // the largest type in the app, and the only heading set at 400: this half of the screen
     // is a welcome rather than a form, and the weight is what keeps it from shouting. 36px is
-    // the scale's own step nearest the mock's 46 — a literal would be as much a bug as a hex
+    // the scale's own step nearest the mock's 46 — a literal would be as much a bug as a hex.
+    // it is about as wide as the intro under it: at 11ch «Начните печатать» and „Willkommen
+    // zurück“ broke over two lines where "Welcome back" did not, and a longer title splits evenly
     &title {
-      max-width: 11ch;
+      max-width: 17ch;
       font-size: var(--tt-text-3xl);
       font-weight: 400;
       line-height: 1.06;
       letter-spacing: -0.02em;
-      text-wrap: pretty;
+      text-wrap: balance;
     }
     &intro {
       max-width: 38ch;
