@@ -41,7 +41,7 @@ const Learn = () => {
   }));
 
   const {
-    typeCharacter, updateCharToType, startNewLesson, discountAway,
+    typeCharacter, updateCharToType, startNewLesson, startLessonOver, discountAway,
   } = useLearnActions();
 
   const { setGlobalMessage } = useActions();
@@ -80,6 +80,9 @@ const Learn = () => {
 
     startNewLesson();
   }, [keyboard, startNewLesson]);
+
+  // leaving the page gives a half-typed lesson up, and coming back is starting it over
+  useEffect(() => startLessonOver, [startLessonOver]);
 
   // the keypad has to light the character the lesson is waiting for — before the first
   // keystroke, and after every one that lands

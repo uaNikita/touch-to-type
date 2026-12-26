@@ -1751,6 +1751,50 @@ describe('time the surface was not listening', () => {
   });
 });
 
+// a page left mid-run takes the surface with it, and with that the only thing that knew how long
+// the visitor was away: half a lesson, a look at /help and the other half read as one slow run
+describe('a run its page was left in the middle of', () => {
+  it('starts the same lesson over', () => {
+    const store = makeStore();
+
+    init(store);
+    learnActions(store).setCurrentLesson({ kind: 'words', note: null, text: 'ate tea' });
+    learnActions(store).typeCharacter('a');
+    learnActions(store).typeCharacter('x');
+    learnActions(store).startLessonOver();
+
+    const { lesson, run, tally } = store.getState().learn;
+
+    expect(lesson).toMatchObject({ kind: 'words', typed: '', rest: 'ate tea' });
+    expect(run).toStrictEqual({ startedAt: null, typed: 0, mistakes: 0 });
+    expect(tally, 'the half that was typed is typed again').toStrictEqual([]);
+  });
+
+  it('starts the same passage over', () => {
+    const store = makeStore();
+
+    init(store);
+    practiceActions(store).startPassage({ id: 7, content: 'hello' });
+    practiceActions(store).typeCharacter('h');
+    practiceActions(store).startPassageOver();
+
+    expect(store.getState().practice).toMatchObject({
+      id: 7, typed: '', rest: 'hello', run: { startedAt: null, typed: 0, mistakes: 0 },
+    });
+  });
+
+  it('leaves a finished passage finished', () => {
+    const store = makeStore();
+
+    init(store);
+    practiceActions(store).startPassage({ id: 7, content: 'h' });
+    practiceActions(store).typeCharacter('h');
+    practiceActions(store).startPassageOver();
+
+    expect(store.getState().practice).toMatchObject({ id: 7, typed: 'h', rest: '' });
+  });
+});
+
 // what seeds every store: hydrateStore merges the defaults with an anonymous visitor's cookie
 // before serialising, and setUserState merges the same way on the way in
 describe('mergeState', () => {

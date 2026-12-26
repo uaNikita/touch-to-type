@@ -33,6 +33,9 @@ export interface PracticeActions {
   setHistory: (runs: Run[]) => void;
   // begins a run: the caret at the start of this text, and the session statistic zeroed
   startPassage: (text: Pick<CatalogueText, 'id' | 'content'>) => void;
+  // puts a half-typed passage back to its first character, for a visitor leaving the page: the
+  // surface that knew how long they were away goes with it, so the clock would charge them for it
+  startPassageOver: () => void;
   updateCharToType: () => void;
   // pushes this passage's clock forward past time the surface was not listening
   discountRun: (ms: number) => void;
@@ -63,26 +66,37 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
     }),
   );
 
+  // the caret at the start and the session statistic zeroed, so a run is always measured from
+  // its own first keystroke rather than from whatever the previous one left behind.
+  //
+  // a patch rather than a reset, and that is the whole of what `history` and `passages` need
+  // to survive the next passage arriving: they are the reading the visitor is looking at while
+  // typing it
+  const startPassage: PracticeActions['startPassage'] = ({ id, content }) => {
+    core().clearSessionStatistic();
+
+    patch({
+      id,
+      typed: '',
+      rest: content,
+      run: { startedAt: null, typed: 0, mistakes: 0 },
+    });
+  };
+
   return ({
     clearState: () => reset(initialState()),
 
     setHistory: runs => patch({ history: runs.map(metricsOf) }),
 
-    // the caret at the start and the session statistic zeroed, so a run is always measured from
-    // its own first keystroke rather than from whatever the previous one left behind.
-    //
-    // a patch rather than a reset, and that is the whole of what `history` and `passages` need
-    // to survive the next passage arriving: they are the reading the visitor is looking at while
-    // typing it
-    startPassage: ({ id, content }) => {
-      core().clearSessionStatistic();
+    startPassage,
 
-      patch({
-        id,
-        typed: '',
-        rest: content,
-        run: { startedAt: null, typed: 0, mistakes: 0 },
-      });
+    startPassageOver: () => {
+      const { id, typed, rest, run } = core().practice;
+
+      // a finished one stays finished: its id is what the next text is asked for with
+      if (id !== null && rest && run.startedAt !== null) {
+        startPassage({ id, content: typed + rest });
+      }
     },
 
     discountRun,

@@ -92,6 +92,10 @@ is no paused state to get stuck in. The loop is the only thing that measures it,
 that takes the focus out — and **`'chrome'` is deliberately not away**, since a character
 pressed in the line's own settings types.
 
+**Leaving the page is the one absence nothing can discount**, since the surface that would measure
+it unmounts. So Learn and Practice put a half-typed run back to its first character as they
+unmount (`startLessonOver`, `startPassageOver`) — the same text, from the beginning.
+
 **Two clocks are moved and each is moved by its owner.** `discountAwayTime(ms)` is the core's
 half and touches the session's clock alone; Learn and Practice each own a
 `discountAway`, and each calls the core's on its way to moving its own run. `useTypingLoop` takes

@@ -58,7 +58,7 @@ const Practice = () => {
   }));
 
   const {
-    typeCharacter, updateCharToType, startPassage, discountAway,
+    typeCharacter, updateCharToType, startPassage, startPassageOver, discountAway,
   } = usePracticeActions();
 
   const fetcher = useFetcher<PracticeText | null>();
@@ -116,6 +116,9 @@ const Practice = () => {
   useEffect(() => {
     updateCharToType();
   }, [typed, rest, updateCharToType]);
+
+  // leaving the page gives a half-typed passage up, and coming back is starting it over
+  useEffect(() => startPassageOver, [startPassageOver]);
 
   // nothing to type yet: either the catalogue is still answering, or it has answered and had
   // nothing for this layout — which is not a failure and not a wait

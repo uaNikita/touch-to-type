@@ -224,6 +224,9 @@ export interface LearnActions {
   // and makes it the lesson in hand. also how a layout change replaces a lesson spelled in the
   // language that is no longer being typed
   startNewLesson: () => void;
+  // puts a half-typed lesson back to its first character, for a visitor leaving the page: the
+  // surface that knew how long they were away goes with it, so the clock would charge them for it
+  startLessonOver: () => void;
 }
 
 export default (): Slice<'learn'> => ({ learn: initialState() });
@@ -266,6 +269,14 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   );
 
   const startNewLesson = () => dealLesson();
+
+  const startLessonOver = () => {
+    const { lesson: { kind, note, typed, rest }, run } = core().learn;
+
+    if (run.startedAt !== null) {
+      setCurrentLesson({ kind, note, text: typed + rest });
+    }
+  };
 
   const dismissExam = () => patch({ exam: null });
 
@@ -419,6 +430,8 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     setCurrentLesson,
 
     startNewLesson,
+
+    startLessonOver,
 
     processResetCourse,
 
