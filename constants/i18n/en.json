@@ -685,6 +685,14 @@
         "title": "That link did not work",
         "intro": "Part of it may have gone missing on the way. Sign in below, and if the address still needs confirming you can have a new link sent straight away."
       },
+      "unlinked": {
+        "title": "This address has a password here",
+        "intro": "And it was never confirmed, so Google can’t open the account yet. Sign in below with the password and you can have the confirmation link sent again. After that, Google works too."
+      },
+      "google": {
+        "title": "Google didn’t sign you in",
+        "intro": "Nothing has changed. Try the button again, or sign in with your address and password."
+      },
       "signedIn": {
         "title": "You’re in",
         "intro": "The address is confirmed, and you are signed in. From here on your level and settings are kept with the account, and every lesson and passage you finish shows up in Stats."

@@ -29,16 +29,19 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, 'signIn');
 // how a visitor arriving from the link in a confirmation email got here. the click that
 // confirms also signs them in; a second click on the same link does not, and a link past its
 // hour or cut short comes back with better-auth's error code instead
-type Arrival = 'signed-in' | 'confirmed' | 'expired' | 'broken';
+//
+// google sends a visitor back here too, and only when it did not sign them in: 'unlinked' is an
+// address that has a password here and was never confirmed, 'google' is everything else, a changed
+// mind at the consent screen included
+type Arrival = 'signed-in' | 'confirmed' | 'expired' | 'broken' | 'unlinked' | 'google';
 
 const arrivalOf = async (request: Request): Promise<{ arrival?: Arrival; email?: string }> => {
   const query = new URL(request.url).searchParams;
+  const error = query.get('error');
 
   if (!query.has('confirmed')) {
-    return {};
+    return error ? { arrival: error === 'account_not_linked' ? 'unlinked' : 'google' } : {};
   }
-
-  const error = query.get('error');
 
   if (error) {
     return { arrival: error === 'TOKEN_EXPIRED' ? 'expired' : 'broken' };
@@ -183,7 +186,7 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
   let title = t('auth.signIn.title');
   let intro = t('auth.signIn.intro');
 
-  // what the page says over the form when the visitor came from the email, rather than to sign in
+  // what the page says over the form when a link or google brought the visitor here
   if (arrival && arrival !== 'signed-in') {
     title = t(`auth.signIn.${arrival}.title`);
     intro = t(`auth.signIn.${arrival}.intro`);

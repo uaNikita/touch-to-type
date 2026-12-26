@@ -171,11 +171,12 @@ are decisions:
   `<origin>/api/auth/callback/google` registered as a redirect uri for every origin the app is
   served at. `GoogleAuthConfig` in `server/config.mts` says so beside the type; `.env.example`
   says it again where somebody setting it up will be looking.
-- **`account.accountLinking` names google as a trusted provider**, and that is what makes it
-  safe rather than what makes it risky: without it, a google sign-in for an address that already
-  has a password here is *refused* rather than joined, leaving a visitor with a working account
-  they cannot reach. Google asserts the address, which is proof our own unverified sign-up form
-  is not — and the default the other way round would refuse exactly the case that needs it.
+- **`account.accountLinking` names google as a trusted provider**, so a google sign-in for an
+  address that already has a password here is joined to that account. **Only once our own copy of
+  the address is confirmed**: `requireLocalEmailVerified` is left at its default on purpose, since
+  anybody can sign up with somebody else's address, and joining it would let its owner into an
+  account whose password a stranger knows. The refusal comes back to the sign-in page as
+  `?error=account_not_linked`, which says what to do; any other `error` gets a general line.
 - **`hydrateStore` clears `tt_anonymous_id` whenever the request carries a session**, and that
   is where it belongs rather than in a form: the email sign-in handler clears it itself through
   `clearAppData`, and a social sign-in or a verification link never passes through any handler

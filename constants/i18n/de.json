@@ -722,6 +722,14 @@
         "title": "Dieser Link hat nicht funktioniert",
         "intro": "Vielleicht ist unterwegs ein Teil davon verloren gegangen. Melde dich unten an, und falls die Adresse noch bestätigt werden muss, kannst du dir sofort einen neuen Link schicken lassen."
       },
+      "unlinked": {
+        "title": "Diese Adresse hat hier ein Passwort",
+        "intro": "Sie wurde aber nie bestätigt, deshalb kann Google das Konto noch nicht öffnen. Melde dich unten mit dem Passwort an, dann kannst du dir den Bestätigungslink noch einmal schicken lassen. Danach geht es auch mit Google."
+      },
+      "google": {
+        "title": "Die Anmeldung mit Google hat nicht geklappt",
+        "intro": "Es hat sich nichts geändert. Versuch es noch einmal mit dem Knopf, oder melde dich mit Adresse und Passwort an."
+      },
       "signedIn": {
         "title": "Du bist drin",
         "intro": "Die Adresse ist bestätigt, und du bist angemeldet. Ab jetzt werden deine Stufe und deine Einstellungen mit dem Konto gespeichert, und jede Lektion und jeder Text, den du abschließt, erscheint in der Statistik."

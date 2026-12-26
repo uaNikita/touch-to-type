@@ -95,10 +95,10 @@ export const auth = betterAuth({
     // with google as an address that already has a password here is refused rather than
     // joined, and the visitor is left with a working account they cannot reach.
     //
-    // **it is safe because of what a trusted provider means**, not in spite of it: google
-    // asserts the address, so a google sign-in for anna@example.com is proof of anna@example
-    // .com in a way an unverified sign-up form is not. the default the other way — link only
-    // when our own copy is already verified — would refuse exactly the case that needs it
+    // **an address nobody confirmed is still refused**, as `account_not_linked`, and that is
+    // better-auth's `requireLocalEmailVerified` left at its default on purpose. anybody can sign
+    // up with somebody else's address: joined, the owner's google sign-in would land in an
+    // account whose password the stranger knows. the sign-in page says what to do about it
     accountLinking: {
       enabled: true,
       trustedProviders: ['google'],
