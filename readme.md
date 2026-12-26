@@ -93,6 +93,7 @@ otherwise resolve two different copies of `react-router`, and every page would a
 | `npm run test-watch` | the same, watching |
 | `npm run build` | lint → typecheck → test → `react-router build` (both bundles into `build/`) |
 | `npm run start-prod` | serve the built bundle on the same port |
+| `npm run smoke` | the built bundle in a real browser: a lesson, a passage and two races typed through in about a minute, on port 5552. Needs a build, a seeded database, and Edge on Windows or Chrome elsewhere |
 | `npm run db-generate` | write a migration into `server/migrations/` from the schema |
 | `npm run db-migrate` | apply the pending migrations |
 | `npm run db-seed` | bring the text catalogue in step with `server/seed/catalogue.mts`: new texts added, dropped ones removed |

@@ -5702,6 +5702,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"playwright-core@npm:^1.66.1":
+  version: 1.66.1
+  resolution: "playwright-core@npm:1.66.1"
+  bin:
+    playwright-core: cli.js
+  checksum: 10/0211da43a7dcc60b3b4d15cd730ca9d550f2be1fff593a2c29a7db1f7900056d56afd14cc9a201c6e0f3545144f9d2799bca79adf660f3aeb7dbda26a41c685a
+  languageName: node
+  linkType: hard
+
 "possible-typed-array-names@npm:^1.0.0, possible-typed-array-names@npm:^1.1.0":
   version: 1.1.0
   resolution: "possible-typed-array-names@npm:1.1.0"
@@ -6964,6 +6973,7 @@ __metadata:
     lz-string: "npm:^1.5.0"
     nodemailer: "npm:^10.6.10"
     pg: "npm:^8.23.1"
+    playwright-core: "npm:^1.66.1"
     postcss: "npm:^8.5.35"
     react: "npm:^19.3.1"
     react-day-picker: "npm:^10.0.3"

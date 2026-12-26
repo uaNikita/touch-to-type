@@ -70,8 +70,12 @@ only `Race.test.mts` reaches server code. What each guards, and why that needs a
   ids. An id with no picture is a broken image in the header of everybody wearing it, which
   nothing else notices.
 
-Nothing else is covered: no component renders, no route, no live socket. Verification outside
-them is still manual — run the app, or at minimum `npm run lint`.
+Nothing else is covered: no component renders, no route, no live socket. **`npm run smoke`
+(`scripts/smoke.mts`) is the one thing that sees those together**: it types a lesson, a passage
+and two races into the built app in a real browser, and each of its steps is something that broke
+once with every test green. It is short on purpose — add to it what a test cannot reach and has
+already gone wrong. Verification outside them is still manual — run the app, or at minimum
+`npm run lint`.
 
 **`vitest.config.mts` declares two projects, and the split is what decides
 `import.meta.env.SSR`.** Vitest derives the transform mode from the environment: node means
@@ -88,7 +92,8 @@ no honest way to hold. A new project must spread the shared `...aliases`, which 
 a path alias can silently go missing.
 
 **CI is `.github/workflows/ci.yml`**, on every push to master and every pull request: install
-with `--immutable`, then lint, typecheck, test and `react-router build` — and on master, once
+with `--immutable`, then lint, typecheck, test, `react-router build` and the browser check over
+what it built — and on master, once
 those pass, it builds the production image and publishes it to ghcr.io, which is the only place
 the server gets it from (see [Deployment](#deployment)). Two things it does that
 `npm run build` does not, and both are deliberate:
@@ -104,8 +109,9 @@ the server gets it from (see [Deployment](#deployment)). Two things it does that
   ship silently. better-auth is left off the marker list on purpose: its own browser client is a
   plausible future import.
 
-It needs no database — both test projects are pure, and neither the typecheck nor either vite
-build evaluates a module that connects to postgres.
+Only the browser check needs a database, and the job brings an empty postgres for it, which the
+migrations and the seed fill on the way. Both test projects are pure, and neither the typecheck
+nor either vite build evaluates a module that connects to one.
 
 **`readme.md` is the other document, and the split is intentional**: it owns getting started —
 prerequisites, a docker one-liner for postgres, the command table, and a symptom → cause table
@@ -680,7 +686,8 @@ scripts/        `npm run fonts` (downloads the faces, writes _fonts.scss),
                 `npm run avatars` (downloads the pictures constants/avatars.ts names),
                 `npm run mail-token` (mints the gmail refresh token), og-image.html and
                 icon.html (what the link cards and the icons are drawn from), and
-                screenshot.mts (which renders either to a png).
+                screenshot.mts (which renders either to a png). smoke.mts is
+                `npm run smoke`, the browser check.
 ```
 
 There is no `client/`: the css imports and store creation sit in `app/root.tsx`. **The two

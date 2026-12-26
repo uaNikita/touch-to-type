@@ -9,9 +9,10 @@
 # pulls — building needs ~0.8 GB on top of the running site, more than a 1 GB box has to spare —
 # and an image only exists for a commit the checks passed on.
 #
-# No database either. Both test projects are pure — the store's actions and the chart
-# arithmetic — and neither the typecheck nor either vite build evaluates a module that connects
-# to postgres, so there is nothing to provision.
+# The database is the last step's alone. Both test projects are pure — the store's actions and the
+# chart arithmetic — and neither the typecheck nor either vite build evaluates a module that
+# connects to postgres. The browser check does: it is the built app, and /practice and /race have
+# nothing to type without the texts.
 
 name: CI
 
@@ -33,6 +34,20 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+
+    # the version compose.yaml runs
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: ttt
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ttt"
+          --health-interval 5s
+          --health-retries 10
 
     env:
       # yarn's global cache lives outside the workspace and cannot be cached per repository,
@@ -87,6 +102,19 @@ jobs:
             exit 1
           fi
           echo "build/client is clean"
+
+      # what no test here reaches: the page, the socket and the focus together, in the chrome the
+      # runner comes with. the migrations and the seed run on an empty database on the way, as
+      # they would on a new server
+      - name: the built app in a browser
+        timeout-minutes: 5
+        env:
+          PGUSER: postgres
+          PGPASSWORD: postgres
+        run: |
+          node server/migrate.mts
+          node server/seed/catalogue.mts
+          yarn smoke
 
   # the image the server runs. `latest` is what a deploy pulls, and the commit's sha is a tag as
   # well, so a bad release is rolled back with IMAGE_TAG=<sha> — see readme.md. the Dockerfile
