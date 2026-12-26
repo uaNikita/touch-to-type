@@ -58,8 +58,7 @@ const app = express();
 // anything this will ever be deployed behind terminates tls itself, and without this
 // req.secure and req.protocol report the hop rather than the visitor — which would leave
 // the anonymous id cookie unmarked on an https site. nothing here reads req.ip, which is
-// the other thing the header can lie about — the browser reports' limiter works the address
-// out for itself, the way better-auth does
+// the other thing the header can lie about
 app.set('trust proxy', true);
 
 // first of everything, so that better-auth's own requests carry one too. the id ties the log

@@ -220,20 +220,18 @@ otherwise. `.github/workflows/uptime.yml` asks it every five minutes, and GitHub
 run to whoever last changed that file's schedule. Run it by hand from the *Actions* tab to see
 that it reaches the site.
 
-Every response of 500 or more is mailed to `ALERT_EMAIL`, at most once an hour, once that is in
-`.env` beside the three `MAIL_*` values and `docker compose up -d` has picked it up. The mail
-names the path, the time and the `docker compose logs` command for the minutes around it, and
-whatever came in during the hour after it is listed in a summary when the hour is up — two mails
-an hour at most. Something only named in a summary is mailed in full the next time it happens.
+Every response of 500 or more is mailed to `ALERT_EMAIL`, once that is in `.env` beside the
+three `MAIL_*` values and `docker compose up -d` has picked it up. The mail names the path, the
+time and the `docker compose logs` command for the minutes around it. Each problem is mailed
+once a day, and at most one mail goes out an hour: what comes in meanwhile waits for the next
+one, which carries the first five whole and names the rest.
 
 What breaks in a visitor's browser goes to the same address the same way: a script that threw,
 with its stack (minified, so the message and the page say more than the line numbers), a page
-React could not hydrate, and anything the content security policy refused. Each distinct one
-is mailed once a day at most — the same message on every page is one, except React's own
-numbered errors, which are told apart by the page. Every one of them is in the log as `browser
-error` or `content security policy refused`. A hydration failure caused by an extension's
-elements in the page — a password manager's button in the sign-in form — is logged with their
-names in `foreign` and not mailed.
+React could not hydrate, and anything the content security policy refused. Every one of them is
+in the log as `browser error` or `content security policy refused`. A hydration failure caused
+by an extension's elements in the page — a password manager's button in the sign-in form — is
+logged with their names in `foreign` and not mailed.
 
 ### Opening the site
 

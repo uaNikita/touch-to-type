@@ -71,9 +71,8 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
       elements of its own into the page, their names, which is how a password manager’s doing is
       told apart from ours. That goes into the server’s log —
       which keeps about the last 30 megabytes and writes over the oldest — and into a mail to the
-      site’s own inbox, so the bug gets found and fixed. Nothing in it says who you are: the IP
-      address it came from is used only to count how many arrived in the last minute, and is not
-      written down.
+      site’s own inbox, so the bug gets found and fixed. Nothing in it says who you are, and the
+      address it came from is not written down.
     </p>
 
     <p>

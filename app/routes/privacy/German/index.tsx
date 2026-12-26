@@ -63,9 +63,8 @@ const German = ({ controller, analytics, changed }: PrivacyProps) => (
       lässt sich das Werk eines Passwortmanagers von unserem unterscheiden. Das
       landet im Protokoll des Servers — es behält etwa die letzten 30 Megabyte und überschreibt
       das Älteste — und in einer Mail an das Postfach der Seite, damit der Fehler gefunden und
-      behoben wird. Nichts davon sagt, wer du bist: Die IP-Adresse, von der die Meldung kam, dient
-      nur dazu, zu zählen, wie viele in der letzten Minute ankamen, und wird nirgends
-      aufgeschrieben.
+      behoben wird. Nichts davon sagt, wer du bist, und die Adresse, von der die Meldung kam, wird
+      nirgends aufgeschrieben.
     </p>
 
     <p>

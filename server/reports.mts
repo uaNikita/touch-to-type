@@ -8,16 +8,11 @@
 // checked for its type and cut to a length, and every address in it — the stack's included — is
 // stripped of its query, which can carry a token
 
-import { BlockList, isIP } from 'node:net';
-
 import express from 'express';
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 
 import { mailBrowserReport } from './alerts.mts';
-import getConfig from './config.mts';
 import log from './utils/log.mts';
-
-import type { Request } from 'express';
 
 // 'hydration' is react redrawing a page whose server markup it could not take over
 const KINDS = ['error', 'rejection', 'render', 'hydration'];
@@ -46,6 +41,9 @@ const scrub = (value?: string) => value?.replace(
 
 // react's production errors, which are a number and a link and say nothing of where they happened
 const REACT = /^\w*Error: Minified React error #\d+/;
+
+// the first place in a stack with a line and a column: where an error was thrown
+const FRAME = /\w+:\/\/[^\s()]+:\d+:\d+/;
 
 // one address, cut by hand rather than through URL: an extension's address has no origin and
 // would come back as `null/…`. `inline`, `eval` and the like are not addresses and come back as
@@ -111,80 +109,15 @@ export const policyViolation = (body: unknown, userAgent?: string) => {
   };
 };
 
-const { header: clientIpHeader, trustedProxies } = getConfig('clientIp');
-
-const trusted = new BlockList();
-
-// an entry that is not an address or a range is skipped rather than thrown on: this runs as
-// app.mts is imported, and a typo in compose.yaml would otherwise take every page down rather
-// than leave one limiter unable to tell visitors apart. the prefix is checked by hand because
-// `Number('')` is 0, and `1.2.3.4/` would trust every address there is
-const addTrusted = (entry: string) => {
-  const [address, prefix, ...rest] = entry.split('/');
-  const family = isIP(address) === 6 ? 'ipv6' : 'ipv4';
-
-  if (rest.length || (prefix !== undefined && !/^\d{1,3}$/.test(prefix))) {
-    return false;
-  }
-
-  try {
-    if (prefix === undefined) {
-      trusted.addAddress(address, family);
-    }
-    else {
-      trusted.addSubnet(address, Number(prefix), family);
-    }
-
-    return true;
-  }
-  catch {
-    return false;
-  }
-};
-
-for (const entry of trustedProxies) {
-  if (!addTrusted(entry)) {
-    log.warn('TRUSTED_PROXIES entry skipped: not an address or a range', { entry });
-  }
-}
-
-// the socket gives an ipv4 peer as `::ffff:172.30.0.2`, which a list of ipv4 ranges does not match
-const plain = (address: string) => address.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/, '');
-
-const isTrusted = (address: string) => {
-  const family = isIP(address);
-
-  return family !== 0 && trusted.check(address, family === 6 ? 'ipv6' : 'ipv4');
-};
-
-// the visitor's address by the same two settings better-auth's limiter reads (see auth.mts):
-// the one header the platform sets and overwrites, or the forwarded chain walked from the right
-// past the proxies named as ours. with neither, the peer — behind a proxy that is one bucket for
-// everybody, the same honest fallback better-auth takes. never `req.ip`, which under `trust
-// proxy` is the leftmost address of the chain, and a proxy that appends lets a client write that
-const clientAddress = (request: Request) => {
-  const peer = plain(request.socket.remoteAddress ?? '');
-
-  if (clientIpHeader) {
-    return text(request.get(clientIpHeader), 100) ?? peer;
-  }
-
-  if (!trustedProxies.length) {
-    return peer;
-  }
-
-  const chain = [...(request.get('x-forwarded-for') ?? '').split(','), peer]
-    .map(address => plain(address.trim()))
-    .filter(Boolean);
-
-  return chain.findLast(address => !isTrusted(address)) ?? chain[0];
-};
-
-const limit = (max: number, keyGenerator: (request: Request) => string) => rateLimit({
+// one ceiling for the whole site rather than one per sender: a page sends five at most, and sixty
+// lines a minute take hours to turn over the log a 500's mail points into. what it costs is real
+// reports refused while somebody floods it, which a ceiling per address would not stop either —
+// it would only take working out an address that a proxy lets a client write
+const limited = rateLimit({
   windowMs: 60_000,
-  limit: max,
-  keyGenerator,
-  standardHeaders: 'draft-7',
+  limit: 60,
+  keyGenerator: () => 'site',
+  standardHeaders: false,
   legacyHeaders: false,
 
   // nothing reads the answer: the browser sent its report and moved on
@@ -192,20 +125,13 @@ const limit = (max: number, keyGenerator: (request: Request) => string) => rateL
     response.status(429).end();
   },
 
-  // both are about keying by `req.ip`, which neither of these does
-  validate: { trustProxy: false, keyGeneratorIpFallback: false },
+  // its checks are all about reading a client's address, which this does not do
+  validate: false,
 });
-
-// a visitor's page sends five at most, so the first is a ceiling on one sender rather than on
-// anybody's page — by address, masked to a /56 for ipv6 as the library does. the second is the
-// whole site's, since enough addresses would otherwise get past the first: at most sixty lines
-// a minute, which takes hours to turn over the log a 500's mail points into
-const perSender = limit(30, request => ipKeyGenerator(clientAddress(request)));
-const perSite = limit(60, () => 'site');
 
 const reports = express.Router();
 
-reports.post('/api/client-error', perSender, perSite, (req, res) => {
+reports.post('/api/client-error', limited, (req, res) => {
   const report = browserError(req.body, req.get('user-agent'));
 
   if (!report) {
@@ -219,12 +145,13 @@ reports.post('/api/client-error', perSender, perSite, (req, res) => {
   // a password manager or a grammar checker puts elements of its own into a form, and a redrawn
   // page is the price react pays for them rather than a bug of ours: written down, never mailed
   if (!report.foreign.length) {
-    // a react error is told apart by the page it happened on, since every hydration failure reads
-    // the same. any other message says what broke, and the same one on every page is one report
+    // a problem is its message and where it was thrown, so two bugs that share a message are two
+    // and one bug on every page is one. a react error is thrown inside react whatever went wrong,
+    // and without a stack there is no place: the page stands in for both
+    const where = REACT.test(report.error) ? undefined : report.stack?.match(FRAME)?.[0];
+
     mailBrowserReport({
-      key: REACT.test(report.error)
-        ? `${report.kind} ${report.page} ${report.error}`
-        : `${report.kind} ${report.error}`,
+      key: `${report.kind} ${report.error} ${where ?? report.page}`,
       subject: `browser ${report.kind} on ${report.page}: ${report.error.slice(0, 80)}`,
       lines: [
         report.error,
@@ -243,8 +170,7 @@ reports.post('/api/client-error', perSender, perSite, (req, res) => {
 // a browser sends these under its own content type, which the json parser in app.mts skips
 reports.post(
   '/api/csp-report',
-  perSender,
-  perSite,
+  limited,
   express.json({ type: 'application/csp-report' }),
   (req, res) => {
     const report = policyViolation(req.body, req.get('user-agent'));

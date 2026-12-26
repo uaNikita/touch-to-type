@@ -16,48 +16,39 @@ const PER_PAGE = 5;
 // on screen already. each browser words it its own way
 const NETWORK = /^(?:Failed to fetch|NetworkError when attempting to fetch resource\.|Load failed)$/;
 
-// how long a password manager takes to put its elements back after react redrew the form
-const SETTLE_MS = 2000;
-
-// react's code for server markup it could not match, which is what an extension's elements cause.
-// a development build words it instead
+// react's code for server markup it could not match; a development build words it instead
 const MISMATCH = /Minified React error #418\b|^Hydration failed/;
-
-// the rest of what react recovers from while taking the page over: a server error in a suspense
-// boundary (#419), a component that threw (#422, #423), the root's own props (#424)
-const HYDRATING = /Minified React error #4(?:19|2[234])\b|hydrat/i;
-
-// react wraps an error a component threw (#422, #423, and #520 outside hydration) in one of its
-// own, whose stack is react's rather than the component's
-const thrown = (error: unknown) => (
-  error instanceof Error && error.cause instanceof Error ? error.cause : error
-);
 
 const sent = new Set<string>();
 
-// elements in the page that nothing of ours renders: a custom element — keeper's `keeper-lock`,
-// 1password's `com-1password-button`, `grammarly-extension` — or lastpass's container, which is
-// a plain div. one of those inside a form is what a hydration failure usually is
-const foreignElements = () => {
-  const names = new Set<string>();
+// elements no part of this app renders, which is what an extension puts into a form: a custom
+// element — keeper's `keeper-lock`, 1password's `com-1password-button`, `grammarly-extension` —
+// or lastpass's container, which is a plain div. one of those where react expected its own markup
+// is what a hydration failure usually is. they are noted as they arrive rather than looked for
+// later, since react's redraw takes them out again and the extension puts them back when it likes
+const foreign = new Set<string>();
 
-  for (const element of document.body.querySelectorAll('*')) {
+const note = (root: Element) => {
+  for (const element of [root, ...root.querySelectorAll('*')]) {
     if (element.localName.includes('-') || element.hasAttribute('data-lastpass-icon-root')) {
-      names.add(element.localName);
+      foreign.add(element.localName);
     }
   }
-
-  return [...names];
 };
 
-// what is in the page before react takes it over, which is the markup a mismatch is about
-const foreignAtStart = foreignElements();
+note(document.body);
 
-const send = (
-  kind: Kind,
-  error: unknown,
-  { foreign = [], page = window.location.pathname }: { foreign?: string[]; page?: string } = {},
-) => {
+new MutationObserver(records => {
+  for (const { addedNodes } of records) {
+    for (const node of addedNodes) {
+      if (node instanceof Element) {
+        note(node);
+      }
+    }
+  }
+}).observe(document.body, { childList: true, subtree: true });
+
+const send = (kind: Kind, error: unknown, extensions: string[] = []) => {
   const isError = error instanceof Error;
 
   if (isError && (error.name === 'AbortError' || NETWORK.test(error.message))) {
@@ -79,8 +70,8 @@ const send = (
       kind,
       message,
       stack: isError ? error.stack : undefined,
-      page,
-      foreign,
+      page: window.location.pathname,
+      foreign: extensions,
     }),
 
     // so a report sent as the page goes away still leaves
@@ -113,37 +104,19 @@ startTransition(() => {
         send('render', error);
       },
 
-      // an error react recovered from by drawing again in the browser
+      // an error react recovered from by drawing again in the browser: markup it could not
+      // match, or a component that threw — which arrives wrapped in one of react's own (#422,
+      // #423, #520) whose stack is react's, so the thrown one is sent instead
       onRecoverableError: error => {
         // eslint-disable-next-line no-console -- what react does with it by default, kept
         console.error(error);
 
-        const message = error instanceof Error ? error.message : '';
-
-        if (!MISMATCH.test(message)) {
-          send(HYDRATING.test(message) ? 'hydration' : 'render', thrown(error));
-
-          return;
+        if (error instanceof Error && MISMATCH.test(error.message)) {
+          send('hydration', error, [...foreign]);
         }
-
-        // a page react could not take over from the server's markup. an extension's elements are
-        // gone from the redrawn form until it puts them back, so the page is looked at twice: as
-        // the server sent it, and once the extension has had time to — unless the visitor has
-        // moved on by then, or is leaving, when the report goes as it stands
-        const page = window.location.pathname;
-
-        const report = () => {
-          clearTimeout(timer);
-          window.removeEventListener('pagehide', report);
-
-          const now = window.location.pathname === page ? foreignElements() : [];
-
-          send('hydration', error, { foreign: [...new Set([...foreignAtStart, ...now])], page });
-        };
-
-        const timer = setTimeout(report, SETTLE_MS);
-
-        window.addEventListener('pagehide', report);
+        else {
+          send('render', error instanceof Error && error.cause instanceof Error ? error.cause : error);
+        }
       },
     },
   );
