@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useActions } from 'store/react';
 import Button from 'components/Button';
+import { useReturnTo } from 'components/returnTo';
 import { useLocale } from 'components/useLocale';
 import { localePath } from 'utils/locale';
 
@@ -36,6 +37,7 @@ const Mark = () => (
 const GoogleButton = () => {
   const { fetchJSON } = useActions();
   const locale = useLocale();
+  const returnTo = useReturnTo();
   const { t } = useTranslation();
 
   // the press and the browser leaving are two different moments, and there is a round trip in
@@ -48,7 +50,7 @@ const GoogleButton = () => {
     return fetchJSON<SocialResponse>('/api/auth/sign-in/social', {
       body: {
         provider: 'google',
-        callbackURL: localePath(locale, '/'),
+        callbackURL: localePath(locale, returnTo),
         // where google sends somebody who changed their mind at the consent screen. without
         // it they land on better-auth's own error page, which is not a page of this app
         errorCallbackURL: localePath(locale, '/authorization/sign-in'),

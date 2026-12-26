@@ -762,9 +762,14 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
   the mistyped address from the visitor.
 - **A redirect is a loader too.** `/authorization` and `/settings` have no page of
   their own, so each is an `index.ts` in its section's directory that does nothing but
-  `return localeRedirect(…)` at the tab it opens on; `/learn` is the same, pointing at `/`. Guarding a page is a loader too —
-  `/settings/account` does it against the session rather than against the store. `/options/*` is
-  where the settings used to be, and redirects to the same tab under `/settings`.
+  `return localeRedirect(…)` at the tab it opens on; `/learn` is the same, pointing at `/`. **A page that needs an
+  account turns nobody away**: `/settings/account`, `/statistic` and `/race/laps` ask the
+  session in their loader and answer `null` without one, and the page says at 200 what an account
+  would keep there, over `components/SignInLinks`. `/options/*` is where the settings used to be,
+  and redirects to the same tab under `/settings`.
+- **Signing in brings a visitor back to the page they pressed it on**, through
+  `components/returnTo.ts`: the link carries the page in the history entry's state, which no link
+  from outside can set. A link to `/authorization/sign-in` therefore passes `useReturnState()`.
 - **Every page is answered once per locale, and the url is what says which.** English is at the
   root, Russian under `/ru` and German under `/de`, out of the same files — `pages(locale)` in
   `app/routes.ts` builds the tree once for each, giving every copy after the first ids of its own. **A path is written once,
@@ -1295,7 +1300,7 @@ boolean `marks` that labels every step, since Radix has no marks of its own). A 
 slider gets no height from `static/styles/components/_slider.scss`; the consumer must set one.
 
 Other routes: `/authorization`, `/verify`, `/statistic`, `/guide`, `/help`, `/privacy`,
-`/settings` (open to everybody but its account tab, whose own loader asks for a session), `/404`, `/robots.txt` and `/sitemap.xml`. There is no home
+`/settings` (open to everybody, its account tab included), `/404`, `/robots.txt` and `/sitemap.xml`. There is no home
 page besides the learn mode — `meta.pages` in the message files has a `home` and no `learn`,
 because the title `/` carries is the site's own even when the page under it is a lesson.
 **`/guide`, `/help` and `/privacy` are written to be read, and the `help-copy` skill carries all
@@ -1469,7 +1474,7 @@ guarantee in the same one place for free.
   the section is left out while either is empty. A production server that is open with neither
   set says so on start-up, beside the client-ip warning.
 - `components/NavLink.tsx`, `components/Link.tsx`, `components/sections.tsx`,
-  `components/useLocale.ts` and `components/useTypingLoop.ts` sit
+  `components/useLocale.ts`, `components/returnTo.ts` and `components/useTypingLoop.ts` sit
   directly in `app/components/` rather than in a directory of their own — the
   one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
 - **The multiplayer race lives in memory** — see the `## Race mode` pointer above. Closing it is

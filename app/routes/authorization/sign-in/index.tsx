@@ -4,6 +4,7 @@ import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import Link from 'components/Link';
+import { useReturnTo } from 'components/returnTo';
 import { useLocale, useLocaleNavigate } from 'components/useLocale';
 import { localePath } from 'utils/locale';
 import { useActions, useAppActions } from 'store/react';
@@ -89,6 +90,7 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
   } = useAppActions();
 
   const navigate = useLocaleNavigate();
+  const returnTo = useReturnTo();
   const locale = useLocale();
   const { t } = useTranslation();
 
@@ -140,7 +142,7 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
 
           init();
 
-          navigate('/', { replace: true });
+          navigate(returnTo, { replace: true });
         }
         else {
           // 403 EMAIL_NOT_VERIFIED is what the old 403 on an inactive account was
@@ -217,7 +219,11 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
             label={t('form.password')}
           />
 
-          <Link className="auth-page__field-link" to="/authorization/restore-access">
+          <Link
+            className="auth-page__field-link"
+            to="/authorization/restore-access"
+            state={{ returnTo }}
+          >
             {t('auth.signIn.forgot')}
           </Link>
         </div>

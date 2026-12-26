@@ -30,13 +30,15 @@ module, `DELETE /api/learn/:language` for an account. It is the one place a leve
 it is a tab rather than a link beside the lesson on purpose: a stray click there would cost weeks.
 The `learn-and-practice` skill has what a reset takes and what it leaves.
 
-**`/settings/account` is the fifth, and the only one behind a session**: the name, the bio and the avatar, the
-password, and deleting the account. The guard is its own loader rather than the layout's, since
-the other four are open to everybody; a visitor without an account sees *Sign in* in its place.
-*Other devices* there is better-auth's `revoke-other-sessions`: every `session` row but this
-browser's is deleted, and the next request from any of the others is a 401.
-The menu under the avatar opens the same tab. `/options/*` and `/settings/profile` are old
-addresses and redirect.
+**`/settings/account` is the fifth, and one tab for everybody.** With an account it is the avatar,
+the name and the bio, the password, the other devices, and deleting the account; without one it
+says that everything here lives in this browser alone and offers the way in. It is one tab rather
+than a profile and an account because two of them would say the same thing to a visitor without
+one, and a menu that changes on signing in is one more thing to learn. The sheet of avatars is
+shut until asked for, since open it is longer than the rest of the page. *Other devices* is
+better-auth's `revoke-other-sessions`: every `session` row but this browser's is deleted, and the
+next request from any of the others is a 401. The menu under the avatar opens the same tab.
+`/options/*` and `/settings/profile` are old addresses and redirect.
 
 **`nextKey` is on or off, and on does not mean always lit.** A key the visitor already knows —
 `isKnown` in `constants/learn.ts`: every unit it asks for at the threshold, and the space — waits

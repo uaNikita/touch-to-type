@@ -4,6 +4,14 @@
   margin-bottom: 45px;
 }
 
+// what a visitor without an account reads here
+.guest {
+  max-width: 60ch;
+  > p + p {
+    margin-top: var(--tt-space-3);
+  }
+}
+
 // a part that says something rather than asking for it: the other devices, and what stands where
 // the change-password form would be for an account that has no password. that one matches the form
 // on purpose — same margin below, same heading — so the page has the same shape whichever door the

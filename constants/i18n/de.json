@@ -323,7 +323,6 @@
     "laps": {
       "title": "Deine Rennen",
       "signIn": "Rennen werden mit deinem Konto gespeichert, und hier sammeln sie sich, sobald du eins hast.",
-      "signInLinks": "<signIn>Melde dich an</signIn> oder <signUp>erstelle ein Konto</signUp>.",
       "empty": "Noch keine Rennen.",
       "lineUp": "<race>Geh an den Start</race>.",
       "of": "von {{size}}"
@@ -625,7 +624,6 @@
   "statistic": {
     "title": "Dein Tippen im Lauf der Zeit",
     "signIn": "Sitzungen werden mit deinem Konto gespeichert, und hier sammeln sie sich, sobald du eins hast.",
-    "signInLinks": "<signIn>Melde dich an</signIn> oder <signUp>erstelle ein Konto</signUp>.",
     "filters": {
       "all": "Alle",
       "mode": "Modus",
@@ -732,6 +730,7 @@
     "accountDeleted": "Dein Konto wurde gelöscht."
   },
   "auth": {
+    "signInLinks": "<signIn>Melde dich an</signIn> oder <signUp>erstelle ein Konto</signUp>.",
     "or": "oder",
     "google": "Weiter mit Google",
     "sentTo": "Gesendet an",
@@ -841,6 +840,10 @@
       "appearance": "Darstellung",
       "courses": "Kurse",
       "account": "Konto"
+    },
+    "guest": {
+      "now": "Im Moment liegen deine Einstellungen, deine Stufe und die Punkte deiner Buchstaben nur in diesem Browser.",
+      "account": "Mit einem Konto hast du sie auf jedem Gerät, und deine Sitzungen sammeln sich in der Statistik. Was du hier schon hast, zieht von selbst in ein neues Konto um."
     },
     "profile": {
       "title": "Profil",
