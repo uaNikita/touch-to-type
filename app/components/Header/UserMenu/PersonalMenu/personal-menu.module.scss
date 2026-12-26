@@ -11,21 +11,11 @@
   justify-content: center;
 }
 
+// the ring is components/Avatar's; what is the header's is that it lights up with the button
 .avatar {
-  width: 30px;
-  height: 30px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  border: 1px solid var(--tt-key);
-  font-family: var(--tt-font-display);
-  font-size: var(--tt-text-2xs);
-  text-transform: uppercase;
-  color: var(--tt-chrome);
-  transition: border-color 0.15s linear, color 0.15s linear;
+  transition: box-shadow 0.15s linear, color 0.15s linear;
   .button:hover & {
-    border-color: var(--tt-accent);
+    box-shadow: inset 0 0 0 1px var(--tt-accent);
     color: var(--tt-ink);
   }
 }

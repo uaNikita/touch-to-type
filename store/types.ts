@@ -13,6 +13,7 @@ import type {
   Theme,
   UserMode,
 } from 'constants/defaultState';
+import type { AvatarName } from 'constants/avatars';
 import type { ProgressByLanguage } from 'constants/learn';
 import type { Run } from 'constants/metrics';
 import type { Key, KeyboardName } from 'constants/languages/types';
@@ -84,6 +85,7 @@ export interface UserResponse {
     email: string;
     name?: string;
     bio?: string | null;
+    avatar?: AvatarName | null;
     keyboard: KeyboardName;
     theme: Theme;
     lightPalette: LightPalette;

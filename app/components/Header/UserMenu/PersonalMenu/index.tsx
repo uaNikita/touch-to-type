@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
+import Avatar from 'components/Avatar';
 import Link from 'components/Link';
 import { useSelector } from 'store/react';
 import { barePath } from 'utils/locale';
@@ -23,9 +24,10 @@ const personal: { pathname: string; text: 'settings' | 'signOut'; state?: object
 ];
 
 const PersonalMenu = () => {
-  const { email, name } = useSelector(({ user }) => ({
+  const { email, name, avatar } = useSelector(({ user }) => ({
     email: user.email,
     name: user.name,
+    avatar: user.avatar,
   }));
 
   const { t } = useTranslation();
@@ -88,10 +90,11 @@ const PersonalMenu = () => {
         type="button"
         className={`drop-down__button ${styles.button}`}
         onClick={handleUserMenu}
+        // the picture says nothing to a screen reader, and the letter only a letter
+        aria-label={t('header.account')}
+        aria-expanded={menuOpened}
       >
-        <span className={styles.avatar}>
-          {nickname[0]}
-        </span>
+        <Avatar className={styles.avatar} avatar={avatar} nickname={nickname} />
       </button>
 
       {menuOpened && (

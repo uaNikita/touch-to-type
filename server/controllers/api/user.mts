@@ -21,6 +21,7 @@ import APIError from '../../utils/APIError.mts';
 import authenticate from './authenticate.mts';
 import rateLimit from './rateLimit.mts';
 
+import { isAvatar } from '../../../constants/avatars.ts';
 import { isKeyboardName, LANGUAGE_NAMES } from '../../../constants/languages/types.ts';
 import {
   defaults,
@@ -58,6 +59,9 @@ const payload = (
     email: authUser.email,
     name: authUser.name,
     bio: authUser.bio ?? null,
+    // a column with no constraint behind it, so an id the table has since dropped is read as
+    // no picture rather than handed to the header to draw a broken image
+    avatar: isAvatar(authUser.avatar) ? authUser.avatar : null,
     keyboard: settings.keyboard,
     theme: settings.theme,
     lightPalette: settings.lightPalette,

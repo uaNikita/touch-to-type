@@ -1,4 +1,5 @@
 import AsyncField from './AsyncField';
+import AvatarPicker from './AvatarPicker';
 import type { AsyncFieldProps } from './AsyncField';
 
 import styles from './profile.module.scss';
@@ -17,6 +18,7 @@ const fields: AsyncFieldProps[] = [
 const Profile = () => (
   <div className={styles.profile}>
     {fields.map(field => <AsyncField key={field.name} {...field} />)}
+    <AvatarPicker />
   </div>
 );
 

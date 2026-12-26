@@ -81,8 +81,8 @@ export const texts = pgTable('texts', {
 // ---------------------------------------------------------------- settings
 
 // one row per user, keyed by the user itself. kept out of better-auth's `user` table
-// because that shape is its contract, not ours — only `bio` is declared to it as an
-// additional field, since it is profile data rather than a preference
+// because that shape is its contract, not ours — only `bio` and `avatar` are declared to it
+// as additional fields, since they are profile data rather than preferences
 export const userSettings = pgTable('user_settings', {
   userId: text('user_id')
     .primaryKey()

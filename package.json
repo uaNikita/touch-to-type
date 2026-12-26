@@ -17,6 +17,7 @@
     "db-migrate": "drizzle-kit migrate --config=drizzle.config.mts",
     "db-seed": "node server/seed/catalogue.mts",
     "db-studio": "drizzle-kit studio --config=drizzle.config.mts",
+    "avatars": "node scripts/avatars.mts",
     "fonts": "node scripts/fonts.mts",
     "mail-token": "node scripts/mail-token.mts"
   },

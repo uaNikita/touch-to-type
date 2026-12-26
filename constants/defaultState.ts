@@ -1,5 +1,6 @@
 import type { Socket } from 'socket.io-client';
 
+import type { AvatarName } from './avatars';
 import type { KeyboardName } from './languages/types';
 import type { ExamResult, LetterTally, ProgressByLanguage } from './learn';
 import type { AnnouncedKind, LessonKind, OffRecordRun } from './lessonKinds';
@@ -145,6 +146,8 @@ export interface UserState {
   email: string | null;
   name: string | null;
   bio: string | null;
+  // a picture from constants/avatars.ts, or null for the first letter of the name
+  avatar: AvatarName | null;
   keyboard: KeyboardName;
   theme: Theme;
   lightPalette: LightPalette;
@@ -269,6 +272,8 @@ export const defaults: DefaultState = {
     name: null,
 
     bio: null,
+
+    avatar: null,
 
     keyboard: 'english',
 

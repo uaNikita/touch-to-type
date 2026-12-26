@@ -34,6 +34,11 @@ export const user = pgTable('user', {
   // ours, declared to better-auth through `additionalFields` so it accepts and returns it
   bio: text('bio'),
 
+  // ours the same way: one of the ids in constants/avatars.ts, or null for the first letter of
+  // the name. no check constraint, because the list grows with a line in that table and a
+  // constraint would make every new picture a migration — auth.mts refuses what is not on it
+  avatar: text('avatar'),
+
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

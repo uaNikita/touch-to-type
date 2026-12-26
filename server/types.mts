@@ -14,6 +14,7 @@ export interface SessionUser {
   email: string;
   name: string;
   bio?: string | null;
+  avatar?: string | null;
 }
 
 export interface SessionRequest extends Request {

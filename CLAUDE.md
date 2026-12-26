@@ -36,7 +36,7 @@ Socket.IO multiplayer "Race" mode. Supports English
 (QWERTY, Dvorak, Colemak), Russian (ЙЦУКЕН, its Mac variant, typewriter) and German (QWERTZ)
 keyboard layouts, and its interface speaks the same three languages.
 
-~15k lines of code (plus ~3k of scss), and **ten test files**. None renders a component, and
+~15k lines of code (plus ~3k of scss), and **eleven test files**. None renders a component, and
 only `Race.test.mts` reaches server code. What each guards, and why that needs a test:
 
 - `store/index.test.ts` — the store's actions, which SSR never reaches and only the browser
@@ -66,6 +66,9 @@ only `Race.test.mts` reaches server code. What each guards, and why that needs a
   reads: it compiles `_tokens.scss` and holds each, ours included, to the contrast the text and
   the accent need. A colour too faint is otherwise something nobody notices except the visitor
   squinting at it. It runs in node rather than jsdom, since sass-embedded starts a process.
+- `constants/avatars.test.ts` — that the table of avatars and `public/avatars/` hold the same
+  ids. An id with no picture is a broken image in the header of everybody wearing it, which
+  nothing else notices.
 
 Nothing else is covered: no component renders, no route, no live socket. Verification outside
 them is still manual — run the app, or at minimum `npm run lint`.
@@ -656,6 +659,7 @@ store/          index.ts (factory), react.tsx (StoreContext, useSelector, useAct
                 a hook per domain that has moved out), actions.ts (where those bags are
                 kept), bootstrap.ts (init and clearAppData), slices/.
 constants/      i18n/ (the words on screen, a json per locale), defaultState.ts,
+                avatars.ts (the pictures an account can wear, by theme),
                 meta.ts (page copy + the meta tag builder), learn.ts (the progression), lessonKinds.ts (what kinds of lesson Learn deals, and
                 how often), metrics.ts (what a finished run is reported as),
                 texts.ts (the catalogue's bounds), tips.ts (the advice's order and links) +
@@ -666,11 +670,14 @@ constants/      i18n/ (the words on screen, a json per locale), defaultState.ts,
 utils/          Shared helpers, all isomorphic and none holding state: api.ts is the
                 http client, session.ts builds the row a finished run is filed as.
 static/         SCSS sources, and fonts/ — the seven woff2 files, and nothing else.
-public/         Copied to build/client/ verbatim: the icons, the metronome sample and
-                og-<locale>.png (the link cards), and deliberately no images/.
+public/         Copied to build/client/ verbatim: the icons, the metronome sample,
+                og-<locale>.png (the link cards) and avatars/ — the pictures an account can
+                wear, by a fixed path so the header loads the one it shows rather than a
+                chunk of all of them, with their MIT license — and deliberately no images/.
 types/          Ambient declarations: stylesheets, vite's client types, jsx-a11y, and
                 i18next's typed keys.
 scripts/        `npm run fonts` (downloads the faces, writes _fonts.scss),
+                `npm run avatars` (downloads the pictures constants/avatars.ts names),
                 `npm run mail-token` (mints the gmail refresh token), og-image.html and
                 icon.html (what the link cards and the icons are drawn from), and
                 screenshot.mts (which renders either to a png).

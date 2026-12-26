@@ -15,6 +15,7 @@ import emailTemplates from './email-templates/index.mts';
 import { createSettings } from './queries/settings.mts';
 import sendMail from './utils/sendMail.mts';
 
+import { isAvatar } from '../constants/avatars.ts';
 import { DEFAULT_KEYBOARD, localeOf } from '../utils/locale.ts';
 import { PASSWORD_MIN_LENGTH } from '../utils/validation.ts';
 
@@ -172,6 +173,27 @@ export const auth = betterAuth({
       bio: {
         type: 'string',
         required: false,
+      },
+
+      // the picture the account wears in the header. the column has no check constraint (see
+      // authSchema.mts), so this is what keeps it to the table's ids — null puts the letter
+      // back. a standard schema written out rather than a library for one `includes`
+      avatar: {
+        type: 'string',
+        required: false,
+        validator: {
+          input: {
+            '~standard': {
+              version: 1,
+              vendor: 'touch-to-type',
+              validate: (value: unknown) => (
+                value === null || isAvatar(value)
+                  ? { value }
+                  : { issues: [{ message: 'Unknown avatar' }] }
+              ),
+            },
+          },
+        },
       },
     },
   },

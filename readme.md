@@ -99,6 +99,7 @@ otherwise resolve two different copies of `react-router`, and every page would a
 | `npm run db-migrate` | apply the pending migrations |
 | `npm run db-seed` | fill the text catalogue; over a non-empty table it only adds a language that has no texts yet, unless you add `-- --replace` |
 | `npm run db-studio` | drizzle's table browser |
+| `npm run avatars` | refetch the avatar pictures into `public/avatars/` — only needed when the table in `constants/avatars.ts` changes |
 | `npm run fonts` | refetch the three webfaces and rewrite `static/styles/_fonts.scss` — only needed when the request in `scripts/fonts.mts` changes |
 | `npm run mail-token` | mint a `MAIL_REFRESH_TOKEN` for the gmail account mail is sent from — needed once the OAuth client is issued, and again every seven days while google still lists it as "Testing" |
 
@@ -115,8 +116,9 @@ store/       the zustand store: the factory, the react binding, one file per sli
 constants/   initial state, page copy and meta tags, keyboard layouts, learn vocabulary
 utils/       isomorphic helpers
 static/      SCSS sources — the global sheet and the per-component partials — and fonts/
-scripts/     one-off tooling: fonts.mts, which fetches the three faces
-public/      copied to build/client/ verbatim — the icons, the link cards, media
+scripts/     one-off tooling: fonts.mts, which fetches the three faces; avatars.mts, which
+             fetches the avatar pictures
+public/      copied to build/client/ verbatim — the icons, the link cards, the avatars, media
 types/       ambient declarations: stylesheets, vite's client types
 ```
 

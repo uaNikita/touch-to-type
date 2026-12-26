@@ -87,6 +87,8 @@ const German = ({ controller, analytics, changed }: PrivacyProps) => (
         zunächst der Teil deiner Adresse vor dem <code>@</code>, bis du in{' '}
         <Link to="/settings/profile">deinem Profil</Link> einen echten einträgst — und das Feld{' '}
         <em>Über mich</em> daneben wird ebenfalls gespeichert, wenn du etwas hineinschreibst.
+        Der <em>Avatar</em>, den du dort wählst, wird als Name eines Bildes gespeichert, und nur
+        deine eigene Kopfzeile zeigt ihn.
       </li>
       <li>
         <strong>Was du eingestellt hast</strong>: die Tastaturbelegung, das Farbschema und die

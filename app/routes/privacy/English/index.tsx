@@ -94,7 +94,8 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
         stored as a hash rather than as the password. The <em>name</em> on the account starts as
         the part of your address before the <code>@</code> until you set a real one
         in <Link to="/settings/profile">your profile</Link> — and the <em>Bio</em> beside it is
-        kept too, if you write one.
+        kept too, if you write one. The <em>Avatar</em> you pick there is kept as the name of a
+        picture, and only your own header draws it.
       </li>
       <li>
         <strong>What you have set</strong>: the keyboard layout, the theme and the palette each

@@ -162,6 +162,13 @@
       "when": 1797850430569,
       "tag": "0022_german",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798303571013,
+      "tag": "0023_user_avatar",
+      "breakpoints": true
     }
   ]
 }
