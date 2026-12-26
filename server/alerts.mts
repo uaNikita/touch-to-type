@@ -6,11 +6,13 @@
 // because a loader's or a render's error never reaches server/errors.mts: react-router answers
 // it with the error boundary at 500 itself, and logs it on its own.
 //
-// at most one mail an hour from each, so an outage is one mail rather than one per request. what
-// comes in during that hour is held back and named in a summary that goes out when the hour is
-// up — by name rather than as a count, so a report somebody sends to take the hour cannot hide
-// the real ones behind it. the two count apart so a burst of one cannot hold back the other. a
-// path goes without its query string, which can carry a token
+// at most one full mail an hour from each, so an outage is one mail rather than one per request.
+// what comes in during that hour is held back and named in a summary when the hour is up — by
+// name rather than as a count, so a report somebody sends to take the hour cannot hide the real
+// ones behind it. a summary is not a full mail: it leaves the hour where it was and marks nothing
+// as mailed, so a report it named goes out whole the next time it comes. the two count apart so
+// a burst of one cannot hold back the other. a path goes without its query string, which can
+// carry a token
 
 import getConfig from './config.mts';
 import sendMail from './utils/sendMail.mts';
@@ -23,6 +25,10 @@ const DAY = 24 * HOUR;
 
 // how many different reports one summary names before it only counts the rest
 const NAMED = 20;
+
+// how many it keeps to name them from; past that a report is only counted. a path is in a 500's
+// subject and nothing limits those, so this is what keeps an hour of them from growing unbounded
+const KEPT = 100;
 
 interface Alert {
   subject: string;
@@ -63,6 +69,9 @@ const mailer = (what: string) => {
 
   // by key, or by subject for a report without one
   const held = new Map<string, Held>();
+  let uncounted = 0;
+
+  // only what went out whole: a summary names a report without saying what it was
   const mailed = new Map<string, number>();
 
   const send = (subject: string, text: string[]) => {
@@ -76,18 +85,14 @@ const mailer = (what: string) => {
     }).catch(() => {});
   };
 
-  // what was held back, named, with the keys in it counted as mailed
-  const summary = (now: number) => {
-    const entries = [...held.values()];
-    const rest = countOf(entries.slice(NAMED));
-
-    for (const { key } of entries) {
-      if (key) {
-        mailed.set(key, now);
-      }
-    }
+  // what was held back, the most frequent first: an error many visitors met comes before a
+  // report one sender made up
+  const summary = () => {
+    const entries = [...held.values()].sort((a, b) => b.count - a.count);
+    const rest = countOf(entries.slice(NAMED)) + uncounted;
 
     held.clear();
+    uncounted = 0;
 
     return [
       ...entries.slice(0, NAMED).map(({ subject, count }) => `  ${count} × ${subject}`),
@@ -98,21 +103,18 @@ const mailer = (what: string) => {
   const flush = () => {
     timer = undefined;
 
-    if (!held.size) {
+    if (!held.size && !uncounted) {
       return;
     }
 
     const now = Date.now();
-    const since = lastSent;
-    const count = countOf([...held.values()]);
-
-    lastSent = now;
+    const count = countOf([...held.values()]) + uncounted;
 
     send(`${what}: ${count} more in the last hour`, [
       'Held back since the last of these mails, each named once:',
-      ...summary(now),
+      ...summary(),
       '',
-      ...logsBetween(since, now),
+      ...logsBetween(lastSent, now),
     ]);
   };
 
@@ -140,8 +142,11 @@ const mailer = (what: string) => {
       if (entry) {
         entry.count += 1;
       }
+      else if (held.size < KEPT) {
+        held.set(id, { subject: subject.slice(0, 200), count: 1, key });
+      }
       else {
-        held.set(id, { subject, count: 1, key });
+        uncounted += 1;
       }
 
       // unref'd, so a summary still owed never keeps the process from exiting
@@ -151,8 +156,8 @@ const mailer = (what: string) => {
     }
 
     // a summary whose timer has not run yet rides along rather than waiting for it
-    const owed = held.size
-      ? ['', 'Also held back since the last of these mails:', ...summary(now)]
+    const owed = held.size || uncounted
+      ? ['', 'Also held back since the last of these mails:', ...summary()]
       : [];
 
     clearTimeout(timer);

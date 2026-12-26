@@ -48,8 +48,13 @@ a probe has no use for. `server/alerts.mts` mails `monitoring.alertTo` (`ALERT_E
 response that *finished* at 500 or more, at most once an hour, with the path but never its query
 string. **What comes in during that hour is named in a summary that goes out when it is up** —
 on a timer, rather than riding on the next report, which may never come; and by subject rather
-than as a count, so a report somebody sends to take the hour cannot hide the ones behind it.
-Both are off while their variable is empty, which is the local state.
+than as a count, the most frequent first, so a report somebody sends to take the hour cannot hide
+the ones behind it. **A summary is not a full mail**: it neither restarts the hour nor marks what
+it named as mailed, so a report it could only name goes out whole — stack and all — the next time
+it comes; otherwise a steady trickle would be summaries for good. That makes it two mails an hour
+at most, the full one and the summary behind it. It keeps a hundred different reports to name
+twenty from and only counts the rest, since a 500's subject carries a path and nothing limits
+those. Both are off while their variable is empty, which is the local state.
 
 **`server/reports.mts` is the browser's half of the same mail**: `POST /api/client-error`, which
 `app/entry.client.tsx` sends when a script throws, a promise is dropped, an error boundary
@@ -57,9 +62,15 @@ catches something or react redraws a page it could not hydrate, and `POST /api/c
 where the browser itself reports what the policy refused. Both are logged and go through
 `mailBrowserReport` in `alerts.mts` — an hour apart like a 500, counted apart from them so one
 kind cannot hold the other back, and the same report mailed once a day, since a browser error
-that comes back on every page view would otherwise be a mail an hour for good. **The page is
-part of what makes a report the same**: react's production errors are a number and nothing else,
-so every hydration failure reads alike wherever it happened.
+that comes back on every page view would otherwise be a mail an hour for good. **For react's own
+errors the page is part of what makes a report the same**: in a production build they are a
+number and a link, so every hydration failure reads alike wherever it happened. Any other message
+says what broke, and the same one on every page — a chunk a deploy removed — is one report. The
+link's query is the one address left whole (see below), because its `args[]` are all that tells
+one #418 from another. **An error react wraps is sent unwrapped**: a component that threw while
+the page was being hydrated reaches `onRecoverableError` as #422 or #423 with the real error in
+`cause`, and only #418 — markup react could not match — is looked at for an extension's
+elements.
 
 **A hydration failure is usually an extension's, and is then logged and never mailed.** A
 password manager puts elements of its own into a form — Keeper's `<keeper-lock>` beside the
@@ -67,17 +78,22 @@ email field, found on the sign-in page — and if it gets there before react, re
 it did not render and redraws the page. Nothing breaks for the visitor and nothing here can stop
 it, so the browser looks for elements no part of this app renders (any custom element, and
 LastPass's container) in the page as it arrived and again two seconds after the redraw, by
-which time the extension has put its own back, and sends their names along.
+which time the extension has put its own back, and sends their names along. The page is the one
+the error happened on, read at the time: a visitor who moved on within the two seconds is
+reported without the second look, and one leaving the page sends the report as it goes.
 
 They are ours and **not behind `authenticate`**, since a page breaks for an anonymous visitor as
 readily, so every field is anybody's: checked for its type, cut to a length, and every address
 in it — the stack's included, which names the page an inline script ran in — stripped of its
-query. Two limiters stand in front: **30 a minute per sender**, whose address is worked out the
-way better-auth works out its own (`clientIp`: the header, or the chain walked from the right
-past `TRUSTED_PROXIES`) and never read off `req.ip`, which under `trust proxy` is the leftmost
-address and so the client's to write; and **60 a minute for the whole site**, since enough
-addresses would get past the first — that keeps the 30 MB log a 500's mail points into from
-turning over in less than hours, at the price of real reports refused while somebody floods it.
+query, except react's error link. Two limiters stand in front: **30 a minute per sender**, whose
+address is worked out the way better-auth works out its own (`clientIp`: the header, or the chain
+walked from the right past `TRUSTED_PROXIES`) and never read off `req.ip`, which under `trust
+proxy` is the leftmost address and so the client's to write. An entry of `TRUSTED_PROXIES` that is
+not an address or a range is skipped with a warning rather than thrown on, since the list is read
+as `app.mts` is imported and a typo would otherwise take every page down. The other limiter is
+**60 a minute for the whole site**, since enough addresses would get past the first — that keeps
+the 30 MB log a 500's mail points into from turning over in less than hours, at the price of real
+reports refused while somebody floods it.
 Three kinds of noise stop before the server: a dropped connection (fetchJSON has said so on
 screen), a script from another origin, and the sixth report from one page; a policy report
 about an extension's own script stops at the server, under either way a browser spells it.

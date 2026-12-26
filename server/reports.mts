@@ -36,8 +36,16 @@ const text = (value: unknown, max: number) => (
 );
 
 // every address in a piece of text, without what follows its path. a stack names the page an
-// inline script ran in, `/verify?token=…:1:200`, and a message may quote `location.href`
-const scrub = (value?: string) => value?.replace(/(\w+:\/\/[^\s?#)'"]*)[?#][^\s)'"]*/g, '$1');
+// inline script ran in, `/verify?token=…:1:200`, and a message may quote `location.href`. react's
+// own link is kept whole: in a production build the arguments in its query are all that tells
+// one error of a number from another
+const scrub = (value?: string) => value?.replace(
+  /(\w+:\/\/[^\s?#)'"]*)[?#][^\s)'"]*/g,
+  (whole, address: string) => (address.startsWith('https://react.dev/errors/') ? whole : address),
+);
+
+// react's production errors, which are a number and a link and say nothing of where they happened
+const REACT = /^\w*Error: Minified React error #\d+/;
 
 // one address, cut by hand rather than through URL: an extension's address has no origin and
 // would come back as `null/…`. `inline`, `eval` and the like are not addresses and come back as
@@ -107,15 +115,36 @@ const { header: clientIpHeader, trustedProxies } = getConfig('clientIp');
 
 const trusted = new BlockList();
 
-for (const proxy of trustedProxies) {
-  const [address, prefix] = proxy.split('/');
+// an entry that is not an address or a range is skipped rather than thrown on: this runs as
+// app.mts is imported, and a typo in compose.yaml would otherwise take every page down rather
+// than leave one limiter unable to tell visitors apart. the prefix is checked by hand because
+// `Number('')` is 0, and `1.2.3.4/` would trust every address there is
+const addTrusted = (entry: string) => {
+  const [address, prefix, ...rest] = entry.split('/');
   const family = isIP(address) === 6 ? 'ipv6' : 'ipv4';
 
-  if (prefix) {
-    trusted.addSubnet(address, Number(prefix), family);
+  if (rest.length || (prefix !== undefined && !/^\d{1,3}$/.test(prefix))) {
+    return false;
   }
-  else {
-    trusted.addAddress(address, family);
+
+  try {
+    if (prefix === undefined) {
+      trusted.addAddress(address, family);
+    }
+    else {
+      trusted.addSubnet(address, Number(prefix), family);
+    }
+
+    return true;
+  }
+  catch {
+    return false;
+  }
+};
+
+for (const entry of trustedProxies) {
+  if (!addTrusted(entry)) {
+    log.warn('TRUSTED_PROXIES entry skipped: not an address or a range', { entry });
   }
 }
 
@@ -190,10 +219,12 @@ reports.post('/api/client-error', perSender, perSite, (req, res) => {
   // a password manager or a grammar checker puts elements of its own into a form, and a redrawn
   // page is the price react pays for them rather than a bug of ours: written down, never mailed
   if (!report.foreign.length) {
-    // the page is part of the key because react's production errors are a number and nothing
-    // else: every hydration failure reads the same, wherever it happened
+    // a react error is told apart by the page it happened on, since every hydration failure reads
+    // the same. any other message says what broke, and the same one on every page is one report
     mailBrowserReport({
-      key: `${report.kind} ${report.page} ${report.error}`,
+      key: REACT.test(report.error)
+        ? `${report.kind} ${report.page} ${report.error}`
+        : `${report.kind} ${report.error}`,
       subject: `browser ${report.kind} on ${report.page}: ${report.error.slice(0, 80)}`,
       lines: [
         report.error,

@@ -19,6 +19,20 @@ const NETWORK = /^(?:Failed to fetch|NetworkError when attempting to fetch resou
 // how long a password manager takes to put its elements back after react redrew the form
 const SETTLE_MS = 2000;
 
+// react's code for server markup it could not match, which is what an extension's elements cause.
+// a development build words it instead
+const MISMATCH = /Minified React error #418\b|^Hydration failed/;
+
+// the rest of what react recovers from while taking the page over: a server error in a suspense
+// boundary (#419), a component that threw (#422, #423), the root's own props (#424)
+const HYDRATING = /Minified React error #4(?:19|2[234])\b|hydrat/i;
+
+// react wraps an error a component threw (#422, #423, and #520 outside hydration) in one of its
+// own, whose stack is react's rather than the component's
+const thrown = (error: unknown) => (
+  error instanceof Error && error.cause instanceof Error ? error.cause : error
+);
+
 const sent = new Set<string>();
 
 // elements in the page that nothing of ours renders: a custom element — keeper's `keeper-lock`,
@@ -39,7 +53,11 @@ const foreignElements = () => {
 // what is in the page before react takes it over, which is the markup a mismatch is about
 const foreignAtStart = foreignElements();
 
-const send = (kind: Kind, error: unknown, foreign: string[] = []) => {
+const send = (
+  kind: Kind,
+  error: unknown,
+  { foreign = [], page = window.location.pathname }: { foreign?: string[]; page?: string } = {},
+) => {
   const isError = error instanceof Error;
 
   if (isError && (error.name === 'AbortError' || NETWORK.test(error.message))) {
@@ -61,7 +79,7 @@ const send = (kind: Kind, error: unknown, foreign: string[] = []) => {
       kind,
       message,
       stack: isError ? error.stack : undefined,
-      page: window.location.pathname,
+      page,
       foreign,
     }),
 
@@ -95,16 +113,37 @@ startTransition(() => {
         send('render', error);
       },
 
-      // a page react could not take over from the server's markup, and redrew. an extension's
-      // elements are gone from the redrawn form until it puts them back, so the page is looked at
-      // twice: as the server sent it, and once the extension has had time to
+      // an error react recovered from by drawing again in the browser
       onRecoverableError: error => {
         // eslint-disable-next-line no-console -- what react does with it by default, kept
         console.error(error);
 
-        setTimeout(() => {
-          send('hydration', error, [...new Set([...foreignAtStart, ...foreignElements()])]);
-        }, SETTLE_MS);
+        const message = error instanceof Error ? error.message : '';
+
+        if (!MISMATCH.test(message)) {
+          send(HYDRATING.test(message) ? 'hydration' : 'render', thrown(error));
+
+          return;
+        }
+
+        // a page react could not take over from the server's markup. an extension's elements are
+        // gone from the redrawn form until it puts them back, so the page is looked at twice: as
+        // the server sent it, and once the extension has had time to — unless the visitor has
+        // moved on by then, or is leaving, when the report goes as it stands
+        const page = window.location.pathname;
+
+        const report = () => {
+          clearTimeout(timer);
+          window.removeEventListener('pagehide', report);
+
+          const now = window.location.pathname === page ? foreignElements() : [];
+
+          send('hydration', error, { foreign: [...new Set([...foreignAtStart, ...now])], page });
+        };
+
+        const timer = setTimeout(report, SETTLE_MS);
+
+        window.addEventListener('pagehide', report);
       },
     },
   );
