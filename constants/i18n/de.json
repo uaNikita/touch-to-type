@@ -852,9 +852,8 @@
     },
     "avatar": {
       "label": "Avatar",
+      "change": "Avatar ändern",
       "letter": "Anfangsbuchstabe deines Namens",
-      "show": "Anderen wählen",
-      "hide": "Einklappen",
       "themes": {
         "letter": "Buchstabe",
         "faces": "Gesichter",

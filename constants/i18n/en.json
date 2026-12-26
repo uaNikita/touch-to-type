@@ -815,9 +815,8 @@
     },
     "avatar": {
       "label": "Avatar",
+      "change": "Change avatar",
       "letter": "First letter of your name",
-      "show": "Pick another",
-      "hide": "Hide",
       "themes": {
         "letter": "Letter",
         "faces": "Faces",

@@ -34,11 +34,11 @@ The `learn-and-practice` skill has what a reset takes and what it leaves.
 the name and the bio, the password, the other devices, and deleting the account; without one it
 says that everything here lives in this browser alone and offers the way in. It is one tab rather
 than a profile and an account because two of them would say the same thing to a visitor without
-one, and a menu that changes on signing in is one more thing to learn. The sheet of avatars is
-shut until asked for, since open it is longer than the rest of the page. *Other devices* is
-better-auth's `revoke-other-sessions`: every `session` row but this browser's is deleted, and the
-next request from any of the others is a 401. The menu under the avatar opens the same tab.
-`/options/*` and `/settings/profile` are old addresses and redirect.
+one, and a menu that changes on signing in is one more thing to learn. The avatars open in a
+window of their own (`Modal`), since the sheet of them is longer than the rest of the page.
+*Other devices* is better-auth's `revoke-other-sessions`: every `session` row but this browser's
+is deleted, and the next request from any of the others is a 401. The menu under the avatar opens
+the same tab. `/options/*` and `/settings/profile` are old addresses and redirect.
 
 **`nextKey` is on or off, and on does not mean always lit.** A key the visitor already knows —
 `isKnown` in `constants/learn.ts`: every unit it asks for at the threshold, and the space — waits
