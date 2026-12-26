@@ -44,8 +44,9 @@ class Racer {
   // from one still typing
   end?: number;
 
-  // their socket went away mid-race. they keep their lane, but the field stops waiting for them
-  dropped: boolean;
+  // when their socket went away mid-race, and nothing while they are on one. they keep their
+  // lane, and the field waits for them a little while — see RETURN_GRACE in Race.mts
+  droppedAt?: number;
 
   // how many keystrokes they got wrong. it is told to us rather than seen: a typo is filtered
   // out in the browser before anything is emitted, so what arrives here is by construction
@@ -64,16 +65,19 @@ class Racer {
     this.typed = '';
     this.rest = this.text;
     this.start = Date.now();
-    this.dropped = false;
     this.typos = 0;
     this.detachers = [];
 
     this.setSocket(this.socket);
   }
 
+  get dropped() {
+    return this.droppedAt !== undefined;
+  }
+
   setSocket(socket: RaceSocket) {
     this.socket = socket;
-    this.dropped = false;
+    this.droppedAt = undefined;
 
     const { race } = this;
 

@@ -204,14 +204,27 @@ class Track extends Component<TrackProps, TrackState> {
   mounted = false;
 
   componentDidMount() {
+    this.mounted = true;
+
+    this.sync();
+
+    // the server says 'registered' again when a dropped connection is back
+    this.props.socket.on('registered', this.sync);
+  }
+
+  // where the race stands, by the server's word: on the way in, and again after the connection
+  // dropped. a chunk that was on the wire then is never answered, so nothing more goes out until
+  // the server has said how far it got — waiting on that ack used to freeze the lane for good
+  sync = () => {
     const {
       props: {
         raceId,
         socket,
+        setCharToType,
       },
     } = this;
 
-    this.mounted = true;
+    this.awaitingAck = true;
 
     socket
       .emit('get race', raceId, ((res: RacerData | string) => {
@@ -223,34 +236,51 @@ class Track extends Component<TrackProps, TrackState> {
           this.setState({
             error: res,
           });
+
+          return;
         }
-        else {
-          let typing = false;
 
-          if (res.status === 'ongoing') {
-            // the lane is the server's word for which racer is us, so a payload without one
-            // is a race this browser has no business drawing rather than something to throw on
-            const you = _.find(res.users, { id: res.you });
+        // the lane is the server's word for which racer is us, so a payload without one
+        // is a race this browser has no business drawing rather than something to throw on
+        const you = _.find(res.users, { id: res.you });
 
-            // a racer who has already finished is watching the others come in
-            typing = !you?.time;
-          }
+        // a racer who has already finished is watching the others come in
+        const typing = res.status === 'ongoing' && !you?.time;
 
-          // a race already running tells us how long ago it started, which is what puts this
-          // browser's clock back on the race's after a reload. before the gun there is nothing
-          // to anchor and every figure on the track is a dash
-          if (res.elapsed) {
-            this.gunAt = Date.now() - res.elapsed;
-          }
+        // a race already running tells us how long ago it started, which is what puts this
+        // browser's clock back on the race's after a reload. before the gun there is nothing
+        // to anchor and every figure on the track is a dash
+        if (res.elapsed) {
+          this.gunAt = Date.now() - res.elapsed;
+        }
 
-          this.setState({ ...res, typing, elapsed: res.elapsed ?? null });
+        // what was typed while the connection was down is known only here
+        const { typed, rest } = this.state;
+        const line = typed && typed.length > res.typed.length
+          ? { typed, rest: rest! }
+          : { typed: res.typed, rest: res.rest };
 
-          this.sentText = res.typed || '';
+        this.setState({
+          ...res, ...line, typing, elapsed: res.elapsed ?? null,
+        });
 
-          socket.on('move', this.handleMove);
+        if (typing) {
+          setCharToType(line.rest[0] ?? null);
+        }
+
+        this.sentText = res.typed;
+        this.awaitingAck = false;
+        this.sendTyped();
+
+        // once, however many times this is asked
+        socket.off('move', this.handleMove).on('move', this.handleMove);
+
+        // the flag may have fallen while nobody was listening
+        if (res.status === 'endend') {
+          this.save();
         }
       }));
-  }
+  };
 
   componentWillUnmount = () => {
     const {
@@ -261,7 +291,7 @@ class Track extends Component<TrackProps, TrackState> {
 
     this.mounted = false;
 
-    socket.off('move', this.handleMove);
+    socket.off('move', this.handleMove).off('registered', this.sync);
 
     // the trailing emit is the one still in flight: it would fire 300 ms from now, on a
     // component nobody is looking at, over a socket the layout above is about to close
@@ -610,7 +640,15 @@ const Race = () => {
   // nor on a screen with nothing to type on, which is shown the notice in place of this page:
   // hidden is not stopped, and a racer who can never type would hold a lane in somebody else's race
   useEffect(() => {
-    if (asked.current || activeRace || isKeyboardless()) {
+    // a race that is gone when the connection comes back — a restart, or a lobby that closed
+    // without this visitor — leaves them with none, and is one to ask for again
+    if (activeRace) {
+      asked.current = false;
+
+      return;
+    }
+
+    if (asked.current || isKeyboardless()) {
       return;
     }
 

@@ -39,6 +39,11 @@ const IDLE = 1000 * 60 * 60;
 // how often the ongoing race re-reads every lane and broadcasts what moved
 const POLL = 500;
 
+// how long a racer whose connection went away is still expected back. a reload and a moment with
+// no network look like leaving from here, and both are over in seconds — without this a race run
+// alone was called the instant the line blinked
+const RETURN_GRACE = 1000 * 10;
+
 // the lobby runs on two clocks, and the whole of the start rule is that the race goes off at
 // whichever comes first — plus a full room, which has nothing left to wait for.
 
@@ -92,7 +97,7 @@ class Race {
 
   // the last thing the poll broadcast, so it can tell a tick that changed something from one
   // that did not — see `lanesState`
-  lanes: number[] = [];
+  lanes: (number | boolean)[] = [];
 
   // every timer this race has running, and they are fields so that `end` can stop them. a
   // countdown that kept ticking after the race was over used to walk the status machine on
@@ -322,7 +327,8 @@ class Race {
   //
   // this matters more than it did. while a lobby filled itself with pacemakers a race always
   // had somebody in it, and now the last racer leaving is an ordinary thing rather than an
-  // edge: an empty lobby ends here, and a track everybody has left or finished ends below.
+  // edge: an empty lobby ends here, and a track everybody has left or finished ends on the poll,
+  // once nobody is expected back.
   //
   // a departure can only ever bring the start *forward*. `openAt` never moves, and the short
   // clock is taken away when the room drops back to one — the thing it was waiting for was
@@ -353,14 +359,10 @@ class Race {
       this.lobbyTick();
     }
     else {
-      racer.dropped = true;
+      racer.droppedAt = Date.now();
     }
 
     this.move({ users: this.users });
-
-    if (this.allDone) {
-      this.end();
-    }
   }
 
   // what the race came to, per racer, and the half of a finished race only this side can work
@@ -481,10 +483,14 @@ class Race {
       && this.racers.length < CAPACITY;
   }
 
-  // whether the race has anybody left to wait for. a dropped racer counts as done for this and
-  // for nothing else — they are still on the track and still ranked
+  // whether the race has anybody left to wait for. a racer away for longer than RETURN_GRACE
+  // counts as done for this and for nothing else — they are still on the track and still ranked
   get allDone() {
-    return this.racers.length > 0 && this.racers.every(({ end, dropped }) => end || dropped);
+    const { racers } = this;
+    const gone = Date.now() - RETURN_GRACE;
+
+    return racers.length > 0
+      && racers.every(({ end, droppedAt }) => end || (droppedAt && droppedAt <= gone));
   }
 
   get users(): RacerView[] {
@@ -515,11 +521,12 @@ class Race {
   // what the poll compares one tick against the last, and the whole of why it is a lane's
   // typos as well as its progress: a racer stuck on a hard key is not moving, and without the
   // second half of this their error count would sit still on everybody else's screen until
-  // they got past it
+  // they got past it. and whether they are away, so a racer who came back stops reading as gone
   get lanesState() {
-    return this.racers.flatMap(({ typed, typos }) => [
+    return this.racers.flatMap(({ typed, typos, dropped }) => [
       typed.length / this.text.length,
       typos,
+      dropped,
     ]);
   }
 }

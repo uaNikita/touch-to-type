@@ -119,6 +119,13 @@ the ack makes keep the wire busy with empty chunks for the whole race.
 clocks) → `final countdown` (3 · 2 · 1 · Go) → `start` → `ongoing` (polls progress every 500 ms)
 → `endend`. Idle races self-destruct after 1 hour.
 
+**A connection that went away is not a racer who left.** `dropRacer` marks the lane *left* at once
+and `allDone` waits the grace out, because a reload and a second without a network look the same
+as leaving from the server — and a race run alone used to be over the instant the line blinked.
+The page does the other half: `registered` arrives again when the connection is back, and
+`Track.sync` asks `get race` where it stands, keeps whatever was typed meanwhile and sends the
+rest. An ack lost with the old connection never comes, so without that nothing more went out.
+
 **`end` also takes every racer's listeners off their sockets** (`Racer.detach`). The socket
 outlives the race and carries the rematch, and the finished race's racer used to answer first:
 `notRunning`, to characters meant for the next one.
@@ -126,7 +133,8 @@ outlives the race and carries the rematch, and the finished race's racer used to
 **There are five ways a race can end.**
 The last racer finishing is the obvious one. Then: a 30 s deadline armed by the *first* finisher
 (`racerFinished`), because otherwise a racer who walks away at forty percent leaves the whole
-field watching a track that never ends; every remaining racer having dropped (`dropRacer`); the
+field watching a track that never ends; every remaining racer having been away for
+`RETURN_GRACE` (10 s), which the poll notices; the
 last racer leaving a lobby; and the idle hour. **Every timer a race owns is a field so that
 `end` can stop it** — otherwise a countdown still in flight walks the machine on past the
 finish, into `ongoing`, after the race has been called. `server/controllers/modes/race/Race.test.mts`

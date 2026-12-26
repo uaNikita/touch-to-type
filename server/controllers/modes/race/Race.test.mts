@@ -40,6 +40,11 @@ const FINISH_GRACE = 1000 * 30;
 
 const RESULTS_GRACE = 1000 * 60;
 
+// how long a racer who went away is expected back, and the poll that notices they are not
+const RETURN_GRACE = 1000 * 10;
+
+const POLL = 500;
+
 // the lobby's two clocks — see OPEN and GRACE in Race.mts
 const OPEN = 15000;
 
@@ -332,7 +337,32 @@ describe('Race', () => {
 
     race.dropRacer(two);
 
+    expect(race.status, 'they may only have reloaded').toBe('ongoing');
+
+    vi.advanceTimersByTime(RETURN_GRACE + POLL);
+
     expect(race.status).toBe('endend');
+  });
+
+  // alone there is nobody else to keep the race going, so a reload or a second without a network
+  // used to end it under the visitor
+  it('gives a racer whose connection blinked their race back', () => {
+    const race = newRace();
+    const before = fakeSocket('alone');
+    const racer = join(race, before);
+
+    vi.advanceTimersByTime(OPEN + TO_THE_FLAG);
+
+    racer.type(TEXT.slice(0, 3), 0);
+    before.fire('disconnect');
+
+    vi.advanceTimersByTime(RETURN_GRACE / 2);
+    racer.setSocket(fakeSocket('alone') as unknown as RaceSocket);
+    vi.advanceTimersByTime(RETURN_GRACE);
+
+    expect(race.status).toBe('ongoing');
+    expect(race.users[0].dropped).toBe(false);
+    expect(racer.typed).toBe(TEXT.slice(0, 3));
   });
 
   it('keeps a dropped racer on the track', () => {
