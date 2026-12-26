@@ -36,9 +36,10 @@ const German = ({ controller, analytics, changed }: PrivacyProps) => (
     <h2 id="without">Ohne Konto</h2>
 
     <p>
-      Nichts, was du tippst, erreicht den Server. Deine Einstellungen und dein Fortschritt beim
-      Lernen — die Stufe in jeder Sprache, ob ihre Prüfung bestanden ist und wie weit du in den
-      Ratschlägen bist — werden komprimiert in einem Cookie in diesem Browser namens{' '}
+      Beim Lernen und beim Üben erreicht nichts, was du tippst, den Server. Deine Einstellungen
+      und dein Fortschritt beim Lernen — die Stufe in jeder Sprache, ob ihre Prüfung bestanden
+      ist und wie weit du in den Ratschlägen bist — werden komprimiert in einem Cookie in diesem
+      Browser namens{' '}
       <code>tt_anonymous_state</code> gespeichert, und es hält ein Jahr. Die Punkte für jeden
       Buchstaben liegen daneben, im lokalen Speicher dieses Browsers unter{' '}
       <code>tt_anonymous_letters</code>: Es sind mehr, als in ein Cookie passen, und der Server
@@ -49,22 +50,29 @@ const German = ({ controller, analytics, changed }: PrivacyProps) => (
     </p>
 
     <p>
+      Bei einem Rennen ist das anders, denn der Server führt es durch. Während du tippst, gehen die
+      richtig getippten Zeichen und die Zahl deiner Fehler dorthin, und danach bewegt sich deine
+      Bahn. Ohne Konto liegen sie zusammen mit dem Rennen im Arbeitsspeicher, sind eine Minute nach
+      dessen Ende weg und werden nirgends aufgeschrieben.
+    </p>
+
+    <p>
       Auch keine Sitzung, die du tippst, wird aufgezeichnet. Die Statistikseite gibt es nur mit
       Konto, weil diese Zahlen irgendwo liegen müssen, das nicht dieser Browser ist — eine ohne
       Konto getippte Lektion wird also für die Anzeige vor dir gezählt und dann verworfen.
     </p>
 
     <p>
-      Mit Konto oder ohne erreicht eine Sache den Server doch, und nur, wenn in diesem Browser
-      etwas schiefgeht: Ein Skript auf der Seite scheitert, oder der Browser weigert sich, etwas
-      zu laden, worum die Seite nicht gebeten hat. Dann schickt er, was gescheitert ist, die
-      Adresse der Seite ohne alles hinter einem <code>?</code> und welcher Browser es ist — und,
-      falls eine Browsererweiterung eigene Elemente in die Seite gesetzt hat, deren Namen: So
-      lässt sich das Werk eines Passwortmanagers von unserem unterscheiden. Das
-      landet im Protokoll des Servers — es behält etwa die letzten 30 Megabyte und überschreibt
-      das Älteste — und in einer Mail an das Postfach der Seite, damit der Fehler gefunden und
-      behoben wird. Nichts davon sagt, wer du bist, und die Adresse, von der die Meldung kam, wird
-      nirgends aufgeschrieben.
+      Mit Konto oder ohne kann noch eine Sache den Server erreichen, und nur, wenn in diesem
+      Browser etwas schiefgeht: Ein Skript auf der Seite scheitert, oder der Browser weigert
+      sich, etwas zu laden, worum die Seite nicht gebeten hat. Dann schickt er, was gescheitert
+      ist, die Adresse der Seite ohne alles hinter einem <code>?</code> und welcher Browser es
+      ist — und, falls eine Browsererweiterung eigene Elemente in die Seite gesetzt hat, deren
+      Namen: So lässt sich das Werk eines Passwortmanagers von unserem unterscheiden. Das landet
+      im Protokoll des Servers — es behält etwa die letzten 30 Megabyte und überschreibt das
+      Älteste — und in einer Mail an das Postfach der Seite, damit der Fehler gefunden und
+      behoben wird. Nichts davon sagt, wer du bist, und die Adresse, von der die Meldung kam,
+      wird nirgends aufgeschrieben.
     </p>
 
     <p>

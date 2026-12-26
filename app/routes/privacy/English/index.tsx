@@ -47,14 +47,22 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
     <h2 id="without">Without an account</h2>
 
     <p>
-      Nothing you type reaches the server. Your settings and your progress through Learn — the
-      level in each language, whether its exam is passed, and how far through the advice you
-      are — are compressed into a cookie in this browser called <code>tt_anonymous_state</code>,
-      and it lasts a year. The score for each letter is kept beside it, in this browser’s local
-      storage under <code>tt_anonymous_letters</code>: there is more of it than a cookie holds,
-      and the server never needs it. A second cookie, <code>tt_anonymous_id</code>, is a random
-      string whose only job is to let a race tell you apart from the other people in it. None of
-      this is a login and none of it says who you are: anyone can write their own.
+      In Learn and Practice, nothing you type reaches the server. Your settings and your progress
+      through Learn — the level in each language, whether its exam is passed, and how far through
+      the advice you are — are compressed into a cookie in this browser called
+      <code>tt_anonymous_state</code>, and it lasts a year. The score for each letter is kept
+      beside it, in this browser’s local storage under <code>tt_anonymous_letters</code>: there
+      is more of it than a cookie holds, and the server never needs it. A second cookie,
+      <code>tt_anonymous_id</code>, is a random string whose only job is to let a race tell you
+      apart from the other people in it. None of this is a login and none of it says who you
+      are: anyone can write their own.
+    </p>
+
+    <p>
+      A race is different, because the server is what runs it. As you type, the characters you got
+      right and the number you missed go there, and that is what moves your lane. Without an
+      account they are held in memory with the race, gone a minute after it ends, and never
+      written down.
     </p>
 
     <p>
@@ -64,7 +72,7 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
     </p>
 
     <p>
-      With an account or without, one thing does reach the server, and only when something goes
+      With an account or without, one more thing can reach the server, and only when something goes
       wrong in this browser: a script on the page fails, or the browser refuses to load something
       the page didn’t ask for. Then it sends what failed, the page’s address without anything
       after a <code>?</code> in it, and which browser it is — and, if a browser extension has put
