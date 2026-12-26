@@ -147,7 +147,10 @@ stored that way), and a key that is not a character
 is what is left out: Shift, Tab, the arrows, and for now Backspace and Escape, which nothing has
 asked for yet. A shortcut is not typing either — `meta`, or `ctrl` without `alt`, since AltGr
 arrives as ctrl+alt on windows and does type — and nor is `e.repeat`: a held key repeats by
-itself, and counted, a wrong key held for a second was thirty typos. Tab is not swallowed: it
+itself, and counted, a wrong key held for a second was thirty typos. **A character that is typing
+is kept from the browser** (`keepFromBrowser`), whether or not the surface is enabled yet: space
+scrolls the page, and firefox opens its quick find on `'` and `/` and takes the focus with it.
+Tab is not swallowed: it
 leaves the surface like anywhere else, which is the veil, and Enter brings the visitor back.
 
 **Two keystrokes are turned away before the mode hears of them, and neither is a typo.** They are

@@ -109,6 +109,15 @@ const characterOf = (e: Keystroke) => {
   return e.key.length === 1 ? e.key : null;
 };
 
+// a character is the line's rather than the browser's: space would scroll the page out from under
+// it, and firefox opens its quick find on ' and / and takes the focus along. alt stays the
+// browser's, since on windows alt with a letter is a menu
+const keepFromBrowser = (e: Pick<KeyboardEvent, 'altKey' | 'preventDefault'>) => {
+  if (!e.altKey) {
+    e.preventDefault();
+  }
+};
+
 // the typing loop every mode shares, and what `Modes/ContentArea` was until a base class
 // stopped being an option: a class cannot call a hook, and the modes that extended it are
 // function components now.
@@ -213,7 +222,7 @@ const useTypingLoop = (
   const keyDownHandler = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     watchModifiers(e, true);
 
-    if (!onType || !enabled || elsewhere(e.target)) {
+    if (!onType || elsewhere(e.target)) {
       return;
     }
 
@@ -223,9 +232,10 @@ const useTypingLoop = (
       return;
     }
 
-    // space would scroll the page out from under the line
-    if (character === ' ') {
-      e.preventDefault();
+    keepFromBrowser(e);
+
+    if (!enabled) {
+      return;
     }
 
     const refusal = refusalOf(e, character);
@@ -319,6 +329,8 @@ const useTypingLoop = (
       if (!character || character === '\n' || character === ' ') {
         return;
       }
+
+      keepFromBrowser(e);
 
       surface.current?.focus();
 
