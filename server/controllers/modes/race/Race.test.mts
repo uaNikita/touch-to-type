@@ -62,6 +62,11 @@ const fakeSocket = (participant: string, type: 'user' | 'anonymous' = 'anonymous
 
       return socket;
     },
+    off(event: string, handler: (...args: unknown[]) => void) {
+      handlers[event] = (handlers[event] ?? []).filter(one => one !== handler);
+
+      return socket;
+    },
     fire(event: string, ...args: unknown[]) {
       handlers[event]?.forEach(handler => handler(...args));
     },
@@ -530,6 +535,29 @@ describe('Racer.type', () => {
 
     expect(() => one.type(TEXT.slice(0, 1), 0, ack)).not.toThrow();
     expect(one.typed).toBe(TEXT.slice(0, 1));
+  });
+
+  // a rematch runs over the socket the last race ran over. the racer of a finished race used to
+  // go on listening there, and refused the first characters of the next one before its own racer
+  // was asked
+  it('leaves the next race on the same socket to its own racer', () => {
+    const socket = fakeSocket('one');
+    const first = newRace();
+
+    join(first, socket);
+    first.end();
+
+    const rematch = newRace();
+    const racer = join(rematch, socket);
+
+    vi.advanceTimersByTime(OPEN + TO_THE_FLAG);
+
+    const answers: unknown[] = [];
+
+    socket.fire('type', TEXT.slice(0, 3), 0, (error?: string) => answers.push(error));
+
+    expect(answers).toStrictEqual([undefined]);
+    expect(racer.typed).toBe(TEXT.slice(0, 3));
   });
 
   // the count is reported rather than observed, so the most this can do is refuse a value that

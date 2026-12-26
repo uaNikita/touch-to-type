@@ -119,6 +119,10 @@ the ack makes keep the wire busy with empty chunks for the whole race.
 clocks) → `final countdown` (3 · 2 · 1 · Go) → `start` → `ongoing` (polls progress every 500 ms)
 → `endend`. Idle races self-destruct after 1 hour.
 
+**`end` also takes every racer's listeners off their sockets** (`Racer.detach`). The socket
+outlives the race and carries the rematch, and the finished race's racer used to answer first:
+`notRunning`, to characters meant for the next one.
+
 **There are five ways a race can end.**
 The last racer finishing is the obvious one. Then: a 30 s deadline armed by the *first* finisher
 (`racerFinished`), because otherwise a racer who walks away at forty percent leaves the whole

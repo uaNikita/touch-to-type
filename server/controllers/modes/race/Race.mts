@@ -414,6 +414,8 @@ class Race {
 
     this.move({ users: this.users });
 
+    this.racers.forEach(racer => racer.detach());
+
     // and then the store forgets it: a finished race nothing removed is one its racers stay
     // "in" for as long as the process lives
     this.resultsTimeout = setTimeout(() => this.onEnd?.(this), RESULTS_GRACE);

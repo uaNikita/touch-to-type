@@ -52,6 +52,9 @@ class Racer {
   // only the characters that were right. see RacerView.errors for what the number is good for
   typos: number;
 
+  // takes this racer's listeners off each socket they have been on — see `detach`
+  detachers: (() => void)[];
+
   constructor(options: RacerOptions) {
     _.defaults(this, options);
 
@@ -63,6 +66,7 @@ class Racer {
     this.start = Date.now();
     this.dropped = false;
     this.typos = 0;
+    this.detachers = [];
 
     this.setSocket(this.socket);
   }
@@ -79,15 +83,26 @@ class Racer {
 
     // there is no 'start': joining a race is the whole of asking for one. `addRacer` opens the
     // lobby and it counts itself down from there
-    socket
-      .on('type', this.type.bind(this))
-      .on('disconnect', () => {
-        // a racer who came back on a new socket is not the one this listener belongs to —
-        // the old socket disconnecting is what reconnecting looks like from here
-        if (this.socket === socket) {
-          race.dropRacer(this);
-        }
-      });
+    const onType = this.type.bind(this);
+
+    const onDisconnect = () => {
+      // a racer who came back on a new socket is not the one this listener belongs to —
+      // the old socket disconnecting is what reconnecting looks like from here
+      if (this.socket === socket) {
+        race.dropRacer(this);
+      }
+    };
+
+    socket.on('type', onType).on('disconnect', onDisconnect);
+
+    this.detachers.push(() => socket.off('type', onType).off('disconnect', onDisconnect));
+  }
+
+  // a finished race stops listening. the socket outlives it and carries the rematch, whose first
+  // characters this racer would otherwise refuse as `notRunning` before the new one is asked —
+  // and a chunk still on its way as the flag fell would put a refusal over the result
+  detach() {
+    this.detachers.forEach(detach => detach());
   }
 
   // the typo count sits between the characters and the ack because socket.io wants the ack last.
