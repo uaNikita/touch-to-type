@@ -9,6 +9,7 @@ import { saveRaceResults } from '../../../queries/race.mts';
 import { pickText } from '../../../queries/texts.mts';
 import log, { errorFields } from '../../../utils/log.mts';
 import { getSessionUser } from '../../api/authenticate.mts';
+import ackOf from './ack.mts';
 import Race from './Race.mts';
 import racesNamespace from './namespace.mts';
 import {
@@ -71,7 +72,8 @@ racesNamespace
       // until **Race again** replaces it, and it is the only way back to a result: reload the
       // page and the id in the store is gone, so without this the mode saw a visitor with no
       // race and asked for a new one over the top of what they were reading
-      .on('get active race', (fn: (raceId: string | null) => void) => {
+      .on('get active race', (ack?: (raceId: string | null) => void) => {
+        const fn = ackOf(ack);
         const race = findByParticipant(socket.participant);
 
         if (race) {
@@ -103,7 +105,8 @@ racesNamespace
       // has already added them by the time the id comes back — so the only thing that branch
       // ever did was let a shared url put a stranger into a race, at any status: three quarters
       // through it, or after the flag. putting somebody in a race is `quick start`'s job alone
-      .on('get race', (id: string, fn: (data: RacerData | RaceRefusal) => void) => {
+      .on('get race', (id: string, ack?: (data: RacerData | RaceRefusal) => void) => {
+        const fn = ackOf(ack);
         const race = findById(id);
         const racer = race?.getRacer(socket);
 
@@ -117,7 +120,9 @@ racesNamespace
       })
       // the language is `RACE_LANGUAGE` and the client does not say which it is — see the
       // constant for why one room beats two
-      .on('quick start', async (fn: (data: string) => void) => {
+      .on('quick start', async (ack?: (data: string) => void) => {
+        const fn = ackOf(ack);
+
         // the answer is a race id or one of these, and the type only checks the second
         const refuse: (refusal: RaceRefusal) => void = fn;
 

@@ -87,7 +87,9 @@ it; see [Learn and Practice](../../../CLAUDE.md#learn-and-practice).
 Client→server events are **four, bound in two places**, which a reconnect has to respect:
 `get active race`, `get race` and `quick start` are bound once at connect in `socket.mts`;
 `type` — the one a race actually runs on — is bound per racer in `Racer.setSocket`, so a visitor
-who has not joined cannot emit it. All four are callback-style, and **`type`'s ack answers on
+who has not joined cannot emit it. All four are callback-style, **and none may call what the
+client sent without `ackOf` (`ack.mts`) around it**: a message with no callback used to throw on
+the socket's own stack and take the whole process down. **`type`'s ack answers on
 every path, success included** — the client only marks a chunk sent when one arrives, so a
 silent success would leave it unable to tell a chunk that landed from one still in flight, and
 unable to offer a refused one again. Advancing optimistically before the emit would mean a

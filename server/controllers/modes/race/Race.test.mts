@@ -524,6 +524,14 @@ describe('Racer.type', () => {
     expect(() => one.type(TEXT.slice(0, 1), 0)).not.toThrow();
   });
 
+  it('survives something else sent where the ack goes', () => {
+    const { one } = ongoing();
+    const ack = 'not a function' as unknown as () => void;
+
+    expect(() => one.type(TEXT.slice(0, 1), 0, ack)).not.toThrow();
+    expect(one.typed).toBe(TEXT.slice(0, 1));
+  });
+
   // the count is reported rather than observed, so the most this can do is refuse a value that
   // is not a count — a lane's Errors column has to hold something a browser can render
   it('keeps the last plausible typo count and ignores the rest', () => {

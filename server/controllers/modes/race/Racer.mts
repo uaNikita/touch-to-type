@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 
 import * as _ from 'lodash-es';
 
+import ackOf from './ack.mts';
+
 import type { Adjective, RaceRefusal } from '../../../../constants/race.ts';
 import type Race from './Race.mts';
 import type { RaceSocket, RacerOptions } from './types.mts';
@@ -90,20 +92,18 @@ class Racer {
 
   // the typo count sits between the characters and the ack because socket.io wants the ack last.
   //
-  // every argument here came off the wire, so none of them is a given: the ack is optional
-  // because a client may emit without one, and calling an absent callback throws where nothing
-  // catches it — a socket handler runs on its own stack, so that reaches the process rather than
-  // the racer who sent it. the two values are checked for the same reason.
+  // every argument here came off the wire, so none of them is a given: the ack goes through
+  // `ackOf`, and the two values are checked for the same reason.
   //
   // **every path answers.** the success one used to say nothing, so the client could not tell
   // a chunk that landed from one still in flight and had to assume the best — which left it
   // unable to offer a refused chunk again. it also left an ack registered per keystroke for
   // the whole race, none of which socket.io ever resolves
-  type(string: unknown, typos: unknown, callback?: (error?: RaceRefusal) => void) {
+  type(string: unknown, typos: unknown, ack?: (error?: RaceRefusal) => void) {
     const { race } = this;
 
-    const reject = (error: RaceRefusal) => callback?.(error);
-    const accept = () => callback?.();
+    const reject = ackOf(ack);
+    const accept = () => reject();
 
     // a reported number rather than an observed one, so the most this can do is refuse a value
     // that is not one — a lane's Errors column has to hold something the client can render
