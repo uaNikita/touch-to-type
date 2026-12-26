@@ -37,7 +37,7 @@ const allowIndexing = getConfig('allowIndexing');
 // error page itself — in every locale, whose prefix comes first
 const prefixes = LOCALES.filter(locale => locale !== DEFAULT_LOCALE).join('|');
 const neverIndexed = new RegExp(
-  `^/(?:(?:${prefixes})/)?(settings|statistic|options|authorization|race/laps|verify|404)(/|$)`,
+  `^/(?:(?:${prefixes})/)?(settings|statistic|authorization|race/laps|verify|404)(/|$)`,
 );
 
 // the one spelling of a path: lowercase, with no slash at the end. a percent-escape is kept as it

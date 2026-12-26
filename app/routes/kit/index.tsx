@@ -153,7 +153,7 @@ const Kit = () => {
             <ThemeSwitch />
           </Specimen>
           <Specimen label="palettes">
-            <Link to="/options/appearance">/options/appearance</Link>
+            <Link to="/settings/appearance">/settings/appearance</Link>
           </Specimen>
         </div>
       </Section>
@@ -258,7 +258,7 @@ const Kit = () => {
         </div>
       </Section>
 
-      <Section title="Fields — as on the profile page">
+      <Section title="Fields — as on the account page">
         <div className={styles.fields}>
           <FieldSpecimen name="kitText" label="Text" placeholder="placeholder" />
           <FieldSpecimen name="kitActive" label="Focused" initial="typing" meta={{ active: true }} />

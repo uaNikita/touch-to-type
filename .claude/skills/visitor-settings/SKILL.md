@@ -1,6 +1,6 @@
 ---
 name: visitor-settings
-description: What a visitor can set and how each control behaves — the /options tabs and what lives on each (the fourth, courses, is where a course starts over), ContextualSettings (the gear beside the line and the board) and why Escape closes it while an outside click does not, the whitespace pair, the four caret shapes and the smooth-movement mode, and the synthesised keystroke click. Use whenever you touch app/routes/options/, components/ContextualSettings, LineSettings, KeypadSettings, Segmented, Setting, utils/keySound.ts, the caret, or any user_settings field a control writes.
+description: What a visitor can set and how each control behaves — the /settings tabs and what lives on each (the fourth, courses, is where a course starts over; the fifth is the account), ContextualSettings (the gear beside the line and the board) and why Escape closes it while an outside click does not, the whitespace pair, the four caret shapes and the smooth-movement mode, and the synthesised keystroke click. Use whenever you touch app/routes/settings/, components/ContextualSettings, LineSettings, KeypadSettings, Segmented, Setting, utils/keySound.ts, the caret, or any user_settings field a control writes.
 ---
 
 # Settings
@@ -10,12 +10,12 @@ How things are *drawn* is the `styling` skill; where a setting is stored and val
 skill. What follows is the controls themselves. When a rule here and `CLAUDE.md` disagree, say so
 rather than guessing — one of the two is stale.
 
-**`/options` has three tabs for the three things there are to set, and a fourth (below).** `/options/keypad` is the keyboard —
+**`/settings` has three tabs for the three things there are to set, and two more (below).** `/settings/keypad` is the keyboard —
 the layout (`keyboard`) and how much the drawing of it gives away (`design` · `labels` ·
-`fingerColours` · `nextKey` · `sound`); `/options/text` is the line (`font` · `weight` ·
+`fingerColours` · `nextKey` · `sound`); `/settings/text` is the line (`font` · `weight` ·
 `whitespace` + `whitespaceMark` · `caret` · `caretMovement`) **and the metronome**, which is
 not about how the line looks but is the other thing set while typing, and had no other home
-once its button left the bar; `/options/appearance` is the colours of the whole page (`theme`,
+once its button left the bar; `/settings/appearance` is the colours of the whole page (`theme`,
 `lightPalette`, `darkPalette`). All apply as they are pressed — they are settings, not a form, so
 there is nothing to submit and `components/Segmented` is a group of buttons rather than a field.
 The first two pages end in the real component reading the real store, so a setting is seen
@@ -23,11 +23,17 @@ rather than described; the third needs no preview, because the page is one, and 
 swatch is drawn in that palette by carrying the attributes `<html>` does — the `styling` skill
 says how.
 
-**`/options/courses` is the fourth tab, and it sets nothing.** It lists every course, how far
+**`/settings/courses` is the fourth tab, and it sets nothing.** It lists every course, how far
 along it is, and *Start over* behind a confirming `Modal` — `processResetCourse` in the learn
 module, `DELETE /api/learn/:language` for an account. It is the one place a level goes down, and
 it is a tab rather than a link beside the lesson on purpose: a stray click there would cost weeks.
 The `learn-and-practice` skill has what a reset takes and what it leaves.
+
+**`/settings/account` is the fifth, and the only one behind a session**: the name, the bio and the avatar, the
+password, and deleting the account. The guard is its own loader rather than the layout's, since
+the other four are open to everybody; a visitor without an account sees *Sign in* in its place.
+The menu under the avatar opens the same tab. `/options/*` and `/settings/profile` are old
+addresses and redirect.
 
 **`nextKey` is on or off, and on does not mean always lit.** A key the visitor already knows —
 `isKnown` in `constants/learn.ts`: every unit it asks for at the threshold, and the space — waits
@@ -38,8 +44,8 @@ constraint and a choice nobody can make well for themselves. The keypad needs th
 it, which is why `main` holds `charToType` beside the ids, and `sessionStatistic.lastAt` is the
 keystroke clock because every mode stamps it through `addTouch`, a miss included.
 
-**The layout deliberately has no page of its own**, and `/options` redirects to
-`/options/keypad`: which keys exist and how they are drawn are two halves of one question, and
+**The layout deliberately has no page of its own**, and `/settings` redirects to
+`/settings/keypad`: which keys exist and how they are drawn are two halves of one question, and
 split across two pages the gear beside the board could answer neither. Changing the layout is
 the one setting here that reaches further than its own paint — it calls `getKeysFromKeyboard` and
 `startNewLesson`, because the keys the whole app types against and the language a lesson is

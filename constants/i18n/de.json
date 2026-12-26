@@ -4,7 +4,7 @@
     "practice": "Üben",
     "race": "Rennen",
     "stats": "Statistik",
-    "options": "Optionen"
+    "settings": "Einstellungen"
   },
   "header": {
     "theme": {
@@ -14,9 +14,8 @@
       "dark": "Dunkel"
     },
     "signIn": "Anmelden",
-    "settings": "Einstellungen",
-    "signOut": "Abmelden",
-    "account": "Konto"
+    "account": "Konto",
+    "signOut": "Abmelden"
   },
   "footer": {
     "email": "E-Mail schreiben",
@@ -126,7 +125,7 @@
       "sound": "Hinter dem Regler-Symbol neben der Tastatur gibt es den Anschlagton, einen Klick für jede Taste, die sitzt. Eine Taste zu hören ist ein Grund weniger, nach unten zu schauen.",
       "lineLook": "Die Zeile lässt sich so einstellen, wie du am besten liest: eine andere Schrift, ein kräftigerer Schnitt, ein anderer Cursor. All das liegt hinter dem Regler-Symbol neben der Zeile.",
       "whitespace": "Wenn dich die Zeichen zwischen den Wörtern ablenken, kann Leerzeichen hinter dem Regler-Symbol neben der Zeile sie ausblenden.",
-      "theme": "Hell oder dunkel, was deinen Augen leichter fällt. Die Seite startet so, wie dein System eingestellt ist, und der Schalter ist in der Kopfzeile. Unter Optionen → Darstellung gibt es für beides ein paar Paletten.",
+      "theme": "Hell oder dunkel, was deinen Augen leichter fällt. Die Seite startet so, wie dein System eingestellt ist, und der Schalter ist in der Kopfzeile. Unter Einstellungen → Darstellung gibt es für beides ein paar Paletten.",
       "missShown": "Nach einem Fehler zeigt die Tastatur auf dem Bildschirm die Taste, die du getroffen hast. Mit Nächste Taste zeigt sie auch die, auf die die Zeile gewartet hat.",
       "hintOff": "Versuch ab und zu eine Lektion mit einer der Tastaturhilfen ausgeschaltet, hinter dem Regler-Symbol daneben. Läuft es fast genauso gut, lass sie aus.",
       "fingerColours": "Die Fingerfarben auf der Bildschirmtastatur sind eine Landkarte. Sobald du ohne die Farbe weißt, welchem Finger eine Taste gehört, hat die Karte ihren Dienst getan.",
@@ -440,12 +439,6 @@
     "meanwhile": "Bis dahin lässt sich das hier gut lesen:"
   },
   "options": {
-    "tabs": {
-      "keypad": "Tastatur",
-      "text": "Text",
-      "appearance": "Darstellung",
-      "courses": "Kurse"
-    },
     "courses": {
       "intro": "Im Lernmodus hat jede Sprache ihren eigenen Kurs, und das Layout, auf dem du tippst, entscheidet, in welchem du gerade bist. Fängst du einen neu an, bleiben die anderen, wo sie sind.",
       "names": {
@@ -795,12 +788,15 @@
     }
   },
   "settings": {
-    "title": "Einstellungen",
     "tabs": {
-      "profile": "Profil",
+      "keypad": "Tastatur",
+      "text": "Text",
+      "appearance": "Darstellung",
+      "courses": "Kurse",
       "account": "Konto"
     },
     "profile": {
+      "title": "Profil",
       "name": "Name",
       "bio": "Über mich"
     },
@@ -1027,16 +1023,16 @@
         "title": "Deine Rennen — {{site}}",
         "description": "Jedes Rennen, das du gelaufen bist: dein Platz, deine Zeit und welches Tier du warst."
       },
-      "options": {
-        "title": "Optionen — {{site}}",
-        "description": "Die Tastaturbelegung und wie viel die Tastatur auf dem Bildschirm verrät, wie die Tippzeile aussieht und die Farben der Seite."
-      },
       "statistic": {
         "title": "Statistik — {{site}}",
         "description": "Dein Tempo, deine Genauigkeit und deine Sitzungen, als Diagramme pro Zeichen und pro Sitzung."
       },
       "settings": {
         "title": "Einstellungen — {{site}}",
+        "description": "Die Tastaturbelegung und wie viel die Tastatur auf dem Bildschirm verrät, wie die Tippzeile aussieht und die Farben der Seite."
+      },
+      "account": {
+        "title": "Konto — {{site}}",
         "description": "Dein Profil, dein Passwort und alles andere, was zum Konto gehört."
       },
       "verify": {

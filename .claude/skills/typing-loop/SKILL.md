@@ -35,7 +35,7 @@ passage of a visit was ever recorded, silently. `main.sessionStatistic.start` be
 clock and the thing that decides whether a run exists is why the latch belongs beside it.
 
 - **`onType` is what makes a box a surface.** Without one it is a drawing of one — the preview
-  on `/options/text` — and it carries no `tabIndex`, no role and no listeners.
+  on `/settings/text` — and it carries no `tabIndex`, no role and no listeners.
 - **`enabled` is whether it takes keystrokes yet**, and it stays focusable either way, so a
   countdown ending never moves the tab order under the visitor. Race is enabled between the
   countdown and its own finish, Learn and Practice always.

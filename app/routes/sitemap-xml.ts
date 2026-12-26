@@ -3,7 +3,7 @@ import { OFFERED, localePath } from 'utils/locale';
 import getConfig from '../../server/config.mts';
 
 // the pages worth arriving at from a search: the three modes, and the three pages written to
-// be read. the rest is behind an account, a form or a redirect, and the options are reached from
+// be read. the rest is behind an account, a form or a redirect, and the settings are reached from
 // the gear beside the line far more than from anywhere else. a page added to the header belongs
 // here too. each is listed once per language the site offers, and the pages themselves say
 // which copies belong together (`pageMeta`'s alternates)

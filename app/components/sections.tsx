@@ -5,7 +5,7 @@ import type { ComponentType } from 'react';
 // `name` is a key under `nav` in constants/i18n: the header reads it in the visitor's language
 export interface Section {
   to: string;
-  name: 'learn' | 'practice' | 'race' | 'stats' | 'options';
+  name: 'learn' | 'practice' | 'race' | 'stats' | 'settings';
   Icon: ComponentType;
 }
 
@@ -18,6 +18,6 @@ export const sections: Section[] = [
   { to: '/statistic', name: 'stats', Icon: ChartNoAxesColumn },
 ];
 
-// not one of them: the options page is chrome, which is what a gear says and a labelled tab
+// not one of them: the settings are chrome, which is what a gear says and a labelled tab
 // would not
-export const options: Section = { to: '/options', name: 'options', Icon: Settings };
+export const settings: Section = { to: '/settings', name: 'settings', Icon: Settings };

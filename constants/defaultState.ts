@@ -99,7 +99,7 @@ export type Theme = typeof SETTING_VALUES.theme[number];
 
 // the palette each theme is painted in, set apart from the theme itself: which of the two is on
 // is the visitor's system's business or the header's, and what each looks like is a choice made
-// once, on /options/appearance. both go on <html> beside `data-theme`
+// once, on /settings/appearance. both go on <html> beside `data-theme`
 export type LightPalette = typeof SETTING_VALUES.lightPalette[number];
 export type DarkPalette = typeof SETTING_VALUES.darkPalette[number];
 

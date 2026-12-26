@@ -598,7 +598,7 @@ $dark-palettes: (
 
 // the light set on [data-theme='light'] as well as :root, and that is not for the document,
 // which already has it: it is what lets any element say which theme it is in. the swatches on
-// /options/appearance are each drawn in the palette they offer by carrying the same two
+// /settings/appearance are each drawn in the palette they offer by carrying the same two
 // attributes the document does, and every token re-declared on the swatch is what lets its
 // keyboard and its next key follow its own palette rather than the page's
 :root,

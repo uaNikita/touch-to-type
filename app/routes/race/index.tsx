@@ -100,7 +100,7 @@ const LanguageNote = () => {
       {' '}
       <Trans
         i18nKey={`race.yourKeyboard.${language}`}
-        components={{ switch: <Link to="/options/keypad" /> }}
+        components={{ switch: <Link to="/settings/keypad" /> }}
       />
     </p>
   );

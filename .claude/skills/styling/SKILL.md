@@ -89,7 +89,7 @@ colour is written through `board()` at the lightness it was drawn at on our grou
 the shift, so a cap stands exactly as far off Dracula's lighter ground as off ours — without it
 the dark caps sank into a lighter room. The racers turn with the accent so that no lane comes to
 wear yours. The selectors are attributes rather than `:root` on purpose: the swatches on
-`/options/appearance` carry the same two attributes, so each is drawn in the palette it offers
+`/settings/appearance` carry the same two attributes, so each is drawn in the palette it offers
 by the real tokens.
 
 Two of those are not flat colours: `--tt-shadow` is a whole `box-shadow` value (the modal, the
@@ -329,7 +329,7 @@ the head. The write goes through `processSetUserSettings`, so it lands in `tt_an
 anonymous visitor and in `user_settings.theme` for a signed-in one; `ThemeSync` in `app/root.tsx`
 is the dom write that keeps the attributes right after a switch, because `<html>` is above the
 tree React re-renders. `components/Header/ThemeSwitch` is the control in the header — `Segmented`
-with an icon per position, system · light · dark — and `/options/appearance` has the same three
+with an icon per position, system · light · dark — and `/settings/appearance` has the same three
 in words above the two palettes. `user.lightPalette` and `user.darkPalette` travel exactly the
 way the theme does, as two more attributes on `<html>`.
 

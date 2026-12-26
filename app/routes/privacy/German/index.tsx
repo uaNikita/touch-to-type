@@ -85,7 +85,7 @@ const German = ({ controller, analytics, changed }: PrivacyProps) => (
         <strong>Deine E-Mail-Adresse</strong> und — wenn du dich mit einem registriert hast —
         dein Passwort, gespeichert als Hash statt als Passwort. Der <em>Name</em> des Kontos ist
         zunächst der Teil deiner Adresse vor dem <code>@</code>, bis du in{' '}
-        <Link to="/settings/profile">deinem Profil</Link> einen echten einträgst — und das Feld{' '}
+        <Link to="/settings/account">deinem Profil</Link> einen echten einträgst — und das Feld{' '}
         <em>Über mich</em> daneben wird ebenfalls gespeichert, wenn du etwas hineinschreibst.
         Der <em>Avatar</em>, den du dort wählst, wird als Name eines Bildes gespeichert, und nur
         deine eigene Kopfzeile zeigt ihn.

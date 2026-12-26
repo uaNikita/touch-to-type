@@ -280,7 +280,8 @@ const German = () => {
           genau dafür zählen die letzten Lektionen mehr — aber ein Buchstabe, der unter 85 rutscht,
           heißt nur, dass die nächsten Lektionen ihn üben, nicht, dass du verlierst, was du dir
           verdient hast. Zurück auf Stufe 1 geht es nur, wenn du es willst: mit{' '}
-          <em>Neu beginnen</em> im Tab <Link to="/options/courses">Kurse</Link> der Optionen. Eine
+          <em>Neu beginnen</em> im Tab <Link to="/settings/courses">Kurse</Link> der
+          Einstellungen. Eine
           richtig gute Lektion kann sogar mehr als einen Buchstaben auf einmal
           freischalten. So oder so zeigt dir eine Karte, was freigeschaltet wurde: den Buchstaben,
           den Finger, der ihn erreicht, und ein paar der Wörter, die er mitbringt.
@@ -523,7 +524,7 @@ const German = () => {
         Zwei kleine Regler-Symbole sitzen beim Tippen am Rand der Spalte, eins neben dem Text und
         eins neben der Tastatur. Danach zu greifen unterbricht nichts — die Zeile behält ihre
         Stelle und wartet auf dich. Alles darin gibt es auch auf der Seite{' '}
-        <Link to="/options">Optionen</Link>, falls du lieber alles auf einmal siehst.
+        <Link to="/settings">Einstellungen</Link>, falls du lieber alles auf einmal siehst.
       </p>
 
       <ul>
@@ -579,7 +580,7 @@ const German = () => {
 
       <p>
         Wie jedes der beiden aussieht, wählst du unter{' '}
-        <Link to="/options/appearance">Darstellung</Link>: unsere eigenen Farben oder eins von ein
+        <Link to="/settings/appearance">Darstellung</Link>: unsere eigenen Farben oder eins von ein
         paar bekannten Editor-Farbschemata — GitHub, Catppuccin, Solarized und Gruvbox, und Dracula
         für dunkel. Wo eine ihrer Farben zu blass zum bequemen Lesen war, ist sie hier eine Spur
         dunkler oder heller, so liest sich jedes so klar wie unseres.

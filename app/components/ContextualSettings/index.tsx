@@ -20,7 +20,7 @@ interface ContextualSettingsProps {
 // the design's contextual settings: an icon at the edge of the column, beside the thing it
 // changes, and the group opening in place under it. it is not a menu and not a modal — a
 // setting here is about what is directly under the visitor's eyes, and taking them to another
-// page to make it is what the options pages already do.
+// page to make it is what the settings pages already do.
 //
 // the panel is open or closed for as long as the page lasts and no longer. it is not a
 // preference: what it holds is, and each of those saves itself

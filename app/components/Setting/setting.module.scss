@@ -9,7 +9,7 @@
 }
 
 // the row stacks its three parts and stays narrow, so a page of them can be laid out in
-// however many columns the page has room for — see the options pages' own stylesheet
+// however many columns the page has room for — see the settings pages' own stylesheet
 .root {
   // half the row, less half the gap between the two; alone on a row it grows to the whole of it
   flex: 1 1 calc(50% - var(--tt-space-5) / 2);

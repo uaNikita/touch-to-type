@@ -267,7 +267,7 @@ const English = () => {
           the point of weighting recent lessons — but a letter slipping under 85 only means the
           next lessons will drill it, not that you lose what you earned. The one way back to level
           1 is yours to take: <em>Start over</em>, on the{' '}
-          <Link to="/options/courses">Courses</Link> tab of Options. A really good lesson can
+          <Link to="/settings/courses">Courses</Link> tab of Settings. A really good lesson can
           even open more than one letter at once. Either way, a card shows you what opened: the
           letter, the finger that reaches it, and a few of the words it brings.
         </p>
@@ -497,7 +497,7 @@ const English = () => {
         Two small slider icons sit at the edge of the column while you type, one beside the text
         and one beside the keyboard. Reaching for either doesn’t interrupt anything — the line
         keeps its place and waits for you. Everything they hold is also on
-        the <Link to="/options">Options</Link> page, if you would rather see it all at once.
+        the <Link to="/settings">Settings</Link> page, if you would rather see it all at once.
       </p>
 
       <ul>
@@ -551,7 +551,7 @@ const English = () => {
 
       <p>
         What each of the two looks like is yours to pick under{' '}
-        <Link to="/options/appearance">Appearance</Link>: our own colours, or one of a few
+        <Link to="/settings/appearance">Appearance</Link>: our own colours, or one of a few
         well-known editor themes — GitHub, Catppuccin, Solarized and Gruvbox, and Dracula for the
         dark. Wherever one of their colours was too faint to read comfortably, it is a shade
         darker or lighter here, so each of them reads as clearly as ours.

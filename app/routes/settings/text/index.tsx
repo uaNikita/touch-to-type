@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import LineSettings from 'components/LineSettings';
 import TypingText from 'components/TypingText';
 
-import styles from '../options.module.scss';
+import styles from '../settings.module.scss';
 
 // the same group the gear beside the line opens, on a page of its own. both are wanted: the
 // gear is for a setting made while typing, and this is for one made before starting.

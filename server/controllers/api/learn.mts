@@ -74,7 +74,7 @@ const save: SessionHandler = (req, res, next) => {
     .catch(next);
 };
 
-// one course back to its start, which the visitor asks for on /options/courses. it takes nothing
+// one course back to its start, which the visitor asks for on /settings/courses. it takes nothing
 // but the language, since there is nothing about the result to choose
 const reset: SessionHandler = (req, res, next) => {
   const { language } = req.params;

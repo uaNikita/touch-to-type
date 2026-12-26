@@ -4,7 +4,7 @@ import Logo from 'components/Logo';
 import NavLink from 'components/NavLink';
 import UserMenu from './UserMenu';
 import ThemeSwitch from './ThemeSwitch';
-import { options, sections } from '../sections';
+import { sections, settings } from '../sections';
 
 import styles from './header.module.scss';
 
@@ -47,11 +47,11 @@ const Header = () => {
       <NavLink
         className={`icon-button icon-button_boxed ${styles.gear}`}
         activeClassName={styles.selected}
-        to={options.to}
+        to={settings.to}
       >
-        <options.Icon />
+        <settings.Icon />
 
-        <span className={styles.assistive}>{t(`nav.${options.name}`)}</span>
+        <span className={styles.assistive}>{t(`nav.${settings.name}`)}</span>
       </NavLink>
 
       <UserMenu />

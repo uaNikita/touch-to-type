@@ -2,6 +2,8 @@ import { localeRedirect } from 'utils/locale';
 
 import type { Route } from './+types/index';
 
-// the section opens on the keyboard, which is the first tab and the one setting a visitor is
-// most likely to have come here for
-export const loader = ({ request }: Route.LoaderArgs) => localeRedirect(request, '/options/keypad');
+// the settings' old address, kept for bookmarks and shared links: each tab is under the same
+// name in /settings, so what follows the prefix is carried over as it is
+export const loader = ({ request, params }: Route.LoaderArgs) => (
+  localeRedirect(request, params['*'] ? `/settings/${params['*']}` : '/settings')
+);

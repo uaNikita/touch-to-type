@@ -93,7 +93,7 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
         <strong>Your email address</strong>, and — if you signed up with one — your password
         stored as a hash rather than as the password. The <em>name</em> on the account starts as
         the part of your address before the <code>@</code> until you set a real one
-        in <Link to="/settings/profile">your profile</Link> — and the <em>Bio</em> beside it is
+        in <Link to="/settings/account">your profile</Link> — and the <em>Bio</em> beside it is
         kept too, if you write one. The <em>Avatar</em> you pick there is kept as the name of a
         picture, and only your own header draws it.
       </li>

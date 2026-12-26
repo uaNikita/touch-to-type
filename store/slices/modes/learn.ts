@@ -364,7 +364,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     return saved;
   };
 
-  // the one way a level goes down, asked for on /options/courses. unlike a lesson it is not
+  // the one way a level goes down, asked for on /settings/courses. unlike a lesson it is not
   // applied ahead of the server: a lesson's arithmetic is the same on both sides, but a reset the
   // server refused would leave the page at level 1 and the account where it was, until a reload
   // put it back. an anonymous visitor's browser is the only keeping there is, so it is done there.

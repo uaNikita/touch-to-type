@@ -96,7 +96,7 @@ export const Layout = ({ children }: { children: ReactNode }) => {
 
 // <html> is above the tree react re-renders here, so switching the theme is a dom write rather
 // than a prop. the attributes the server wrote are already right on the first paint; this is
-// what keeps them right after the switch, or a palette picked on /options/appearance
+// what keeps them right after the switch, or a palette picked on /settings/appearance
 const ThemeSync = () => {
   const { theme, lightPalette, darkPalette } = useSelector(({ user }) => ({
     theme: user.theme,

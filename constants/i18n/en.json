@@ -4,7 +4,7 @@
     "practice": "Practice",
     "race": "Race",
     "stats": "Stats",
-    "options": "Options"
+    "settings": "Settings"
   },
   "header": {
     "theme": {
@@ -14,9 +14,8 @@
       "dark": "Dark"
     },
     "signIn": "Sign in",
-    "settings": "Settings",
-    "signOut": "Sign out",
-    "account": "Account"
+    "account": "Account",
+    "signOut": "Sign out"
   },
   "footer": {
     "email": "Write email",
@@ -126,7 +125,7 @@
       "sound": "Under the sliders beside the keyboard there is a Keystroke sound, a click for every key that lands. Hearing a key go in is one less reason to look down at it.",
       "lineLook": "The line can be set the way you read best: another font, a heavier weight, a different caret. They are under the sliders beside the line.",
       "whitespace": "If the marks between words distract you, Whitespace, under the sliders beside the line, can hide them.",
-      "theme": "Light or dark, whichever is easier on your eyes. The page starts out the way your system is set, and the switch is in the header. Options → Appearance has a few palettes for each.",
+      "theme": "Light or dark, whichever is easier on your eyes. The page starts out the way your system is set, and the switch is in the header. Settings → Appearance has a few palettes for each.",
       "missShown": "After a miss, the keyboard on the screen shows the key you hit. With Next key on, it also shows the one the line was waiting for.",
       "hintOff": "Now and then, try a lesson with one of the keyboard’s hints switched off under the sliders beside it. If it goes nearly as well, leave it off.",
       "fingerColours": "The Finger colours on the screen keyboard are a map. Once you know which finger owns a key without looking at the colour, the map has done its job.",
@@ -403,12 +402,6 @@
     "meanwhile": "Until then, these two read well here:"
   },
   "options": {
-    "tabs": {
-      "keypad": "Keyboard",
-      "text": "Typing text",
-      "appearance": "Appearance",
-      "courses": "Courses"
-    },
     "courses": {
       "intro": "Learn keeps a course for each language, and the layout you type on decides which one you are in. Starting one over leaves the others where they are.",
       "names": {
@@ -758,12 +751,15 @@
     }
   },
   "settings": {
-    "title": "Settings",
     "tabs": {
-      "profile": "Profile",
+      "keypad": "Keyboard",
+      "text": "Typing text",
+      "appearance": "Appearance",
+      "courses": "Courses",
       "account": "Account"
     },
     "profile": {
+      "title": "Profile",
       "name": "Name",
       "bio": "Bio"
     },
@@ -990,16 +986,16 @@
         "title": "Your races — {{site}}",
         "description": "Every race you have run: where you came in, how long it took, and which animal you were."
       },
-      "options": {
-        "title": "Options — {{site}}",
-        "description": "The keyboard layout and how much the board on screen gives away, how the typing line is drawn, and the colours of the page."
-      },
       "statistic": {
         "title": "Stats — {{site}}",
         "description": "Your speed, accuracy and session history, charted per character and per session."
       },
       "settings": {
         "title": "Settings — {{site}}",
+        "description": "The keyboard layout and how much the board on screen gives away, how the typing line is drawn, and the colours of the page."
+      },
+      "account": {
+        "title": "Account — {{site}}",
         "description": "Your profile, your password, and everything else attached to the account."
       },
       "verify": {

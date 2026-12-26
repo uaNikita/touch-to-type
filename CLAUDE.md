@@ -15,7 +15,7 @@ the rest of this file leans on.
 | `learn-and-practice` | `routes/home/`, `routes/practice/`, `constants/learn.ts`, `constants/metrics.ts`, `constants/texts.ts`, the seed |
 | `race-mode` | `routes/race/`, `controllers/modes/race/`, `constants/race.ts`, `race_results` |
 | `statistic-page` | `routes/statistic/`, a chart, a chart colour, `queries/statistic.mts` |
-| `visitor-settings` | `routes/options/`, a settings group, `ContextualSettings`, the caret, `keySound.ts` |
+| `visitor-settings` | `routes/settings/`, a settings group, `ContextualSettings`, the caret, `keySound.ts` |
 | `styling` | any SCSS, or reaching for a colour, a size or a face |
 | `server` | anything under `server/`, or a route loader that imports from it |
 
@@ -753,10 +753,11 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
   `data(null, { status: 404 })` rather than throwing — that url is a match, not an error. It is
   not a redirect: a 301 onto an error page tells a crawler the url permanently moved, and hides
   the mistyped address from the visitor.
-- **A redirect is a loader too.** `/authorization`, `/options` and `/settings` have no page of
+- **A redirect is a loader too.** `/authorization` and `/settings` have no page of
   their own, so each is an `index.ts` in its section's directory that does nothing but
-  `return localeRedirect(…)` at the tab it opens on; `/learn` is the same, pointing at `/`. Guarding a section is a loader too — the `settings`
-  layout does it against the session rather than against the store.
+  `return localeRedirect(…)` at the tab it opens on; `/learn` is the same, pointing at `/`. Guarding a page is a loader too —
+  `/settings/account` does it against the session rather than against the store. `/options/*` is
+  where the settings used to be, and redirects to the same tab under `/settings`.
 - **Every page is answered once per locale, and the url is what says which.** English is at the
   root, Russian under `/ru` and German under `/de`, out of the same files — `pages(locale)` in
   `app/routes.ts` builds the tree once for each, giving every copy after the first ids of its own. **A path is written once,
@@ -880,7 +881,7 @@ is the drawings the tree imports and nothing else.
   the visitor's own system is dark, which is the default. Each set is a *base* (what a light or
   dark ground needs: the keyboard, the charts, the formulas) and a *palette* of eight, with
   `--tt-accent` among them — the skill has the split. **A visitor picks one palette per theme**
-  on `/options/appearance` — ours, or an editor theme from `$light-palettes` / `$dark-palettes` —
+  on `/settings/appearance` — ours, or an editor theme from `$light-palettes` / `$dark-palettes` —
   and `constants/palettes.test.ts` holds every one to the same contrast. There is exactly one
   exception and it is not a stylesheet: `server/email-templates/theme.mts`, because an inbox
   resolves no custom property (and mail stays in our palette).
@@ -1267,7 +1268,7 @@ pressed/wrong/next keys, in one of four treatments, with its own settings gear, 
 the home row while the line is veiled — a key the visitor knows is lit as next only after a
 pause; the `visitor-settings` skill says why),
 `ContextualSettings` (that gear and the panel it opens), `LineSettings` / `KeypadSettings`
-(the two groups it and the options pages share), `Segmented` and `Setting` (+ `Setting/Grid`)
+(the two groups it and the settings pages share), `Segmented` and `Setting` (+ `Setting/Grid`)
 (what a group is built out of), `TypingActions` (the readout, and a metronome that renders
 nothing and only keeps the beat — its two controls are a settings row now, and
 whatever reads out on the left — its `statistic` prop, required; Race has no bar, since its readout is the lanes, and
@@ -1286,8 +1287,8 @@ rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`
 boolean `marks` that labels every step, since Radix has no marks of its own). A vertical
 slider gets no height from `static/styles/components/_slider.scss`; the consumer must set one.
 
-Other routes: `/authorization`, `/verify`, `/options`, `/statistic`, `/guide`, `/help`, `/privacy`,
-`/settings` (behind its layout's session loader), `/404`, `/robots.txt` and `/sitemap.xml`. There is no home
+Other routes: `/authorization`, `/verify`, `/statistic`, `/guide`, `/help`, `/privacy`,
+`/settings` (open to everybody but its account tab, whose own loader asks for a session), `/404`, `/robots.txt` and `/sitemap.xml`. There is no home
 page besides the learn mode — `meta.pages` in the message files has a `home` and no `learn`,
 because the title `/` carries is the site's own even when the page under it is a lesson.
 **`/guide`, `/help` and `/privacy` are written to be read, and the `help-copy` skill carries all

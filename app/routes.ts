@@ -60,21 +60,18 @@ const pages = (locale: Locale): RouteConfigEntry[] => {
 
       page('statistic', 'routes/statistic/index.tsx'),
 
-      frame('routes/options/layout.tsx', [
-        page('options', 'routes/options/index.ts'),
-        page('options/keypad', 'routes/options/keypad/index.tsx'),
-        page('options/text', 'routes/options/text/index.tsx'),
-        page('options/appearance', 'routes/options/appearance/index.tsx'),
-        page('options/courses', 'routes/options/courses/index.tsx'),
-      ]),
-
-      // the redirect sits inside the layout so that the guard on it runs first: a visitor without
-      // a session is sent to sign-in rather than bounced through /settings/profile on the way
       frame('routes/settings/layout.tsx', [
         page('settings', 'routes/settings/index.ts'),
-        page('settings/profile', 'routes/settings/profile/index.tsx'),
+        page('settings/keypad', 'routes/settings/keypad/index.tsx'),
+        page('settings/text', 'routes/settings/text/index.tsx'),
+        page('settings/appearance', 'routes/settings/appearance/index.tsx'),
+        page('settings/courses', 'routes/settings/courses/index.tsx'),
         page('settings/account', 'routes/settings/account/index.tsx'),
       ]),
+
+      // two addresses the settings used to have, redirecting to where each tab is now
+      page('settings/profile', 'routes/settings/profile/index.ts'),
+      page('options/*', 'routes/options/index.ts'),
 
       // the learn mode has one page and no settings tabs, for the same reason practice has
       // none: what a lesson contains follows from the level and the letter scores, and both of

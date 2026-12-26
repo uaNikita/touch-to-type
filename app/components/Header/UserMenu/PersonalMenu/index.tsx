@@ -11,10 +11,10 @@ import styles from './personal-menu.module.scss';
 
 // the sign-out page signs out on arrival only when it is handed this, so the menu is the one way
 // a single click does it — a link from anywhere else gets a button to press first
-const personal: { pathname: string; text: 'settings' | 'signOut'; state?: object }[] = [
+const personal: { pathname: string; text: 'account' | 'signOut'; state?: object }[] = [
   {
-    pathname: '/settings',
-    text: 'settings',
+    pathname: '/settings/account',
+    text: 'account',
   },
   {
     pathname: '/authorization/sign-out',

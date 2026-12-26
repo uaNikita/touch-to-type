@@ -133,7 +133,7 @@ weighting recent lessons; a letter slipping under the threshold should mean the 
 drill it, not that the letter it unlocked disappears from under the visitor. `applyLesson` only
 ever raises the level.
 
-**The one way down is the visitor's own: *Start over* on `/options/courses`.** It takes one
+**The one way down is the visitor's own: *Start over* on `/settings/courses`.** It takes one
 course back to level 1 with no letter scores and `finished` cleared, and leaves the statistic and
 `history` alone — they are a record of what was typed. For an account it is
 `resetLearnCourse` (`DELETE /api/learn/:language`), which **keeps the course's row at level 1
