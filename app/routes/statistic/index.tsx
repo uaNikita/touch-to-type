@@ -249,9 +249,12 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
 
   const keys = useMemo(() => keyRows(data.characters, data.confusions), [data]);
 
-  // the filter is the url, so changing one is a navigation — which is what re-runs the loader
+  // the filter is the url, so changing one is a navigation — which is what re-runs the loader.
+  // it replaces the entry rather than adding one: a date typed by hand was a step back per
+  // character, and Back moved the charts under four fields that kept what they said
   const set = (key: keyof Filter) => (value?: string | Date) => setSearchParams(
     searchFrom({ ...filter, [key]: value || undefined } as Filter),
+    { replace: true },
   );
 
   // RenderField reports (event, newValue); the day picker reports the day alone

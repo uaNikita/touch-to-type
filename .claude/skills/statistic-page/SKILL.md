@@ -53,7 +53,9 @@ chart maths for the same reason it is, and the three rules they carry — a mini
 
 **The page is behind an account, and that is what decides where the data comes from.** The sums
 come from the page's own **loader**, which calls `server/queries/statistic.mts` directly — the
-filter lives in the query string, so changing one is a navigation and the rows arrive with it.
+filter lives in the query string, so changing one is a navigation and the rows arrive with it. It
+replaces the history entry, so Back leaves the page: the filter's fields read the url once, as they
+mount, and would not follow a step back through it.
 The loader returns `null` when there is no session and the page draws `SignInRequired` instead of
 the charts. It is a real page at 200, not a redirect — a visitor who followed the Stats link is
 told what is missing rather than dropped on a form.
