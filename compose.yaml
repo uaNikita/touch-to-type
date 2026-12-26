@@ -35,7 +35,8 @@ services:
   # server — readme.md says how to get a copy off it, and how to restore one.
   # a dump is taken when the container starts and every 24 hours after; a deploy leaves it
   # running, since nothing about it is built. the .partial name keeps a dump that failed halfway
-  # from looking like one that finished
+  # from looking like one that finished, and the old ones go only after a new one is there: on a
+  # clock alone, two weeks of failures would have deleted every copy there was
   backup:
     image: postgres:18
     restart: unless-stopped
@@ -52,8 +53,12 @@ services:
       - |
         while true; do
           file=/backups/ttt-$$(date -u +%Y-%m-%dT%H%M).dump
-          pg_dump --format=custom --file="$$file.partial" && mv "$$file.partial" "$$file"
-          find /backups -name 'ttt-*' -mtime +13 -delete
+          if pg_dump --format=custom --file="$$file.partial"; then
+            mv "$$file.partial" "$$file"
+            find /backups -name 'ttt-*' -mtime +13 -delete
+          else
+            rm -f "$$file.partial"
+          fi
           sleep 86400
         done
     depends_on:

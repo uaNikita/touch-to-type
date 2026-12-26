@@ -198,7 +198,7 @@ Mail goes out on port 587. Cloud hosts block 465 by default, Hetzner among them.
 ### Backups
 
 The `backup` service writes a `pg_dump` into `backups/` beside `compose.yaml` once a day and keeps
-two weeks of them. That covers a bad migration or a deleted row, but not losing the server, since
+two weeks of them; an old one is deleted only once a new one is there. That covers a bad migration or a deleted row, but not losing the server, since
 the dumps sit on its own disk. For that, turn on the server's *Backups* in the Hetzner console, or
 pull the directory down now and then:
 
