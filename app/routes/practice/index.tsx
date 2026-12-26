@@ -70,20 +70,23 @@ const Practice = () => {
   );
 
   // which run the next text has already been asked for, so the effect below fires once per
-  // finished run rather than on every render it happens to find idle. 'none' rather than null
-  // because null is a real value here — it is what `id` is before the first run
-  const asked = useRef<number | null | 'none'>('none');
+  // finished run rather than on every render it happens to find idle. the layout is half of the
+  // answer: changing it clears the run, and before the first one is finished `id` is null on
+  // both sides of that — so by the id alone the new layout never got a text
+  const asked = useRef<string | null>(null);
 
   // nothing is being typed: either the page has just opened, or a run has just ended. the
   // request carries the finished id so the server can exclude it without waiting for the
   // session to be saved — that save is in flight at this very moment, which is the whole reason
   // `exclude` is a parameter rather than something the query works out for itself
   useEffect(() => {
-    if (rest || !language || asked.current === id) {
+    const run = `${keyboard}:${id}`;
+
+    if (rest || !language || asked.current === run) {
       return;
     }
 
-    asked.current = id;
+    asked.current = run;
 
     const params = new URLSearchParams({ language });
 
@@ -92,7 +95,7 @@ const Practice = () => {
     }
 
     fetcher.load(`/practice/next?${params}`);
-  }, [rest, id, language, fetcher]);
+  }, [rest, id, keyboard, language, fetcher]);
 
   // the answer the run in progress was started from. fetcher.data stays as it is until the next
   // request answers, so this is compared by the answer rather than by id: after a layout change
