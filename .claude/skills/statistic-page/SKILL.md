@@ -30,8 +30,11 @@ minutes typed, in `Calendar/` beside the page. Four decisions in it:
   in `rows.ts` folds them into local days. `calendarSince` asks two days wider than the grid,
   since the server cannot know where the grid's first midnight falls.
 - **The server draws the grid empty and the browser fills it**, through a
-  `useSyncExternalStore` whose server snapshot is false: the same 12×7 boxes and blank labels
-  either way, so nothing below it moves when it fills. The week starts on the locale's own day
+  `useSyncExternalStore` whose server snapshot is false: 12×7 boxes and blank labels, in a
+  grid that already has the width and height of the filled one, so nothing around it moves.
+  **The months stand a cell apart** once it fills: `calendarColumns` in `rows.ts` gives a week
+  with two months in it a column for each. Only the browser splits them, since the server's today
+  may be another day and the boxes have to match at hydration. The week starts on the locale's own day
   (`weekStartsOn` from date-fns — Sunday in english, Monday in russian and german).
 - **The shades are `--tt-heat-0…3`**: the duration chart's blue mixed with the ground in steps
   of lightness, the channel colour deficiency leaves alone, with the top step the chart fill

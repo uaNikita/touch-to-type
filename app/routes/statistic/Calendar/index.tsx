@@ -10,13 +10,13 @@ import {
   CALENDAR_LEVELS,
   CALENDAR_STEPS,
   CALENDAR_WEEKS,
+  calendarColumns,
   calendarTotals,
   calendarWeeks,
-  monthColumns,
 } from '../rows';
 
 import type { Locale } from 'utils/locale';
-import type { CalendarDay, CalendarLevel, PracticeSlot } from '../rows';
+import type { CalendarColumn, CalendarDay, CalendarLevel, PracticeSlot } from '../rows';
 
 import styles from './calendar.module.scss';
 
@@ -92,7 +92,11 @@ const Calendar = ({ slots }: { slots: PracticeSlot[] }) => {
     [slots, dateLocale],
   );
 
-  const months = monthColumns(weeks);
+  // the server's today can be another day than the visitor's, and split the months elsewhere, so
+  // the empty grid is the plain weeks: those are the same boxes on both sides
+  const columns: CalendarColumn[] = inBrowser
+    ? calendarColumns(weeks)
+    : weeks.map(days => ({ days }));
   const totals = calendarTotals(weeks);
 
   const label = (date: Date | undefined, pattern: string) => (
@@ -122,8 +126,8 @@ const Calendar = ({ slots }: { slots: PracticeSlot[] }) => {
       <div className={styles.body}>
         {/* hidden from a screen reader, which gets the sentence beside it: 84 days read out one
             by one say less than the two numbers do */}
-        {/* a column at a time, the grid flowing down: the weekday names, then each week under
-            the name of the month that starts in it */}
+        {/* a column at a time, the grid flowing down: the weekday names, then the weeks,
+            each month under its name and a cell apart from the next */}
         <div className={styles.grid} aria-hidden="true">
           <span />
           {weeks[0].map(({ date }) => (
@@ -132,23 +136,22 @@ const Calendar = ({ slots }: { slots: PracticeSlot[] }) => {
             </span>
           ))}
 
-          {weeks.map((week, column) => (
+          {columns.map(({ month, days }, column) => (
             <Fragment key={column}>
               <span className={styles.label}>
-                {label(months[column], 'LLL')}
+                {label(month, 'LLL')}
               </span>
-              {week.map(day => (inBrowser
+              {days.map((day, weekday) => (day
                 ? (
                   <span
-                    key={day.date.getDay()}
+                    key={weekday}
                     className={styles.day}
-                    data-level={day.level}
-                    data-ahead={day.ahead || undefined}
-                    data-today={isToday(day.date) || undefined}
-                    title={day.ahead ? undefined : titleOf(day)}
+                    data-level={inBrowser ? day.level : 0}
+                    data-today={(inBrowser && isToday(day.date)) || undefined}
+                    title={inBrowser ? titleOf(day) : undefined}
                   />
                 )
-                : <span key={day.date.getDay()} className={styles.day} data-level={0} />))}
+                : <span key={weekday} />))}
             </Fragment>
           ))}
         </div>

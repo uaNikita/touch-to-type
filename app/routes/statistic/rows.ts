@@ -5,7 +5,7 @@
 // derived here rather than answered by postgres. nothing
 // here touches react or the dom, which is what lets that agreement be a test rather than a claim.
 
-import { addDays, format, startOfDay, startOfWeek, subWeeks } from 'date-fns';
+import { addDays, differenceInCalendarMonths, format, startOfDay, startOfWeek, subWeeks } from 'date-fns';
 import type { Day } from 'date-fns';
 
 import type { UserMode } from 'constants/defaultState';
@@ -354,14 +354,41 @@ export const calendarTotals = (weeks: CalendarDay[][]) => {
   return { days: days.length, ms: days.reduce((sum, day) => sum + day.ms, 0) };
 };
 
-// which columns carry a month's name, and which month: the week its first day falls in. the
-// first column is named after its own month as well, unless the next column already names one —
-// two names a column apart would run into each other
-export const monthColumns = (weeks: CalendarDay[][]): (Date | undefined)[] => {
-  const columns = weeks.map(week => week.find(day => !day.ahead && day.date.getDate() === 1)?.date);
+export interface CalendarColumn {
+  // whose name stands over the column
+  month?: Date;
+  // by weekday, and empty where the day is another month's or has not come yet
+  days: (CalendarDay | undefined)[];
+}
 
-  if (!columns[0] && !columns[1] && weeks.length) {
-    columns[0] = weeks[0][0].date;
+// the weeks as they are drawn, with the months apart: every month moves its days one column
+// further, so a week with two months in it is two columns and each row has one empty cell between
+// them. a month is named over its first day, and the first column after its own month — unless the
+// next column has a name, which it would run into
+export const calendarColumns = (weeks: CalendarDay[][]): CalendarColumn[] => {
+  const first = weeks[0][0].date;
+  const columns: CalendarColumn[] = [];
+
+  weeks.forEach((week, index) => week.forEach((day, weekday) => {
+    if (day.ahead) {
+      return;
+    }
+
+    const column = index + differenceInCalendarMonths(day.date, first);
+
+    while (columns.length <= column) {
+      columns.push({ days: Array.from({ length: 7 }, () => undefined) });
+    }
+
+    columns[column].days[weekday] = day;
+
+    if (day.date.getDate() === 1) {
+      columns[column].month = day.date;
+    }
+  }));
+
+  if (!columns[1]?.month) {
+    columns[0].month = first;
   }
 
   return columns;

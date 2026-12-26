@@ -23,8 +23,9 @@
   display: grid;
   grid-auto-flow: column;
   grid-template-rows: auto repeat(7, 16px);
-  grid-template-columns: minmax(2em, auto);
-  grid-auto-columns: 16px;
+  // twelve weeks and a column for each month that can start in them, kept even when fewer do, so
+  // the words beside the grid stay put when the browser fills it in
+  grid-template-columns: minmax(2em, auto) repeat(15, 16px);
   gap: 3px;
   flex: none;
 }
@@ -55,10 +56,6 @@
 
   &[data-level='3'] {
     background: var(--tt-heat-3);
-  }
-
-  &[data-ahead] {
-    background: none;
   }
 
   // outside the cell, so a filled day keeps all of its colour

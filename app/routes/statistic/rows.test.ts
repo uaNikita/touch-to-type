@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CALENDAR_WEEKS,
+  calendarColumns,
   calendarSince,
   calendarTotals,
   calendarWeeks,
@@ -9,7 +10,6 @@ import {
   filterFrom,
   keyRows,
   missedKeys,
-  monthColumns,
   searchFrom,
   serverRows,
   slowestKeys,
@@ -337,25 +337,55 @@ describe('calendarWeeks', () => {
   });
 });
 
-describe('monthColumns', () => {
-  const numbers = (months: (Date | undefined)[]) => (
-    months.map(month => month && month.getMonth() + 1)
+describe('calendarColumns', () => {
+  const columnsOn = (today: Date) => calendarColumns(calendarWeeks([], today, 1));
+
+  const names = (today: Date) => (
+    columnsOn(today).map(({ month }) => month && month.getMonth() + 1)
   );
 
-  it('names a month over the week its first day is in, and the first column after its own', () => {
-    // october 5th to december 27th: november starts on a sunday, in the fourth column
-    const months = monthColumns(calendarWeeks([], new Date(2026, 11, 23), 1));
+  const dates = (today: Date, column: number) => (
+    columnsOn(today)[column].days.map(day => day?.date.getDate())
+  );
 
-    expect(numbers(months)).toStrictEqual([
-      10, undefined, undefined, 11, undefined, undefined,
-      undefined, undefined, 12, undefined, undefined, undefined,
+  it('names a month over its first day, and the first column after its own', () => {
+    // october 5th to december 23rd
+    expect(names(new Date(2026, 11, 23))).toStrictEqual([
+      10, undefined, undefined, undefined, 11, undefined, undefined,
+      undefined, undefined, undefined, 12, undefined, undefined, undefined,
     ]);
   });
 
-  it('leaves the first column unnamed when the second names a month', () => {
-    // october 19th onwards, so november 1st is in the second column
-    const months = monthColumns(calendarWeeks([], new Date(2027, 0, 6), 1));
+  it('splits a week two months share into a column each', () => {
+    // november starts on a sunday
+    const today = new Date(2026, 11, 23);
 
-    expect(numbers(months).slice(0, 2)).toStrictEqual([undefined, 11]);
+    expect(dates(today, 3)).toStrictEqual([26, 27, 28, 29, 30, 31, undefined]);
+    expect(dates(today, 4)).toStrictEqual([
+      undefined, undefined, undefined, undefined, undefined, undefined, 1,
+    ]);
+  });
+
+  it('leaves a column empty before a month that starts with the week', () => {
+    // april 20th to july 8th, and june 1st is a monday
+    const today = new Date(2026, 6, 8);
+
+    expect(dates(today, 7)).toStrictEqual(Array.from({ length: 7 }, () => undefined));
+    expect(dates(today, 8)).toStrictEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('leaves out the days that have not come yet', () => {
+    // a wednesday, with january 1st later in its week
+    const today = new Date(2026, 11, 30);
+
+    expect(dates(today, 13)).toStrictEqual([
+      28, 29, 30, undefined, undefined, undefined, undefined,
+    ]);
+    expect(columnsOn(today)).toHaveLength(14);
+  });
+
+  it('leaves the first column unnamed when the second names a month', () => {
+    // september 28th onwards, so october 1st is in the first week
+    expect(names(new Date(2026, 11, 16)).slice(0, 2)).toStrictEqual([undefined, 10]);
   });
 });
