@@ -21,6 +21,8 @@ export interface RequestParams {
   method?: string;
   headers?: Record<string, string>;
   body?: unknown;
+  // a request the page may be gone before it leaves, which the browser then sends anyway
+  keepalive?: boolean;
 }
 
 // no Authorization header and no tokens anywhere: the session is an httpOnly cookie
