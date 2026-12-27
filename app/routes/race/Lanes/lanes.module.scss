@@ -58,9 +58,9 @@
   background: color-mix(in srgb, var(--lane, var(--tt-chrome)) 60%, var(--tt-track));
 }
 
-// a min-height, so the figures arriving at the gun push nothing down
+// a line and the padding over it, so a caption with nothing in it is as tall as one with words
 .caption {
-  min-height: 1.5em;
+  min-height: calc(1lh + var(--tt-space-2));
   padding-top: var(--tt-space-2);
   display: flex;
   gap: var(--tt-space-3);

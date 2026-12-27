@@ -344,7 +344,9 @@ two-lane lobby; it read as a ladder. What it is now, and why:
   road, and it scrolls the page sideways as it travels.
 - **Empty seats are drawn while the race is open**, up to `LANES` (2) and no further. A second
   racer then fills a row that was already there instead of pushing the text and the keyboard
-  down the page; past that the table grows, which is rare and is good news.
+  down the page; past that the table grows, which is rare and is good news. **A seat nobody took
+  stays until the flag, without its word**: taken away at the gun, it pulled the text up by a whole
+  lane just as a solo racer started reading it.
 - **The rows keep the server's order while the race is on and are sorted once at the flag.** A
   place is read out of `rank` either way, so the numbers are live; it is the *rows* that hold
   still, because a table re-sorting under you mid-word is one more thing to follow.

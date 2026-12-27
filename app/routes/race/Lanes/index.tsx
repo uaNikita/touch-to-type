@@ -85,8 +85,11 @@ const Lanes = ({
   // one empty lane beside you reads as room for somebody; two read as nobody came. so the field
   // is drawn at `LANES` and grows from there — which means the seat is only waiting in advance
   // for the second racer, and a third makes the field jump. that is the right way round: the
-  // jump is rare and it is good news
-  const open = started ? 0 : Math.max(0, LANES - users.length);
+  // jump is rare and it is good news.
+  //
+  // a seat nobody took stays until the flag: gone at the gun, it pulls the text up from under
+  // eyes that have just started reading it
+  const open = finished ? 0 : Math.max(0, LANES - users.length);
 
   return (
     <div className={styles.lanes}>
@@ -174,7 +177,8 @@ const Lanes = ({
           <span className={styles.track} />
           <div className={styles.caption}>
             <span className={styles.pos} />
-            <span className={styles.name}>{t('race.lanes.open')}</span>
+            {/* nobody can sit in it once the gun has gone, so it stops saying so */}
+            <span className={styles.name}>{!started && t('race.lanes.open')}</span>
           </div>
         </div>
       ))}
