@@ -528,28 +528,37 @@ describe('the store', () => {
     store.remove(race);
   });
 
-  it('does not hand back a race its racer walked out of', () => {
+  it('hands back a race that stopped waiting for its racer, marked as left', () => {
     const { race, one, two } = ongoing();
 
     store.add(race);
 
     one.type(TEXT, 0, () => {});
-    race.dropRacer(one);
     race.dropRacer(two);
 
     vi.advanceTimersByTime(RETURN_GRACE + POLL);
 
     expect(race.status).toBe('endend');
+    expect(store.findFinishedByParticipant('two')).toBe(race);
 
-    // the one who finished has a result to read, wherever they went afterwards
-    expect(store.findFinishedByParticipant('one')).toBe(race);
-    expect(store.findFinishedByParticipant('two')).toBeUndefined();
-
-    // and the one who did not is told why the race is gone
-    expect(store.findAbandonedByParticipant('one')).toBeUndefined();
-    expect(store.findAbandonedByParticipant('two')).toBe(race);
+    // which is what the page reads to say why it stopped
+    expect(race.users[1]).toMatchObject({ dropped: true, time: undefined });
 
     store.remove(race);
+  });
+
+  it('answers with the last of two finished races', () => {
+    const races = [newRace(), newRace()];
+
+    races.forEach(race => {
+      join(race, fakeSocket('one'));
+      store.add(race);
+      race.end();
+    });
+
+    expect(store.findFinishedByParticipant('one')).toBe(races[1]);
+
+    races.forEach(store.remove);
   });
 
   it('forgets a finished race once its results have had their while', () => {

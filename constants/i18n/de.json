@@ -286,7 +286,7 @@
     "start": "Rennen starten",
     "again": "Noch ein Rennen",
     "tryAgain": "Noch einmal versuchen",
-    "stopped": "Dein letztes Rennen ist zu Ende: Es wartet {{seconds}} Sekunden auf dich. Das hier ist ein neues.",
+    "stopped": "Das Rennen ist zu Ende: Es wartet {{seconds}} Sekunden auf dich.",
     "refusals": {
       "gone": "Dieses Rennen gibt es auf dem Server nicht mehr.",
       "signedOut": "Du bist hier nicht mehr angemeldet.",

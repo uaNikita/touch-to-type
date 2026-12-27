@@ -19,9 +19,7 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, 'race');
 const RaceLayout = () => {
   const activeRace = useSelector(({ race }) => race.active);
 
-  const {
-    setRace, resumeRace, setSocket, setStopped, clearState,
-  } = useRaceActions();
+  const { resumeRace, setSocket, clearState } = useRaceActions();
 
   // why the server would not take the connection, and how many times the visitor has asked since:
   // the count is what opens another one
@@ -49,19 +47,11 @@ const RaceLayout = () => {
     // between null and undefined is the difference between "no race" and the loader below
     //
     // this runs again whenever a lost connection comes back, and then "no race" is no news — see
-    // `resumeRace`. unless the race stopped without them, and then there is a new one to ask for
+    // `resumeRace`
     const registered = (target: Socket) => {
       setSocket(target);
 
-      target.emit('get active race', (id?: string | null, stopped?: boolean) => {
-        if (stopped) {
-          setStopped(true);
-
-          setRace(null);
-
-          return;
-        }
-
+      target.emit('get active race', (id?: string | null) => {
         resumeRace(id ?? null);
       });
     };
@@ -100,7 +90,7 @@ const RaceLayout = () => {
 
       clearState();
     };
-  }, [setRace, resumeRace, setSocket, setStopped, clearState, attempt]);
+  }, [resumeRace, setSocket, clearState, attempt]);
 
   if (refusal) {
     return <Refused refusal={refusal} onRetry={retry} />;

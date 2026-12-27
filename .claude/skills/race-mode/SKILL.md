@@ -151,9 +151,11 @@ ends a race nobody came back to, so there is no timer for it. A finisher watchin
 leave waits the same ten seconds. Before the gun nothing is waited for: `dropRacer` takes the lane
 away at once.
 
-**A race they walked out of is not a result to come back to.** `findFinishedByParticipant` skips
-it, the visitor is put in a new race, and `get active race` answers `(null, true)` so that the page
-can say why — `race.stopped`, drawn over the new race until its flag.
+**A race that stopped without them is what they come back to, and it says why.** For
+`RESULTS_GRACE` it is found like any other result, and the page puts `race.stopped` over it — read
+off their own lane, which is `dropped` with no `time`. A result of one per cent with no word of why
+reads as a race that broke. Don't put them in a new race instead: what they came back for is the
+one they left, and **Race again** is one press away.
 
 **A lost connection comes back through the same door as a reload.** The server says `registered` on
 every connect, and `Track.sync` asks `get race` where it stands: a chunk on the wire when the

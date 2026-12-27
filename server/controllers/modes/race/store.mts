@@ -31,11 +31,6 @@ const carries = (race: Race, participant: string) => (
   race.racers.some(racer => racer.participant === participant)
 );
 
-// went away short of the last character and never came back
-const walkedOut = (race: Race, participant: string) => (
-  race.racers.some(racer => racer.participant === participant && racer.droppedAt && !racer.end)
-);
-
 // the race a visitor is *in*, which a finished one is not. it used to answer with any race
 // carrying them, and since nothing ever removed a finished race, the first race a visitor
 // ever ran locked them out of every other one for as long as the process lived.
@@ -56,20 +51,11 @@ export const findByParticipant = (participant: string) => races.find(race => (
 // read.
 //
 // it answers for `RESULTS_GRACE` after the flag and then the race is gone from here, which is
-// the whole of how long a result outlives the race that produced it.
-//
-// and not for a race they walked out of: one per cent of a text is no result, and whoever left
-// it there and came back came for a race
-export const findFinishedByParticipant = (participant: string) => races.find(race => (
+// the whole of how long a result outlives the race that produced it. the last one they ran,
+// since a race stopped seconds after its gun can leave two of them in here at once
+export const findFinishedByParticipant = (participant: string) => races.findLast(race => (
   race.status === 'endend'
   && carries(race, participant)
-  && !walkedOut(race, participant)
-));
-
-// that one, so that a visitor who is handed a new race can be told what became of the last
-export const findAbandonedByParticipant = (participant: string) => races.find(race => (
-  race.status === 'endend'
-  && walkedOut(race, participant)
 ));
 
 // somewhere to put a newcomer: the same kind of race, in their language, with the door still

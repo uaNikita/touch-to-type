@@ -109,15 +109,6 @@ const LanguageNote = () => {
   );
 };
 
-// a visitor back later than the race waits for them is handed a new one, and without a word of
-// why it reads as the old one having lost their typing
-const StoppedNote = () => {
-  const { t } = useTranslation();
-  const stopped = useSelector(({ race }) => race.stopped);
-
-  return stopped && <p className={styles.note}>{t('race.stopped', { seconds: RETURN_SECONDS })}</p>;
-};
-
 // the race below is driven by the socket rather than by the store — status, text and the
 // other racers all arrive on a `move` event, and the handlers have to read the text as it
 // stands at the keystroke — so it stays a class. `Track` renders it
@@ -590,6 +581,10 @@ class Track extends Component<TrackProps, TrackState> {
     // broadcast, and before it there is no place and no speed to put in a column
     const started = ['start', 'ongoing', 'endend'].includes(status);
 
+    // they went away and the race stopped waiting for them
+    const mine = _.find(users, { id: you! });
+    const stopped = finished && mine?.dropped && !mine.time;
+
     // the text every racer was handed. the client knows it without being told, because it is
     // the text in front of it whichever side of the caret each character has reached
     const textLength = (typed?.length ?? 0) + (rest?.length ?? 0);
@@ -615,7 +610,8 @@ class Track extends Component<TrackProps, TrackState> {
           {t('race.tagline')}
         </ModeHead>
 
-        {!finished && <StoppedNote />}
+        {/* without a word of why, a result a few characters long reads as a race that broke */}
+        {stopped && <p className={styles.note}>{t('race.stopped', { seconds: RETURN_SECONDS })}</p>}
 
         <LanguageNote />
 
@@ -684,15 +680,9 @@ const Race = () => {
     typeChar, setCharToType, addTouch, processAddStatistic,
   } = useActions();
 
-  const { setRace, setStopped } = useRaceActions();
+  const { setRace } = useRaceActions();
 
   const { start, error } = useQuickStart();
-
-  const startAgain = () => {
-    setStopped(false);
-
-    start();
-  };
 
   // asked once per visit, and only when the visitor has no race to be shown — which the layout
   // has resolved before this renders, and which includes a race they have just finished: for a
@@ -738,7 +728,7 @@ const Race = () => {
         addTouch={addTouch}
         typos={typos}
         processAddStatistic={processAddStatistic}
-        startAgain={startAgain}
+        startAgain={start}
         startError={error}
         onGone={() => setRace(null)}
         t={t}
