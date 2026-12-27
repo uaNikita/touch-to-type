@@ -2156,6 +2156,9 @@ describe('persisting an anonymous visitor', () => {
     expect(state.user.email, 'signed out').toBeNull();
     expect(state.main.keys.length, 'the board has its keys').toBeGreaterThan(20);
     expect(state.learn.lesson.rest, 'and there is a lesson to type').not.toBe('');
+    expect(state.main.globalMessage, 'and the visitor is told').toMatchObject({
+      text: expect.stringContaining('signed out'),
+    });
   });
 
   it('sends a setting to the server instead, for a signed-in visitor', async () => {
