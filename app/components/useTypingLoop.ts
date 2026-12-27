@@ -127,8 +127,8 @@ const keepFromBrowser = (e: Pick<KeyboardEvent, 'altKey' | 'preventDefault'>) =>
 // handler, which compares the character against the shared text itself.
 //
 // **A keystroke is only typing while the surface has focus.** Nothing is attached to
-// `document` but the Enter that focuses it back, so a visitor filling in a form or reading
-// with the keyboard is never silently drilling a lesson
+// `document` but the ways back to it and the Space that would scroll a line not open yet, so a
+// visitor filling in a form or reading with the keyboard is never silently drilling a lesson
 const useTypingLoop = (
   onType?: OnType,
   { enabled = true, label = 'Typing area', onAway }: TypingLoopOptions = {},
@@ -224,6 +224,11 @@ const useTypingLoop = (
 
     if (!onType || elsewhere(e.target)) {
       return;
+    }
+
+    // a held space types once, and its repeats would scroll the page all the same
+    if (e.key === ' ') {
+      keepFromBrowser(e);
     }
 
     const character = characterOf(e);
@@ -351,6 +356,26 @@ const useTypingLoop = (
 
     return () => document.removeEventListener('keydown', resume);
   }, [typable, active, surface, focus, onType, startTyping]);
+
+  // a line on its way to being typed — Race's, until the gun — has no focus yet, so an early Space
+  // lands on the page and would scroll the line away just as it opens
+  const waiting = !!onType && !enabled;
+
+  useEffect(() => {
+    if (!waiting) {
+      return undefined;
+    }
+
+    const hold = (e: KeyboardEvent) => {
+      if (e.key === ' ' && !elsewhere(e.target)) {
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener('keydown', hold);
+
+    return () => document.removeEventListener('keydown', hold);
+  }, [waiting]);
 
   // being typable takes the focus, whether that is the countdown ending in Race or a lesson
   // simply being on screen. opening one is the whole of asking to type, so making

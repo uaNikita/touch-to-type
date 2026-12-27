@@ -145,7 +145,8 @@ pins all of that, and it is the reason that file exists.
 
 **A racer who went away is waited for `RETURN_SECONDS` (10), and then counts as done.** A reload is
 a socket closing and another opening, and a second without a network looks the same from the
-server, so a race run alone used to be over the moment its only racer refreshed, and what they came back to was a result: first of one, at one per cent.
+server, so a race run alone used to be over the moment its only racer refreshed, and what they
+came back to was a result: first of one, at one per cent.
 `Racer.droppedAt` is when they went, `setSocket` clears it, and `allDone` reads it — the poll is what
 ends a race nobody came back to, so there is no timer for it. A finisher watching somebody else
 leave waits the same ten seconds. Before the gun nothing is waited for: `dropRacer` takes the lane
