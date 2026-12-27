@@ -1165,17 +1165,6 @@ What that leaves:
   instance rather than registering models globally. There is no connect-then-load ordering for
   the import list to preserve.
 
-**`declare` on a class field emits nothing**, and `Race` and `Racer` both need that: their
-constructors are `_.defaults(this, options)`, and a real field declaration would be defined as
-`undefined` ahead of the constructor body — which is exactly what `_.defaults` skips, so the
-option would be dropped and the field stay empty. Fields the constructor genuinely assigns are
-declared normally.
-
-**`_.defaults` walks the prototype too, and that is a trap worth knowing about**: an option whose
-name matches a *method* is not undefined either, so it is dropped in silence — which is why
-`RacerOptions` says `participantType` rather than `type`, a name `Racer.type()` would swallow.
-Don't name an option after a method.
-
 ### Destructuring
 
 **Destructuring style.** Components pull from nested props in one statement:

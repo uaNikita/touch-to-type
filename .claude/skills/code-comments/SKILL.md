@@ -22,7 +22,7 @@ wrote it.
 
 - **Why, not what** — the reason behind a choice that isn't obvious from the code.
 - **A constraint or gotcha** the code can't reveal — "runs during SSR too, so it may not write",
-  "`_.defaults` skips an option named after a method".
+  "a mount outlives a run, so the clock cannot start here".
 - **A road not taken** — why the obvious approach was rejected.
 - **A pointer to context** that makes a strange choice make sense — a spec quirk, a bug it works
   around, a load-bearing typo like the `'endend'` race status.

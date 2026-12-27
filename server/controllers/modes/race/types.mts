@@ -44,11 +44,8 @@ export interface RaceOptions {
 
 export interface RacerOptions {
   participant: string;
-  // what kind of thing the participant id belongs to. it is not called `type`, though the socket
-  // it comes from calls it that: `Racer` has a `type()` method, and an option of that name is
-  // silently dropped by the `_.defaults` the constructor is — which is fine for an option nobody
-  // reads and a bug the moment one does. a saved result depends on this being right: only a
-  // 'user' gets a row
+  // what kind of thing the participant id belongs to. a saved result depends on it: only a 'user'
+  // gets a row. the socket calls it `type`, which on a `Racer` is the method that types
   participantType: ParticipantType;
   // every racer is somebody. it was optional while a pacemaker was a `Racer` with nothing
   // behind it, which is the one thing that could be constructed without one

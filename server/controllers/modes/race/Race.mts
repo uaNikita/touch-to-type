@@ -66,27 +66,23 @@ const TO_THE_GUN = 3;
 // the status machine, and `RaceStatus` in types.mts lists its states in the order this
 // walks them. every step broadcasts through `move`, so the client follows the same order
 class Race {
-  // _.defaults fills these out of the options object, so nothing is emitted
-  // for them and the constructor body is what creates them — see Racer
-  declare id: string;
+  id: string;
 
-  declare type: string;
+  type: string;
 
-  declare language: LanguageName;
+  language: LanguageName;
 
-  declare text: string;
+  text: string;
 
-  declare textId: number;
+  textId: number;
 
-  declare onEnd?: (race: Race) => void;
+  onEnd: RaceOptions['onEnd'];
 
-  declare onResults?: (results: RaceResult[]) => void;
+  onResults: RaceOptions['onResults'];
 
-  racers: Racer[];
+  racers: Racer[] = [];
 
-  status: RaceStatus;
-
-  startDate: number;
+  status: RaceStatus = 'created';
 
   // when the gun went off, and the anchor every racer's time is measured from. one clock for
   // the whole field rather than one per racer: they are handed the same text at the same
@@ -120,13 +116,16 @@ class Race {
 
   resultsTimeout?: NodeJS.Timeout;
 
-  constructor(options: RaceOptions) {
-    _.defaults(this, options);
-
-    this.racers = [];
-    this.status = 'created';
-
-    this.startDate = Date.now();
+  constructor({
+    id, type, language, text, textId, onEnd, onResults,
+  }: RaceOptions) {
+    this.id = id;
+    this.type = type;
+    this.language = language;
+    this.text = text;
+    this.textId = textId;
+    this.onEnd = onEnd;
+    this.onResults = onResults;
 
     this.updateLastActionDate();
   }

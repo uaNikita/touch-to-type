@@ -1,7 +1,5 @@
 import crypto from 'node:crypto';
 
-import * as _ from 'lodash-es';
-
 import ackOf from './ack.mts';
 
 import type { Adjective, RaceRefusal } from '../../../../constants/race.ts';
@@ -9,36 +7,27 @@ import type Race from './Race.mts';
 import type { RaceSocket, RacerOptions } from './types.mts';
 
 class Racer {
-  // _.defaults fills these, so they are `declare` and nothing is emitted for them: a real field
-  // declaration would be defined as undefined ahead of the constructor body, and `_.defaults`
-  // only fills what is undefined — so the option would be dropped and the field stay empty.
-  //
-  // that is also the trap the option below is named around. `_.defaults` walks the prototype
-  // too, so an option called `type` finds the `type()` method further down, is not undefined,
-  // and is dropped — silently, and for as long as nothing read it, harmlessly
-  declare participant: string;
+  participant: string;
 
-  declare participantType: RacerOptions['participantType'];
+  participantType: RacerOptions['participantType'];
 
-  declare socket: RaceSocket;
+  socket: RaceSocket;
 
-  declare text: string;
+  text: string;
 
-  declare race: Race;
+  race: Race;
 
-  declare animal: string;
+  animal: string;
 
-  declare adjective: Adjective;
+  adjective: Adjective;
 
   // what the rest of the field is told this racer is. `participant` — the account id or the
   // anonymous cookie token — stays on this side of the wire: see RacerView in types.mts
-  id: string;
+  id = crypto.randomBytes(6).toString('hex');
 
-  typed: string;
+  typed = '';
 
   rest: string;
-
-  start: number;
 
   // set when the last character lands, and the only thing that tells a finished racer
   // from one still typing
@@ -51,24 +40,25 @@ class Racer {
   // how many keystrokes they got wrong. it is told to us rather than seen: a typo is filtered
   // out in the browser before anything is emitted, so what arrives here is by construction
   // only the characters that were right. see RacerView.errors for what the number is good for
-  typos: number;
+  typos = 0;
 
   // takes this racer's listeners off each socket they have been on — see `detach`
-  detachers: (() => void)[];
+  detachers: (() => void)[] = [];
 
-  constructor(options: RacerOptions) {
-    _.defaults(this, options);
+  constructor({
+    participant, participantType, socket, text, race, animal, adjective,
+  }: RacerOptions) {
+    this.participant = participant;
+    this.participantType = participantType;
+    this.socket = socket;
+    this.text = text;
+    this.race = race;
+    this.animal = animal;
+    this.adjective = adjective;
 
-    this.id = crypto.randomBytes(6)
-      .toString('hex');
+    this.rest = text;
 
-    this.typed = '';
-    this.rest = this.text;
-    this.start = Date.now();
-    this.typos = 0;
-    this.detachers = [];
-
-    this.setSocket(this.socket);
+    this.setSocket(socket);
   }
 
   get dropped() {
