@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { EXAM_ACCURACY, EXAM_REACH_MS } from 'constants/learn';
@@ -26,7 +26,7 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, 'home');
 // they are on, rather than a grid of tiles asking them to choose one
 const Learn = () => {
   const {
-    language, level, letters, tip, kind, note, typed, rest, keyboard, exam,
+    language, level, letters, tip, kind, note, typed, rest, exam,
   } = useSelector(({ learn, user }) => ({
     language: languageOf(user.keyboard),
     level: learn.progress[languageOf(user.keyboard)].level,
@@ -36,12 +36,11 @@ const Learn = () => {
     note: learn.lesson.note,
     typed: learn.lesson.typed,
     rest: learn.lesson.rest,
-    keyboard: user.keyboard,
     exam: learn.exam,
   }));
 
   const {
-    typeCharacter, updateCharToType, startNewLesson, startLessonOver, discountAway,
+    typeCharacter, updateCharToType, startLessonOver,
   } = useLearnActions();
 
   const { setGlobalMessage } = useActions();
@@ -65,21 +64,6 @@ const Learn = () => {
       );
     }
   }, [fresh, note, join, setGlobalMessage, t]);
-
-  // the lesson in hand was built for the layout that was active when it was built, and its
-  // letters are that language's. changing the layout is the one thing that invalidates it —
-  // the ref is what keeps this from throwing away the lesson the server rendered
-  const lastKeyboard = useRef(keyboard);
-
-  useEffect(() => {
-    if (lastKeyboard.current === keyboard) {
-      return;
-    }
-
-    lastKeyboard.current = keyboard;
-
-    startNewLesson();
-  }, [keyboard, startNewLesson]);
 
   // leaving the page gives a half-typed lesson up, and coming back is starting it over
   useEffect(() => startLessonOver, [startLessonOver]);
@@ -112,7 +96,6 @@ const Learn = () => {
         typed={typed}
         rest={rest}
         onType={typeCharacter}
-        onAway={discountAway}
         veilNote={t('surface.quote', quoteAt(locale, tip))}
       />
 

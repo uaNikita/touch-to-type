@@ -246,10 +246,9 @@ describe('the keypad', () => {
 
     try {
       const store = makeStore();
-      const { addTouch, setStartTypingTime } = store.getState();
+      const { addTouch } = store.getState();
 
       // a is first and so untimed, then timed at 100 and 300; b only ever comes after a pause
-      setStartTypingTime(Date.now());
       addTouch('a', 'a');
       vi.advanceTimersByTime(100);
       addTouch('a', 'a');
@@ -584,9 +583,8 @@ describe('the learn mode', () => {
       expect(first.history).toHaveLength(1);
       expect(first.history[0].accuracy, 'typed clean').toBe(100);
       expect(first.history[0].wpm).toBeGreaterThan(0);
-      expect(first.run, 'the next lesson counts from zero').toStrictEqual({
-        startedAt: null, typed: 0, mistakes: 0,
-      });
+      expect(store.getState().main.sessionStatistic.start, 'the next lesson counts from zero')
+        .toBeUndefined();
 
       typeWholeLesson();
 
@@ -1316,6 +1314,40 @@ describe('changing the layout', () => {
     )), learn.lesson.rest).toBe(true);
   });
 
+  // the page stays where it is through this one, so nothing else would zero the half that was
+  // typed: it was filed with the next lesson, english letters in a russian row
+  it('drops what was typed into the lesson it replaced', () => {
+    const store = makeStore();
+
+    init(store);
+    learnActions(store).setCurrentLesson({ kind: 'words', note: null, text: 'ate tea' });
+    learnActions(store).typeCharacter('a');
+    learnActions(store).typeCharacter('t');
+
+    changeKeyboard(store, 'russian');
+
+    const { presses, start } = store.getState().main.sessionStatistic;
+
+    expect(presses).toStrictEqual([]);
+    expect(start, 'the russian lesson starts its own clock').toBeUndefined();
+  });
+
+  // a race keeps its text through a change of layout, and so its count: the typos on every other
+  // racer's screen are read from it
+  it('leaves a race its count', () => {
+    const store = makeStore();
+
+    init(store);
+    store.getState().addTouch('a', 'a');
+    store.getState().addTouch('t', 'y');
+
+    const { sessionStatistic } = store.getState().main;
+
+    changeKeyboard(store, 'dvorak');
+
+    expect(store.getState().main.sessionStatistic).toBe(sessionStatistic);
+  });
+
   it('draws the keys of the layout it was handed', () => {
     const store = makeStore();
 
@@ -1462,28 +1494,45 @@ describe('the german course', () => {
 // keys on, so a run filed without one is filed nowhere, and two runs filed under a key that
 // moved between them are filed twice
 describe('the session clock', () => {
-  it('is kept by the first keystroke of a run and by no later one', () => {
-    const store = makeStore();
+  it('is started by the first keystroke of a run and by no later one', () => {
+    vi.useFakeTimers();
 
-    store.getState().setStartTypingTime(1_000);
-    store.getState().setStartTypingTime(9_000);
+    try {
+      const store = makeStore();
 
-    expect(store.getState().main.sessionStatistic.start).toBe(1_000);
+      vi.setSystemTime(1_000);
+      store.getState().addTouch('a', 'a');
+      vi.setSystemTime(2_000);
+      store.getState().addTouch('b', 'b');
+
+      expect(store.getState().main.sessionStatistic.start).toBe(1_000);
+    }
+    finally {
+      vi.useRealTimers();
+    }
   });
 
-  // the practice mode zeroes on every passage, and the latch used to sit in useTypingLoop —
-  // one per *mount*, where the page mounts once and runs many passages through it. so every
-  // passage after the first had no start, and sessionFrom answers null for one of those:
-  // the run was silently never written
+  // practice zeroes on every passage while its page stays mounted, so a clock started once per
+  // page would leave every passage after the first with no start — and sessionFrom answers null
+  // for one of those, so the run would silently never be written
   it('starts again for a run that zeroed the one before it', () => {
-    const store = makeStore();
+    vi.useFakeTimers();
 
-    store.getState().setStartTypingTime(1_000);
-    practiceActions(store).startPassage({ id: 7, content: 'hi' });
-    store.getState().setStartTypingTime(5_000);
+    try {
+      const store = makeStore();
 
-    expect(store.getState().main.sessionStatistic.start, 'the second passage has its own')
-      .toBe(5_000);
+      vi.setSystemTime(1_000);
+      store.getState().addTouch('a', 'a');
+      practiceActions(store).startPassage({ id: 7, content: 'hi' });
+      vi.setSystemTime(5_000);
+      practiceActions(store).typeCharacter('h');
+
+      expect(store.getState().main.sessionStatistic.start, 'the second passage has its own')
+        .toBe(5_000);
+    }
+    finally {
+      vi.useRealTimers();
+    }
   });
 
   // `discountAwayTime` pushes `start` forward past every pause over five seconds, and a pause
@@ -1495,11 +1544,8 @@ describe('the session clock', () => {
 
     store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
     init(store);
-    dealWords(store);
-
-    store.getState().setStartTypingTime(1_000);
-    store.getState().addTouch('e', 'e');
-    learnActions(store).processFinishLesson([{ character: 'e', typed: 1, mistakes: 0 }]);
+    learnActions(store).setCurrentLesson({ kind: 'words', note: null, text: 'e' });
+    learnActions(store).typeCharacter('e');
 
     expect(store.getState().main.sessionStatistic.start, 'the next lesson starts its own clock')
       .toBeUndefined();
@@ -1527,7 +1573,6 @@ describe('what a filed run spans', () => {
     try {
       vi.setSystemTime(1_000);
 
-      store.getState().setStartTypingTime(1_000);
       store.getState().addTouch('e', 'e');
 
       // and then they stop, and the race is called on them half a minute later
@@ -1565,8 +1610,8 @@ describe('the practice mode', () => {
     const state = store.getState();
 
     expect(state.practice).toMatchObject({ id: 7, typed: '', rest: 'hello' });
-    expect(state.practice.run, 'and it is measured from its own first keystroke')
-      .toStrictEqual({ startedAt: null, typed: 0, mistakes: 0 });
+    expect(state.main.sessionStatistic.start, 'and it is measured from its own first keystroke')
+      .toBeUndefined();
     expect(state.main.sessionStatistic.presses, 'the previous run does not follow this one in')
       .toStrictEqual([]);
   });
@@ -1656,9 +1701,6 @@ describe('the practice mode', () => {
 
     init(store);
     practiceActions(store).startPassage({ id: 7, content: 'hi' });
-
-    // after startPassage, which zeroes the clock along with everything else
-    store.getState().setStartTypingTime(1_000);
     store.getState().setUserState({ email: 'a@b.c' });
 
     practiceActions(store).typeCharacter('h');
@@ -1666,7 +1708,7 @@ describe('the practice mode', () => {
 
     practiceActions(store).typeCharacter('i');
 
-    expect(posted).toMatchObject([{ mode: 'practice', textId: 7, start: 1_000 }]);
+    expect(posted).toMatchObject([{ mode: 'practice', textId: 7 }]);
   });
 
   it('scores nothing once the run is over and the next text has not arrived', () => {
@@ -1674,7 +1716,6 @@ describe('the practice mode', () => {
 
     init(store);
     practiceActions(store).startPassage({ id: 7, content: 'h' });
-    store.getState().setStartTypingTime(1_000);
 
     practiceActions(store).typeCharacter('h');
     practiceActions(store).typeCharacter('x');
@@ -1685,36 +1726,29 @@ describe('the practice mode', () => {
 });
 
 // a keystroke is only typing while the surface has focus, so time it did not have any is not
-// time to charge anybody for. three different readers subtract two timestamps to get a duration,
-// and pushing the earlier one forward is what keeps all three of them plain subtraction
+// time to charge anybody for. two different readers subtract two timestamps to get a duration,
+// and pushing the earlier one forward is what keeps both of them plain subtraction
 describe('time the surface was not listening', () => {
-  // the core moves the session's clock and the mode moves its own run, so what the two halves
-  // add up to is the mode's away handler — which is what useTypingLoop is handed
-  it('pushes the session, the run and the last keystroke forward together', () => {
+  it('pushes the start of the run and the last keystroke forward together', () => {
     const store = makeStore();
 
-    init(store);
-    practiceActions(store).startPassage({ id: 7, content: 'hi' });
-    store.getState().setStartTypingTime(1_000);
-    practiceActions(store).typeCharacter('h');
+    store.getState().addTouch('h', 'h');
 
-    const { lastAt } = store.getState().main.sessionStatistic;
-    const { startedAt } = store.getState().practice.run;
+    const { start, lastAt } = store.getState().main.sessionStatistic;
 
-    practiceActions(store).discountAway(30_000);
+    store.getState().discountAwayTime(30_000);
 
-    const { main, practice } = store.getState();
+    const { sessionStatistic } = store.getState().main;
 
-    expect(main.sessionStatistic.start, 'what /statistic divides by').toBe(31_000);
-    expect(main.sessionStatistic.lastAt, 'what the next keystroke is timed from')
+    expect(sessionStatistic.start, 'what a speed divides by').toBe(start! + 30_000);
+    expect(sessionStatistic.lastAt, 'what the next keystroke is timed from')
       .toBe(lastAt! + 30_000);
-    expect(practice.run.startedAt, 'the speed of this passage').toBe(startedAt! + 30_000);
   });
 
   // the other half of the same rule, and the half the browser has no event for: nobody blurs
   // anything by walking away from an open lesson, so the pause between two keystrokes is the
   // only evidence there is. what is past the ceiling comes off the clocks like a blur would
-  it('takes a pause past the ceiling off the clocks, not only off the key', () => {
+  it('takes a pause past the ceiling off the run, not only off the key', () => {
     vi.useFakeTimers();
 
     try {
@@ -1722,18 +1756,17 @@ describe('time the surface was not listening', () => {
 
       init(store);
       practiceActions(store).startPassage({ id: 7, content: 'hi' });
-      store.getState().setStartTypingTime(Date.now());
       practiceActions(store).typeCharacter('h');
 
       const { start } = store.getState().main.sessionStatistic;
-      const { startedAt } = store.getState().practice.run;
 
       // five of the sixty-five seconds are a keystroke; the other sixty are nobody typing
       vi.advanceTimersByTime(65_000);
       practiceActions(store).typeCharacter('i');
 
-      expect(store.getState().main.sessionStatistic.start, 'the session').toBe(start! + 60_000);
-      expect(store.getState().practice.run.startedAt, 'the passage').toBe(startedAt! + 60_000);
+      expect(store.getState().main.sessionStatistic.start).toBe(start! + 60_000);
+      expect(store.getState().practice.history[0], 'and the figures are read off the same clock')
+        .toMatchObject({ typed: 2, landed: 2, seconds: 5 });
     }
     finally {
       vi.useRealTimers();
@@ -1743,31 +1776,9 @@ describe('time the surface was not listening', () => {
   it('leaves a run nobody has started alone', () => {
     const store = makeStore();
 
-    init(store);
-    practiceActions(store).startPassage({ id: 7, content: 'hi' });
-
-    practiceActions(store).discountAway(30_000);
-
-    expect(store.getState().practice.run.startedAt).toBeNull();
-  });
-
-  // the other side of that split, and the reason it exists: the core no longer reaches into
-  // every mode on every blur, so a run only moves when the mode running it says so
-  it('moves the session clock on its own without touching a mode run', () => {
-    const store = makeStore();
-
-    init(store);
-    practiceActions(store).startPassage({ id: 7, content: 'hi' });
-    store.getState().setStartTypingTime(1_000);
-    practiceActions(store).typeCharacter('h');
-
-    const { startedAt } = store.getState().practice.run;
-
     store.getState().discountAwayTime(30_000);
 
-    expect(store.getState().main.sessionStatistic.start, 'the session').toBe(31_000);
-    expect(store.getState().practice.run.startedAt, 'the passage belongs to the mode')
-      .toBe(startedAt);
+    expect(store.getState().main.sessionStatistic.start).toBeUndefined();
   });
 });
 
@@ -1783,11 +1794,11 @@ describe('a run its page was left in the middle of', () => {
     learnActions(store).typeCharacter('x');
     learnActions(store).startLessonOver();
 
-    const { lesson, run, tally } = store.getState().learn;
+    const { learn: { lesson, tally }, main: { sessionStatistic } } = store.getState();
 
     expect(lesson).toMatchObject({ kind: 'words', typed: '', rest: 'ate tea' });
-    expect(run).toStrictEqual({ startedAt: null, typed: 0, mistakes: 0 });
     expect(tally, 'the half that was typed is typed again').toStrictEqual([]);
+    expect(sessionStatistic.start, 'on a clock of its own').toBeUndefined();
   });
 
   it('starts the same passage over', () => {
@@ -1798,9 +1809,10 @@ describe('a run its page was left in the middle of', () => {
     practiceActions(store).typeCharacter('h');
     practiceActions(store).startPassageOver();
 
-    expect(store.getState().practice).toMatchObject({
-      id: 7, typed: '', rest: 'hello', run: { startedAt: null, typed: 0, mistakes: 0 },
-    });
+    const { practice, main: { sessionStatistic } } = store.getState();
+
+    expect(practice).toMatchObject({ id: 7, typed: '', rest: 'hello' });
+    expect(sessionStatistic.start, 'on a clock of its own').toBeUndefined();
   });
 
   it('leaves a finished passage finished', () => {
@@ -1944,7 +1956,6 @@ describe('persisting an anonymous visitor', () => {
     const store = makeStore();
     const posted = postedBodies(store);
 
-    store.getState().setStartTypingTime(1_000);
     store.getState().addTouch('a', 'a');
 
     store.getState().processAddStatistic({ mode: 'practice' });

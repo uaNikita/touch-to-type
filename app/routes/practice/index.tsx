@@ -58,7 +58,7 @@ const Practice = () => {
   }));
 
   const {
-    typeCharacter, updateCharToType, startPassage, startPassageOver, discountAway,
+    typeCharacter, updateCharToType, startPassage, startPassageOver,
   } = usePracticeActions();
 
   const fetcher = useFetcher<PracticeText | null>();
@@ -136,7 +136,6 @@ const Practice = () => {
         typed={typed}
         rest={rest}
         onType={typeCharacter}
-        onAway={discountAway}
         veilNote={t('surface.quote', quoteAt(locale, tip))}
       >
         {waiting}

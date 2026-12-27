@@ -203,14 +203,6 @@ export interface PracticeState {
   id: number | null;
   typed: string;
   rest: string;
-  // every keystroke of the passage in progress, spaces and typos included, and when the first
-  // of them landed — the same shape the learn mode's lesson keeps, for the same reason: the
-  // session statistic spans the whole sitting and so cannot answer for one passage
-  run: {
-    startedAt: number | null;
-    typed: number;
-    mistakes: number;
-  };
   // the finished passages, oldest first: the last is what the tiles read out and the rest are
   // what its arrow is read from (`trendOf`). a signed-in visitor's arrive with the page from
   // typing_sessions; an anonymous one's start with the sitting
@@ -241,14 +233,6 @@ export interface LearnState {
     missed: boolean;
   };
   tally: LetterTally[];
-  // every keystroke of the lesson in progress, spaces included, and when the first of them
-  // landed. the session statistic cannot answer this: it spans the whole sitting on purpose,
-  // because that is what one `typing_sessions` row is
-  run: {
-    startedAt: number | null;
-    typed: number;
-    mistakes: number;
-  };
   // the finished lessons, oldest first: the last is what the tiles read out and the rest are
   // what its arrow is read from (`trendOf`). a signed-in visitor's arrive with the page from
   // typing_sessions; an anonymous one's start with the sitting, since twenty runs would not fit
@@ -347,8 +331,6 @@ export const defaults: DefaultState = {
 
     rest: '',
 
-    run: { startedAt: null, typed: 0, mistakes: 0 },
-
     history: [],
 
     passages: 0,
@@ -372,12 +354,6 @@ export const defaults: DefaultState = {
     },
 
     tally: [],
-
-    run: {
-      startedAt: null,
-      typed: 0,
-      mistakes: 0,
-    },
 
     history: [],
 

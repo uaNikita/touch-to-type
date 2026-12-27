@@ -1,6 +1,6 @@
 ---
 name: typing-loop
-description: How a keystroke becomes typing — the focusable TypingSurface and its veil, useTypingLoop's four-valued focus state and the `chrome` case, how time the surface was not listening is discounted from every clock, MAX_PRESS_MS, addTouch(expected, actual), typeChar and the keypad, and when a finished run is written as a session. Use whenever you touch components/TypingSurface, components/useTypingLoop.ts, components/TypingText, a mode's onType handler, main.sessionStatistic, addTouch, typeChar, processAddStatistic, or anything about focus, the caret's clock, keystroke timing or what counts as a hit.
+description: How a keystroke becomes typing — the focusable TypingSurface and its veil, useTypingLoop's four-valued focus state and the `chrome` case, how time the surface was not listening is discounted from the clock, MAX_PRESS_MS, addTouch(expected, actual), typeChar and the keypad, and when a finished run is written as a session. Use whenever you touch components/TypingSurface, components/useTypingLoop.ts, components/TypingText, a mode's onType handler, main.sessionStatistic, addTouch, typeChar, processAddStatistic, or anything about focus, the caret's clock, keystroke timing or what counts as a hit.
 ---
 
 # Typing loop
@@ -22,17 +22,14 @@ component's insides and is called nowhere else. It returns `surfaceProps` — `r
 `role="application"` (every key belongs to the drill, which is what that role asks a screen
 reader to assume), `onKeyDown`, `onFocus`, `onBlur` — and `veiled`. **Nothing is attached to the
 dom**: the keystrokes arrive as React props on the element, which is what lets a class component
-wear the surface as readily as a function one. It also says so on every keystroke — the clock is
-started by `setStartTypingTime`, which keeps the first one and ignores the rest — and zeroes the
-session statistic when the mode unmounts, so a finished session's hits and typos don't follow the
-visitor into the next one.
+wear the surface as readily as a function one. It also zeroes the session statistic when the mode
+unmounts, so a finished session's hits and typos don't follow the visitor into the next one.
 
-**The once-ness is the store's and may not move back into the loop.** It was a ref here, which
-gave it the lifetime of a *mount* — and a mount outlives a run: practice zeroes the statistic on
-every new passage, so from the second one on there was no clock to start, `sessionFrom` answered
-`null` for a run with no `start`, and `processAddStatistic` wrote it nowhere. Only the first
-passage of a visit was ever recorded, silently. `main.sessionStatistic.start` being both the
-clock and the thing that decides whether a run exists is why the latch belongs beside it.
+**The clock is started by `addTouch`, on the first keystroke of a run, and may not move into the
+loop.** The loop lives as long as its *mount*, and a mount outlives a run: practice zeroes the
+statistic on every new passage, so a clock started once per mount would leave every passage after
+the first with no `start` — and `sessionFrom` answers `null` for one of those, so it is written
+nowhere, silently.
 
 - **`onType` is what makes a box a surface.** Without one it is a drawing of one — the preview
   on `/settings/text` — and it carries no `tabIndex`, no role and no listeners.
@@ -84,30 +81,25 @@ clock and the thing that decides whether a run exists is why the latch belongs b
 - **The loop holds the element's only ref, and it is not an option** — nothing outside it
   measures the box.
 
-**Time the surface was not listening is discounted from every clock, and the mechanism is a
-shift rather than a pause.** `sessionStatistic.start`, its `lastAt` and the run's own
-`startedAt` are all pushed forward by what the focus was away for, so `end - start`,
-`now - lastAt` and `now - startedAt` all stay the plain subtraction they already were and there
-is no paused state to get stuck in. The loop is the only thing that measures it, off the blur
-that takes the focus out — and **`'chrome'` is deliberately not away**, since a character
-pressed in the line's own settings types.
+**Time the surface was not listening is discounted from the clock, and the mechanism is a shift
+rather than a pause.** `discountAwayTime(ms)` pushes `sessionStatistic.start` and its `lastAt`
+forward by what the focus was away for, so `lastAt - start` and `now - lastAt` stay plain
+subtraction and there is no paused state to get stuck in. The loop is the only thing that measures
+it, off the blur that takes the focus out — and **`'chrome'` is deliberately not away**, since a
+character pressed in the line's own settings types. Race's own clock is not touched by any of this:
+it is `Race.startedAt` on the server, which is what stops a racer winning by minimising the window.
 
 **Leaving the page is the one absence nothing can discount**, since the surface that would measure
 it unmounts. So Learn and Practice put a half-typed run back to its first character as they
 unmount (`startLessonOver`, `startPassageOver`) — the same text, from the beginning.
 
-**Two clocks are moved and each is moved by its owner.** `discountAwayTime(ms)` is the core's
-half and touches the session's clock alone; Learn and Practice each own a
-`discountAway`, and each calls the core's on its way to moving its own run. `useTypingLoop` takes
-that handler as **`onAway`** and `TypingText` threads it down — **the default is
-`discountAwayTime` alone**, which is exactly right for a surface with no run clock of its own.
-Race is the surface that wants the default: its clock is `Race.startedAt` on the server, which
-is what stops a racer winning by minimising the window.
-
-It was one action doing both, reaching from `main` into every mode by name — which is the one
-shape the store cannot express as a dependency, and the last thing keeping the modes from being
-read as sitting *above* the core rather than beside it. Nothing about the arithmetic changed
-when it was split.
+**There is one count of a run, and it is `main.sessionStatistic`.** The row it is filed as
+(`sessionFrom`) and the figures the tiles read out (`runFrom`, both in `utils/session.ts`) are two
+readings of it, and the server works a kept run out the same way (`getRecentRuns`). So whatever
+replaces a run has to zero it: practice's `startPassage` always does, and learn's
+`setCurrentLesson` does **only when the lesson it replaces had been begun**. Changing the layout in
+the middle of a race deals a lesson too, and the typos every other racer sees are read off this
+count.
 
 Focus is the exact half of the question and not the whole of it: **a visitor who walks off
 without touching the window blurs nothing.** What catches them is `MAX_PRESS_MS` in
@@ -123,19 +115,9 @@ be timed against, so a zero would flatter it. Both are counted and marked `untim
 keystrokes — or the run's, if the key has none — and drops the count before the session is sent.
 That keeps the server's `totalMs / (hits + typos)` honest without a column for it.
 
-**The excess comes off the run and the session as well**, and it travels as a *return value*:
-`addTouch` measures the whole gap, takes everything past the ceiling off the session's clock
-itself and **answers with how much that was** — 0 for an ordinary keystroke. The
-mode adds it to its own `run.startedAt` in the same patch that counts the keystroke. Only
-`addTouch` can see a pause nobody blurred through, and only the mode may move its own run, so
-the number is what crosses between them. One sentence then covers both halves — time nobody was
+**The excess comes off the clock as well**: `addTouch` measures the whole gap and hands everything
+past the ceiling to `discountAwayTime`. One sentence then covers both halves — time nobody was
 typing is not charged, whether the browser saw the focus leave or only saw the pause.
-
-**A run that begins on the very keystroke being charged has no pause behind it**, which is why
-both modes branch on `startedAt === null` rather than writing `(startedAt ?? Date.now()) +
-discounted` — that would start the clock in the future and read as negative elapsed time. Nor
-is the discount applied from inside `addTouch`: both modes patch `startedAt` out of a copy taken
-before that call, which would silently undo it.
 
 One consequence is worth stating out loud: **`/statistic`'s duration chart measures how long
 somebody kept typing rather than how long the page was open**, since `start` is what moves. That

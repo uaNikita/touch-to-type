@@ -18,9 +18,6 @@ interface TypingSurfaceProps {
   enabled?: boolean;
   // what a screen reader calls the box
   label?: string;
-  // what to do with time the box was not listening for. a mode with a run clock of its own
-  // passes the handler that moves both it and the session's — see `useTypingLoop`
-  onAway?: (ms: number) => void;
   // something to read on the veil above how to come back. a visitor who has stepped away from
   // the line is the one with time to read it
   veilNote?: ReactNode;
@@ -37,11 +34,11 @@ interface TypingSurfaceProps {
 // the click that focuses it is the browser's own: a `tabIndex` element takes focus on
 // mousedown, so there is nothing here to keep in step with the Enter the loop listens for
 const TypingSurface = ({
-  onType, enabled = true, label = 'Typing area', onAway, veilNote, className, children,
+  onType, enabled = true, label = 'Typing area', veilNote, className, children,
 }: TypingSurfaceProps) => {
   const { t } = useTranslation();
 
-  const { surfaceProps, veiled, notice } = useTypingLoop(onType, { enabled, label, onAway });
+  const { surfaceProps, veiled, notice } = useTypingLoop(onType, { enabled, label });
   const { setVeiled } = useActions();
 
   const describe = (said: Notice) => {

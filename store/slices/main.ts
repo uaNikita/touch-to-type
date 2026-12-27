@@ -54,24 +54,15 @@ export interface MainActions {
   unPressKeys: (ids: string[]) => void;
   pressWrongKeys: (ids: string[]) => void;
   unPressWrongKeys: (ids: string[]) => void;
-  setStartTypingTime: (time: number) => void;
   // the surface was not listening for `ms`, so nothing measuring typing may charge it. the
   // clocks are pushed forward rather than a pause being held anywhere, which is what keeps
-  // `end - start`, `now - startedAt` and `now - lastAt` the subtractions they are.
-  //
-  // this moves the session's clock and no mode's. a run belongs to whichever mode is running
-  // it, so that mode is what moves it: Learn and Practice each own a `discountAway` that
-  // `useTypingLoop` is handed, and each of them calls this one on its way
+  // `lastAt - start` and `now - lastAt` the subtractions they are
   discountAwayTime: (ms: number) => void;
   // both characters, because a miss is a fact about two of them: `expected` is what the
   // lesson asked for and is what the typo is charged to, `actual` is what arrived and is
   // only half of a confusion pair. passing one character and a boolean is what let a typo
   // land on the key that was pressed, leaving the key that was missed looking clean.
-  //
-  // it answers with how much of the gap before this keystroke was taken off the clocks, which
-  // is 0 for an ordinary one. only this can see a pause nobody blurred through, and only the
-  // mode can move its own run, so the number has to travel between them
-  addTouch: (expected: string, actual: string) => number;
+  addTouch: (expected: string, actual: string) => void;
   clearSessionStatistic: () => void;
   setGlobalMessage: (text: string | false, join?: string) => void;
   setVeiled: (veiled: boolean) => void;
@@ -104,15 +95,6 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     pressedWrongKeys: _.difference(main.pressedWrongKeys, ids),
   })),
 
-  // the clock is started by the first keystroke of a session and no later one moves it, and
-  // that once-ness belongs here rather than in the caller. useTypingLoop held it in a ref for
-  // a while, which gave it the lifetime of a *mount* — so a mode that zeroes the statistic
-  // between runs (practice does, on every passage) never got its clock back, and every run
-  // after the first was filed as having no start and quietly written nowhere
-  setStartTypingTime: time => patch(main => (main.sessionStatistic.start === undefined
-    ? { sessionStatistic: { ...main.sessionStatistic, start: time } }
-    : {})),
-
   // a keystroke is only typing while the surface has focus, so the time it did not have any
   // is not time anybody spent typing. the clocks are moved rather than stopped: there is no
   // paused state to get stuck in, and every reader of them goes on subtracting two timestamps.
@@ -142,7 +124,7 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
   // which left the missed key looking clean and blamed whichever neighbour was hit instead.
   //
   // one keystroke records three things: the tally on the expected character, how long it took,
-  // and — on a miss — what turned up in its place
+  // and — on a miss — what turned up in its place. the first of a run starts its clock as well
   addTouch: (expected, actual) => {
     const now = Date.now();
     const { lastAt } = get().main.sessionStatistic;
@@ -151,14 +133,11 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
 
     // whatever of that gap is past the ceiling was nobody typing, so it comes off the clocks
     // exactly as time the surface spent unfocused does — this is the half of that rule the
-    // browser has no event for. the session's clock is moved here; the mode's run is moved by
-    // the mode, out of what this answers with.
+    // browser has no event for.
     //
-    // it shifts `lastAt` along with the rest, which the patch below then overwrites with
-    // `now`, and that is what we want: the next gap starts here
-    const discounted = Math.max(0, gap - MAX_PRESS_MS);
-
-    get().discountAwayTime(discounted);
+    // it shifts `lastAt` along with `start`, which the patch below then overwrites with `now`,
+    // and that is what we want: the next gap starts here
+    get().discountAwayTime(gap - MAX_PRESS_MS);
 
     // a keystroke the clock cannot speak for: the first of a run, with nothing to be timed
     // against, and one after a pause, which timed the pause rather than the reach. it is counted
@@ -168,7 +147,7 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
     const elapsed = untimed ? 0 : gap;
 
     patch(main => {
-      const { presses, confusions } = main.sessionStatistic;
+      const { start, presses, confusions } = main.sessionStatistic;
 
       const hit = expected === actual;
       const type = hit ? 'hits' : 'typos';
@@ -204,7 +183,7 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
 
       return {
         sessionStatistic: {
-          ...main.sessionStatistic,
+          start: start ?? now,
 
           lastAt: now,
 
@@ -214,8 +193,6 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
         },
       };
     });
-
-    return discounted;
   },
 
   clearSessionStatistic: () => patch({ sessionStatistic: emptySessionStatistic() }),

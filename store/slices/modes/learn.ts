@@ -15,6 +15,7 @@ import * as _ from 'lodash-es';
 import type { StoreApi } from 'zustand/vanilla';
 
 import { anonymousState, generateLearnLesson } from 'utils';
+import { runFrom } from 'utils/session';
 import { FIRST_CHARS, LINE_CHARS, linesFor } from 'utils/generateLearnLesson';
 import { defaults } from 'constants/defaultState';
 import type { LearnState } from 'constants/defaultState';
@@ -207,12 +208,6 @@ export interface LearnActions {
   setCurrentLesson: (lesson: Lesson) => void;
   // puts the exam's result away, once its card has been read
   dismissExam: () => void;
-  // pushes this lesson's clock forward past time the surface was not listening
-  discountRun: (ms: number) => void;
-  // the surface was away for `ms`. the session's clock is the core's and this lesson's is
-  // ours, so this moves one and asks for the other — which is the whole of why the core no
-  // longer reaches into the modes to do it. `useTypingLoop` is handed this one
-  discountAway: (ms: number) => void;
   typeOnLesson: () => void;
   updateCharToType: () => void;
   typeCharacter: (character: string) => void;
@@ -255,14 +250,23 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   });
 
   // a new lesson zeroes what the last one counted, but not `history` or `offRecord`: those are
-  // the reading the visitor is looking at while typing this one
-  const setCurrentLesson: LearnActions['setCurrentLesson'] = ({ kind, note, text }) => patch({
-    lesson: {
-      kind, note, typed: '', rest: text, missed: false,
-    },
-    tally: [],
-    run: { startedAt: null, typed: 0, mistakes: 0 },
-  });
+  // the reading the visitor is looking at while typing this one.
+  //
+  // the session goes with a lesson somebody had begun, whether it was finished or its layout was
+  // changed under it, so that a row is one lesson. only with one begun: changing the layout in the
+  // middle of a race deals a lesson too, and the race's count is not this mode's to zero
+  const setCurrentLesson: LearnActions['setCurrentLesson'] = ({ kind, note, text }) => {
+    if (core().learn.tally.length) {
+      core().clearSessionStatistic();
+    }
+
+    patch({
+      lesson: {
+        kind, note, typed: '', rest: text, missed: false,
+      },
+      tally: [],
+    });
+  };
 
   const dealLesson = (opened: string[] = []) => setCurrentLesson(
     lessonFor(core().user.keyboard, core().learn, opened),
@@ -271,21 +275,12 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   const startNewLesson = () => dealLesson();
 
   const startLessonOver = () => {
-    const { lesson: { kind, note, typed, rest }, run } = core().learn;
+    const { kind, note, typed, rest } = core().learn.lesson;
 
-    if (run.startedAt !== null) {
-      setCurrentLesson({ kind, note, text: typed + rest });
-    }
+    setCurrentLesson({ kind, note, text: typed + rest });
   };
 
   const dismissExam = () => patch({ exam: null });
-
-  // a lesson nobody has started typing has no clock to move
-  const discountRun = (ms: number) => patch(
-    learn => (learn.run.startedAt === null ? {} : {
-      run: { ...learn.run, startedAt: learn.run.startedAt + ms },
-    }),
-  );
 
   const typeOnLesson = () => patch(({ lesson }) => ({
     lesson: { ...lesson, typed: lesson.typed + lesson.rest[0], rest: lesson.rest.substring(1) },
@@ -295,7 +290,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   // written, and the next lesson is built from what that leaves
   const processFinishLesson: LearnActions['processFinishLesson'] = tally => {
     const {
-      progress: courses, history, run, lesson: { kind },
+      progress: courses, history, lesson: { kind },
     } = core().learn;
 
     // the lesson in hand is always the active layout's: changing it deals a new one
@@ -311,12 +306,10 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     // the finished lesson joins the history, which is what the tiles read out — or, for a kind
     // that is not recorded, stands beside it for the tiles to read until a recorded one lands.
     // a run nobody typed leaves both alone: nothing happened to report
-    if (run.startedAt !== null && run.typed > 0) {
-      const metrics = lessonMetrics({
-        typed: run.typed,
-        mistakes: run.mistakes,
-        ms: Date.now() - run.startedAt,
-      });
+    const run = runFrom(core().main.sessionStatistic);
+
+    if (run) {
+      const metrics = lessonMetrics(run);
 
       patch(recorded
         ? { history: withRun(history, metrics), offRecord: null }
@@ -335,18 +328,6 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     if (recorded) {
       core().processAddStatistic({ mode: 'learn' });
     }
-
-    // and the statistic starts again, so the next lesson is its own row — which is what makes a
-    // row mean the same thing here as in practice, where one is a passage. a lesson that was not
-    // written is zeroed all the same, or its keystrokes would ride into the next one's row.
-    //
-    // **anything keyed on `sessionStatistic.start` has to reckon with it moving.** leaving this
-    // out on the grounds that a sitting is one session the upsert keeps up to date holds only
-    // while that clock stands still, and it does not: `discountAwayTime` pushes it forward past
-    // any pause over five seconds, and a pause between two lessons is exactly one. the upsert's
-    // key `(user_id, started_at)` moves with it, so the second lesson inserts a second row —
-    // carrying the whole sitting's presses over again, since nothing was zeroed
-    core().clearSessionStatistic();
 
     const saved = core().processAction(
       () => anonymousState.path('learn', _.pick(core().learn, ['progress', 'tip'])),
@@ -437,17 +418,9 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
     dismissExam,
 
-    discountRun,
-
     typeOnLesson,
 
     updateCharToType,
-
-    discountAway: ms => {
-      core().discountAwayTime(ms);
-
-      discountRun(ms);
-    },
 
     processFinishLesson,
 
@@ -470,12 +443,9 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
       core().typeChar(character, !hit);
 
       // the character the lesson asked for comes first, so a typo is charged to the key that
-      // was missed rather than to whichever neighbour turned up instead.
-      //
-      // whatever it found was a pause rather than a keystroke has come off the session's clock
-      // already; this lesson's is ours to move by the same amount
+      // was missed rather than to whichever neighbour turned up instead
       const { lastAt } = core().main.sessionStatistic;
-      const discounted = core().addTouch(charToType, character);
+      core().addTouch(charToType, character);
 
       // the gap the core has just measured, read off the clock it moved rather than measured
       // again: a pause past the ceiling is still in it, which is what `reachTime` checks for
@@ -495,22 +465,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
           return addToTally(sum, unit, landed, reachTime(lesson, landed, shifted, gap));
         }, tally);
 
-      // the metrics count every keystroke, spaces included, and the clock starts on the first
-      // one of *this lesson* — the session's own clock spans the whole sitting.
-      //
-      // a lesson that starts on this very keystroke has no pause behind it to discount, which is
-      // why the two branches are not one expression
-      patch(learn => ({
-        tally: next,
-        lesson: { ...learn.lesson, missed: !hit },
-        run: {
-          startedAt: learn.run.startedAt === null
-            ? Date.now()
-            : learn.run.startedAt + discounted,
-          typed: learn.run.typed + 1,
-          mistakes: learn.run.mistakes + (hit ? 0 : 1),
-        },
-      }));
+      patch(learn => ({ tally: next, lesson: { ...learn.lesson, missed: !hit } }));
 
       if (!hit) {
         return;

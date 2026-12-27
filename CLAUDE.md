@@ -1019,9 +1019,7 @@ agreement. Inside a domain the actions are plain consts calling each other direc
 `addTouch`, `processAddStatistic`, `processAction` and `fetchJSON` through `store.getState()`,
 while nothing in `main`, `user` or `fetch` knows a mode module exists. Anything that would point
 up belongs somewhere else: a fan-out across every domain is `store/bootstrap.ts`'s (`init`,
-`clearAppData`, `setData`, `getData`), and a run clock belongs to whichever mode is running it,
-which is why `discountAwayTime` is split — see [the `typing-loop`
-skill](.claude/skills/typing-loop/SKILL.md).
+`clearAppData`, `setData`, `getData`).
 
 **The import graph is the statement**: `bootstrap` → every domain; a mode → the core; the core →
 nothing. When adding an action, which of those three it is, is the thing to get right — and
@@ -1214,7 +1212,7 @@ back to the ids that must be pressed, adding the opposite-hand Shift when it req
 
 ## Typing loop
 
-**How a keystroke becomes typing is the `typing-loop` skill.** Five of its rules are here:
+**How a keystroke becomes typing is the `typing-loop` skill.** Six of its rules are here:
 
 - **A keystroke is only typing while the surface has focus, and there are no exceptions.**
   `components/TypingSurface` is where that rule lives; `useTypingLoop` is its insides and is
@@ -1226,11 +1224,11 @@ back to the ids that must be pressed, adding the opposite-hand Shift when it req
   `addTouch(expected, actual)` and calls `typeChar(char, !hit)` for the keypad. There is no
   stored "current mode" to read this off — the url is it.
 - **Time nobody was typing is not charged**, whether the browser saw the focus leave or only saw
-  the pause: the focus half is a *shift* of `sessionStatistic.start`, `lastAt` and the run's
-  `startedAt` rather than a paused state, and the pause half is `MAX_PRESS_MS` (5 s) in
-  `store/slices/main.ts`. `discountAwayTime(ms)` is the core's half and moves the session's clock
-  alone; **Learn and Practice** each own a `discountAway` that moves their own run on top of it,
-  where Race takes the core's alone — its clock is `Race.startedAt` on the server.
+  the pause: the focus half is a *shift* of `sessionStatistic.start` and `lastAt`
+  (`discountAwayTime`) rather than a paused state, and the pause half is `MAX_PRESS_MS` (5 s) in
+  `store/slices/main.ts`. Race's own clock is `Race.startedAt` on the server, which neither moves.
+- **There is one count of a run, `main.sessionStatistic`**: the row it is filed as and the figures
+  on the tiles are both read from it (`utils/session.ts`), so whatever replaces a run zeroes it.
 - **A session is written when a run ends, and only then** — `processAddStatistic({ mode, textId })`
   — and both Learn and Practice zero the statistic immediately after, so a row is one run.
   **Written only for a signed-in visitor**, and not for a Learn lesson whose kind is off the

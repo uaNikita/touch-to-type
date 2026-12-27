@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useActions, useSelector } from 'store/react';
 import { shiftFor } from 'utils';
@@ -39,11 +39,6 @@ interface TypingLoopOptions {
   enabled?: boolean;
   // what a screen reader calls the box
   label?: string;
-  // what to do with time the surface was not listening for. the default moves the session's
-  // clock and nothing else, which is exactly right for a surface with no run clock of its own
-  // — Race's is the server's `startedAt`. a mode that keeps one passes its own handler, which
-  // moves both: Learn and Practice each own a `discountAway` that does exactly that
-  onAway?: (ms: number) => void;
 }
 
 // everything the element that takes the typing needs, ready to be spread onto it. nothing here
@@ -131,11 +126,9 @@ const keepFromBrowser = (e: Pick<KeyboardEvent, 'altKey' | 'preventDefault'>) =>
 // with the keyboard is never silently drilling a lesson
 const useTypingLoop = (
   onType?: OnType,
-  { enabled = true, label = 'Typing area', onAway }: TypingLoopOptions = {},
+  { enabled = true, label = 'Typing area' }: TypingLoopOptions = {},
 ) => {
-  const { setStartTypingTime, clearSessionStatistic, discountAwayTime } = useActions();
-
-  const away = onAway ?? discountAwayTime;
+  const { clearSessionStatistic, discountAwayTime } = useActions();
 
   // the element's only ref: nothing outside the loop measures the box
   const surface = useRef<HTMLDivElement>(null);
@@ -155,11 +148,6 @@ const useTypingLoop = (
   // clocks stopped. a ref rather than state: nothing renders differently for it, and the focus
   // coming back has to read the moment it left rather than a render's worth of it
   const leftAt = useRef<number | null>(null);
-
-  // every keystroke says so and the store keeps the first one — the once-ness cannot live here,
-  // because a mount outlives a run: practice zeroes the statistic on each new passage, so a
-  // latch with this lifetime would leave every passage after the first with no clock at all
-  const startTyping = useCallback(() => setStartTypingTime(Date.now()), [setStartTypingTime]);
 
   const keys = useSelector(({ main }) => main.keys);
 
@@ -246,8 +234,6 @@ const useTypingLoop = (
       return;
     }
 
-    startTyping();
-
     onType(character);
   };
 
@@ -265,7 +251,7 @@ const useTypingLoop = (
       onKeyUp: (e: ReactKeyboardEvent<HTMLDivElement>) => watchModifiers(e, false),
       onFocus: () => {
         if (leftAt.current !== null) {
-          away(Date.now() - leftAt.current);
+          discountAwayTime(Date.now() - leftAt.current);
 
           leftAt.current = null;
         }
@@ -342,15 +328,13 @@ const useTypingLoop = (
         return;
       }
 
-      startTyping();
-
       onType?.(character);
     };
 
     document.addEventListener('keydown', resume);
 
     return () => document.removeEventListener('keydown', resume);
-  }, [typable, active, surface, focus, onType, startTyping]);
+  }, [typable, active, surface, focus, onType]);
 
   // being typable takes the focus, whether that is the countdown ending in Race or a lesson
   // simply being on screen. opening one is the whole of asking to type, so making

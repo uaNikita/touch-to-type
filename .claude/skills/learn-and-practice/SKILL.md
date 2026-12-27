@@ -294,10 +294,8 @@ browser, so the arithmetic is in one place. An anonymous visitor's starts with t
 twenty runs did not fit in the cookie, and local storage, which they would fit in, has not
 been given them.
 
-The mode's own `run` counter is what those figures come from, and it exists because the session
-statistic cannot answer for one lesson: `main.sessionStatistic.start` spans the whole sitting on
-purpose, since that is what one `typing_sessions` row is. `run` counts every keystroke including
-spaces, where the mastery tally is letters only.
+A run's figures come from `main.sessionStatistic` through `runFrom` (`utils/session.ts`): every
+keystroke including spaces, where the mastery tally is letters only.
 
 `components/TypingActions` takes a `statistic` node for this, and it is required. Race renders no bar at all. The drawing is `components/Metrics` and the three tiles
 are `routes/home/Metrics`'s — practice passes its own to the same component.

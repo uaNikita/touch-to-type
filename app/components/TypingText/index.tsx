@@ -28,10 +28,6 @@ interface TypingTextProps {
   // Race is on screen for a while before it is typed into: the text arrives with the race and
   // the countdown has to finish first
   enabled?: boolean;
-  // time the line was not listening for. Learn and Practice each pass their own, which moves
-  // that run's clock as well as the session's; Race passes none, since its clock is the
-  // server's — see `useTypingLoop`
-  onAway?: (ms: number) => void;
   // something to read on the veil — see TypingSurface
   veilNote?: ReactNode;
   // what to show when there is nothing to type: a loader, or a sentence saying why
@@ -101,7 +97,7 @@ const nodes = (text: string, mark: string) => text.split(/([ \n])/).map((part, i
 // of them, which is what lets one setting choose between a hairline, a filled block, a box and
 // an underline: all four are that character's box painted differently
 const TypingText = ({
-  typed, rest, caret = true, settings = true, onType, enabled = true, onAway, veilNote, children,
+  typed, rest, caret = true, settings = true, onType, enabled = true, veilNote, children,
 }: TypingTextProps) => {
   const { t } = useTranslation();
 
@@ -246,7 +242,6 @@ const TypingText = ({
       <TypingSurface
         onType={onType}
         enabled={enabled}
-        onAway={onAway}
         veilNote={veilNote}
         label={t('surface.line')}
         className={classNames(styles.root, {
