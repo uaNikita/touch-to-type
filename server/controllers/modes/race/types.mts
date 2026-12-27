@@ -84,8 +84,9 @@ export interface RacerView {
   // counted the keystrokes
   errors: number;
   // the socket went away mid-race. they keep their lane and their progress, since that is a
-  // fact about the race, but nobody waits for them to finish. before the gun there is no such
-  // thing: a racer who leaves a lobby is removed from it, lane and all
+  // fact about the race, but nobody waits for them for long — and one who comes back takes the
+  // lane up again. before the gun there is no such thing: a racer who leaves a lobby is removed
+  // from it, lane and all
   dropped?: boolean;
 }
 

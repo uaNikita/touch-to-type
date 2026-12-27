@@ -116,6 +116,11 @@ export const LANES = 2;
 // rooms, which is exactly what a fourth arrival at a cap of three does
 export const CAPACITY = 5;
 
+// how long a racer who went away is still waited for. a reload is a socket closing and another
+// opening, so without it a race run alone was over the moment its only racer pressed refresh.
+// the page says the number too, to a visitor who came back later than that
+export const RETURN_SECONDS = 10;
+
 const pickOne = <T>(from: readonly T[]): T => from[Math.floor(Math.random() * from.length)];
 
 // who a racer is on the track: their animal, and the adjective their name is made of. the name

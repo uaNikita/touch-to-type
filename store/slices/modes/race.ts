@@ -22,6 +22,8 @@ export default (): Slice<'race'> => ({ race: initialState() });
 export interface RaceActions {
   clearState: () => void;
   setRace: (id: string | null) => void;
+  resumeRace: (id: string | null) => void;
+  setStopped: (stopped: boolean) => void;
   setSocket: (socket: Socket) => void;
 }
 
@@ -35,6 +37,13 @@ export const createRaceActions = (store: StoreApi<Store>): RaceActions => {
     clearState: () => reset(initialState()),
 
     setRace: id => patch({ active: id }),
+
+    // what the server says of a visitor each time the connection comes up. "no race" is news to a
+    // page that has none and to no other: it may be a result the server has since forgotten, still
+    // being read, and a race that really is gone is the track's to find out
+    resumeRace: id => patch(({ active }) => ({ active: id ?? active ?? null })),
+
+    setStopped: stopped => patch({ stopped }),
 
     // the live socket.io client. it is the one thing in the store that would not survive
     // JSON, and it never has to: nothing sets it outside the browser

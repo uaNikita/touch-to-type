@@ -13,7 +13,8 @@ import ackOf from './ack.mts';
 import Race from './Race.mts';
 import racesNamespace from './namespace.mts';
 import {
-  add, findById, findByParticipant, findFinishedByParticipant, findOpen, remove,
+  add, findAbandonedByParticipant, findById, findByParticipant, findFinishedByParticipant, findOpen,
+  remove,
 } from './store.mts';
 
 import type { RaceResult } from '../../../queries/race.mts';
@@ -88,7 +89,7 @@ racesNamespace
       // until **Race again** replaces it, and it is the only way back to a result: reload the
       // page and the id in the store is gone, so without this the mode saw a visitor with no
       // race and asked for a new one over the top of what they were reading
-      .on('get active race', (ack?: (raceId: string | null) => void) => {
+      .on('get active race', (ack?: (raceId: string | null, stopped?: boolean) => void) => {
         const fn = ackOf(ack);
         const race = findByParticipant(socket.participant);
 
@@ -114,7 +115,13 @@ racesNamespace
         // null rather than no argument at all: the client tells "no race" from "not asked yet"
         // by this value, and an ack called with nothing hands it `undefined`, which is the
         // second of those — so the whole section sat on its loader for ever
-        fn(findFinishedByParticipant(socket.participant)?.id ?? null);
+        const finished = findFinishedByParticipant(socket.participant);
+
+        // and beside a null, whether the race they left stopped without them: they are about to
+        // be put in a new one, and the page says why it is not the one they were typing
+        const abandoned = !finished && findAbandonedByParticipant(socket.participant);
+
+        fn(finished?.id ?? null, Boolean(abandoned));
       })
       // reading the race the visitor is already in, and nothing else. it used to `addRacer`
       // anybody it did not recognise, which the legitimate path never reached — `quick start`

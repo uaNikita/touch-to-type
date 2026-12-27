@@ -6,8 +6,8 @@ import type { TFunction } from 'i18next';
 
 import Link from 'components/Link';
 import { keyboards } from 'constants/languages';
-import { RACE_LANGUAGE } from 'constants/race';
-import { useActions, useSelector } from 'store/react';
+import { RACE_LANGUAGE, RETURN_SECONDS } from 'constants/race';
+import { useActions, useRaceActions, useSelector } from 'store/react';
 import type { StoreActions } from 'store/types';
 
 import Button from 'components/Button';
@@ -52,6 +52,8 @@ interface TrackProps {
   // count was, so both of them are handled where the race's state is
   startAgain: () => void;
   startError: string | null;
+  // the race is not there any more, and there is no result of it to read
+  onGone: () => void;
   // the words, handed in for the reason `startAgain` is: useTranslation is a hook
   t: TFunction;
 }
@@ -107,6 +109,15 @@ const LanguageNote = () => {
   );
 };
 
+// a visitor back later than the race waits for them is handed a new one, and without a word of
+// why it reads as the old one having lost their typing
+const StoppedNote = () => {
+  const { t } = useTranslation();
+  const stopped = useSelector(({ race }) => race.stopped);
+
+  return stopped && <p className={styles.note}>{t('race.stopped', { seconds: RETURN_SECONDS })}</p>;
+};
+
 // the race below is driven by the socket rather than by the store — status, text and the
 // other racers all arrive on a `move` event, and the handlers have to read the text as it
 // stands at the keystroke — so it stays a class. `Track` renders it
@@ -117,6 +128,10 @@ class Track extends Component<TrackProps, TrackState> {
   // and the typo count it has been told, so a keystroke that moved neither is not worth a
   // round trip
   sentTypos = 0;
+
+  // what separates the server's count of this racer's typos from this page's, which forgets its
+  // own in a reload. the count goes up whole, so without this it would start over from zero
+  typosBefore = 0;
 
   awaitingAck = false;
 
@@ -136,12 +151,20 @@ class Track extends Component<TrackProps, TrackState> {
     const {
       props: {
         socket,
-        typos,
       },
       state: {
+        status,
         typed,
       },
     } = this;
+
+    // the flag takes the typing surface away and the typo count with it, which reads below as a
+    // count that changed — and the refusal of it used to be drawn over the result
+    if (status === 'endend') {
+      return;
+    }
+
+    const typos = this.typosBefore + this.props.typos;
 
     // one chunk on the wire at a time. `sentText` only moves once the server has taken one,
     // so a second emit before that ack would offer the same characters again — and the server
@@ -173,7 +196,11 @@ class Track extends Component<TrackProps, TrackState> {
       // chunk the server refused was never offered again: the racer typed to the end while the
       // server still held them mid-text, and nothing finished them but the 30 s deadline
       if (error) {
-        this.setState({ error });
+        // a chunk that crossed the flag on its way up is refused, and there is nothing in that
+        // for somebody already reading the result
+        if (this.state.status !== 'endend') {
+          this.setState({ error });
+        }
 
         return;
       }
@@ -223,7 +250,15 @@ class Track extends Component<TrackProps, TrackState> {
         socket,
         setCharToType,
       },
+      state: {
+        status,
+      },
     } = this;
+
+    // a result is final, and the server forgets it before the visitor has to
+    if (status === 'endend') {
+      return;
+    }
 
     this.awaitingAck = true;
 
@@ -234,9 +269,17 @@ class Track extends Component<TrackProps, TrackState> {
         }
 
         if (_.isString(res)) {
-          this.setState({
-            error: res,
-          });
+          // a race this page was in the middle of went while the connection was down — a restart,
+          // or a lobby that let its lane go — so there is another to ask for rather than a
+          // refusal to read
+          if (this.state.status) {
+            this.props.onGone();
+          }
+          else {
+            this.setState({
+              error: res,
+            });
+          }
 
           return;
         }
@@ -247,6 +290,16 @@ class Track extends Component<TrackProps, TrackState> {
 
         // a racer who has already finished is watching the others come in
         const typing = res.status === 'ongoing' && !you?.time;
+
+        if (res.status === 'ongoing') {
+          this.sentTypos = you?.errors ?? 0;
+
+          // a reload forgot this page's count of typos. a connection that only dropped did not,
+          // and the ones made meanwhile are still to be sent
+          if (this.state.typed === null) {
+            this.typosBefore = this.sentTypos - this.props.typos;
+          }
+        }
 
         // a race already running tells us how long ago it started, which is what puts this
         // browser's clock back on the race's after a reload. before the gun there is nothing
@@ -562,6 +615,8 @@ class Track extends Component<TrackProps, TrackState> {
           {t('race.tagline')}
         </ModeHead>
 
+        {!finished && <StoppedNote />}
+
         <LanguageNote />
 
         {/* the lanes are the screen: waiting, racing and finished are what happens in them
@@ -629,7 +684,15 @@ const Race = () => {
     typeChar, setCharToType, addTouch, processAddStatistic,
   } = useActions();
 
+  const { setRace, setStopped } = useRaceActions();
+
   const { start, error } = useQuickStart();
+
+  const startAgain = () => {
+    setStopped(false);
+
+    start();
+  };
 
   // asked once per visit, and only when the visitor has no race to be shown — which the layout
   // has resolved before this renders, and which includes a race they have just finished: for a
@@ -675,8 +738,9 @@ const Race = () => {
         addTouch={addTouch}
         typos={typos}
         processAddStatistic={processAddStatistic}
-        startAgain={start}
+        startAgain={startAgain}
         startError={error}
+        onGone={() => setRace(null)}
         t={t}
       />
     );

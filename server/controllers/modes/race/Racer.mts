@@ -45,7 +45,7 @@ class Racer {
   end?: number;
 
   // when their socket went away mid-race, and nothing while they are on one. they keep their
-  // lane, and the field waits for them a little while — see RETURN_GRACE in Race.mts
+  // lane, and the race waits `RETURN_SECONDS` for them — see `allDone`
   droppedAt?: number;
 
   // how many keystrokes they got wrong. it is told to us rather than seen: a typo is filtered

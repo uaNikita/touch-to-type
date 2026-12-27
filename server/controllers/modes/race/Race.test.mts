@@ -15,7 +15,7 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 
-import { CAPACITY } from '../../../../constants/race.ts';
+import { CAPACITY, RETURN_SECONDS } from '../../../../constants/race.ts';
 import Race from './Race.mts';
 import * as store from './store.mts';
 
@@ -40,8 +40,8 @@ const FINISH_GRACE = 1000 * 30;
 
 const RESULTS_GRACE = 1000 * 60;
 
-// how long a racer who went away is expected back, and the poll that notices they are not
-const RETURN_GRACE = 1000 * 10;
+// how long a racer who went away is waited for, and the poll that notices they never came back
+const RETURN_GRACE = RETURN_SECONDS * 1000;
 
 const POLL = 500;
 
@@ -330,16 +330,43 @@ describe('Race', () => {
     expect(time).toBeLessThan(4200);
   });
 
-  it('stops waiting for a racer whose socket went away', () => {
+  it('stops waiting for a racer who went away and stayed away', () => {
     const { race, one, two } = ongoing();
 
     one.type(TEXT, 0, () => {});
 
     race.dropRacer(two);
 
-    expect(race.status, 'they may only have reloaded').toBe('ongoing');
+    vi.advanceTimersByTime(RETURN_GRACE - 1);
 
-    vi.advanceTimersByTime(RETURN_GRACE + POLL);
+    expect(race.status).toBe('ongoing');
+
+    vi.advanceTimersByTime(POLL);
+
+    expect(race.status).toBe('endend');
+  });
+
+  // a reload is a socket closing and another opening, and alone there is nobody else to keep the
+  // race going in between: it used to be over before the page came back
+  it('lets a racer who is alone reload and type on', () => {
+    const race = newRace();
+    const alone = join(race, fakeSocket('one'));
+
+    vi.advanceTimersByTime(OPEN + TO_THE_FLAG);
+
+    alone.type(TEXT.slice(0, 3), 0, () => {});
+    race.dropRacer(alone);
+
+    vi.advanceTimersByTime(3000);
+
+    alone.setSocket(fakeSocket('one') as unknown as RaceSocket);
+
+    vi.advanceTimersByTime(RETURN_GRACE * 2);
+
+    expect(race.status).toBe('ongoing');
+    expect(race.users[0].dropped).toBe(false);
+
+    alone.type(TEXT.slice(3), 0, () => {});
 
     expect(race.status).toBe('endend');
   });
@@ -497,6 +524,30 @@ describe('the store', () => {
     // and this is the other half of that — a race nobody is in is still a race somebody has
     // just run, and it is the only way a reload finds its way back to the result
     expect(store.findFinishedByParticipant('one')).toBe(race);
+
+    store.remove(race);
+  });
+
+  it('does not hand back a race its racer walked out of', () => {
+    const { race, one, two } = ongoing();
+
+    store.add(race);
+
+    one.type(TEXT, 0, () => {});
+    race.dropRacer(one);
+    race.dropRacer(two);
+
+    vi.advanceTimersByTime(RETURN_GRACE + POLL);
+
+    expect(race.status).toBe('endend');
+
+    // the one who finished has a result to read, wherever they went afterwards
+    expect(store.findFinishedByParticipant('one')).toBe(race);
+    expect(store.findFinishedByParticipant('two')).toBeUndefined();
+
+    // and the one who did not is told why the race is gone
+    expect(store.findAbandonedByParticipant('one')).toBeUndefined();
+    expect(store.findAbandonedByParticipant('two')).toBe(race);
 
     store.remove(race);
   });

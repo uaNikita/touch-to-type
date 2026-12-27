@@ -118,20 +118,16 @@ session is still written by the client that counted the keystrokes.
 a `_.throttle`, and it bailed out on an empty chunk — so a burst of typos, which moves no characters, went nowhere and
 the errors everybody else's screen shows sat still until the racer got the key right. The
 guard is now "no characters *and* no typo since the last ack", and both `sentText` and
-`sentTypos` move only on the ack. Both halves of that are load-bearing: an empty chunk is
+`sentTypos` move only on the ack. Nothing goes up once the race is over: the flag unmounts the
+surface, which zeroes the page's count, and that read as a count that had changed.
+`typosBefore` is the same problem on the way in — what the server's count is ahead of a page that
+has just reloaded. Both halves of that are load-bearing: an empty chunk is
 something `Racer.type` accepts, so testing the characters alone would let the follow-up call
 the ack makes keep the wire busy with empty chunks for the whole race.
 
 `Race` (`Race.mts`) is a status machine: `created` → `waiting for racers` (the lobby's two
 clocks) → `final countdown` (3 · 2 · 1 · Go) → `start` → `ongoing` (polls progress every 500 ms)
 → `endend`. Idle races self-destruct after 1 hour.
-
-**A connection that went away is not a racer who left.** `dropRacer` marks the lane *left* at once
-and `allDone` waits the grace out, because a reload and a second without a network look the same
-as leaving from the server — and a race run alone used to be over the instant the line blinked.
-The page does the other half: `registered` arrives again when the connection is back, and
-`Track.sync` asks `get race` where it stands, keeps whatever was typed meanwhile and sends the
-rest. An ack lost with the old connection never comes, so without that nothing more went out.
 
 **`end` also takes every racer's listeners off their sockets** (`Racer.detach`). The socket
 outlives the race and carries the rematch, and the finished race's racer used to answer first:
@@ -141,11 +137,32 @@ outlives the race and carries the rematch, and the finished race's racer used to
 The last racer finishing is the obvious one. Then: a 30 s deadline armed by the *first* finisher
 (`racerFinished`), because otherwise a racer who walks away at forty percent leaves the whole
 field watching a track that never ends; every remaining racer having been away for
-`RETURN_GRACE` (10 s), which the poll notices; the
+`RETURN_SECONDS` (10), which the poll notices; the
 last racer leaving a lobby; and the idle hour. **Every timer a race owns is a field so that
 `end` can stop it** — otherwise a countdown still in flight walks the machine on past the
 finish, into `ongoing`, after the race has been called. `server/controllers/modes/race/Race.test.mts`
 pins all of that, and it is the reason that file exists.
+
+**A racer who went away is waited for `RETURN_SECONDS` (10), and then counts as done.** A reload is
+a socket closing and another opening, and a second without a network looks the same from the
+server, so a race run alone used to be over the moment its only racer refreshed, and what they came back to was a result: first of one, at one per cent.
+`Racer.droppedAt` is when they went, `setSocket` clears it, and `allDone` reads it — the poll is what
+ends a race nobody came back to, so there is no timer for it. A finisher watching somebody else
+leave waits the same ten seconds. Before the gun nothing is waited for: `dropRacer` takes the lane
+away at once.
+
+**A race they walked out of is not a result to come back to.** `findFinishedByParticipant` skips
+it, the visitor is put in a new race, and `get active race` answers `(null, true)` so that the page
+can say why — `race.stopped`, drawn over the new race until its flag.
+
+**A lost connection comes back through the same door as a reload.** The server says `registered` on
+every connect, and `Track.sync` asks `get race` where it stands: a chunk on the wire when the
+connection went is never answered, so `awaitingAck` would otherwise hold the typing back for good.
+What was typed offline is kept, typos included, and the rest of it is sent. A finished race does
+not ask, and `resumeRace` ignores an answer of "no race" while there is one on screen — a result
+being read must not turn into a new race because the wifi blinked. A race that really is gone, by
+a restart or by a lobby that closed without this visitor, is refused to `sync`, and the page then
+asks for another.
 
 `end()` then hands the race to `onEnd` after a minute, which is how the store forgets it. The
 minute is deliberate: the results are worth answering by id after the flag, so a reload of that
@@ -312,10 +329,11 @@ two-lane lobby; it read as a ladder. What it is now, and why:
   racers alone** — counted with you in, five racers wrapped round four colours and two of the
   others came out the same.
 - **The animal is placed *inside* the track** rather than centred on the progress point:
-  `.runner` is as wide as the way the drawing can go, so a `translateX` in per cent is the
-  progress. Centred, the drawing hangs half over each end — so the nose would claim a
-  progress the fill under it does not show. That wide box leaves the road as it travels, which is
-  why `.track` is `overflow-x: clip`: without it the page scrolls sideways for the whole race.
+  its `translateX` is the progress times `100cqw - var(--mark)`, the road less the drawing, and
+  `.track` is the container that `cqw` is measured from. Centred, the drawing hangs half over each
+  end — so the nose would claim a progress the fill under it does not show. Don't go back to a
+  `translateX` in per cent: that is of the element's own width, so the box has to be as wide as the
+  road, and it scrolls the page sideways as it travels.
 - **Empty seats are drawn while the race is open**, up to `LANES` (2) and no further. A second
   racer then fills a row that was already there instead of pushing the text and the keyboard
   down the page; past that the table grows, which is rare and is good news.

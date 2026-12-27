@@ -361,7 +361,8 @@ const English = () => {
           English for now, whatever your keyboard is set to — one language is what keeps
           everybody in the same room rather than in one each. Everyone’s progress
           updates twice a second, so you can watch the others creep up on you. Refresh in the
-          middle and you are put back exactly where you were.
+          middle and you are put back exactly where you were. With nobody else left in it, a race
+          waits ten seconds for you to come back and then stops.
         </p>
 
         <p>

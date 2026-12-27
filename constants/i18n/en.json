@@ -286,6 +286,7 @@
     "start": "Start a race",
     "again": "Race again",
     "tryAgain": "Try again",
+    "stopped": "Your last race stopped: it waits {{seconds}} seconds for you to come back. This is a new one.",
     "refusals": {
       "gone": "The server no longer has that race.",
       "signedOut": "You have been signed out here.",

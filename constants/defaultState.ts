@@ -268,6 +268,9 @@ export interface LearnState {
 export interface RaceState {
   // the id of the race being watched, if any
   active?: string | null;
+  // whether the race before this one stopped because they were away too long, which the page
+  // says over the new one
+  stopped: boolean;
   // the live socket.io client, and the one thing in the store that would not survive
   // JSON. it never has to: nothing sets it outside the browser
   socket?: Socket;
@@ -389,5 +392,6 @@ export const defaults: DefaultState = {
   },
   race: {
     active: undefined,
+    stopped: false,
   },
 };

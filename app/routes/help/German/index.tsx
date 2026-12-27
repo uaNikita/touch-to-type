@@ -380,7 +380,8 @@ const German = () => {
           vorerst auf Englisch, egal, worauf deine Tastatur eingestellt ist — eine Sprache hält
           alle im selben Raum statt jeden in einem eigenen. Der Fortschritt aller wird zweimal pro
           Sekunde aktualisiert, du kannst also zusehen, wie die anderen aufholen. Lädst du
-          mittendrin neu, bist du genau dort wieder, wo du warst.
+          mittendrin neu, bist du genau dort wieder, wo du warst. Ist sonst niemand mehr im Rennen,
+          wartet es zehn Sekunden auf dich und endet dann.
         </p>
 
         <p>
