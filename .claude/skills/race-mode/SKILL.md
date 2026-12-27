@@ -277,13 +277,19 @@ land animal's feet sit at 22, and a bird flies higher up. `.runner` hangs the fr
 `var(--mark) / 12` below the road so that the feet land on it, which nothing checks — a new drawing
 has to keep that line, or its animal runs under the road or floats above it.
 
+**A drawing is 84px, and 56px from the fourth racer on.** Five lanes at the full size put the line
+being typed under the bottom edge of a laptop's screen.
+
 **What the animal is doing is `Lanes/Runner`, and it is decided in the browser.** `ready` before
 the gun, `run` after it, `joy` for the first over the line, `tired` for everybody else who is done —
 and for a racer whose speed has dropped well below their own average and stayed there.
 
-- **`gait.ts` is that last rule, pure, on two thresholds**: under 60% of the average for three
-  seconds to tire, over 85% for one second to recover. One line would flip the drawing back and
-  forth. It runs on a clock of its own rather than on `move`, because the server sends nothing while
+- **`gait.ts` is that last rule, pure, on two thresholds**: under 60% of the average for a second
+  and a half to tire, over 85% for one second to recover. One line would flip the drawing back and
+  forth. The speed is read over the last two seconds, so a lane that stops tires in two and a half
+  — any sooner and ordinary pauses between words do it — and the visitor sees it about a second
+  later than that, since the lane itself lags the keys. Before the first character it waits three,
+  and it never tires on a tick where the speed is coming back. It runs on a clock of its own rather than on `move`, because the server sends nothing while
   the whole field stands still, which is exactly when an animal has to notice that it stopped.
 - **`--pace` is written straight to the element, and the animation's time is stretched with it.** An
   animation keeps its time and not its frame when its duration changes, so the pace alone would

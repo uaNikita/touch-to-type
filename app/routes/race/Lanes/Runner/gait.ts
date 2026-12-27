@@ -6,17 +6,20 @@ import { CHARS_PER_WORD } from 'constants/metrics';
 
 // what "lately" is. a lane moves in half-second steps of a few characters, so anything shorter
 // reads the steps rather than the speed
-const WINDOW = 3000;
+const WINDOW = 2000;
 
 // two lines rather than one, as shares of the racer's own average: a speed wandering about a
 // single line would flip the drawing back and forth
 const FLAGGING = 0.6;
 const RECOVERED = 0.85;
 
-// how long the speed has to stay past a line. tiring is slow, so a glance at a hard word does
-// not cost anything, and coming back is quick, because it is good news
-const FLAG_MS = 3000;
+// how long the speed has to stay past a line. a lane that stops tires in two and a half
+// seconds, the window and this together: any sooner and ordinary pauses between words do it
+const FLAG_MS = 1500;
 const RECOVER_MS = 1000;
+
+// nobody types the moment the gun goes off, and no animal should tire before its first step
+const OFF_THE_LINE_MS = 3000;
 
 // a slow typist leaves a second between characters and is still moving
 const REST_MS = 1500;
@@ -73,11 +76,14 @@ export const nextGait = (gait: Gait, at: number, progress: number): Gait => {
     : speed <= average * FLAGGING;
 
   const crossedAt = crossed ? gait.crossedAt ?? at : null;
-
-  const turned = crossedAt !== null
-    && at - crossedAt >= (gait.tired ? RECOVER_MS : FLAG_MS);
-
   const movedAt = progress > gait.trail[gait.trail.length - 1].progress ? at : gait.movedAt;
+
+  const patience = movedAt === null ? OFF_THE_LINE_MS : FLAG_MS;
+
+  // a racer picking the speed up again is past the pause, though the window still remembers it
+  const turned = crossedAt !== null
+    && at - crossedAt >= (gait.tired ? RECOVER_MS : patience)
+    && (gait.tired || speed <= gait.speed);
 
   return {
     start: gait.start,

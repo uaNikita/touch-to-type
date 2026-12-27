@@ -53,6 +53,11 @@ describe('a gait', () => {
     expect(turns(seen)).toBe(1);
   });
 
+  it('tires within three seconds of a stop, and within four of half the speed', () => {
+    expect(last(run([[5, 12], [0, 3]])).tired).toBe(true);
+    expect(last(run([[5, 12], [2.5, 4]])).tired).toBe(true);
+  });
+
   it('runs again once the speed is back, and turns only the twice', () => {
     const seen = run([[5, 12], [0, 6], [5, 8]]);
 
@@ -66,8 +71,9 @@ describe('a gait', () => {
     expect(turns(run([[5, 20], [0, 6], [2.8, 4]]))).toBe(1);
   });
 
-  it('tires a racer who never started', () => {
+  it('tires a racer who never started, and not one who is slow off the line', () => {
     expect(last(run([[0, 5]])).tired).toBe(true);
+    expect(turns(run([[0, 3], [4, 10]]))).toBe(0);
   });
 
   it('stands only once the lane has stopped', () => {
