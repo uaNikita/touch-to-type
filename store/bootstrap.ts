@@ -74,7 +74,7 @@ export const changeKeyboard = (store: StoreApi<Store>, keyboard: KeyboardName) =
   store.getState().getKeysFromKeyboard();
 
   actionsFor(store, createLearnActions).startNewLesson();
-  actionsFor(store, createPracticeActions).clearState();
+  actionsFor(store, createPracticeActions).dropPassage();
 };
 
 // what this browser kept before its visitor had an account — the settings, every course's level

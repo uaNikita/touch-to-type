@@ -37,6 +37,9 @@ export interface PracticeActions {
   // puts a half-typed passage back to its first character, for a visitor leaving the page: the
   // surface that knew how long they were away goes with it, so the clock would charge them for it
   startPassageOver: () => void;
+  // the text goes and nothing takes its place yet: the page asks for the next one. what has been
+  // finished stays, and so do the figures read off it
+  dropPassage: () => void;
   updateCharToType: () => void;
   typeCharacter: (character: string) => void;
 }
@@ -83,6 +86,8 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
         startPassage({ id, content: typed + rest });
       }
     },
+
+    dropPassage: () => patch({ id: null, typed: '', rest: '' }),
 
     updateCharToType: () => {
       const { rest } = core().practice;

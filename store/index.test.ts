@@ -1314,6 +1314,23 @@ describe('changing the layout', () => {
     )), learn.lesson.rest).toBe(true);
   });
 
+  // the arrows beside the figures are read from the last runs, whatever language they were in
+  it('keeps the passages already finished', () => {
+    const store = makeStore();
+
+    init(store);
+    practiceActions(store).startPassage({ id: 7, content: 'hi' });
+    practiceActions(store).typeCharacter('h');
+    practiceActions(store).typeCharacter('i');
+
+    changeKeyboard(store, 'russian');
+
+    const { history, passages } = store.getState().practice;
+
+    expect(history).toHaveLength(1);
+    expect(passages).toBe(1);
+  });
+
   // the page stays where it is through this one, so nothing else would zero the half that was
   // typed: it was filed with the next lesson, english letters in a russian row
   it('drops what was typed into the lesson it replaced', () => {
