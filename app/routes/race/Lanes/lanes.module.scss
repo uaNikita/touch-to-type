@@ -13,15 +13,19 @@
 
 // the room above the road is the animal's, so the caption of the lane above sits a whole
 // drawing away from this road and close to its own — which road a caption belongs to is then
-// never a question. the margin above is part of that room, so the padding is only the rest of
-// it: five lanes a whole drawing taller push the text off a laptop's screen
+// never a question. the margin above is part of that room, so the padding is only the rest of it
 .lane {
   padding-top: calc(var(--mark) * 2 / 3);
   margin-bottom: var(--tt-space-3);
 
   // how wide the drawing is, and how thick the road it stands on
-  --mark: 56px;
+  --mark: 84px;
   --road: 4px;
+}
+
+// a full field gives some of it back: five lanes that tall push the text off a laptop's screen
+.lanes:has(> :nth-child(4)) .lane {
+  --mark: 56px;
 }
 
 // a band rather than a hairline: with no other line in the field it is the one thing a lane is
