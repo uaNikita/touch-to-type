@@ -288,6 +288,7 @@
     "tryAgain": "Noch einmal versuchen",
     "refusals": {
       "gone": "Dieses Rennen gibt es auf dem Server nicht mehr.",
+      "signedOut": "Du bist hier nicht mehr angemeldet.",
       "alreadyRacing": "Du bist schon in einem Rennen.",
       "noTexts": "Noch keine Texte für ein Rennen.",
       "unavailable": "Der Server konnte gerade kein Rennen aufstellen. Warte einen Moment und versuch es noch einmal.",

@@ -52,7 +52,11 @@ as it came.
 
 Socket.IO on namespace `/races`. The handshake asks `getSessionUser` for a better-auth session
 and falls back to the `tt_anonymous_id` cookie for someone watching without an account
-(`server/controllers/modes/race/socket.mts`).
+(`server/controllers/modes/race/socket.mts`). **`quick start` asks again for a signed-in visitor**,
+since a connection outlives a session: one signed out from another tab or device used to race on,
+and file its results under the account, for as long as the page stood open. The refusal is
+`signedOut`, and `useQuickStart` answers it by asking for the account — the 401 clears it off the
+page — and connecting afresh, as an anonymous visitor.
 
 **Races live in `store.mts`, and that module is the seam rather than the storage.** Behind it is
 still a module-level array, so races don't survive a restart and won't work across processes — but

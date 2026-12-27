@@ -288,6 +288,7 @@
     "tryAgain": "Try again",
     "refusals": {
       "gone": "The server no longer has that race.",
+      "signedOut": "You have been signed out here.",
       "alreadyRacing": "You are already in a race.",
       "noTexts": "No texts to race on yet.",
       "unavailable": "The server could not set up a race just now. Give it a moment and try again.",

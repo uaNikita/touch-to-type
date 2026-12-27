@@ -142,6 +142,23 @@ racesNamespace
         // the answer is a race id or one of these, and the type only checks the second
         const refuse: (refusal: RaceRefusal) => void = fn;
 
+        // the handshake may be hours old, and the account signed out since — in another tab, or
+        // from another device. racing on would file the results under it
+        try {
+          if (socket.type === 'user' && !await getSessionUser(socket.request.headers)) {
+            refuse('signedOut');
+
+            return;
+          }
+        }
+        catch (error) {
+          log.error('race session check failed', errorFields(error));
+
+          refuse('unavailable');
+
+          return;
+        }
+
         if (findByParticipant(socket.participant)) {
           refuse('alreadyRacing');
 
@@ -200,6 +217,12 @@ racesNamespace
 
             add(race);
           }
+        }
+
+        // gone while this was waiting on postgres, and its `disconnect` with it: the lane would
+        // never be dropped
+        if (!socket.connected) {
+          return;
         }
 
         race.addRacer(socket);
