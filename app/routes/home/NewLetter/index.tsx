@@ -226,7 +226,9 @@ const Card = ({
 
               return reach && (
                 <div key={character} className={styles.fact}>
-                  <dt>{one ? t('newLetter.finger') : capitalOf(character)}</dt>
+                  {one
+                    ? <dt>{t('newLetter.finger')}</dt>
+                    : <dt className={styles.letter}>{capitalOf(character)}</dt>}
                   <dd>{reach}</dd>
                 </div>
               );

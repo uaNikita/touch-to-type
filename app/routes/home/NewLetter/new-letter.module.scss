@@ -10,10 +10,13 @@
   animation: arrive .45s cubic-bezier(.2, .8, .2, 1);
 }
 
+// the picture is as wide as its board, which is the layout's to decide: russian has twelve keys in
+// a row where english has ten, and a fixed share of the card cut the ends off. the card's own
+// width is what keeps two letters on one line of the heading in every language
 .card {
   display: grid;
-  grid-template-columns: 1fr 1.2fr;
-  width: min(42rem, calc(100vw - 2rem));
+  grid-template-columns: max-content 1fr;
+  width: min(52rem, calc(100vw - 2rem));
   padding: var(--tt-space-5);
 }
 
@@ -25,8 +28,11 @@
   align-items: center;
   justify-content: center;
   gap: var(--tt-space-5);
+  // the light and the gap to the fold, for a card with no board to hold it open. nothing is
+  // clipped: the light rises into the card's own padding, and a key at the board's edge keeps
+  // its ring
+  min-width: 14rem;
   padding-right: var(--tt-space-5);
-  overflow: hidden;
 }
 
 // the cap and the light round it. the rays are thin gold lines over a tint, faded out towards the
@@ -135,6 +141,10 @@
 
 .title {
   @include card.title;
+
+  // a mark's name can still take two lines, and then they are two halves rather than a line and
+  // a leftover word
+  text-wrap: balance;
 }
 
 .text {
@@ -151,6 +161,17 @@
   // a wrapper per pair for the markup's sake, and none for the grid's: its dt and dd are the cells
   .fact {
     display: contents;
+  }
+
+  // which letter the finger is for, on a card with more than one. it is what the line is found by,
+  // so it is set as a letter rather than as a caption like the labels under it
+  .letter {
+    font-family: var(--tt-font-display);
+    font-weight: 600;
+    font-size: var(--tt-text-xl);
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--tt-accent-text);
   }
 }
 
