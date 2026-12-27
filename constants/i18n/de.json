@@ -691,6 +691,7 @@
     "failed": "Bei uns ist etwas schiefgelaufen. Versuch es noch einmal.",
     "signedOut": "Du wurdest abgemeldet. Melde dich wieder an, um dort weiterzumachen, wo du warst.",
     "passwordChanged": "Dein Passwort wurde geändert.",
+    "signedOutElsewhere": "Du bist überall abgemeldet, nur hier nicht.",
     "accountDeleted": "Dein Konto wurde gelöscht."
   },
   "auth": {
@@ -976,6 +977,11 @@
       "submit": "Passwort ändern",
       "googleTitle": "Passwort",
       "google": "Du meldest dich mit Google an, deshalb gibt es hier kein Passwort zu ändern — das liegt bei Google, und diese App sieht es nie."
+    },
+    "devices": {
+      "title": "Andere Geräte",
+      "text": "Noch auf einem alten Laptop angemeldet oder auf einem fremden Computer? Das meldet dich überall ab, nur hier nicht.",
+      "submit": "Überall sonst abmelden"
     },
     "delete": {
       "title": "Konto löschen",

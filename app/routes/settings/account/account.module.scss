@@ -4,14 +4,18 @@
   margin-bottom: 45px;
 }
 
-// what stands where the change-password form would be for an account that has no password.
-// the two match on purpose — same margin below, same heading — so the page has the same shape
-// whichever door the visitor came in through
-.google {
+// a part that says something rather than asking for it: the other devices, and what stands where
+// the change-password form would be for an account that has no password. that one matches the form
+// on purpose — same margin below, same heading — so the page has the same shape whichever door the
+// visitor came in through
+.text {
   max-width: 60ch;
   p {
     color: var(--tt-chrome);
     text-wrap: pretty;
+  }
+  button {
+    margin-top: 15px;
   }
 }
 

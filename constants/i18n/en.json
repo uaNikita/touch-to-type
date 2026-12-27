@@ -654,6 +654,7 @@
     "failed": "Something went wrong at our end. Try that again.",
     "signedOut": "You have been signed out. Sign in again to pick up where you were.",
     "passwordChanged": "Your password has been changed.",
+    "signedOutElsewhere": "You are signed out everywhere but here.",
     "accountDeleted": "Your account has been deleted."
   },
   "auth": {
@@ -939,6 +940,11 @@
       "submit": "Update password",
       "googleTitle": "Password",
       "google": "You sign in with Google, so there is no password here to change — Google holds that one, and this app never sees it."
+    },
+    "devices": {
+      "title": "Other devices",
+      "text": "Still signed in on an old laptop, or on a computer that isn’t yours? This signs you out everywhere but here.",
+      "submit": "Sign out everywhere else"
     },
     "delete": {
       "title": "Delete account",

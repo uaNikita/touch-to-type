@@ -9,6 +9,7 @@ import { getSessionUserFromRequest } from '../../../../server/controllers/api/au
 
 import ChangePassword from './ChangePassword';
 import DeleteAccount from './DeleteAccount';
+import OtherDevices from './OtherDevices';
 import Profile from './Profile';
 
 import type { Route } from './+types/index';
@@ -46,12 +47,14 @@ const Account = ({ loaderData: { hasPassword } }: Route.ComponentProps) => {
       </section>
 
       {hasPassword ? <ChangePassword /> : (
-        <section className={classNames(styles.section, styles.google)}>
+        <section className={classNames(styles.section, styles.text)}>
           <h3 className={styles.title}>{t('settings.password.googleTitle')}</h3>
 
           <p>{t('settings.password.google')}</p>
         </section>
       )}
+
+      <OtherDevices />
 
       <DeleteAccount hasPassword={hasPassword} />
     </>
