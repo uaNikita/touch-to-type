@@ -68,12 +68,17 @@ const Runner = ({
     let pace = 1;
 
     const timer = setInterval(() => {
+      // react takes the drawing off the page a moment before it runs the cleanup below
+      if (!mark.current) {
+        return;
+      }
+
       gait = nextGait(gait, performance.now(), latest.current.progress);
 
       const target = latest.current.over ? 1 : paceOf(gait.speed, textLength);
       const next = pace + (target - pace) * EASE;
 
-      setPace(mark.current!, pace, next);
+      setPace(mark.current, pace, next);
       pace = next;
 
       setManner(was => (
