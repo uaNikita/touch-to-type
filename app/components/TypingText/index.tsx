@@ -105,10 +105,15 @@ const TypingText = ({
 }: TypingTextProps) => {
   const { t } = useTranslation();
 
-  const line = useSelector(({ user }) => user.line);
+  const { line, missed } = useSelector(({ user, main }) => ({
+    line: user.line,
+    // a line nobody types on has nothing to miss — the options page's preview may be opened
+    // straight off a run that was left on one
+    missed: main.missed && !!onType,
+  }));
 
   const {
-    font, weight, whitespace, whitespaceMark, caretMovement,
+    font, size, weight, whitespace, whitespaceMark, caretMovement,
   } = line;
 
   // the mark is always in the markup and only ever hidden, so switching it off does not reflow
@@ -166,7 +171,7 @@ const TypingText = ({
     document.fonts?.ready.then(measure).catch(() => {});
 
     return () => window.removeEventListener('resize', measure);
-  }, [caret, typed, rest, font, weight, mark]);
+  }, [caret, typed, rest, font, size, weight, mark]);
 
   const shape = caretShapes[line.caret];
 
@@ -201,7 +206,10 @@ const TypingText = ({
     ? (
       <span
         aria-hidden
-        className={classNames(styles.caret, shape, { [styles.caretSlides]: smooth })}
+        className={classNames(styles.caret, shape, {
+          [styles.caretSlides]: smooth,
+          [styles.caretMissed]: missed,
+        })}
         style={{
           transform: `translate(${box.left}px, ${box.top}px)`,
           width: box.width,
@@ -226,9 +234,9 @@ const TypingText = ({
     : children;
 
   return (
-    // the font sits on the column rather than on the line, since the line is a component now
-    // and `--tt-font-line` is a custom property: it cascades either way
-    <div className={styles.wrap} data-line-font={font}>
+    // the font and the size sit on the column rather than on the line, since the line is a
+    // component now and both are custom properties: they cascade either way
+    <div className={styles.wrap} data-line-font={font} data-line-size={size}>
       {settings && (
         <ContextualSettings title={t('surface.lineSettings')} typingChrome>
           <LineSettings />

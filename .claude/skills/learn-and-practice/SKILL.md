@@ -275,7 +275,8 @@ for it. A lesson opening one of those four has no joins to drill, so it falls ba
 **The metrics panel reports the last finished lesson, not a live reading** — speed, accuracy
 and a score, each with an arrow for the trend. A lesson is the unit of work in this
 mode, so it is the unit worth comparing; a live score would climb through the lesson and its
-arrow would say nothing until the end. **Speed is kept in wpm and read out in the locale's unit**:
+arrow would say nothing until the end. **Speed is kept in wpm and read out in the locale's unit**,
+unless the visitor has picked one (`user.speedUnit`, the `visitor-settings` skill):
 characters a minute in russian (`SPEED_UNIT` in `constants/i18n`, wpm × `CHARS_PER_WORD`), since
 that is what russian tutors show and wpm would read as a fifth of the visitor's speed. The hint
 under the tile then drops its ÷ 5, and the score's sum says its speed is зн/мин ÷ 5.

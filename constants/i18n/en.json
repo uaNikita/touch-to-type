@@ -169,8 +169,12 @@
     "failed": "The next passage did not come through. Reload the page to ask for another one.",
     "empty": "There is nothing in the catalogue for this keyboard yet."
   },
+  "units": {
+    "wpm": "wpm",
+    "cpm": "cpm"
+  },
   "metrics": {
-    "speed": "Speed, wpm",
+    "speed": "Speed, {{unit}}",
     "accuracy": "Accuracy",
     "score": "Score",
     "passages": "Passages",
@@ -192,15 +196,16 @@
       "perWord": "per word",
       "seconds": "seconds",
       "perMinute": "per minute",
-      "speed": "wpm",
       "right": "right",
       "pressed": "keys pressed",
       "accuracy": "accuracy",
       "words": "right keys ÷ 5, two lines at most",
-      "wpm": "wpm",
       "score": "score"
     },
-    "speedNote": "Five keys make a word, spaces included. The clock starts on your first key, so that one took no time and is left out. Time away from the line, and anything past five seconds of a pause, doesn’t count either.",
+    "speedNote": {
+      "wpm": "Five keys make a word, spaces included. The clock starts on your first key, so that one took no time and is left out. Time away from the line, and anything past five seconds of a pause, doesn’t count either.",
+      "cpm": "Every right key counts, spaces included. The clock starts on your first key, so that one took no time and is left out. Time away from the line, and anything past five seconds of a pause, doesn’t count either."
+    },
     "accuracyNote": "Every key counts, spaces too, and every wrong one counts against you.",
     "scoreNote": "Accuracy counts three times, since the first two only count keys you got right: 90% accurate earns about three quarters of the points, 80% barely half. A longer lesson counts as two lines here, so the score compares from the first level to the last.",
     "passagesNote": "Passages finished since you opened Practice. It only goes up, so it has no arrow."
@@ -303,7 +308,6 @@
       "german": "Your keyboard is set to German — <switch>switch it</switch>, and your system layout with it, or the letters will not land."
     },
     "lanes": {
-      "speed": "wpm",
       "errors_one": "error",
       "errors_other": "errors",
       "left": "left",
@@ -449,6 +453,13 @@
       "line": "Line",
       "underline": "Underline"
     },
+    "size": {
+      "title": "Size",
+      "hint": "How large the typing line is. Small fits more words to a row, large is easier on the eyes.",
+      "small": "Small",
+      "regular": "Regular",
+      "large": "Large"
+    },
     "weight": {
       "title": "Weight",
       "hint": "A heavier line is easier to hold on to at speed.",
@@ -473,6 +484,10 @@
       "hint": "A beat to type to. Slower is not easier — it is the pace you are asked to keep.",
       "interval": "Time between beats",
       "value": "{{ms}} ms between beats"
+    },
+    "metronomeVolume": {
+      "title": "Metronome volume",
+      "hint": "How loud the beat is. You hear it as you move the slider."
     },
     "language": {
       "english": "english",
@@ -512,13 +527,33 @@
       "hint": "The key the line is waiting for. One you already know, and the space bar, lights up only after a pause.",
       "highlight": "Highlight"
     },
+    "board": {
+      "title": "Keyboard on screen",
+      "hint": "Put it away in Practice and Race once you have stopped looking at it. The slider icon beside it stays, to bring it back.",
+      "everywhere": "Everywhere",
+      "learn": "Only in Learn"
+    },
     "sound": {
       "title": "Keystroke sound",
       "hint": "A short click on every correct character."
     },
+    "missSound": {
+      "title": "Miss sound",
+      "hint": "A low thud on every wrong key, for when your eyes stay on the line."
+    },
+    "volume": {
+      "title": "Keystroke volume",
+      "hint": "How loud those two sounds are. You hear the click as you move the slider."
+    },
     "theme": {
       "title": "Theme",
       "hint": "Match your system follows your computer’s own light or dark setting, and changes when it does. The same switch is in the header."
+    },
+    "speedUnit": {
+      "title": "Speed",
+      "hint": "A word is any five characters, so 40 words a minute and 200 characters a minute are the same pace.",
+      "wpm": "Words a minute",
+      "cpm": "Characters a minute"
     },
     "lightPalette": {
       "title": "Light palette",
@@ -530,9 +565,7 @@
     },
     "palette": {
       "sample": {
-        "line": "the five boxing wizards jump quickly",
-        "speed": "64",
-        "unit": "wpm"
+        "line": "the five boxing wizards jump quickly"
       },
       "light": {
         "default": "{{site}}",
@@ -607,7 +640,10 @@
       "series": "Accuracy"
     },
     "speed": {
-      "title": "Words per minute, session by session"
+      "title": {
+        "wpm": "Words per minute, session by session",
+        "cpm": "Characters per minute, session by session"
+      }
     },
     "duration": {
       "title": "How long you kept typing",

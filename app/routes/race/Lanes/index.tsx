@@ -46,8 +46,9 @@ const Lanes = ({
 }: LanesProps) => {
   const { t } = useTranslation();
   const nameOf = useRacerName();
-  // a lane reads speed in the locale's unit, whole either way
-  const perMinute = useFigures().cpm ? cpm : wpm;
+  // a lane reads speed in the visitor's unit, whole either way
+  const { unit } = useFigures();
+  const perMinute = unit === 'cpm' ? cpm : wpm;
 
   const ranked = rank(users);
 
@@ -146,7 +147,7 @@ const Lanes = ({
                 {perMinuteValue !== null && (
                   <>
                     {perMinuteValue}
-                    <span className={styles.unit}>{t('race.lanes.speed')}</span>
+                    <span className={styles.unit}>{t(`units.${unit}`)}</span>
                   </>
                 )}
                 {perMinuteValue === null && finished && (

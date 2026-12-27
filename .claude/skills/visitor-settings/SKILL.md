@@ -11,12 +11,13 @@ skill. What follows is the controls themselves. When a rule here and `CLAUDE.md`
 rather than guessing — one of the two is stale.
 
 **`/settings` has three tabs for the three things there are to set, and two more (below).** `/settings/keypad` is the keyboard —
-the layout (`keyboard`) and how much the drawing of it gives away (`design` · `labels` ·
-`fingerColours` · `nextKey` · `sound`); `/settings/text` is the line (`font` · `weight` ·
+the layout (`keyboard`), how much the drawing of it gives away (`design` · `labels` ·
+`fingerColours` · `nextKey` · `board`) and what a keystroke sounds like (`sound` · `missSound` ·
+`volume`); `/settings/text` is the line (`font` · `size` · `weight` ·
 `whitespace` + `whitespaceMark` · `caret` · `caretMovement`) **and the metronome**, which is
 not about how the line looks but is the other thing set while typing, and had no other home
-once its button left the bar; `/settings/appearance` is the colours of the whole page (`theme`,
-`lightPalette`, `darkPalette`). All apply as they are pressed — they are settings, not a form, so
+once its button left the bar; `/settings/appearance` is what the whole page looks like (`theme`,
+`speedUnit`, `lightPalette`, `darkPalette`). All apply as they are pressed — they are settings, not a form, so
 there is nothing to submit and `components/Segmented` is a group of buttons rather than a field.
 The first two pages end in the real component reading the real store, so a setting is seen
 rather than described; the third needs no preview, because the page is one, and each palette's
@@ -32,6 +33,8 @@ The `learn-and-practice` skill has what a reset takes and what it leaves.
 **`/settings/account` is the fifth, and the only one behind a session**: the name, the bio and the avatar, the
 password, and deleting the account. The guard is its own loader rather than the layout's, since
 the other four are open to everybody; a visitor without an account sees *Sign in* in its place.
+*Other devices* there is better-auth's `revoke-other-sessions`: every `session` row but this
+browser's is deleted, and the next request from any of the others is a 401.
 The menu under the avatar opens the same tab. `/options/*` and `/settings/profile` are old
 addresses and redirect.
 
@@ -43,6 +46,22 @@ never steps back is one the eyes keep leaning on, and a third value would be a c
 constraint and a choice nobody can make well for themselves. The keypad needs the character for
 it, which is why `main` holds `charToType` beside the ids, and `sessionStatistic.lastAt` is the
 keystroke clock because every mode stamps it through `addTouch`, a miss included.
+
+**`board` is where the board is drawn, and Learn is not offered as a place to lose it**: a new
+letter is shown on it. `everywhere` or `learn`, read by `Keypad` only where the mode passes
+`hideable` — Practice and Race. **The gear stays when the board goes**, since the panel that put it
+away would otherwise vanish under the hand that pressed it, and it is the way back.
+
+**A miss is said on the line as well as on the board**, because the board may be away: the caret
+goes red (`.caretMissed`) and stays so until the right key lands. `main.missed` is what says it —
+`typeChar` sets it on every keystroke, and `setCharToType` clears it so that no run opens on the
+last one's. It is a shape as well as a colour in all four carets, for the reason every state on the
+board is.
+
+**`speedUnit` is `locale` until somebody presses one of the two**, and the control never offers
+`locale` itself: it shows the unit in force. `useFigures` (`components/Metrics/hints.tsx`) is the
+one place it is resolved, and everything that draws a speed goes through it; the names are
+`units.*` in the message files. Runs are kept in wpm whatever it says.
 
 **The layout deliberately has no page of its own**, and `/settings` redirects to
 `/settings/keypad`: which keys exist and how they are drawn are two halves of one question, and
@@ -113,7 +132,14 @@ went the page's colour while the gold was still on its way and blinked. A server
 caret at all — nothing to measure, and the line takes no keystroke before it hydrates. Jumping
 is the default.
 
-**The keystroke click is synthesised** (`utils/keySound.ts`) — one oscillator per keystroke,
-~25 ms, built on the first press because a browser will not start an audio context outside a
-gesture. Only a correct keystroke sounds: a typo already has the key going red. Don't swap it
-for an `<audio>` element, which cannot be retriggered before it has finished.
+**The two keystroke sounds are synthesised** (`utils/keySound.ts`) — one oscillator per keystroke,
+a 25 ms click for a hit and a 90 ms thud for a miss, built on the first press because a browser
+will not start an audio context outside a gesture. Each has a switch of its own, so a visitor can
+hear their misses alone, and both are off by default. Don't swap them for an `<audio>` element,
+which cannot be retriggered before it has finished.
+
+**There are two volumes and they sit beside what they change**: `keypad.volume` over the two
+keystroke sounds, `metronome.volume` over the beat (`utils/beat.ts`). Per cent, 10 to 100 — no
+zero, since silence is the switch's — and squared into a gain by `utils/volume.ts`. 50 is what the
+click has always sounded like and 100 is what the beat has, which is why the defaults differ. A
+slider plays its sound as it moves, or the settings page would be setting something unheard.

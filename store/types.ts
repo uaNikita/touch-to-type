@@ -10,6 +10,7 @@ import type {
   Metronome,
   Press,
   RaceState,
+  SpeedUnit,
   Theme,
   UserMode,
 } from 'constants/defaultState';
@@ -61,6 +62,8 @@ export interface MainState {
   // shift. the keypad lights the ids, and reads the character to know whether to wait first
   charToType: string | null;
   idCharsToType: string[];
+  // whether that character has just been missed, which the caret says until the right key lands
+  missed: boolean;
   // what the toast says. a `join` is drawn beside it as keycaps, in place of the toast's own icon
   globalMessage: { text: string; join?: string } | false;
   // whether the typing surface is veiled. the surface knows and the keypad draws from it — the
@@ -90,6 +93,7 @@ export interface UserResponse {
     theme: Theme;
     lightPalette: LightPalette;
     darkPalette: DarkPalette;
+    speedUnit: SpeedUnit;
     line: LineSettings;
     keypad: KeypadSettings;
     metronome: Metronome;

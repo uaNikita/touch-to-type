@@ -218,8 +218,8 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
   const locale = useLocale();
   const label = labelOf(t);
 
-  // the rows carry words per minute, and a locale that reads characters gets them as those
-  const { speed, formatSpeed } = useFigures();
+  // the rows carry words per minute, and a visitor who reads characters gets them as those
+  const { unit, speed, formatSpeed } = useFigures();
   const speedOf = (mode: UserMode) => (row: SessionRow) => {
     const wpm = row[speedKey(mode)];
 
@@ -382,7 +382,7 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
 
         {/* one series per mode, so a legend: three lines cannot tell themselves apart, and the
             heading can no longer name the series the way a single-series chart's does */}
-        <h3 className={styles.title}>{t('statistic.speed.title')}</h3>
+        <h3 className={styles.title}>{t(`statistic.speed.title.${unit}`)}</h3>
         <Chart>
           <LineChart data={rows.sessions}>
             <CartesianGrid stroke={colours.grid} vertical={false} />
@@ -390,7 +390,7 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
             <YAxis allowDecimals={false} {...axis} />
             <Tooltip
               cursor={lineCursor}
-              formatter={inTooltip(value => `${formatSpeed(value)} ${t('metrics.formula.speed')}`)}
+              formatter={inTooltip(value => `${formatSpeed(value)} ${t(`units.${unit}`)}`)}
             />
             <Legend />
             {MODES.map(mode => (

@@ -32,10 +32,12 @@ import {
   METRONOME_MAX_MS,
   METRONOME_MIN_MS,
   SETTING_VALUES,
+  VOLUME_MAX,
+  VOLUME_MIN,
 } from '../constants/defaultState.ts';
 
 import type {
-  DarkPalette, KeypadSettings, LightPalette, LineSettings, Theme, UserMode,
+  DarkPalette, KeypadSettings, LightPalette, LineSettings, SpeedUnit, Theme, UserMode,
 } from '../constants/defaultState.ts';
 import { KEYBOARD_NAMES, LANGUAGE_NAMES } from '../constants/languages/types.ts';
 
@@ -53,6 +55,11 @@ const userId = () => text('user_id').notNull().references(() => user.id, { onDel
 const oneOf = (column: AnyPgColumn, values: readonly (string | number)[]) => sql`${column} in (${
   sql.raw(values.map(value => (typeof value === 'number' ? String(value) : `'${value}'`)).join(', '))
 })`;
+
+// the same for a setting that is a range rather than a list
+const within = (column: AnyPgColumn, min: number, max: number) => (
+  sql`${column} between ${sql.raw(String(min))} and ${sql.raw(String(max))}`
+);
 
 // ---------------------------------------------------------------- texts
 
@@ -101,6 +108,10 @@ export const userSettings = pgTable('user_settings', {
   darkPalette: text('dark_palette').$type<DarkPalette>().notNull()
     .default(defaults.user.darkPalette),
 
+  // what a speed is read out in. `locale` rather than a unit until the visitor picks one, since
+  // which of the two that is depends on the language of the page they are on
+  speedUnit: text('speed_unit').$type<SpeedUnit>().notNull().default(defaults.user.speedUnit),
+
   // no `mode`: the page you are on says which mode you are in, and a column saying it too could
   // only disagree. `typing_sessions.mode` is a different thing — a saved session's mode is not
   // derivable from anything once the page is gone
@@ -108,11 +119,13 @@ export const userSettings = pgTable('user_settings', {
   metronomeInterval: integer('metronome_interval')
     .notNull()
     .default(defaults.user.metronome.interval),
+  metronomeVolume: integer('metronome_volume').notNull().default(defaults.user.metronome.volume),
 
   // how the typing line is drawn. these are flattened out of `user.line`, the way the
   // metronome's two are, because a column per setting is what a check constraint can guard —
   // a json blob would take whatever the request said
   lineFont: text('line_font').$type<LineSettings['font']>().notNull().default(defaults.user.line.font),
+  lineSize: text('line_size').$type<LineSettings['size']>().notNull().default(defaults.user.line.size),
   lineWeight: integer('line_weight')
     .$type<LineSettings['weight']>()
     .notNull()
@@ -141,7 +154,13 @@ export const userSettings = pgTable('user_settings', {
     .notNull()
     .default(defaults.user.keypad.fingerColours),
   keypadNextKey: boolean('keypad_next_key').notNull().default(defaults.user.keypad.nextKey),
+  keypadBoard: text('keypad_board')
+    .$type<KeypadSettings['board']>()
+    .notNull()
+    .default(defaults.user.keypad.board),
   keypadSound: boolean('keypad_sound').notNull().default(defaults.user.keypad.sound),
+  keypadMissSound: boolean('keypad_miss_sound').notNull().default(defaults.user.keypad.missSound),
+  keypadVolume: integer('keypad_volume').notNull().default(defaults.user.keypad.volume),
 }, table => [
   // the layouts the app ships, from the one list that names them. this column is worse than
   // the drawing ones below when it is wrong: `getKeysFromKeyboard` resolves it during the
@@ -159,7 +178,9 @@ export const userSettings = pgTable('user_settings', {
     oneOf(table.lightPalette, SETTING_VALUES.lightPalette),
   ),
   check('user_settings_dark_palette', oneOf(table.darkPalette, SETTING_VALUES.darkPalette)),
+  check('user_settings_speed_unit', oneOf(table.speedUnit, SETTING_VALUES.speedUnit)),
   check('user_settings_line_font', oneOf(table.lineFont, SETTING_VALUES.lineFont)),
+  check('user_settings_line_size', oneOf(table.lineSize, SETTING_VALUES.lineSize)),
   check('user_settings_line_weight', oneOf(table.lineWeight, SETTING_VALUES.lineWeight)),
   check(
     'user_settings_line_whitespace_mark',
@@ -171,12 +192,18 @@ export const userSettings = pgTable('user_settings', {
     oneOf(table.lineCaretMovement, SETTING_VALUES.lineCaretMovement),
   ),
   check('user_settings_keypad_design', oneOf(table.keypadDesign, SETTING_VALUES.keypadDesign)),
+  check('user_settings_keypad_board', oneOf(table.keypadBoard, SETTING_VALUES.keypadBoard)),
   // the beat, whose bounds are the slider's rather than a set of names — same two numbers, one
   // place. without this the column took any integer at all, including a zero
   check(
     'user_settings_metronome_interval',
-    sql`${table.metronomeInterval} between ${sql.raw(String(METRONOME_MIN_MS))} and ${sql.raw(String(METRONOME_MAX_MS))}`,
+    within(table.metronomeInterval, METRONOME_MIN_MS, METRONOME_MAX_MS),
   ),
+  check(
+    'user_settings_metronome_volume',
+    within(table.metronomeVolume, VOLUME_MIN, VOLUME_MAX),
+  ),
+  check('user_settings_keypad_volume', within(table.keypadVolume, VOLUME_MIN, VOLUME_MAX)),
 ]);
 
 // ---------------------------------------------------------------- learn

@@ -169,8 +169,12 @@
     "failed": "Der nächste Text ist nicht angekommen. Lade die Seite neu, um einen anderen anzufordern.",
     "empty": "Für diese Tastatur gibt es im Katalog noch nichts."
   },
+  "units": {
+    "wpm": "WPM",
+    "cpm": "A/min"
+  },
   "metrics": {
-    "speed": "Tempo, A/min",
+    "speed": "Tempo, {{unit}}",
     "accuracy": "Genauigkeit",
     "score": "Punkte",
     "passages": "Texte",
@@ -192,15 +196,16 @@
       "perWord": "pro Wort",
       "seconds": "Sekunden",
       "perMinute": "pro Minute",
-      "speed": "A/min",
       "right": "richtige",
       "pressed": "Anschläge",
       "accuracy": "Genauigkeit",
       "words": "richtige Anschläge ÷ 5, höchstens zwei Zeilen",
-      "wpm": "A/min ÷ 5",
       "score": "Punkte"
     },
-    "speedNote": "Gezählt wird jeder richtige Anschlag, Leerzeichen auch. Die Uhr startet mit deiner ersten Taste, die also keine Zeit gekostet hat und nicht mitzählt. Zeit außerhalb der Zeile und alles über fünf Sekunden Pause zählt ebenfalls nicht.",
+    "speedNote": {
+      "wpm": "Fünf richtige Anschläge sind ein Wort, Leerzeichen zählen mit. Die Uhr startet mit deiner ersten Taste, die also keine Zeit gekostet hat und nicht mitzählt. Zeit außerhalb der Zeile und alles über fünf Sekunden Pause zählt ebenfalls nicht.",
+      "cpm": "Gezählt wird jeder richtige Anschlag, Leerzeichen auch. Die Uhr startet mit deiner ersten Taste, die also keine Zeit gekostet hat und nicht mitzählt. Zeit außerhalb der Zeile und alles über fünf Sekunden Pause zählt ebenfalls nicht."
+    },
     "accuracyNote": "Jeder Anschlag zählt, Leerzeichen auch, und jeder falsche zählt gegen dich.",
     "scoreNote": "Die Genauigkeit zählt dreifach, weil die ersten beiden Faktoren nur richtige Anschläge zählen: Bei 90 % Genauigkeit bekommst du etwa drei Viertel der Punkte, bei 80 % kaum die Hälfte. Eine längere Lektion zählt hier als zwei Zeilen, deshalb sind die Punkte von der ersten Stufe bis zur letzten vergleichbar.",
     "passagesNote": "Texte, die du abgeschlossen hast, seit du Üben geöffnet hast. Die Zahl steigt nur, deshalb hat sie keinen Pfeil."
@@ -303,7 +308,6 @@
       "german": "Deine Tastatur ist auf Deutsch eingestellt — <switch>stell sie um</switch>, und das Layout deines Systems gleich mit, sonst landen die Buchstaben nicht."
     },
     "lanes": {
-      "speed": "A/min",
       "errors_one": "Fehler",
       "errors_other": "Fehler",
       "left": "ausgestiegen",
@@ -486,6 +490,13 @@
       "line": "Strich",
       "underline": "Unterstrich"
     },
+    "size": {
+      "title": "Größe",
+      "hint": "Wie groß die Tippzeile ist. Klein passen mehr Wörter in eine Reihe, groß liest sie sich leichter.",
+      "small": "Klein",
+      "regular": "Normal",
+      "large": "Groß"
+    },
     "weight": {
       "title": "Schnitt",
       "hint": "An einer kräftigeren Zeile hält man sich bei hohem Tempo leichter fest.",
@@ -510,6 +521,10 @@
       "hint": "Ein Takt zum Mittippen. Langsamer ist nicht leichter — es ist das Tempo, das du halten sollst.",
       "interval": "Zeit zwischen den Schlägen",
       "value": "{{ms}} ms zwischen den Schlägen"
+    },
+    "metronomeVolume": {
+      "title": "Lautstärke des Metronoms",
+      "hint": "Wie laut der Schlag ist. Du hörst ihn, während du den Regler bewegst."
     },
     "language": {
       "english": "Englisch",
@@ -549,13 +564,33 @@
       "hint": "Die Taste, auf die die Zeile wartet. Eine, die du schon kennst, und die Leertaste leuchten erst nach einer Pause auf.",
       "highlight": "Hervorheben"
     },
+    "board": {
+      "title": "Tastatur auf dem Bildschirm",
+      "hint": "Blende sie beim Üben und im Rennen aus, sobald du nicht mehr hinschaust. Das Regler-Symbol daneben bleibt und holt sie zurück.",
+      "everywhere": "Überall",
+      "learn": "Nur beim Lernen"
+    },
     "sound": {
       "title": "Anschlagton",
       "hint": "Ein kurzer Klick bei jedem richtigen Zeichen."
     },
+    "missSound": {
+      "title": "Fehlerton",
+      "hint": "Ein tiefer, dumpfer Ton bei jeder falschen Taste, damit deine Augen in der Zeile bleiben können."
+    },
+    "volume": {
+      "title": "Lautstärke der Anschläge",
+      "hint": "Wie laut diese beiden Töne sind. Du hörst den Klick, während du den Regler bewegst."
+    },
     "theme": {
       "title": "Farbschema",
       "hint": "Wie das System folgt der Hell- oder Dunkel-Einstellung deines Computers und wechselt mit ihr. Derselbe Schalter ist auch in der Kopfzeile."
+    },
+    "speedUnit": {
+      "title": "Tempo",
+      "hint": "Ein Wort sind fünf beliebige Zeichen, 40 Wörter pro Minute und 200 Anschläge pro Minute sind also dasselbe Tempo.",
+      "wpm": "Wörter pro Minute",
+      "cpm": "Anschläge pro Minute"
     },
     "lightPalette": {
       "title": "Helle Palette",
@@ -567,9 +602,7 @@
     },
     "palette": {
       "sample": {
-        "line": "Franz jagt im komplett verwahrlosten Taxi quer durch Bayern",
-        "speed": "320",
-        "unit": "A/min"
+        "line": "Franz jagt im komplett verwahrlosten Taxi quer durch Bayern"
       },
       "light": {
         "default": "{{site}}",
@@ -644,7 +677,10 @@
       "series": "Genauigkeit"
     },
     "speed": {
-      "title": "Anschläge pro Minute, Sitzung für Sitzung"
+      "title": {
+        "wpm": "Wörter pro Minute, Sitzung für Sitzung",
+        "cpm": "Anschläge pro Minute, Sitzung für Sitzung"
+      }
     },
     "duration": {
       "title": "Wie lange du am Stück getippt hast",

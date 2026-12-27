@@ -591,9 +591,9 @@ class Track extends Component<TrackProps, TrackState> {
                 enabled={typing}
               />
 
-              {/* Keypad takes no props, so the spacing this page wants goes around it */}
+              {/* Keypad takes no class, so the spacing this page wants goes around it */}
               <div className={styles.keypad}>
-                <Keypad />
+                <Keypad hideable />
               </div>
 
               {/* the readout is the lanes here, so of the bar the other modes carry only the

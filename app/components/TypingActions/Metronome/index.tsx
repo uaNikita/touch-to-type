@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useSelector } from 'store/react';
+import { playBeat, stopBeat } from 'utils/beat';
 
 // the beat, and nothing else: the metronome's two controls are a settings row now, beside the
 // caret and the whitespace mark in `components/LineSettings`. what is left here is the part
@@ -10,7 +11,7 @@ import { useSelector } from 'store/react';
 // it renders null on purpose. the alternative was to hang the audio off the panel and keep it
 // alive some other way, which is a second lifetime to reason about for no gain
 const Metronome = () => {
-  const { on, interval } = useSelector(({ user }) => user.metronome);
+  const { on, interval, volume } = useSelector(({ user }) => user.metronome);
 
   // `on` is the setting; this is whether a beat is actually running. the two part company
   // while the tab is in the background, and until the visitor has touched the page at all:
@@ -19,19 +20,13 @@ const Metronome = () => {
   const [beating, setBeating] = useState(false);
   const [interacted, setInteracted] = useState(false);
 
-  const audio = useRef<HTMLAudioElement | null>(null);
-
-  // the beat reads the gap off a ref rather than closing over it, so dragging the slider
-  // changes the next interval instead of restarting the beat under the cursor
-  const currentInterval = useRef(interval);
+  // the beat reads both off a ref rather than closing over them, so dragging a slider changes
+  // the next beat instead of restarting the run of them under the cursor
+  const current = useRef({ interval, volume });
 
   useEffect(() => {
-    currentInterval.current = interval;
-  }, [interval]);
-
-  useEffect(() => {
-    audio.current = new Audio('/media/metronome.mp3');
-  }, []);
+    current.current = { interval, volume };
+  }, [interval, volume]);
 
   useEffect(() => {
     const start = () => setInteracted(true);
@@ -68,15 +63,9 @@ const Metronome = () => {
     let timeout: ReturnType<typeof setTimeout>;
 
     const play = () => {
-      audio.current!.currentTime = 0;
+      playBeat(current.current.volume);
 
-      // `play()` answers a promise, and it rejects rather than throwing: a browser that has not
-      // counted the interaction yet refuses, and the `pause()` in the teardown below rejects
-      // whatever was in flight. neither is worth a word — the beat is a convenience — but an
-      // unhandled rejection every 300 ms is noise nobody can turn off
-      audio.current!.play().catch(() => {});
-
-      timeout = setTimeout(play, currentInterval.current);
+      timeout = setTimeout(play, current.current.interval);
     };
 
     play();
@@ -84,7 +73,7 @@ const Metronome = () => {
     return () => {
       clearTimeout(timeout);
 
-      audio.current!.pause();
+      stopBeat();
     };
   }, [beating]);
 

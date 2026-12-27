@@ -33,7 +33,8 @@ type TempState = Record<string, unknown>;
 // is finished, where `defaults` holds null for not counted yet, so the shape says so itself
 const WRITTEN = {
   user: _.pick(defaults.user, [
-    'keyboard', 'theme', 'lightPalette', 'darkPalette', 'metronome', 'line', 'keypad',
+    'keyboard', 'theme', 'lightPalette', 'darkPalette', 'speedUnit', 'metronome', 'line',
+    'keypad',
   ]),
   learn: { ..._.pick(defaults.learn, ['progress']), tip: 0 },
 };

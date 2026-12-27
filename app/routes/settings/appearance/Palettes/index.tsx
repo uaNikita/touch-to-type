@@ -1,6 +1,7 @@
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 
+import { useFigures } from 'components/Metrics/hints';
 import { radioKeyDown, tabIndexOf } from 'components/Segmented/radioGroup';
 
 import styles from './palettes.module.scss';
@@ -26,6 +27,9 @@ const WRONG = 8;
 
 // how much of the sample line has been typed when the caret reaches it
 const TYPED = 6;
+
+// the speed on the readout, in the unit every run is kept in
+const WPM = 64;
 
 const keys = (fingers: number[], row: 'top' | 'home') => fingers.map((finger, index) => (
   <span
@@ -54,6 +58,7 @@ const Palettes = <T extends string>({
   kind, options, value, onChange, name,
 }: PalettesProps<T>) => {
   const { t } = useTranslation();
+  const { unit, speed } = useFigures();
   const line = t('options.palette.sample.line');
   const values = options.map(option => option.value);
   const onRadioKey = radioKeyDown(values, onChange);
@@ -74,8 +79,8 @@ const Palettes = <T extends string>({
 
       <span className={styles.readout}>
         <span className={styles.figure}>
-          {t('options.palette.sample.speed')}
-          <span className={styles.unit}>{t('options.palette.sample.unit')}</span>
+          {speed(WPM)}
+          <span className={styles.unit}>{t(`units.${unit}`)}</span>
           <span className={styles.chrome}>↑ 3</span>
         </span>
 

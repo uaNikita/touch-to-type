@@ -615,6 +615,8 @@ $dark-palettes: (
   --tt-font-line-serif: 'Source Serif 4', Georgia, serif;  // …its serif mode
   --tt-font-line-mono: 'Source Code Pro', ui-monospace, monospace;  // …and its mono mode
 
+  // the line's own size, which is the visitor's to set: the two others are below
+  --tt-line-size: 34px;
   // what the line multiplies its own size by. 1 for the two proportional faces; the mono
   // rule below is the only thing that ever changes it
   --tt-line-scale: 1;
@@ -733,6 +735,14 @@ $dark-palettes: (
   --tt-font-line: var(--tt-font-line-serif);
 }
 
+[data-line-size='small'] {
+  --tt-line-size: 27px;
+}
+
+[data-line-size='large'] {
+  --tt-line-size: 43px;
+}
+
 // mono sets wider per character, so at an equal nominal size the line reads noticeably
 // larger than the other two. the correction rides on the same rule that picks the stack —
 // one place — and it is a factor rather than a size, so what it corrects is whatever size
@@ -740,7 +750,7 @@ $dark-palettes: (
 //
 // it is a factor and not the `font-size: 0.92em` it reads as for a mechanical reason: this
 // attribute sits on the column, and an `em` in the line's own font-size resolves against
-// its parent — the column, at the document's 16px — rather than against the line's 34px
+// its parent — the column, at the document's 16px — rather than against the line's own
 [data-line-font='mono'] {
   --tt-font-line: var(--tt-font-line-mono);
   --tt-line-scale: 0.92;

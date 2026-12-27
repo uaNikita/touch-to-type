@@ -107,8 +107,8 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
       </li>
       <li>
         <strong>What you have set</strong>: the keyboard layout, the theme and the palette each
-        of its two halves wears, how the line and the board on screen are drawn, and the
-        metronome.
+        of its two halves wears, the unit you read speed in, how the line and the board on screen
+        are drawn, and the sounds and the metronome.
       </li>
       <li>
         <strong>Your progress through Learn</strong>, kept apart for each language — English,

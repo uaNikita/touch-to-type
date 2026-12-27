@@ -305,6 +305,26 @@ describe('the keypad', () => {
     expect(store.getState().main.pressedKeys).toStrictEqual([]);
     expect(store.getState().main.pressedWrongKeys).toStrictEqual([]);
   });
+
+  // the caret says a miss for as long as the line waits, where the key only flashes
+  it('holds a miss until the right key lands, and no run opens on the last one\'s', () => {
+    const store = makeStore();
+
+    init(store);
+
+    const { typeCharacter, updateCharToType } = learnActions(store);
+    const first = store.getState().learn.lesson.rest[0];
+
+    typeCharacter('~');
+    expect(store.getState().main.missed, 'missed').toBe(true);
+
+    typeCharacter(first);
+    expect(store.getState().main.missed, 'landed').toBe(false);
+
+    typeCharacter('~');
+    updateCharToType();
+    expect(store.getState().main.missed, 'a line shown afresh').toBe(false);
+  });
 });
 
 describe('the learn mode', () => {
@@ -1816,7 +1836,8 @@ describe('the user slice', () => {
 
     store.getState().setUserState({ metronome: { interval: 900 } });
 
-    expect(store.getState().user.metronome).toStrictEqual({ on: false, interval: 900 });
+    expect(store.getState().user.metronome)
+      .toStrictEqual({ on: false, interval: 900, volume: 100 });
     expect(store.getState().user.keyboard).toBe('english');
   });
 

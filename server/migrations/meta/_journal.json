@@ -169,6 +169,13 @@
       "when": 1798303571013,
       "tag": "0023_user_avatar",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798374310734,
+      "tag": "0024_visitor_settings",
+      "breakpoints": true
     }
   ]
 }

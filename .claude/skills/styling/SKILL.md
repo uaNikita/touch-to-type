@@ -159,9 +159,10 @@ labels leave the caps.
 
 The typing line is the one exception and is deliberately px: it is measured against the words in
 front of the visitor rather than against the chrome around them, and it is theirs to set rather
-than the interface's — though there is no size control in `LineSettings` yet.
-`typing-text.module.scss` carries the number and what the design mock's own value means, as
-`calc(34px * var(--tt-line-scale))` — see the reading modes below for what multiplies it. The
+than the interface's. `--tt-line-size` is the number — 34px, or 27 and 43 under
+`[data-line-size='small' | 'large']` on the line's column — and the line reads
+`calc(var(--tt-line-size) * var(--tt-line-scale))`; see the reading modes below for what multiplies
+it. The
 keyboards keep their px sizes by the same decision: they are a drawing of a board rather than a
 piece of text. Their colours are the system's, which is a separate question and answered the
 other way.
@@ -181,7 +182,7 @@ face rather than of the mode:
 - **`--tt-line-scale: 0.92`.** Mono sets wider per character, so at an equal nominal size the
   line reads noticeably larger than the other two. It is a factor rather than a size so that
   what it corrects is whatever the line is set at rather than the setting itself — the line
-  reads `calc(34px * var(--tt-line-scale))`. It is not the `font-size: 0.92em` it reads as for a
+  reads `calc(var(--tt-line-size) * var(--tt-line-scale))`. It is not the `font-size: 0.92em` it reads as for a
   mechanical reason: the attribute is on the column, and an `em` in the line's own `font-size`
   resolves against its **parent** — the column, at the document's 16px — not against the line.
 - **`--tt-line-space: 1ch`.** The whitespace mark *replaces* the space rather than sitting under

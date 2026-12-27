@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { SPEED_UNIT, fixed } from 'constants/i18n';
 import { CHARS_PER_WORD, TREND_MIN_RUNS } from 'constants/metrics';
 import type { RunMetrics, Trend } from 'constants/metrics';
+import { useSelector } from 'store/react';
 import { useLocale } from '../useLocale';
 
 import type { MetricTile } from '.';
@@ -25,13 +26,17 @@ export interface HintContext {
   unit: 'lesson' | 'passage';
 }
 
-// how this locale reads a figure out: its decimal mark, and the unit a speed is in. every run is
-// kept in wpm, so a locale reading characters a minute multiplies on the way to the screen
+// how a figure is read out: the locale's decimal mark, and the unit a speed is in — the one the
+// visitor picked, or the locale's own. every run is kept in wpm, so reading characters a minute is
+// a multiplication on the way to the screen
 export const useFigures = () => {
   const locale = useLocale();
-  const cpm = SPEED_UNIT[locale] === 'cpm';
+  const chosen = useSelector(({ user }) => user.speedUnit);
+  const unit = chosen === 'locale' ? SPEED_UNIT[locale] : chosen;
+  const cpm = unit === 'cpm';
 
   return {
+    unit,
     cpm,
     speed: (wpm: number) => (cpm ? wpm * CHARS_PER_WORD : wpm),
     // characters a minute are whole where words are not
@@ -87,7 +92,8 @@ const SpeedHint = ({
   run, trend, note, unit,
 }: HintContext) => {
   const { t } = useTranslation();
-  const { cpm, format } = useFigures();
+  const { unit: speedUnit, cpm, format } = useFigures();
+  const speedName = t(`units.${speedUnit}`);
 
   // the key that started the clock took no time of its own — see `wpmOf`
   const timed = run && Math.max(0, run.landed - 1);
@@ -104,7 +110,7 @@ const SpeedHint = ({
       '×',
       { figure: '60', caption: t('metrics.formula.perMinute') },
       equals(!run || Math.round(perMinute!) === Math.round(run.wpm * CHARS_PER_WORD)),
-      { figure: run ? format(run.wpm * CHARS_PER_WORD, 0) : undefined, caption: t('metrics.formula.speed') },
+      { figure: run ? format(run.wpm * CHARS_PER_WORD, 0) : undefined, caption: speedName },
     ]
     : [
       { figure: timed?.toString(), caption: t('metrics.formula.rightLessOne') },
@@ -116,13 +122,13 @@ const SpeedHint = ({
       '×',
       { figure: '60', caption: t('metrics.formula.perMinute') },
       equals(!run || (perMinute! / CHARS_PER_WORD).toFixed(1) === run.wpm.toFixed(1)),
-      { figure: run ? format(run.wpm, 1) : undefined, caption: t('metrics.formula.speed') },
+      { figure: run ? format(run.wpm, 1) : undefined, caption: speedName },
     ];
 
   return (
     <>
       <Formula parts={parts} />
-      <p className={styles.note}>{t('metrics.speedNote')}</p>
+      <p className={styles.note}>{t(`metrics.speedNote.${speedUnit}`)}</p>
       <ArrowNote trend={trend} note={note} unit={unit} />
     </>
   );
@@ -155,9 +161,9 @@ export const ScoreHint = ({
   run, trend, note, unit,
 }: HintContext) => {
   const { t } = useTranslation();
-  const { format } = useFigures();
+  const { cpm, format } = useFigures();
 
-  // the score is reckoned in wpm whatever the locale reads speed in, so the sum says so
+  // the score is reckoned in wpm whatever speed is read out in, so the sum says so
   const wpm = run?.wpm.toFixed(2);
   const accuracy = run?.accuracy.toFixed(2);
   const product = run && (run.words * Number(wpm) * Number(accuracy)) / 100;
@@ -169,7 +175,7 @@ export const ScoreHint = ({
         parts={[
           { figure: run ? format(run.words, 1) : undefined, caption: t('metrics.formula.words') },
           '×',
-          { figure: wpm && format(Number(wpm), 2), caption: t('metrics.formula.wpm') },
+          { figure: wpm && format(Number(wpm), 2), caption: cpm ? `${t('units.cpm')} ÷ ${CHARS_PER_WORD}` : t('units.wpm') },
           '×',
           { figure: accuracy && `${format(Number(accuracy), 2)}%`, caption: t('metrics.formula.accuracy') },
           equals(exact),
@@ -192,12 +198,14 @@ export const PassagesHint = () => {
 // the two tiles both modes open with; what follows them is the mode's own
 export const useRunTiles = (hint: HintContext): MetricTile[] => {
   const { t } = useTranslation();
-  const { speed, formatSpeed, formatPercent } = useFigures();
+  const {
+    unit, speed, formatSpeed, formatPercent,
+  } = useFigures();
   const { run, trend } = hint;
 
   return [
     {
-      label: t('metrics.speed'),
+      label: t('metrics.speed', { unit: t(`units.${unit}`) }),
       value: run && speed(run.wpm),
       trend: trend && speed(trend.wpm),
       format: formatSpeed,

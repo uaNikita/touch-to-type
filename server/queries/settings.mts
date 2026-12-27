@@ -13,7 +13,7 @@ import db from '../database.mts';
 import { userSettings } from '../schema.mts';
 
 import type {
-  DarkPalette, KeypadSettings, LightPalette, LineSettings, Theme,
+  DarkPalette, KeypadSettings, LightPalette, LineSettings, SpeedUnit, Theme,
 } from '../../constants/defaultState.ts';
 import type { KeyboardName } from '../../constants/languages/types.ts';
 
@@ -25,9 +25,12 @@ export interface SettingsPatch {
   theme?: Theme;
   lightPalette?: LightPalette;
   darkPalette?: DarkPalette;
+  speedUnit?: SpeedUnit;
   metronomeOn?: boolean;
   metronomeInterval?: number;
+  metronomeVolume?: number;
   lineFont?: LineSettings['font'];
+  lineSize?: LineSettings['size'];
   lineWeight?: LineSettings['weight'];
   lineWhitespace?: boolean;
   lineWhitespaceMark?: LineSettings['whitespaceMark'];
@@ -37,7 +40,10 @@ export interface SettingsPatch {
   keypadLabels?: boolean;
   keypadFingerColours?: boolean;
   keypadNextKey?: boolean;
+  keypadBoard?: KeypadSettings['board'];
   keypadSound?: boolean;
+  keypadMissSound?: boolean;
+  keypadVolume?: number;
 }
 
 const pick = <T extends object>(source: T, keys: readonly (keyof T)[]) => {
@@ -53,10 +59,12 @@ const pick = <T extends object>(source: T, keys: readonly (keyof T)[]) => {
 };
 
 const SETTINGS_KEYS = [
-  'keyboard', 'theme', 'lightPalette', 'darkPalette', 'metronomeOn', 'metronomeInterval',
-  'lineFont', 'lineWeight', 'lineWhitespace', 'lineWhitespaceMark', 'lineCaret',
+  'keyboard', 'theme', 'lightPalette', 'darkPalette', 'speedUnit',
+  'metronomeOn', 'metronomeInterval', 'metronomeVolume',
+  'lineFont', 'lineSize', 'lineWeight', 'lineWhitespace', 'lineWhitespaceMark', 'lineCaret',
   'lineCaretMovement',
-  'keypadDesign', 'keypadLabels', 'keypadFingerColours', 'keypadNextKey', 'keypadSound',
+  'keypadDesign', 'keypadLabels', 'keypadFingerColours', 'keypadNextKey', 'keypadBoard',
+  'keypadSound', 'keypadMissSound', 'keypadVolume',
 ] as const satisfies readonly (keyof SettingsPatch)[];
 
 export const getSettings = async (userId: string): Promise<Settings | undefined> => {

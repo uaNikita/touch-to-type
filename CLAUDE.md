@@ -1313,8 +1313,8 @@ sentence to change.
 **neither the keyboard tab nor the line tab owns its settings** — `components/LineSettings` and
 `components/KeypadSettings` are the groups, and the pages are one of two ways in, the other
 being the gear beside the thing it changes — and **a setting applies as it is pressed**, so
-there is nothing to submit and nothing is a form. The third tab, appearance, is the theme and
-the two palettes, and has no gear. The fourth, courses, sets nothing: it is where a visitor starts
+there is nothing to submit and nothing is a form. The third tab, appearance, is the theme, the
+unit a speed is read out in and the two palettes, and has no gear. The fourth, courses, sets nothing: it is where a visitor starts
 a Learn course over, the one way a level ever goes down.
 
 ## Learn and Practice
@@ -1384,14 +1384,14 @@ on:
   tree ban `no-console` without an `eslint-disable` per call site. Errors are `APIError`
   (`server/utils/APIError.mts`), normalized into JSON by `server/errors.mts`; its message goes
   back verbatim where anything unexpected gets the generic status message and the request id.
-- **`user_settings` is flat and the store is not.** `user.line` and `user.keypad` are eleven
+- **`user_settings` is flat and the store is not.** `user.line` and `user.keypad` are fifteen
   `line_*` / `keypad_*` columns, so a check constraint can guard each one; the nesting is rebuilt
   in `controllers/api/user.mts`, the only place that mapping is written down.
 - **Every value those columns may hold is `SETTING_VALUES` in `constants/defaultState.ts`**, and
   three things read that one table: the union types below it, the `check` constraints in
   `server/schema.mts` (through the `oneOf` helper there), and `PATCH /api/user`, which refuses
-  anything outside the list with a 400. `METRONOME_MIN_MS`/`MAX_MS` is the same idea for the one
-  setting that is a range rather than a set.
+  anything outside the list with a 400. `METRONOME_MIN_MS`/`MAX_MS` and `VOLUME_MIN`/`MAX` are the
+  same idea for the settings that are a range rather than a set.
 - **`typing_sessions.mode` is not a preference.** It is which mode a *saved* session was typed
   in, and it has to be stored because the row outlives its page and the statistic filter has no
   other way to know. Per-character rows merge across modes safely; per-session speed does not.

@@ -28,6 +28,8 @@ import {
   METRONOME_MAX_MS,
   METRONOME_MIN_MS,
   SETTING_VALUES,
+  VOLUME_MAX,
+  VOLUME_MIN,
 } from '../../../constants/defaultState.ts';
 import type {
   KeypadSettings, LineSettings, Metronome, UserState,
@@ -66,11 +68,13 @@ const payload = (
     theme: settings.theme,
     lightPalette: settings.lightPalette,
     darkPalette: settings.darkPalette,
+    speedUnit: settings.speedUnit,
     // the columns are flat and the store is not, so the two nested branches are built back up
     // here. it is the one place that mapping is written down in this direction — `patch` below
     // is the other way round
     line: {
       font: settings.lineFont,
+      size: settings.lineSize,
       weight: settings.lineWeight,
       whitespace: settings.lineWhitespace,
       whitespaceMark: settings.lineWhitespaceMark,
@@ -82,11 +86,15 @@ const payload = (
       labels: settings.keypadLabels,
       fingerColours: settings.keypadFingerColours,
       nextKey: settings.keypadNextKey,
+      board: settings.keypadBoard,
       sound: settings.keypadSound,
+      missSound: settings.keypadMissSound,
+      volume: settings.keypadVolume,
     },
     metronome: {
       on: settings.metronomeOn,
       interval: settings.metronomeInterval,
+      volume: settings.metronomeVolume,
     },
   },
   learn,
@@ -126,14 +134,25 @@ const isFlag = (value: unknown) => value === undefined || typeof value === 'bool
 
 const FLAGS = [
   'metronomeOn', 'lineWhitespace', 'keypadLabels', 'keypadFingerColours', 'keypadNextKey',
-  'keypadSound',
+  'keypadSound', 'keypadMissSound',
 ] as const satisfies readonly (keyof SettingsPatch)[];
 
-// milliseconds between beats, within the bounds the slider offers
-const isInterval = (value: unknown) => value === undefined || (
-  Number.isInteger(value) && (value as number) >= METRONOME_MIN_MS
-  && (value as number) <= METRONOME_MAX_MS
-);
+// the settings a slider makes, each within the bounds the slider offers
+const RANGES = {
+  metronomeInterval: [METRONOME_MIN_MS, METRONOME_MAX_MS],
+  metronomeVolume: [VOLUME_MIN, VOLUME_MAX],
+  keypadVolume: [VOLUME_MIN, VOLUME_MAX],
+} as const satisfies Partial<Record<keyof SettingsPatch, readonly [number, number]>>;
+
+const RANGED = Object.keys(RANGES) as (keyof typeof RANGES)[];
+
+const inRange = (field: keyof typeof RANGES, value: unknown) => {
+  const [min, max] = RANGES[field];
+
+  return value === undefined || (
+    Number.isInteger(value) && (value as number) >= min && (value as number) <= max
+  );
+};
 
 // whether one column could hold this value — what `patch` refuses a request over, and what
 // `carry` leaves a setting behind over
@@ -142,8 +161,8 @@ const fits = (field: string, value: unknown) => {
     return value === undefined || isKeyboardName(value);
   }
 
-  if (field === 'metronomeInterval') {
-    return isInterval(value);
+  if (field in RANGES) {
+    return inRange(field as keyof typeof RANGES, value);
   }
 
   if ((FLAGS as readonly string[]).includes(field)) {
@@ -154,7 +173,7 @@ const fits = (field: string, value: unknown) => {
 };
 
 // the settings in the store's shape, as a request carries them
-type Chosen = 'keyboard' | 'theme' | 'lightPalette' | 'darkPalette';
+type Chosen = 'keyboard' | 'theme' | 'lightPalette' | 'darkPalette' | 'speedUnit';
 
 type SettingsBody = Partial<Pick<UserState, Chosen>> & {
   metronome?: Partial<Metronome>;
@@ -167,15 +186,18 @@ type SettingsBody = Partial<Pick<UserState, Chosen>> & {
 // these paths is the first of the two whitelists; queries/settings picks again over the column
 // names
 const flatten = ({
-  keyboard, theme, lightPalette, darkPalette, metronome, line, keypad,
+  keyboard, theme, lightPalette, darkPalette, speedUnit, metronome, line, keypad,
 }: SettingsBody): SettingsPatch => ({
   keyboard,
   theme,
   lightPalette,
   darkPalette,
+  speedUnit,
   metronomeOn: metronome?.on,
   metronomeInterval: metronome?.interval,
+  metronomeVolume: metronome?.volume,
   lineFont: line?.font,
+  lineSize: line?.size,
   lineWeight: line?.weight,
   lineWhitespace: line?.whitespace,
   lineWhitespaceMark: line?.whitespaceMark,
@@ -185,7 +207,10 @@ const flatten = ({
   keypadLabels: keypad?.labels,
   keypadFingerColours: keypad?.fingerColours,
   keypadNextKey: keypad?.nextKey,
+  keypadBoard: keypad?.board,
   keypadSound: keypad?.sound,
+  keypadMissSound: keypad?.missSound,
+  keypadVolume: keypad?.volume,
 });
 
 // what a row holds while its account has chosen nothing: the columns' own defaults are these same
@@ -232,8 +257,11 @@ const patch: SessionHandler = (req, res, next) => {
     return;
   }
 
-  // the switches and the metronome are not unions, but each is still a value a column has to hold
-  if (FLAGS.some(field => !isFlag(settings[field])) || !isInterval(settings.metronomeInterval)) {
+  // the switches and the sliders are not unions, but each is still a value a column has to hold
+  if (
+    FLAGS.some(field => !isFlag(settings[field]))
+    || RANGED.some(field => !inRange(field, settings[field]))
+  ) {
     next(new APIError({
       message: 'A setting arrived with a value it cannot hold',
       status: 400,

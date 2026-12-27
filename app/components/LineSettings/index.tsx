@@ -6,7 +6,10 @@ import Setting from 'components/Setting';
 import Grid from 'components/Setting/Grid';
 import Slider from 'components/Slider';
 
-import { METRONOME_MAX_MS, METRONOME_MIN_MS, METRONOME_STEP_MS } from 'constants/defaultState';
+import {
+  METRONOME_MAX_MS, METRONOME_MIN_MS, METRONOME_STEP_MS, VOLUME_MAX, VOLUME_MIN, VOLUME_STEP,
+} from 'constants/defaultState';
+import { playBeat } from 'utils/beat';
 
 import type { LineSettings as Line, Metronome } from 'constants/defaultState';
 
@@ -45,8 +48,8 @@ const LineSettings = () => {
   );
 
   // the grid fills row by row, so the order here alternates between its two columns: the text
-  // on the left — font, weight, whitespace — and the caret on the right, with the metronome
-  // last under it
+  // on the left — font, size, weight — and the caret on the right, with the metronome's two last
+  // under them
   return (
     <Grid>
       <Setting
@@ -83,16 +86,17 @@ const LineSettings = () => {
       </Setting>
 
       <Setting
-        title={t('options.weight.title')}
-        hint={t('options.weight.hint')}
+        title={t('options.size.title')}
+        hint={t('options.size.hint')}
       >
         <Segmented
-          name={t('options.weight.title')}
-          value={line.weight}
-          onChange={weight => set({ weight })}
+          name={t('options.size.title')}
+          value={line.size}
+          onChange={size => set({ size })}
           options={[
-            { value: 400, label: t('options.weight.regular') },
-            { value: 600, label: t('options.weight.semibold') },
+            { value: 'small', label: t('options.size.small') },
+            { value: 'regular', label: t('options.size.regular') },
+            { value: 'large', label: t('options.size.large') },
           ]}
         />
       </Setting>
@@ -108,6 +112,21 @@ const LineSettings = () => {
           options={[
             { value: 'jump', label: t('options.caretMovement.jump') },
             { value: 'smooth', label: t('options.caretMovement.smooth') },
+          ]}
+        />
+      </Setting>
+
+      <Setting
+        title={t('options.weight.title')}
+        hint={t('options.weight.hint')}
+      >
+        <Segmented
+          name={t('options.weight.title')}
+          value={line.weight}
+          onChange={weight => set({ weight })}
+          options={[
+            { value: 400, label: t('options.weight.regular') },
+            { value: 600, label: t('options.weight.semibold') },
           ]}
         />
       </Setting>
@@ -154,6 +173,25 @@ const LineSettings = () => {
           step={METRONOME_STEP_MS}
           defaultValue={metronome.interval}
           onChange={interval => setMetronome({ interval })}
+        />
+      </Setting>
+
+      <Setting
+        title={t('options.metronomeVolume.title')}
+        hint={t('options.metronomeVolume.hint')}
+      >
+        <Slider
+          name={t('options.metronomeVolume.title')}
+          valueText={percent => `${percent}%`}
+          className={styles.slider}
+          min={VOLUME_MIN}
+          max={VOLUME_MAX}
+          step={VOLUME_STEP}
+          defaultValue={metronome.volume}
+          onChange={volume => {
+            setMetronome({ volume });
+            playBeat(volume);
+          }}
         />
       </Setting>
     </Grid>

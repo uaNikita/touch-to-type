@@ -100,8 +100,8 @@ const German = ({ controller, analytics, changed }: PrivacyProps) => (
       </li>
       <li>
         <strong>Was du eingestellt hast</strong>: die Tastaturbelegung, das Farbschema und die
-        Palette, die jede seiner beiden Hälften trägt, wie die Zeile und die Tastatur auf dem
-        Bildschirm gezeichnet werden, und das Metronom.
+        Palette, die jede seiner beiden Hälften trägt, die Einheit für dein Tempo, wie die Zeile
+        und die Tastatur auf dem Bildschirm gezeichnet werden, die Töne und das Metronom.
       </li>
       <li>
         <strong>Dein Fortschritt beim Lernen</strong>, getrennt für jede Sprache — Englisch,

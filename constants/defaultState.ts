@@ -60,9 +60,18 @@ export const METRONOME_MAX_MS = 2000;
 
 export const METRONOME_STEP_MS = 100;
 
+// how loud a sound is, in per cent of the loudest it goes. there is no zero: silence is what the
+// switch beside it is for, and a slider saying it too could only disagree
+export const VOLUME_MIN = 10;
+
+export const VOLUME_MAX = 100;
+
+export const VOLUME_STEP = 10;
+
 export interface Metronome {
   on: boolean;
   interval: number;
+  volume: number;
 }
 
 // every value a settings field may hold, written down once as data rather than five times as a
@@ -82,12 +91,16 @@ export const SETTING_VALUES = {
   // mocha in the other — and github is the only one besides ours that is in both
   lightPalette: ['default', 'github', 'catppuccin', 'solarized', 'gruvbox'],
   darkPalette: ['default', 'github', 'catppuccin', 'gruvbox', 'solarized', 'dracula'],
+  // `locale` is whichever unit the page's language counts in, until the visitor picks one
+  speedUnit: ['locale', 'wpm', 'cpm'],
   lineFont: ['sans', 'serif', 'mono'],
+  lineSize: ['small', 'regular', 'large'],
   lineWeight: [400, 600],
   lineWhitespaceMark: ['bar', 'bullet'],
   lineCaret: ['line', 'block', 'box', 'underline'],
   lineCaretMovement: ['jump', 'smooth'],
   keypadDesign: ['classic', 'plain', 'wash', 'temperature'],
+  keypadBoard: ['everywhere', 'learn'],
 } as const;
 
 // which set of tokens the document is painted with. it is stored the same way the keyboard is,
@@ -103,6 +116,9 @@ export type Theme = typeof SETTING_VALUES.theme[number];
 export type LightPalette = typeof SETTING_VALUES.lightPalette[number];
 export type DarkPalette = typeof SETTING_VALUES.darkPalette[number];
 
+// what a speed is read out in. every run is kept in wpm whatever this says
+export type SpeedUnit = typeof SETTING_VALUES.speedUnit[number];
+
 // how the typing line is drawn. the interface stays on Inter whatever this says — the line is
 // the one thing on the page the visitor reads for minutes at a time, and it is theirs to set.
 //
@@ -115,6 +131,7 @@ export interface LineSettings {
   // which share a designer and a skeleton. the stack behind each and mono's own size
   // correction are in `_tokens.scss`; a value nothing recognises reads as `sans`
   font: typeof SETTING_VALUES.lineFont[number];
+  size: typeof SETTING_VALUES.lineSize[number];
   weight: typeof SETTING_VALUES.lineWeight[number];
   whitespace: boolean;
   whitespaceMark: typeof SETTING_VALUES.lineWhitespaceMark[number];
@@ -138,7 +155,14 @@ export interface KeypadSettings {
   labels: boolean;
   fingerColours: boolean;
   nextKey: boolean;
+  // where the board is drawn at all. Learn always has it: a letter nobody has met yet has to be
+  // shown somewhere
+  board: typeof SETTING_VALUES.keypadBoard[number];
+  // a sound on the keystrokes that land and one on those that miss, each with a switch of its
+  // own, and one volume over the two
   sound: boolean;
+  missSound: boolean;
+  volume: number;
 }
 
 export interface UserState {
@@ -152,6 +176,7 @@ export interface UserState {
   theme: Theme;
   lightPalette: LightPalette;
   darkPalette: DarkPalette;
+  speedUnit: SpeedUnit;
   line: LineSettings;
   keypad: KeypadSettings;
   metronome: Metronome;
@@ -283,8 +308,11 @@ export const defaults: DefaultState = {
 
     darkPalette: 'default',
 
+    speedUnit: 'locale',
+
     line: {
       font: 'sans',
+      size: 'regular',
       weight: 400,
       whitespace: true,
       whitespaceMark: 'bullet',
@@ -300,12 +328,16 @@ export const defaults: DefaultState = {
       labels: true,
       fingerColours: true,
       nextKey: true,
+      board: 'everywhere',
       sound: false,
+      missSound: false,
+      volume: 50,
     },
 
     metronome: {
       on: false,
       interval: 1200,
+      volume: 100,
     },
   },
   practice: {

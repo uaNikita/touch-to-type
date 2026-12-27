@@ -61,7 +61,7 @@ export const dateOf = (locale: Locale, date: Date) => date.toLocaleDateString(
   { day: 'numeric', month: 'long', year: 'numeric' },
 );
 
-// the unit a speed is read out in. russian tutors count characters a minute, and german schools
-// count Anschläge a minute, which is the same figure. somebody used to either would read words a
-// minute as a fifth of their speed. every run is still kept in wpm
+// the unit a speed is read out in until the visitor picks one. russian tutors count characters a
+// minute, and german schools count Anschläge a minute, which is the same figure. somebody used to
+// either would read words a minute as a fifth of their speed. every run is still kept in wpm
 export const SPEED_UNIT: Record<Locale, 'wpm' | 'cpm'> = { en: 'wpm', ru: 'cpm', de: 'cpm' };

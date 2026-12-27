@@ -40,6 +40,8 @@ const initialState = (): MainState => ({
 
   idCharsToType: [],
 
+  missed: false,
+
   globalMessage: false,
 
   veiled: false,
@@ -260,19 +262,23 @@ export default ({ patch, reset, get }: SliceApi<'main'>): Slice<'main', MainActi
   setCharToType: character => patch({
     charToType: character ?? null,
     idCharsToType: getIdsFromCharacter(get().main.keys, character),
+    // a run given up on a miss leaves nothing behind for the next one to open on
+    missed: false,
   }),
 
-  // lights the on-screen keypad and nothing else. advancing a lesson belongs to the mode, so
-  // each mode's own `typeCharacter` calls this one and is itself what that mode hands to
-  // `useTypingLoop`
+  // answers a keystroke — the keypad, the caret and the sound — and nothing else. advancing a
+  // lesson belongs to the mode, so each mode's own `typeCharacter` calls this one and is itself
+  // what that mode hands to `useTypingLoop`
   typeChar: (character, wrong) => {
     const characterIds = getIdsFromCharacter(get().main.keys, character);
 
-    // only a correct keystroke clicks. a sound on a typo would be a second thing to notice at
-    // the moment the visitor already has one — the key going red
-    if (!wrong && get().user.keypad.sound) {
-      playKeySound();
+    const { sound, missSound, volume } = get().user.keypad;
+
+    if (wrong ? missSound : sound) {
+      playKeySound(wrong ? 'miss' : 'hit', volume);
     }
+
+    patch({ missed: !!wrong });
 
     get().pressKeys(characterIds);
 

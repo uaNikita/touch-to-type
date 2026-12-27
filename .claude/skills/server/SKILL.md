@@ -295,7 +295,7 @@ headers: **`learn.mts`** is the only place the shared arithmetic in `constants/l
 persisted, and **`settings.mts`** holds the two whitelists, which are the point of that module as
 much as its queries — without them a settings request could write fields no form owns.
 
-**`user_settings` is flat and the store is not.** `user.line` and `user.keypad` are eleven
+**`user_settings` is flat and the store is not.** `user.line` and `user.keypad` are fifteen
 columns — `line_*` and `keypad_*` — for the same reason the metronome is two: a check
 constraint can guard a column and cannot guard a key inside a json blob. The nesting is rebuilt
 in `controllers/api/user.mts`, which is the only place that mapping is written down — `payload`
@@ -309,9 +309,9 @@ way `LanguageName` is derived from `LANGUAGE_NAMES`; the `check` constraints in
 half that was missing: the whitelist in `queries/settings.mts` is over *keys*, so every value
 but `keyboard` went to postgres unchecked and a bad one came back as a 500 with the generic
 message — which is the wrong answer to a request that was simply wrong, and is the exact
-reasoning the `keyboard` check already carried. `METRONOME_MIN_MS`/`MAX_MS` are the same idea
-for the one setting that is a range rather than a set: the slider, the controller and the
-column's own constraint (migration `0012`) are three readers of two numbers.
+reasoning the `keyboard` check already carried. `METRONOME_MIN_MS`/`MAX_MS` and
+`VOLUME_MIN`/`MAX` are the same idea for the settings that are a range rather than a set: the
+slider, the controller (`RANGES`) and the column's own constraint are three readers of two numbers.
 
 Errors: throw `APIError` (`server/utils/APIError.mts`); `server/errors.mts` normalizes those into
 JSON. There is no framework validation error to normalize — the controllers validate what they

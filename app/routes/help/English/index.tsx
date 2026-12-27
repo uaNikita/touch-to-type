@@ -67,7 +67,7 @@ const English = () => {
         </li>
         <li>
           <strong>There is no Backspace.</strong> A wrong key is counted and the caret stays
-          exactly where it was: the letter waits until you land it. Shift, Escape and the arrows
+          exactly where it was, red, until you land the letter. Shift, Escape and the arrows
           are quietly ignored too, and a key held down counts once, so nothing you press by
           accident becomes a mistake. Tab is the one exception: it steps out of the line, the
           way it does on any page, and Enter brings you back.
@@ -426,7 +426,9 @@ const English = () => {
           rather than 20. It is how people who study typing measure speed, and it means a short
           run can’t flatter you. Most people who type every day sit around 40, and switching to
           touch typing usually costs speed before it gives it back — in the first weeks it is
-          normal to come in well under what you managed before.
+          normal to come in well under what you managed before. If you are used to characters a
+          minute, <Link to="/settings/appearance">Appearance</Link> switches every speed here to
+          them: the same figure times five.
           <Bands low="40" high="80" />
         </li>
         <li>
@@ -503,14 +505,14 @@ const English = () => {
       <ul>
         <li>
           <strong>Beside the text.</strong> The font and its weight — Inter, Source Serif 4, or
-          Source Code Pro, where every character takes up the same width — whether spaces are
-          marked and with what, the shape of the caret — block, box, line or underline — and
+          Source Code Pro, where every character takes up the same width — its size, whether spaces
+          are marked and with what, the shape of the caret — block, box, line or underline — and
           whether it jumps to the next character or slides there. And the metronome: a beat to
-          type to, anywhere from three a second to one every two seconds. It waits until you
-          first press a key or click — a browser plays no sound before that — and pauses when
-          you leave the window. It is a help for the first lessons of a new letter rather than
-          for good: skilled typing is not even, since easy pairs come quicker than awkward ones,
-          and drilling to a beat has not been found to make anybody more accurate.
+          type to, anywhere from three a second to one every two seconds, as loud as you like. It
+          waits until you first press a key or click — a browser plays no sound before that — and
+          pauses when you leave the window. It is a help for the first lessons of a new letter
+          rather than for good: skilled typing is not even, since easy pairs come quicker than
+          awkward ones, and drilling to a beat has not been found to make anybody more accurate.
         </li>
         <li>
           <strong>Beside the keyboard.</strong> Which language you type in, and on which layout:
@@ -525,7 +527,11 @@ const English = () => {
           key you already know — 85 or over in Learn, and the space bar, which a thumb finds
           without looking — and lights it only after a second’s pause: long enough for a finger
           that knows the way to get there first, and soon enough to rescue one that went
-          looking. There is also a soft click on correct keystrokes, off by default.
+          looking. Once you no longer look at the board at all, <em>Only in Learn</em> puts it
+          away in Practice and Race; the icon stays, so it is one press from coming back. Learn
+          keeps it, because that is where a new letter shows you its key. And two sounds, both
+          off by default: a soft click on correct keystrokes and a low thud on wrong ones, with
+          one volume for the two.
         </li>
       </ul>
 

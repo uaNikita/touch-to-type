@@ -60,8 +60,8 @@ const German = () => {
         </li>
         <li>
           <strong>Es gibt keine Rücktaste.</strong> Eine falsche Taste wird gezählt, und der Cursor
-          bleibt genau, wo er war: Der Buchstabe wartet, bis du ihn triffst. Shift, Escape und die
-          Pfeiltasten werden ebenfalls still übergangen, und eine gedrückt gehaltene Taste zählt
+          bleibt genau, wo er war, und zwar rot, bis du den Buchstaben triffst. Shift, Escape und
+          die Pfeiltasten werden ebenfalls still übergangen, und eine gedrückt gehaltene Taste zählt
           einmal, so wird nichts, was du aus Versehen drückst, zum Fehler. Tab ist die eine
           Ausnahme: Damit verlässt du die Zeile, wie auf jeder Seite, und Enter bringt dich zurück.
         </li>
@@ -440,11 +440,12 @@ const German = () => {
         <li>
           <strong>Tempo</strong> sind Anschläge pro Minute, kurz A/min — so misst man im Deutschen
           das Schreibtempo, und Leerzeichen zählen mit. Englischsprachige Tests rechnen in Wörtern
-          pro Minute, wobei ein Wort fünf Zeichen sind; teile durch fünf, um zu vergleichen. Eine
-          falsch getippte Taste zählt nicht: Sie hat dich schon die Zeit gekostet, die das Drücken
-          dauerte, und angerechnet wird ein Tippfehler bei der Genauigkeit darunter. Eine Taste
-          bleibt absichtlich weg: Die Uhr startet mit deiner ersten, diese Taste hat also gar keine
-          Zeit gekostet, und sie mitzuzählen hieße, dir eine Taste gutzuschreiben, die in null
+          pro Minute, wobei ein Wort fünf Zeichen sind; teile durch fünf, um zu vergleichen, oder
+          stell unter <Link to="/settings/appearance">Darstellung</Link> die ganze App auf Wörter um.
+          Eine falsch getippte Taste zählt nicht: Sie hat dich schon die Zeit gekostet, die das
+          Drücken dauerte, und angerechnet wird ein Tippfehler bei der Genauigkeit darunter. Eine
+          Taste bleibt absichtlich weg: Die Uhr startet mit deiner ersten, diese Taste hat also gar
+          keine Zeit gekostet, und sie mitzuzählen hieße, dir eine Taste gutzuschreiben, die in null
           Sekunden getippt wurde. Eine Minute mit hundert Tasten ergibt in der Rechnung 99, nicht
           100. So messen Leute, die das Tippen erforschen, das Tempo, und so kann dir ein kurzer
           Durchgang nicht schmeicheln. Die meisten, die jeden Tag tippen, liegen um 200, und der
@@ -530,15 +531,15 @@ const German = () => {
       <ul>
         <li>
           <strong>Neben dem Text.</strong> Die Schrift und ihr Schnitt — Inter, Source Serif 4 oder
-          Source Code Pro, bei der jedes Zeichen gleich breit ist —, ob Leerzeichen markiert werden
-          und womit, die Form des Cursors — Block, Rahmen, Strich oder Unterstrich — und ob er zum
-          nächsten Zeichen springt oder gleitet. Und das Metronom: ein Takt zum Mittippen, von drei
-          Schlägen pro Sekunde bis zu einem alle zwei Sekunden. Es wartet, bis du zum ersten Mal
-          eine Taste drückst oder klickst — vorher spielt ein Browser keinen Ton —, und pausiert,
-          wenn du das Fenster verlässt. Es ist eine Hilfe für die ersten Lektionen eines neuen
-          Buchstabens, nicht für immer: Geübtes Tippen ist nicht gleichmäßig, weil leichte Paare
-          schneller kommen als unbequeme, und dass Üben im Takt irgendwen genauer macht, hat man
-          nicht feststellen können.
+          Source Code Pro, bei der jedes Zeichen gleich breit ist —, ihre Größe, ob Leerzeichen
+          markiert werden und womit, die Form des Cursors — Block, Rahmen, Strich oder Unterstrich
+          — und ob er zum nächsten Zeichen springt oder gleitet. Und das Metronom: ein Takt zum
+          Mittippen, von drei Schlägen pro Sekunde bis zu einem alle zwei Sekunden, so laut, wie du
+          magst. Es wartet, bis du zum ersten Mal eine Taste drückst oder klickst — vorher spielt
+          ein Browser keinen Ton —, und pausiert, wenn du das Fenster verlässt. Es ist eine Hilfe
+          für die ersten Lektionen eines neuen Buchstabens, nicht für immer: Geübtes Tippen ist
+          nicht gleichmäßig, weil leichte Paare schneller kommen als unbequeme, und dass Üben im
+          Takt irgendwen genauer macht, hat man nicht feststellen können.
         </li>
         <li>
           <strong>Neben der Tastatur.</strong> In welcher Sprache du tippst und auf welcher
@@ -553,7 +554,12 @@ const German = () => {
           mehr beim Lernen, und bei der Leertaste, die ein Daumen ohne Hinsehen findet — und
           leuchtet erst nach einer Sekunde Pause auf: lang genug, dass ein Finger, der den Weg
           kennt, zuerst da ist, und früh genug, um einen zu retten, der suchen gegangen ist.
-          Außerdem gibt es einen leisen Klick bei richtigen Anschlägen, standardmäßig aus.
+          Wenn du gar nicht mehr auf die Tastatur schaust, nimmt{' '}
+          <em>Nur beim Lernen</em> sie beim Üben und im Rennen weg; das Symbol bleibt, also holt
+          ein Klick sie zurück. Beim Lernen ist sie immer da, denn dort zeigt dir ein neuer
+          Buchstabe seine Taste. Und zwei Töne, beide standardmäßig aus: ein leiser Klick bei
+          richtigen Anschlägen und ein tiefer, dumpfer Ton bei falschen, mit einer Lautstärke für
+          beide.
         </li>
       </ul>
 

@@ -4,10 +4,16 @@ import { useActions, useAppActions, useSelector } from 'store/react';
 import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
 import Grid from 'components/Setting/Grid';
+import Slider from 'components/Slider';
+
+import { VOLUME_MAX, VOLUME_MIN, VOLUME_STEP } from 'constants/defaultState';
+import { playKeySound } from 'utils';
 
 import type { KeypadSettings as Keypad } from 'constants/defaultState';
 
 import LayoutPicker from './LayoutPicker';
+
+import styles from './keypad-settings.module.scss';
 
 // the keyboard, and everything about it that is the visitor's to decide: which keys exist and
 // how much the drawing of them gives away. one group, so the gear beside the board can answer
@@ -103,17 +109,79 @@ const KeypadSettings = () => {
       </Setting>
 
       <Setting
+        title={t('options.board.title')}
+        hint={t('options.board.hint')}
+      >
+        <Segmented
+          name={t('options.board.title')}
+          value={keypad.board}
+          onChange={board => set({ board })}
+          options={[
+            { value: 'everywhere', label: t('options.board.everywhere') },
+            { value: 'learn', label: t('options.board.learn') },
+          ]}
+        />
+      </Setting>
+
+      {/* the three about sound answer with it, since nothing else on the settings page would */}
+      <Setting
         title={t('options.sound.title')}
         hint={t('options.sound.hint')}
       >
         <Segmented
           name={t('options.sound.title')}
           value={keypad.sound}
-          onChange={sound => set({ sound })}
+          onChange={sound => {
+            set({ sound });
+
+            if (sound) {
+              playKeySound('hit', keypad.volume);
+            }
+          }}
           options={[
             { value: false, label: t('options.off') },
             { value: true, label: t('options.on') },
           ]}
+        />
+      </Setting>
+
+      <Setting
+        title={t('options.missSound.title')}
+        hint={t('options.missSound.hint')}
+      >
+        <Segmented
+          name={t('options.missSound.title')}
+          value={keypad.missSound}
+          onChange={missSound => {
+            set({ missSound });
+
+            if (missSound) {
+              playKeySound('miss', keypad.volume);
+            }
+          }}
+          options={[
+            { value: false, label: t('options.off') },
+            { value: true, label: t('options.on') },
+          ]}
+        />
+      </Setting>
+
+      <Setting
+        title={t('options.volume.title')}
+        hint={t('options.volume.hint')}
+      >
+        <Slider
+          name={t('options.volume.title')}
+          valueText={percent => `${percent}%`}
+          className={styles.slider}
+          min={VOLUME_MIN}
+          max={VOLUME_MAX}
+          step={VOLUME_STEP}
+          defaultValue={keypad.volume}
+          onChange={volume => {
+            set({ volume });
+            playKeySound('hit', volume);
+          }}
         />
       </Setting>
     </Grid>

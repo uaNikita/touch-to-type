@@ -142,7 +142,7 @@ const Practice = () => {
         {waiting}
       </TypingText>
 
-      <Keypad />
+      <Keypad hideable />
     </>
   );
 };

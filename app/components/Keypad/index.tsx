@@ -23,6 +23,9 @@ interface KeypadProps {
   // no labels and no next key, whatever the visitor has set: the board then says only what was
   // pressed. it is what Learn's exam is typed over
   blank?: boolean;
+  // whether the visitor may have put the board away here. Practice and Race say so; Learn does
+  // not, since the board is where a new letter is shown
+  hideable?: boolean;
 }
 
 // the four treatments, and the reason each is a class rather than a value read in javascript:
@@ -43,7 +46,7 @@ const designs: Record<Keypad['design'], string> = {
 // a keyboard chart in view for too long were found worse for it (L. J. West, 1974)
 const HINT_DELAY_MS = 2 * REACH_TARGET_MS;
 
-const KeyPad = ({ settings = true, blank = false }: KeypadProps) => {
+const KeyPad = ({ settings = true, blank = false, hideable = false }: KeypadProps) => {
   const { t } = useTranslation();
 
   const {
@@ -104,10 +107,13 @@ const KeyPad = ({ settings = true, blank = false }: KeypadProps) => {
   // very keys being restyled
   const [settingsOpen, setSettingsOpen] = useState(false);
   const hands = veiled && !settingsOpen;
+  // the gear stays when the board goes: it is the way back, and the panel that put the board
+  // away would otherwise close under the hand that pressed it
+  const hidden = hideable && keypad.board === 'learn';
   const home = homeIds(keys);
   const bumps = bumpIds(keys);
 
-  const keysNode = keys.map(obj => {
+  const keysNode = !hidden && keys.map(obj => {
     const className = classNames(styles.key, {
       [styles.pressed]: pressedKeys.indexOf(obj.id) + 1,
       [styles.wrong]: pressedWrongKeys.indexOf(obj.id) + 1,
@@ -158,19 +164,21 @@ const KeyPad = ({ settings = true, blank = false }: KeypadProps) => {
         </ContextualSettings>
       )}
 
-      <div
-        className={classNames(styles.root, designs[keypad.design], {
-          // the labels are hidden rather than dropped: a key with no text in it is a key of
-          // a different width, and the whole board would reflow when the setting changed
-          [styles.unlabelled]: !keypad.labels || blank,
-          [styles.noFingers]: !keypad.fingerColours,
-          [styles.handsOn]: hands,
-        })}
-      >
-        {keysNode}
+      {!hidden && (
+        <div
+          className={classNames(styles.root, designs[keypad.design], {
+            // the labels are hidden rather than dropped: a key with no text in it is a key of
+            // a different width, and the whole board would reflow when the setting changed
+            [styles.unlabelled]: !keypad.labels || blank,
+            [styles.noFingers]: !keypad.fingerColours,
+            [styles.handsOn]: hands,
+          })}
+        >
+          {keysNode}
 
-        {hands && <Hands />}
-      </div>
+          {hands && <Hands />}
+        </div>
+      )}
     </div>
   );
 };

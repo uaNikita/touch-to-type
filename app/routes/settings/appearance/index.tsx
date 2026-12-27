@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useActions, useSelector } from 'store/react';
 import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
+import { useFigures } from 'components/Metrics/hints';
 
 import { SETTING_VALUES } from 'constants/defaultState';
 import { site } from 'constants/site';
@@ -11,7 +12,8 @@ import Palettes from './Palettes';
 
 import styles from './appearance.module.scss';
 
-// the colours of the whole page: which theme is on, and what each of the two looks like. the
+// what the whole page looks like: which theme is on, what each of the two is painted in, and the
+// unit a speed is read out in, which every page with a figure on it follows. the
 // theme is the header's switch again, written out in words — it belongs here as much as there,
 // since a palette means nothing without knowing when it shows. there is no preview under the
 // group as the other two tabs have, because the page itself is one, and each swatch is drawn in
@@ -27,6 +29,10 @@ const AppearanceOptions = () => {
 
   const { processSetUserSettings } = useActions();
 
+  // the unit in force rather than the stored value, which until somebody presses one of the two
+  // is neither of them
+  const { unit } = useFigures();
+
   return (
     <div className={styles.root}>
       <Setting title={t('options.theme.title')} hint={t('options.theme.hint')}>
@@ -38,6 +44,18 @@ const AppearanceOptions = () => {
             value,
             label: t(`header.theme.${value}`),
           }))}
+        />
+      </Setting>
+
+      <Setting title={t('options.speedUnit.title')} hint={t('options.speedUnit.hint')}>
+        <Segmented
+          name={t('options.speedUnit.title')}
+          value={unit}
+          onChange={value => processSetUserSettings({ speedUnit: value })}
+          options={[
+            { value: 'wpm', label: t('options.speedUnit.wpm') },
+            { value: 'cpm', label: t('options.speedUnit.cpm') },
+          ]}
         />
       </Setting>
 
