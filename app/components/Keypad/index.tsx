@@ -156,14 +156,8 @@ const KeyPad = ({ settings = true, blank = false, hideable = false }: KeypadProp
     );
   });
 
-  return (
-    <div className={classNames(styles.column, { [styles.geared]: settings })}>
-      {settings && (
-        <ContextualSettings title={t('surface.keypadSettings')} onToggle={setSettingsOpen}>
-          <KeypadSettings />
-        </ContextualSettings>
-      )}
-
+  const board = (
+    <div className={styles.column}>
       {!hidden && (
         <div
           className={classNames(styles.root, designs[keypad.design], {
@@ -179,6 +173,20 @@ const KeyPad = ({ settings = true, blank = false, hideable = false }: KeypadProp
           {hands && <Hands />}
         </div>
       )}
+    </div>
+  );
+
+  if (!settings) {
+    return board;
+  }
+
+  return (
+    <div className={styles.geared}>
+      <ContextualSettings title={t('surface.keypadSettings')} onToggle={setSettingsOpen}>
+        <KeypadSettings />
+      </ContextualSettings>
+
+      {board}
     </div>
   );
 };

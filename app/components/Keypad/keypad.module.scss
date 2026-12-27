@@ -16,11 +16,8 @@
 // which key belongs to which finger is a data attribute rather than a class, so those
 // selectors are untouched by the hashing and the treatments below all paint by them.
 
-// the board's column, and what the gear beside it is positioned against. the width is the
-// board's own, so the icon sits at the edge of the keyboard rather than at the edge of the
-// page — see components/ContextualSettings
+// the board's column
 .column {
-  position: relative;
   // the board's width, and never more than the room it is given. a percentage inside the width
   // rather than a max-width, because then the 840px is not the column's claim on a parent that
   // sizes to its content — the options page and /help both do, and a board claiming 840 there
@@ -31,11 +28,15 @@
   container-type: inline-size;
 }
 
-// the gear stands outside the board on the right, 14px off and 44px wide (see
-// components/ContextualSettings), so a board that carries one leaves that much room on both
-// sides — on one alone the board would sit off-centre
+// a board that carries its settings stands in the column the typing line has, so that the panel
+// opens as wide as the line's own does — three groups of settings do not fit in the board's
+// width. the gear is still the board's: it stands at the keyboard's right edge rather than the
+// column's, half a board from the middle
 .geared {
-  width: min(840px, 100% - 116px);
+  --gear-at: calc(50% + min(420px, 50%));
+  position: relative;
+  width: var(--tt-col-width);
+  margin: 0 auto;
 }
 
 // relative for the hands, which are drawn against the board's own corner — see ./Hands

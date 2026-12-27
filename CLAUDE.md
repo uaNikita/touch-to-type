@@ -1285,7 +1285,7 @@ pressed/wrong/next keys, in one of four treatments, with its own settings gear, 
 the home row while the line is veiled — a key the visitor knows is lit as next only after a
 pause; the `visitor-settings` skill says why),
 `ContextualSettings` (that gear and the panel it opens), `LineSettings` / `KeypadSettings`
-(the two groups it and the settings pages share), `Segmented` and `Setting` (+ `Setting/Grid`)
+(the two groups it and the settings pages share), `Segmented` and `Setting` (+ `Setting/Grid` and `Setting/Group`)
 (what a group is built out of), `TypingActions` (the readout, and a metronome that renders
 nothing and only keeps the beat — its two controls are a settings row now, and
 whatever reads out on the left — its `statistic` prop, required; Race has no bar, since its readout is the lanes, and

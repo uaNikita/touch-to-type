@@ -92,12 +92,20 @@ keystroke anywhere is typing rather than dismissal (see [the `typing-loop` skill
 listener is attached only while the panel is open, so it can never take an Escape meant for
 something else.
 
-Both components therefore grew a column wrapper (`.wrap`, `.column`) carrying the width
-and the air around the line and the board. That is what the gear is positioned
-against, and it is why the panel opens inside the column rather than pushing the line out of
-it.
+**Both groups are three columns, and a column is one question** — `Setting/Group` inside
+`Setting/Grid`. The line's are the text, the caret and the metronome; the keyboard's are which
+keyboard it is (layout, design), what it gives away (letters, finger colours, next key, on screen
+at all) and how it sounds. They were one list flowing into two columns, where what stood beside
+what was an accident of the order. A new setting goes into the group whose question it answers,
+and the columns have no headings: each would repeat the title under it.
 
-**The gear sits at `left: 100%` of that column, which means the column may never scroll.** It is
+Both components therefore grew a column wrapper (`.wrap`, `.geared`) carrying the width
+and the air around the line and the board, `--tt-col-width` in both, since three groups do not fit
+in the 840px of the board. That is what the gear is positioned
+against, and it is why the panel opens inside the column rather than pushing the line out of
+it. The keyboard's gear still stands at the board's edge rather than the column's — `--gear-at`.
+
+**The gear sits past the edge of its column, which means the column may never scroll.** It is
 58px of content past the column's own right edge, so an `overflow-x` on the same box shows a
 scrollbar at every window size and parks the gear off the end of it, reachable only by
 scrolling — which is what the keyboard's column did until the scroller became a `.board` inside

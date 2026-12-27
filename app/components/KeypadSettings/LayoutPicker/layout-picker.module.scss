@@ -6,25 +6,20 @@
   flex-wrap: wrap;
   align-items: center;
   max-width: 100%;
-  // px for the frame, as Segmented has it: closer to a border than to air
-  gap: 2px;
+  // px for the frame, as Segmented has it: closer to a border than to air. the wider gap is the
+  // one between the two halves, with the hairline in the middle of it
+  gap: 2px 7px;
   padding: 3px;
   background: var(--tt-surface);
   border-radius: 9px;
+  // what takes the hairline away when the layouts have wrapped under the language — see below
+  overflow-x: clip;
 }
 
 .language {
   position: relative;
   display: inline-flex;
   align-items: center;
-  // the hairline that says the layouts after it are this language's
-  &::after {
-    content: '';
-    width: 1px;
-    height: 1.1em;
-    margin: 0 2px;
-    background: var(--tt-rule);
-  }
 }
 
 // the browser's own control with its own chrome taken off, so it opens the list a visitor's
@@ -63,9 +58,21 @@
 }
 
 .layouts {
+  position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   gap: 2px;
+  // the hairline that says the layouts after it are this language's. it hangs off their left edge
+  // rather than the language's right one, so on a row of their own it falls outside the track
+  &::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 0.55em);
+    left: -4px;
+    width: 1px;
+    height: 1.1em;
+    background: var(--tt-rule);
+  }
 }
 
 .option {
