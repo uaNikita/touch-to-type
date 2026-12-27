@@ -32,9 +32,8 @@
   display: block;
   border-radius: calc(var(--road) / 2);
   background: var(--tt-track);
-  // a runner is as wide as the road and travels along it, so by the flag most of that box is past
-  // the road's end and would scroll the page. sideways only: the animal stands above the road
-  overflow-x: clip;
+  // what a runner's `cqw` is measured from
+  container-type: inline-size;
 }
 
 // the road behind the animal, in the animal's own colour. mixed into the band rather than drawn

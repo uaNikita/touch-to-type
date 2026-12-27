@@ -99,7 +99,12 @@ const Runner = ({
   const still = state === 'tired' && standing && !AFLOAT.includes(animal);
 
   return (
-    <span className={styles.runner} style={{ transform: `translateX(${progress * 100}%)` }}>
+    <span
+      className={styles.runner}
+      // a share of the road less the drawing, so the animal is whole at both ends and its nose
+      // claims no progress the fill below it does not show
+      style={{ transform: `translateX(calc(${progress} * (100cqw - var(--mark))))` }}
+    >
       <span ref={mark} className={still ? styles.still : undefined}>
         <Animal name={animal} state={state} className={styles.animal} />
       </span>
