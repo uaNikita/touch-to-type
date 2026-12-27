@@ -313,7 +313,7 @@ two-lane lobby; it read as a ladder. What it is now, and why:
   others came out the same.
 - **The animal is placed *inside* the track** rather than centred on the progress point:
   `.runner` is as wide as the way the drawing can go, so a `translateX` in per cent is the
-  progress. Centred, a 36px drawing hangs half over each end — so the nose would claim a
+  progress. Centred, the drawing hangs half over each end — so the nose would claim a
   progress the fill under it does not show. That wide box leaves the road as it travels, which is
   why `.track` is `overflow-x: clip`: without it the page scrolls sideways for the whole race.
 - **Empty seats are drawn while the race is open**, up to `LANES` (2) and no further. A second
