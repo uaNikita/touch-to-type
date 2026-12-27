@@ -60,7 +60,10 @@ everything else that follows a palette is made with: `--tt-rule`, `--tt-key` and
 are the ink at an alpha, the accent's text and tint and `--tt-track` / `--tt-raise` are a
 `color-mix()` of two of the eight. A palette may override a formula, and ours do for the four
 whose formula only lands within a step or two of the drawn value
-(`light-palette`, `dark-palette`). **The accent is gold in both of ours and is called the
+(`light-palette`, `dark-palette`). **Those four are mixins of their own, `light-mixes` and
+`dark-mixes`, which every other palette includes again**: its rule lands on the element ours has
+already painted, so an overridden value left alone stays ours — a GitHub page had blue lines and
+brown links. A new override moves its formula there, and the test fails until it does. **The accent is gold in both of ours and is called the
 accent**, so that a palette with another one reads right; the first-place cup is
 `--tt-medal-gold` rather than the accent for the same reason — it is a metal beside silver and
 bronze, and must not turn blue with the caret.

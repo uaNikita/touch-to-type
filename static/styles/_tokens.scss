@@ -67,6 +67,24 @@
   @return string.unquote('oklch(#{$lightness} #{$c} #{$h})');
 }
 
+// the formulas ours writes a drawn value over, apart from the rest because every other palette
+// needs them twice: its rule lands on the element ours has already painted, so the drawn values
+// stay under it until the formulas are written again
+@mixin light-mixes {
+  // the accent at text size. 55% is about the most that catppuccin's teal still reads at, and it
+  // is oklab rather than oklch because oklch goes round the wheel from the accent to the ink: a
+  // magenta on its way to solarized's teal came out violet
+  --tt-accent-text: color-mix(in oklab, var(--tt-accent) 55%, var(--tt-ink));
+  --tt-accent-tint: color-mix(in oklch, var(--tt-accent) 12%, white);  // hover wash
+  --tt-track: color-mix(in srgb, var(--tt-ink) 14%, var(--tt-bg));  // progress track
+  --tt-raise: color-mix(in srgb, var(--tt-bg) 30%, white);  // the selected capsule on a track
+}
+
+@mixin dark-mixes {
+  --tt-track: color-mix(in srgb, var(--tt-ink) 19%, var(--tt-bg));
+  --tt-raise: color-mix(in srgb, var(--tt-ink) 8%, var(--tt-surface));
+}
+
 @mixin light-base {
   // which of its two built-in palettes the browser draws with — the scrollbars, the native
   // form controls, the text caret. it is a token rather than a `color-scheme` on each of the
@@ -76,12 +94,10 @@
 
   // what follows a palette rather than being part of it. the lines and the scrollbar are the
   // ink at an alpha, so they are right on the ground and on a surface alike; the rest is a
-  // mix of two of the eight, at the share that comes closest to what was drawn for ours
+  // mix of two of the eight, the washes at the share that comes closest to what was drawn for ours
+  @include light-mixes;
+
   --tt-ahead: var(--tt-muted);  // text not yet typed — the same grey as the captions
-  --tt-accent-text: color-mix(in oklch, var(--tt-accent) 65%, var(--tt-ink));  // accent at text size
-  --tt-accent-tint: color-mix(in oklch, var(--tt-accent) 12%, white);  // hover wash
-  --tt-track: color-mix(in srgb, var(--tt-ink) 14%, var(--tt-bg));  // progress track
-  --tt-raise: color-mix(in srgb, var(--tt-bg) 30%, white);  // the selected capsule on a track
   --tt-rule: color-mix(in srgb, var(--tt-ink) 16%, transparent);
   --tt-key: color-mix(in srgb, var(--tt-ink) 22%, transparent);
   // the scrollbar's thumb, at rest and under the pointer. an alpha over the ink rather than a
@@ -297,11 +313,11 @@
   // the same formulas on this ground. the alphas are a little lower than the light ones, since
   // a light line on a dark page carries further; the accent's two are exact here rather than
   // close, because the drawn values were the accent itself and the accent at 14%
+  @include dark-mixes;
+
   --tt-ahead: var(--tt-muted);
   --tt-accent-text: var(--tt-accent);
   --tt-accent-tint: color-mix(in srgb, var(--tt-accent) 14%, transparent);
-  --tt-track: color-mix(in srgb, var(--tt-ink) 19%, var(--tt-bg));
-  --tt-raise: color-mix(in srgb, var(--tt-ink) 8%, var(--tt-surface));
   --tt-rule: color-mix(in srgb, var(--tt-ink) 14%, transparent);
   --tt-key: color-mix(in srgb, var(--tt-ink) 20%, transparent);
   --tt-scroll: color-mix(in srgb, var(--tt-ink) 26%, transparent);
@@ -692,6 +708,7 @@ $dark-palettes: (
 // further down, at the same specificity
 @each $name, $palette in $light-palettes {
   [data-light-palette='#{$name}'] {
+    @include light-mixes;
     @include palette($light-ground, $palette);
   }
 }
@@ -713,6 +730,7 @@ $dark-palettes: (
 // of. two attributes rather than one, so these outrank everything above
 @each $name, $palette in $dark-palettes {
   [data-theme='dark'][data-dark-palette='#{$name}'] {
+    @include dark-mixes;
     @include palette($dark-ground, $palette);
   }
 }
@@ -720,6 +738,7 @@ $dark-palettes: (
 @media (prefers-color-scheme: dark) {
   @each $name, $palette in $dark-palettes {
     [data-theme='system'][data-dark-palette='#{$name}'] {
+      @include dark-mixes;
       @include palette($dark-ground, $palette);
     }
   }

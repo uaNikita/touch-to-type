@@ -82,17 +82,18 @@ const hueDistance = (a: number, b: number) => {
   return d > 180 ? 360 - d : d;
 };
 
-// `color-mix(in oklch, a p%, b)` the way a browser does it: each channel weighted, the hue the
-// short way round
-const mixOklch = (a: number[], b: number[], share: number) => {
+// `color-mix(in oklab, a p%, b)` the way a browser does it: a straight line between the two, which
+// is the hue and the chroma taken as one point on the wheel
+const mixOklab = (a: number[], b: number[], share: number) => {
   const [la, ca, ha] = oklchOf(a);
   const [lb, cb, hb] = oklchOf(b);
-  const turn = ((hb - ha + 540) % 360) - 180;
+  const along = (fn: (radians: number) => number) => (
+    ca * fn(ha * Math.PI / 180) * share + cb * fn(hb * Math.PI / 180) * (1 - share)
+  );
+  const [A, B] = [along(Math.cos), along(Math.sin)];
 
   return rgbOfOklch([
-    la * share + lb * (1 - share),
-    ca * share + cb * (1 - share),
-    ha + turn * (1 - share),
+    la * share + lb * (1 - share), Math.hypot(A, B), Math.atan2(B, A) * 180 / Math.PI,
   ]);
 };
 
@@ -118,10 +119,21 @@ const rulesOf = (css: string) => {
   return rules;
 };
 
+// what a theme's own set declares twice: the base's formula, and over it the value ours was drawn
+// with
+const overriddenIn = (css: string, theme: 'light' | 'dark') => {
+  const [, body] = css.match(new RegExp(`\\[data-theme=['"]?${theme}['"]?\\] \\{([^{}]*)\\}`))!;
+  const names = [...body.matchAll(/(--tt-[\w-]+):/g)].map(([, name]) => name);
+
+  return names.filter((name, i) => names.indexOf(name) !== i);
+};
+
+let css: string;
 let rules: Map<string, Tokens>;
 
 beforeAll(async () => {
-  rules = rulesOf((await compileAsync(TOKENS)).css);
+  ({ css } = await compileAsync(TOKENS));
+  rules = rulesOf(css);
 }, 30_000);
 
 const LIGHT = SETTING_VALUES.lightPalette;
@@ -148,10 +160,10 @@ const accentTextOf = (tokens: Tokens) => {
     return rgbOf(tokens['--tt-accent']);
   }
 
-  const mix = value.match(/^color-mix\(in oklch, var\(--tt-accent\) (\d+)%, var\(--tt-ink\)\)$/);
+  const mix = value.match(/^color-mix\(in oklab, var\(--tt-accent\) (\d+)%, var\(--tt-ink\)\)$/);
 
   if (mix) {
-    return mixOklch(rgbOf(tokens['--tt-accent']), rgbOf(tokens['--tt-ink']), Number(mix[1]) / 100);
+    return mixOklab(rgbOf(tokens['--tt-accent']), rgbOf(tokens['--tt-ink']), Number(mix[1]) / 100);
   }
 
   return rgbOf(value);
@@ -185,6 +197,22 @@ describe('every palette a visitor can pick', () => {
     name => {
       expect(rules.get(`[data-theme=system][data-dark-palette=${name}]`))
         .toEqual(rules.get(`[data-theme=dark][data-dark-palette=${name}]`));
+    },
+  );
+
+  // the two sit on one element, so a value ours writes over a formula stays there under every
+  // other palette unless that one writes the formula again. it did not, and github's blue came with
+  // our brown links
+  it.each(palettes.filter(([, name]) => name !== 'default'))(
+    '%s %s wears none of the values drawn for ours',
+    (kind, name) => {
+      const overridden = overriddenIn(css, kind);
+      const own = rules.get(kind === 'light'
+        ? `[data-light-palette=${name}]`
+        : `[data-theme=dark][data-dark-palette=${name}]`)!;
+
+      expect(overridden).not.toEqual([]);
+      expect(overridden.filter(token => !own[token]?.includes('var(--tt-'))).toEqual([]);
     },
   );
 
