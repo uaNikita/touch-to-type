@@ -277,8 +277,8 @@ land animal's feet sit at 22, and a bird flies higher up. `.runner` hangs the fr
 `var(--mark) / 12` below the road so that the feet land on it, which nothing checks — a new drawing
 has to keep that line, or its animal runs under the road or floats above it.
 
-**A drawing is 84px, and 56px from the fourth racer on.** Five lanes at the full size put the line
-being typed under the bottom edge of a laptop's screen.
+**A drawing is 120px in a field of one or two, 84px in one of three and 56px past that.** Five lanes
+at 84px already put the line being typed under the bottom edge of a laptop's screen.
 
 **What the animal is doing is `Lanes/Runner`, and it is decided in the browser.** `ready` before
 the gun, `run` after it, `joy` for the first over the line, `tired` for everybody else who is done —
