@@ -125,18 +125,6 @@ const get: SessionHandler = (req, res, next) => {
     .catch(next);
 };
 
-// absent means "not being changed", so only a value that is actually there is checked
-const allowed = (field: keyof typeof SETTING_VALUES, value: unknown) => (
-  value === undefined || (SETTING_VALUES[field] as readonly unknown[]).includes(value)
-);
-
-const isFlag = (value: unknown) => value === undefined || typeof value === 'boolean';
-
-const FLAGS = [
-  'metronomeOn', 'lineWhitespace', 'keypadLabels', 'keypadFingerColours', 'keypadNextKey',
-  'keypadSound', 'keypadMissSound',
-] as const satisfies readonly (keyof SettingsPatch)[];
-
 // the settings a slider makes, each within the bounds the slider offers
 const RANGES = {
   metronomeInterval: [METRONOME_MIN_MS, METRONOME_MAX_MS],
@@ -144,32 +132,32 @@ const RANGES = {
   keypadVolume: [VOLUME_MIN, VOLUME_MAX],
 } as const satisfies Partial<Record<keyof SettingsPatch, readonly [number, number]>>;
 
-const RANGED = Object.keys(RANGES) as (keyof typeof RANGES)[];
-
-const inRange = (field: keyof typeof RANGES, value: unknown) => {
-  const [min, max] = RANGES[field];
-
-  return value === undefined || (
-    Number.isInteger(value) && (value as number) >= min && (value as number) <= max
-  );
-};
-
 // whether one column could hold this value — what `patch` refuses a request over, and what
-// `carry` leaves a setting behind over
+// `carry` leaves a setting behind over. absent means "not being changed", so it always fits.
+//
+// a column in neither list and not the layout is a switch
 const fits = (field: string, value: unknown) => {
+  if (value === undefined) {
+    return true;
+  }
+
   if (field === 'keyboard') {
-    return value === undefined || isKeyboardName(value);
+    return isKeyboardName(value);
   }
 
   if (field in RANGES) {
-    return inRange(field as keyof typeof RANGES, value);
+    const [min, max] = RANGES[field as keyof typeof RANGES];
+
+    return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
   }
 
-  if ((FLAGS as readonly string[]).includes(field)) {
-    return isFlag(value);
+  if (field in SETTING_VALUES) {
+    const allowed: readonly unknown[] = SETTING_VALUES[field as keyof typeof SETTING_VALUES];
+
+    return allowed.includes(value);
   }
 
-  return field in SETTING_VALUES && allowed(field as keyof typeof SETTING_VALUES, value);
+  return typeof value === 'boolean';
 };
 
 // the settings in the store's shape, as a request carries them
@@ -228,42 +216,17 @@ const UNTOUCHED: SettingsBaseline = {
 // **and the values are checked as well as the keys.** every one of these is a union in
 // constants/defaultState and a class in a stylesheet, so the database refuses anything else —
 // but a constraint violation reaches the browser as a 500 with the generic message, which is
-// the wrong answer to a request that was simply wrong
+// the wrong answer to a request that was simply wrong. the layout matters most of them:
+// `getKeysFromKeyboard` resolves it during the render, so a value no layout answers for would be
+// every page for that account
 const patch: SessionHandler = (req, res, next) => {
   const settings = flatten(req.body ?? {});
-  const { keyboard } = settings;
 
-  // the layout is the one whose list lives elsewhere, and the one worth naming in its own
-  // message: `getKeysFromKeyboard` resolves it during the render, so a value no layout answers
-  // for is not a page that paints oddly — it is every page for that account answering 500
-  if (keyboard !== undefined && !isKeyboardName(keyboard)) {
+  const refused = Object.entries(settings).find(([field, value]) => !fits(field, value));
+
+  if (refused) {
     next(new APIError({
-      message: 'That is not a keyboard layout this app ships',
-      status: 400,
-    }));
-
-    return;
-  }
-
-  const bad = (Object.keys(SETTING_VALUES) as (keyof typeof SETTING_VALUES)[])
-    .find(field => !allowed(field, settings[field]));
-
-  if (bad) {
-    next(new APIError({
-      message: `${bad} has to be one of: ${SETTING_VALUES[bad].join(', ')}`,
-      status: 400,
-    }));
-
-    return;
-  }
-
-  // the switches and the sliders are not unions, but each is still a value a column has to hold
-  if (
-    FLAGS.some(field => !isFlag(settings[field]))
-    || RANGED.some(field => !inRange(field, settings[field]))
-  ) {
-    next(new APIError({
-      message: 'A setting arrived with a value it cannot hold',
+      message: `${refused[0]} cannot hold that value`,
       status: 400,
     }));
 
