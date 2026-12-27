@@ -380,7 +380,8 @@ class Track extends Component<TrackProps, TrackState> {
       },
     } = this;
 
-    let wrong = true;
+    // past the last character the line asks for nothing, so there is nothing to miss
+    let wrong = !!rest!.length;
 
     // what the text asked for and what arrived, in that order — the typo is charged to the key
     // nobody could type rather than to whichever neighbour turned up instead. this mode was the
