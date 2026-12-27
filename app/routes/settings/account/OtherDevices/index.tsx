@@ -2,7 +2,7 @@ import { useState } from 'react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 
-import { useActions } from 'store/react';
+import { useActions, useAppActions } from 'store/react';
 import Button from 'components/Button';
 
 import styles from '../account.module.scss';
@@ -12,15 +12,22 @@ import styles from '../account.module.scss';
 const OtherDevices = () => {
   const { t } = useTranslation();
   const { fetchJSON, setGlobalMessage } = useActions();
+  const { getData } = useAppActions();
   const [busy, setBusy] = useState(false);
 
   const signOut = () => {
     setBusy(true);
 
     fetchJSON('/api/auth/revoke-other-sessions', { body: {} })
-      .then(({ ok }) => setGlobalMessage(
-        t(ok ? 'messages.signedOutElsewhere' : 'refusals.generic'),
-      ))
+      .then(({ ok, status }) => {
+        // this browser was the one signed out, from another. `fetchJSON` lets a 401 of
+        // better-auth's own pass, so a request of ours is what clears up after the session
+        if (status === 401) {
+          return getData();
+        }
+
+        setGlobalMessage(t(ok ? 'messages.signedOutElsewhere' : 'refusals.generic'));
+      })
       // a request that never arrived has been said on screen already — see `fetchJSON`
       .catch(() => {})
       .finally(() => setBusy(false));
