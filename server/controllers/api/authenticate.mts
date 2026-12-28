@@ -1,6 +1,5 @@
 // the cookie carries a reference to a `session` row, so authenticating is a lookup rather than
-// verifying a signature, and revoking a login is a delete. getSession reads the request it was
-// handed, with no http round trip to ourselves.
+// verifying a signature, and revoking a login is a delete
 
 import { fromNodeHeaders } from 'better-auth/node';
 
@@ -15,14 +14,12 @@ const sessionUser = async (headers: Headers) => {
   return (session?.user ?? null) as SessionUser | null;
 };
 
-// the session for a request, or null. exported because hydrateStore needs exactly this and
-// has no middleware chain to hang it on
+// exported for hydrateStore and the race sockets, which have no middleware chain to hang it on
 export const getSessionUser = (headers: NodeJS.Dict<string | string[]>) => (
   sessionUser(fromNodeHeaders(headers))
 );
 
-// the same lookup for a route loader, which is handed a web Request and so already has the
-// headers in the shape better-auth wants
+// the same lookup for a route loader, which is handed a web Request
 export const getSessionUserFromRequest = ({ headers }: Request) => sessionUser(headers);
 
 const authenticate: SessionHandler = (req, res, next) => {

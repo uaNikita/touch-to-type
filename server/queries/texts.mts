@@ -1,14 +1,7 @@
-// the catalogue, read-only, and the one question anybody asks of it: give me something to
-// practise on. nobody owns a text, so there is no ownership to scope by and nothing to write,
-// and there is no caret to store either: where the caret
-// sits is the browser's business for as long as the run lasts and nobody's after it.
+// the catalogue, read-only. nobody owns a text and nobody chooses one, so the catalogue never
+// reaches the client: the server knows what has been typed, and answers with one row.
 //
-// the catalogue never reaches the client. it is not browsable and not choosable, so shipping a
-// few dozen rows to pick one from would be a list nobody is allowed to see — the server knows
-// what has been typed and answers with one row.
-//
-// no http route in front of this either: app/routes/practice/next.ts is a resource route that
-// calls it, the way app/routes/statistic's loader calls queries/statistic.mts.
+// no http route in front of it either: app/routes/practice/next.ts calls this from its loader
 
 import {
   and, eq, ne, notExists, sql,
@@ -20,8 +13,7 @@ import { texts, typingSessions } from '../schema.mts';
 import type { CatalogueText } from '../../constants/texts.ts';
 import type { LanguageName } from '../../constants/languages/types.ts';
 
-// only what a run needs. `source` and `language` stay here: nothing on the page names where a
-// text came from, and the language is what the caller asked by
+// only what a run needs: nothing on the page says where a text came from
 export type PracticeText = Pick<CatalogueText, 'id' | 'content'>;
 
 const row = {
@@ -31,23 +23,18 @@ const row = {
 
 export interface PickOptions {
   language: LanguageName;
-  // the text just finished. see below for why this is passed rather than inferred
+  // the text just finished, see `pickText`
   exclude?: number | null;
-  // absent for a visitor without an account: their history lives in their own browser, so
-  // there is nothing here to read it out of and a text may come round again
+  // absent for a visitor without an account: nothing here knows what they have typed, so a text may
+  // come round again
   userId?: string;
 }
 
-// one text to practise on: in the visitor's language, not the one just finished, and — for a
-// signed-in visitor — not one they have already been through.
+// one text in the visitor's language, not the one just finished, and for a signed-in visitor not
+// one they have already been through. with nothing unread left the round starts over.
 //
-// `exclude` is passed rather than left to the NOT EXISTS below, and that is the whole reason it
-// exists as a parameter. the session that records a finished run is saved in the background, at
-// the same moment the next text is asked for, so at that moment the run just finished may not
-// be in `typing_sessions` yet — and the query would hand the same text straight back. naming it
-// is what makes the two halves genuinely parallel instead of parallel-if-the-write-wins.
-//
-// nothing unread left means the round starts over rather than the mode running out of material
+// `exclude` is passed rather than left to the NOT EXISTS below: the finished run is saved in the
+// background, at the same moment the next text is asked for, so its row may not be there yet
 export const pickText = async (
   { language, exclude, userId }: PickOptions,
 ): Promise<PracticeText | undefined> => {
@@ -87,8 +74,7 @@ export const pickText = async (
   return any;
 };
 
-// whether a saved session may point at this row. the foreign key would refuse one that does not
-// exist anyway, but as a 500 — and a bad id is a bad request
+// the foreign key would refuse a bad id anyway, but as a 500 rather than a bad request
 export const textExists = async (id: number) => {
   const [found] = await db.select({ id: texts.id }).from(texts).where(eq(texts.id, id)).limit(1);
 

@@ -1,15 +1,8 @@
-// what a finished lesson is worth. the client sends only what it counted — one entry per
-// letter, how many times it was asked for, how many of those were missed, and how long the
-// timed ones took — and the server answers with the progress that produced, which is what the
-// page then shows.
+// what a finished lesson is worth. the client sends only what it counted, and the server answers
+// with the progress that produced. it does not accept a mastery score or a level: a conclusion the
+// client draws is one the client can invent.
 //
-// it deliberately does not accept a mastery score or a level. those are conclusions, and the
-// whole reason progression lives on this side is that a conclusion the client draws is a
-// conclusion the client can invent. the one other thing it does is start a course over, which
-// asks for no number at all.
-//
-// there is no GET: the progress rides down with the hydration payload, the same way settings
-// do, so a page render never makes a request for it.
+// there is no GET: the progress rides down with the hydration payload
 
 import express from 'express';
 
@@ -24,11 +17,10 @@ import type { LetterTally } from '../../../constants/learn.ts';
 import { LANGUAGE_NAMES } from '../../../constants/languages/types.ts';
 import type { LanguageName } from '../../../constants/languages/types.ts';
 
-// a unit the course teaches, asked for at least once, missed no more often than that, timed no
-// more often than it landed, and each timing no longer than the browser will count one. a body
-// that fails any of it is a bad request rather than something to store and puzzle over later — an
-// unbounded time sank its letter for dozens of lessons, or overflowed the column and answered 500.
-// the timings may be absent, which a drill sends — and so does a tab opened before they existed
+// a unit the course teaches, asked for at least once, missed no more often than that, timed no more
+// often than it landed, and each timing no longer than the browser will count one: an unbounded
+// time would sink its letter for dozens of lessons, or overflow the column. the timings may be
+// absent, which is what a drill sends
 const isTally = (language: LanguageName) => (entry: unknown): entry is LetterTally => {
   const {
     character, typed, mistakes, timed = 0, totalMs = 0,
@@ -49,8 +41,8 @@ const isTally = (language: LanguageName) => (entry: unknown): entry is LetterTal
     && totalMs <= timed * REACH_CEILING_MS;
 };
 
-// a tab opened before there was a course per language sends no language, and the only course
-// there was then is english's. one opened before the exam says nothing about it.
+// a tab opened before there was a course per language sends no language, and the only one then was
+// english's.
 //
 // `exam` says which lesson this was and never that it was passed: that is worked out here
 const save: SessionHandler = (req, res, next) => {
@@ -74,8 +66,7 @@ const save: SessionHandler = (req, res, next) => {
     .catch(next);
 };
 
-// one course back to its start, which the visitor asks for on /settings/courses. it takes nothing
-// but the language, since there is nothing about the result to choose
+// one course back to its start, which the visitor asks for on /settings/courses
 const reset: SessionHandler = (req, res, next) => {
   const { language } = req.params;
 

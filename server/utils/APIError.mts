@@ -12,8 +12,7 @@ class APIError extends Error {
       status,
     } = options;
 
-    // Error's own constructor is what assigns this.message, and it turns an absent
-    // one into '' — which is what the error middleware already tests for
+    // Error's own constructor turns an absent message into '', which is what errors.mts tests for
     super(message);
     this.status = status || 500;
     this.errors = errors;

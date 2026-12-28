@@ -397,10 +397,7 @@ within one text, where a **speed** (which `wpm` will work out from the time and 
 is comparable across all of them; and a first place out of a field of one is not a ranking, so a
 lap should say how many lanes it was won from the way the result screen does.
 
-`end()` also calls `setRace(null)`, because a finished race is not one to be sent back into —
-while the store still said it was, `routes/race/layout.tsx` redirected the visitor back to it
-from anywhere under `/race`, which is what a rematch would have run into. All three ways into a
-race go through `app/routes/race/useQuickStart.ts` — the mode's page asking on arrival, its
+All three ways into a race go through `app/routes/race/useQuickStart.ts` — the mode's page asking on arrival, its
 **Try again** after a refusal, and **Race again** after the flag. A rematch is not a different
 request, and a second copy of the refusal handling is how the two would come to disagree about
 what a refusal looks like.

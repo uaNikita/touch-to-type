@@ -1,9 +1,5 @@
-// the settings row, and the whitelist that guards it.
-//
-// the `pick` list below is the point of this module as much as the queries are: a field is
-// writable because it is named here, so a request body cannot reach a field no settings form
-// owns. the learn mode's level and letter scores are progress rather than settings, and live in
-// server/queries/learn.mts
+// the settings row, and the whitelist that guards it: a field is writable because SETTINGS_KEYS
+// names it, so a request body cannot reach a field no settings form owns
 
 import {
   and, eq, inArray, ne, or,
@@ -19,7 +15,7 @@ import type { KeyboardName } from '../../constants/languages/types.ts';
 
 type Settings = typeof userSettings.$inferSelect;
 
-// what /user/settings may change
+// what PATCH /api/user may change
 export interface SettingsPatch {
   keyboard?: KeyboardName;
   theme?: Theme;
@@ -73,8 +69,8 @@ export const getSettings = async (userId: string): Promise<Settings | undefined>
   return row;
 };
 
-// every column but the key has a default, so this is the row a new account starts with — on the
-// layout given, when the language it was made in says one
+// every column but the key has a default, so this is the row a new account starts with, on the
+// layout given when there is one
 export const createSettings = async (
   userId: string,
   keyboard?: KeyboardName,
@@ -111,10 +107,9 @@ export type SettingsBaseline = {
   [K in keyof SettingsPatch]?: SettingsPatch[K] | NonNullable<SettingsPatch[K]>[];
 };
 
-// the patch, written only if the row still holds what `from` says and the patch would change it —
-// and whether it was. one statement, so nothing can be saved between the check and the write. what
-// carries a browser's settings into an account, which must never overwrite a choice the account
-// has made, nor answer that it took something the row already held
+// writes the patch only if the row still holds what `from` says and the patch would change it, and
+// answers whether it did. one statement, so nothing can be saved between the check and the write: a
+// browser's settings must never overwrite a choice the account has made
 export const updateSettingsFrom = async (
   userId: string,
   from: SettingsBaseline,

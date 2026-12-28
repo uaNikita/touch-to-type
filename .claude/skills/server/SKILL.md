@@ -22,8 +22,8 @@ under it. No app logic in either.
 **`index.mts` also owns the process's lifecycle**, which is the other thing that cannot live on
 vite's side: signal handling, an ordered shutdown, and the two process handlers. The order that
 shutdown runs in, and the deliberate asymmetry between an **unhandled rejection** (logged, not
-fatal — the store's background saves are fire-and-forget) and an **uncaught exception** (exits),
-are commented in the file.
+fatal: one forgotten promise should not take the server down) and an **uncaught exception**
+(exits), are commented in the file.
 
 `server/app.mts` is the express app *and the entry of the ssr build*, so everything a request
 touches is on vite's side of the line: `trust proxy` → **`X-Request-Id`** →

@@ -1,16 +1,13 @@
-// mails ALERT_EMAIL when something breaks, so a broken page is news before a visitor writes in:
-// a request that ends in a server error, and what a visitor's browser reports back
-// (server/reports.mts).
+// mails ALERT_EMAIL when something breaks: a request that ends in a server error, and what a
+// visitor's browser reports back (server/reports.mts).
 //
 // the server half watches the status a response finished with rather than the errors thrown,
-// because a loader's or a render's error never reaches server/errors.mts: react-router answers
-// it with the error boundary at 500 itself, and logs it on its own.
+// because a loader's error never reaches errors.mts: react-router answers with a 500 itself.
 //
-// each problem is mailed once a day, and each of the two sends one mail an hour at most: the
-// first report after a quiet hour goes at once, and whatever comes in during the hour after it
-// waits for the next mail, which carries the first few whole and names the rest — in the order
-// they came. one that was only named is not counted as mailed, so it goes whole the next time it
-// comes. a path goes without its query string, which can carry a token
+// each problem is mailed once a day, and each of the two kinds sends one mail an hour at most: the
+// first report after a quiet hour goes at once, and the rest wait for the next mail, which carries
+// the first few whole and names the others. one that was only named does not count as mailed. a
+// path goes without its query string, which can carry a token
 
 import config from './config.mts';
 import sendMail from './utils/sendMail.mts';
@@ -69,8 +66,8 @@ const mailer = (what: string) => {
       mailed.set(key ?? subject, now);
     }
 
-    // sendMail has written the smtp answer down already, and an alert that cannot be sent has
-    // nowhere left to go
+    // sendMail has logged the smtp answer already, and an alert that cannot be sent has nowhere
+    // left to go
     sendMail({
       from: config.mail.from,
       to: config.monitoring.alertTo,
@@ -86,8 +83,7 @@ const mailer = (what: string) => {
         ...more ? [`  and ${more} more`] : [],
         ...named.length || more ? [''] : [],
 
-        // a time window rather than a grep for the request id: react-router writes a loader's
-        // error down without one
+        // a time window rather than the request id: react-router logs a loader's error without one
         'What the server wrote then:',
         `  docker compose logs app --since ${stamp(since - MINUTE)} --until ${stamp(now + MINUTE)}`,
       ].join('\n'),

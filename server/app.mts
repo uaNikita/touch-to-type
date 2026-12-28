@@ -1,9 +1,7 @@
-// the express application, and the entry point of the ssr build — `rolldownOptions.input` in
-// vite.config.mjs names this file, so `react-router build` emits it as build/server/index.js
-// with the route modules bundled in. index.mts, which node runs itself, mounts what it exports.
-//
-// that split is what keeps one module graph: everything here goes through vite, so a loader can
-// import server/queries/ directly and reach the same connection pool the api routers use.
+// the express application, and the entry point of the ssr build (`rolldownOptions.input` in
+// vite.config.mjs). everything here goes through vite, which keeps one module graph: a loader
+// imports server/queries/ directly and reaches the same connection pool the api routers use.
+// index.mts, which node runs itself, mounts what this exports
 
 import crypto from 'node:crypto';
 
@@ -32,9 +30,8 @@ import {
 
 const allowIndexing = config.allowIndexing;
 
-// closed for good regardless of the switch: personal pages, the forms an account is opened
-// with (nobody searches for a sign-in form), a url that carries a verification token, and the
-// error page itself — in every locale, whose prefix comes first
+// closed whatever the switch says: personal pages, the forms an account is opened with, a url that
+// carries a verification token, and the error page, in every locale
 const prefixes = LOCALES.filter(locale => locale !== DEFAULT_LOCALE).join('|');
 const neverIndexed = new RegExp(
   `^/(?:(?:${prefixes})/)?(settings|statistic|authorization|race/laps|verify|404)(/|$)`,
@@ -46,24 +43,21 @@ const canonicalPath = (path: string) => path
   .replace(/%[\da-f]{2}|[^%]+/gi, part => (part.startsWith('%') ? part : part.toLowerCase()))
   .replace(/(.)\/+$/, '$1');
 
-// a proxy or a client may bring its own, and honouring it is what lets one id span a whole
-// hop chain. anything unreasonable is replaced rather than logged and echoed, since this value
-// ends up in a response header
+// a proxy's or a client's own id is honoured, so that one id spans the whole hop chain. anything
+// unreasonable is replaced, since the value goes out in a response header
 const idFrom = (incoming?: string) => (
   incoming && /^[\w.-]{1,128}$/.test(incoming) ? incoming : crypto.randomUUID()
 );
 
 const app = express();
 
-// anything this will ever be deployed behind terminates tls itself, and without this
-// req.secure and req.protocol report the hop rather than the visitor — which would leave
-// the anonymous id cookie unmarked on an https site. nothing here reads req.ip, which is
-// the other thing the header can lie about
+// whatever this is deployed behind terminates tls, and without this req.secure reports the hop
+// rather than the visitor: the anonymous id cookie would go unmarked on an https site. nothing here
+// reads req.ip, the other thing the header can lie about
 app.set('trust proxy', true);
 
-// first of everything, so that better-auth's own requests carry one too. the id ties the log
-// line an error wrote to the response the visitor actually saw — see server/errors.mts, which
-// puts it in the body of a 500 as well
+// first of everything, so that better-auth's own requests carry one too. it ties the log line an
+// error wrote to the response the visitor saw: errors.mts puts it in the body of a 500 as well
 app.use((req, res, next) => {
   const requestId = idFrom(req.get('X-Request-Id'));
 
@@ -80,13 +74,11 @@ app.use(alertOnServerError);
 // ahead of better-auth and the body parsers, which a probe every few minutes has no use for
 app.get('/health', health);
 
-// **before the body parsers, and that is load-bearing.** better-auth reads the request body
-// itself, and its own documentation is explicit that an express.json() ahead of it leaves the
-// auth client hanging — a silent stall rather than an error, so nothing points at the cause.
-// express 5 needs the wildcard named, hence '*splat' rather than '*'.
+// **ahead of the body parsers, and that is load-bearing.** better-auth reads the body itself, and
+// behind an express.json() the auth client hangs: a silent stall rather than an error. express 5
+// needs the wildcard named, hence '*splat'
 app.all('/api/auth/*splat', toNodeHandler(auth));
 
-// express 5 ships body-parser as express.json/express.urlencoded
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
@@ -102,12 +94,11 @@ const analytics = Boolean(config.analyticsToken);
 // websocket to the page's own host as 'self'
 const socketOrigin = config.publicUrl.replace(/^http/, 'ws');
 
-// what a page may load and run. the nonce is what lets react-router's inline scripts through —
-// the loader data and the module imports it writes into every page — and nothing injected into
-// one, which is the attack the policy is for. styles stay 'unsafe-inline': the server markup
-// carries style attributes (recharts, the slider, the hands over the board), no nonce reaches an
-// attribute, and a style is not a script. the beacon is the one script from elsewhere, and only
-// where /privacy describes it
+// what a page may load and run. the nonce lets react-router's own inline scripts through, the
+// loader data and the module imports, and nothing injected, which is the attack the policy is for.
+// styles stay 'unsafe-inline': the server markup carries style attributes (recharts, the slider,
+// the hands over the board), and no nonce reaches an attribute. the beacon is the one script from
+// elsewhere, and only where /privacy describes it
 const policy = (nonce: string) => [
   'default-src \'self\'',
   `script-src 'self' 'nonce-${nonce}'${analytics ? ' https://static.cloudflareinsights.com' : ''}`,
@@ -121,15 +112,14 @@ const policy = (nonce: string) => [
   'report-uri /api/csp-report',
 ].join('; ');
 
-// the headers every response carries whatever answers it, and the reason each is here rather
-// than left to a `helmet` dependency: there are five of them and each one is a decision.
+// on every response, whatever answers it. by hand rather than through `helmet`: there are five, and
+// each is a decision
 app.use((req, res, next) => {
   // a stylesheet served as text/plain is a stylesheet a browser may decide is a script
   res.set('X-Content-Type-Options', 'nosniff');
 
-  // nothing here belongs in a frame, and the two headers are the same statement to browsers
-  // eight years apart. a typing surface inside somebody else's page is clickjacking with extra
-  // steps: every keystroke goes to a drill the visitor cannot see. the policy below says it too
+  // a typing surface inside somebody else's page is clickjacking: every keystroke goes to a drill
+  // the visitor cannot see. the policy's frame-ancestors says the same to newer browsers
   res.set('X-Frame-Options', 'DENY');
 
   // the built app only: in development vite writes inline scripts and styles of its own, with
@@ -144,12 +134,12 @@ app.use((req, res, next) => {
     res.set('Content-Security-Policy', 'frame-ancestors \'none\'');
   }
 
-  // the path is on no referrer that leaves the origin. /verify carries a token in its query
-  // and the personal pages are personal — an outbound link from either should not name them
+  // /verify carries a token in its query and the personal pages are personal, so a link that leaves
+  // the origin names neither
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
-  // and only over the connection that proves it can be honoured. set on plain http it would be
-  // a promise the deployment may not be able to keep, which is a site nobody can reach
+  // only over a connection that proves it can be honoured. promised on plain http, it can be a site
+  // nobody can reach
   if (req.secure) {
     res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
@@ -157,10 +147,9 @@ app.use((req, res, next) => {
   next();
 });
 
-// robots.txt only asks a crawler not to fetch the page. this asks it not to index it, which
-// is the part that matters when someone else links to it. a 404 needs nothing on top, since a
-// crawler does not index an error response. and a locale the site does not offer yet is closed
-// whole: its pages are still the english ones
+// robots.txt only asks a crawler not to fetch a page; this asks it not to index one that somebody
+// else links to. a locale the site does not offer yet is closed whole, since its pages are still
+// the english ones
 app.use((req, res, next) => {
   if (!allowIndexing || neverIndexed.test(req.path) || !OFFERED.includes(localeOf(req.path))) {
     res.set('X-Robots-Tag', 'noindex, nofollow');
@@ -172,10 +161,9 @@ app.use((req, res, next) => {
 app.use(reports);
 app.use(controllers);
 
-// one address per page. the router matches regardless of case and of a slash at the end, so
-// /Practice and /practice/ each answered 200 with a canonical naming itself — a second copy for
-// a search engine to split the page with. here rather than ahead of the api, which ends in a
-// 404 of its own, so nothing but a page reaches it. a path opening on two slashes is left
+// one address per page: the router matches regardless of case and of a slash at the end, so
+// /Practice and /practice/ would each be a second copy for a search engine. after the api, which
+// ends in a 404 of its own, so nothing but a page reaches it. a path opening on two slashes is left
 // alone: redirected, `//host` would be a link off the site
 app.use((req, res, next) => {
   const path = canonicalPath(req.path);
@@ -191,13 +179,11 @@ app.use((req, res, next) => {
   }
 });
 
-// everything the api did not answer, which is every page — the route modules own the html,
-// /robots.txt and the response status of a url that matches nothing
+// everything the api did not answer, which is every page
 app.all('/{*splat}', createRequestHandler({
   build: () => import('virtual:react-router/server-build'),
 
-  // the express request is the only place the session cookie, the anonymous-state cookie and
-  // the response that mints a new token all exist at once
+  // the only place the cookies and the response that mints a new token exist at once
   getLoadContext: (req, res) => new RouterContextProvider(new Map<RouterContext, unknown>([
     [preloadedState, () => hydrateStore(req, res)],
     [cspNonce, res.locals.cspNonce ?? ''],

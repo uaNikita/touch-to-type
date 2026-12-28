@@ -1,5 +1,5 @@
-// saving the session being typed. there is no GET: the statistic page's loader reads its rows
-// out of queries/statistic.mts directly, the same database round trip without an http one.
+// saves a finished run. there is no GET: the statistic page's loader reads its rows out of
+// queries/statistic.mts directly
 
 import express from 'express';
 
@@ -18,23 +18,19 @@ import type { UserMode } from '../../../constants/defaultState.ts';
 
 const MODES: readonly UserMode[] = ['learn', 'practice', 'race'];
 
-// null and absent both mean "typed on no catalogue text"; anything else has to be a row id, because
-// it lands on a foreign key and a bad one would surface as a 500 rather than a bad request
+// absent means "typed on no catalogue text"; anything else has to be a row id, because it lands on
+// a foreign key and a bad one would surface as a 500 rather than a bad request
 const textIdIsValid = (textId: unknown) => (
   textId === undefined || textId === null || Number.isInteger(textId)
 );
 
-// how many characters one run may report on. a session is a lesson or a passage — a hundred
-// characters or two — so a few hundred distinct ones is already far more than any keyboard has
-// keys. it is a ceiling on what one request can write rather than a rule about typing: the rows
-// go in unbounded otherwise, and `presses.character` is a `text` column with no length of its
-// own, so a client with a session could put anything at all in it as often as it liked
+// a ceiling on what one request can write. no keyboard has this many keys, and `presses.character`
+// has no length of its own, so a client could otherwise put anything at all in it
 const MAX_ROWS = 500;
 
-// one character, and the counts that go with it. a press records the side it landed on, so the
-// other is absent rather than zero — which is why neither is required and both are checked when
-// they are there. `[...character].length` rather than `.length`, so an emoji is one character
-// and a hundred-character string is not one press
+// a press records the side it landed on, so the other is absent rather than zero.
+// `[...character].length` rather than `.length`, so an emoji is one character and a long string is
+// not one press
 const isPress = (entry: unknown) => {
   const { character, hits, typos, totalMs } = (entry ?? {}) as Record<string, unknown>;
 
@@ -49,7 +45,6 @@ const isPress = (entry: unknown) => {
     && count(totalMs);
 };
 
-// what arrived instead of what was asked for. both are characters and the count is a real one
 const isConfusion = (entry: unknown) => {
   const { expected, actual, count } = (entry ?? {}) as Record<string, unknown>;
 
@@ -61,8 +56,8 @@ const isConfusion = (entry: unknown) => {
     && (count as number) > 0;
 };
 
-// and each row once: both inserts upsert on (session, character), and postgres refuses one
-// statement that touches the same row twice — a 500 for what is only a bad request
+// each row once: both inserts upsert on (session, character), and postgres refuses one statement
+// that touches the same row twice, a 500 for what is only a bad request
 const rows = (
   value: unknown,
   ok: (entry: unknown) => boolean,
@@ -79,17 +74,14 @@ const save: SessionHandler = async (req, res, next) => {
     mode, keyboard, start, end, presses, confusions, textId,
   } = req.body ?? {};
 
-  // every entry is checked, not only the arrays holding them, as /api/learn does — this is the
-  // endpoint that writes the most rows of the two
   if (
     !MODES.includes(mode)
-    // the statistic filter offers the layouts that exist, so a session under any other name
-    // is one nobody could ever pick out again
+    // the statistic filter offers the layouts that exist, so a session under any other name is one
+    // nobody could ever pick out again
     || !isKeyboardName(keyboard)
     || !Number.isFinite(start)
     || !Number.isFinite(end)
-    // a run cannot have ended before it began, and /statistic's duration chart subtracts the
-    // two — a negative bar is not something to store and puzzle over later
+    // /statistic's duration chart subtracts the two, and a negative bar is not something to store
     || end < start
     || !rows(presses, isPress, press => press.character)
     || !rows(confusions, isConfusion, ({ expected, actual }) => `${expected}\u0000${actual}`)

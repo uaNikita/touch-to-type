@@ -1,6 +1,5 @@
-// what the two messages say, in each language the interface is written in. the templates are
-// markup with a hole for every sentence, and the html and the plain half read the same words —
-// so a sentence changed here is changed in both, which two copies per language could not promise
+// the templates are markup with a hole for every sentence, and the html and the plain half read the
+// same words from here, so a sentence changed is changed in both
 
 import { site } from '../../constants/site.ts';
 

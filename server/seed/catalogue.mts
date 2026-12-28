@@ -1,20 +1,12 @@
-// the catalogue's contents, and the script that puts them in the database: `npm run db-seed`.
+// the catalogue's contents, and the script that puts them in the database: `npm run db-seed`. a
+// script rather than a migration, which would mean a new one every time a text is added.
 //
-// this is content rather than schema, so it is a script and not a migration — a migration would
-// mean a new one every time a text is added, and drizzle's journal is a poor place to keep
-// prose. it makes the table say what this file says, and nothing more than that: a text already
-// there keeps its row, because `typing_sessions.text_id` points at these ids. so a deploy can run
-// it every time, and an edited text is the old one gone and a new one in its place — the sessions
-// typed on the old one keep their keystrokes and forget which text they were.
+// it makes the table say what this file says, so every deploy can run it. a text already there
+// keeps its row, because `typing_sessions.text_id` points at these ids; an edited text is the old
+// one gone and a new one in its place, and the sessions typed on the old one lose their text.
 //
-// every row here is a sentence somebody might be glad to have read. that is the whole rule the
-// catalogue is written to, and it is a rule about the race as much as about practice: the two
-// modes draw on the same rows, and a race is the one place a visitor is handed a text while
-// somebody else is watching them type it. don't add random words: a drill of that shape is
-// what the learn mode is for, and its words come from a curated list.
-//
-// node runs this file itself, so every relative import names its extension and nothing here
-// goes through an alias.
+// every row is a sentence somebody might be glad to have read, in a race as much as in practice.
+// don't add random words: a drill of that shape is what the learn mode is for
 
 import { pathToFileURL } from 'node:url';
 
@@ -34,14 +26,12 @@ interface Seed {
   language: LanguageName;
 }
 
-// one group per source, and the type is what makes a new source impossible to half-add: adding a
-// value to TEXT_SOURCES without writing anything under it is a typecheck error here rather than
-// a language that quietly has fewer texts than the other one
+// the type makes a new source impossible to half-add: a value in TEXT_SOURCES with nothing written
+// under it is a typecheck error rather than a language with fewer texts than the others
 type Groups = Record<TextSource, string[]>;
 
-// quotes are unattributed on purpose. `source` says what kind of writing a text is, which is all
-// the mode needs, and a wrong name under a right sentence is worse than no name at all.
-// motivational and facts are written for this app, so there is nothing to attribute
+// quotes are unattributed on purpose: a wrong name under a right sentence is worse than no name at
+// all. motivational and facts are written for this app
 const english: Groups = {
   quotes: [
     'A journey of a thousand miles begins with a single step, and the traveller who never sets '
@@ -230,9 +220,8 @@ const english: Groups = {
   ],
 };
 
-// russian is written rather than translated, for the same reason the quotes are unattributed: a
-// sentence carried across a language by hand reads like neither of them. only letters, commas
-// and full stops, which is every punctuation mark both russian layouts actually have a key for
+// written rather than translated: a sentence carried across a language by hand reads like neither
+// of them. only letters, commas and full stops, the marks every russian layout has a key for
 const russian: Groups = {
   quotes: [
     'Дорога в тысячу ли начинается с первого шага, и тот, кто так и не вышел из дома, навсегда '
@@ -422,9 +411,8 @@ const russian: Groups = {
   ],
 };
 
-// german is written rather than translated too, and keeps to the same marks russian does —
-// letters, commas and full stops — though its layout has a key for more. the quotes are
-// proverbs, carried on a sentence further, as russian's are
+// written rather than translated too, and in the same marks as russian. the quotes are proverbs,
+// carried on a sentence further, as russian's are
 const german: Groups = {
   quotes: [
     'Übung macht den Meister. Das Sprichwort verschweigt nur, dass der Meister die meiste Zeit '
@@ -621,8 +609,7 @@ export const catalogue = (): Seed[] => LANGUAGE_NAMES.flatMap(
   ),
 );
 
-// the same bounds as the check constraint on the column. failing here names the offending text;
-// failing in postgres names the constraint and leaves you counting characters by hand
+// the same bounds as the check constraint on the column, which would not name the offending text
 export const validate = (rows: Seed[]) => {
   const bad = rows.filter(
     ({ content }) => content.length < TEXT_MIN_LENGTH || content.length > TEXT_MAX_LENGTH,
@@ -671,8 +658,8 @@ const seed = async () => {
   );
 };
 
-// only when node was pointed at this file. `catalogue` and `validate` are exported above so that
-// a check — or a test — can call them without going anywhere near the database
+// only when node was pointed at this file, so that `catalogue` and `validate` can be imported
+// without going anywhere near the database
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   await seed();
 

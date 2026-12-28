@@ -1,7 +1,6 @@
-// GET /health: whether the site can do its job, for something outside the server to ask every
-// few minutes — .github/workflows/uptime.yml does. a page answering is not enough on its own:
-// an anonymous visitor never touches postgres until /practice, so the home page renders fine
-// over a dead database. 200 when every check passes, 503 with the names of those that failed.
+// GET /health: whether the site can do its job, for something outside the server to ask every few
+// minutes (.github/workflows/uptime.yml). a page answering is not enough on its own: the home page
+// renders fine over a dead database. 200, or 503 with the names of the checks that failed
 
 import { readdir, stat, statfs } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -16,8 +15,7 @@ import type { RequestHandler } from 'express';
 
 const HOUR = 60 * 60 * 1000;
 
-// a query that has not answered by then is as good as down, and the checker's own timeout is
-// longer than this, so it hears a 503 rather than nothing
+// the checker's own timeout is longer than this, so it hears a 503 rather than nothing
 const DATABASE_MS = 3000;
 
 // postgres stops writing when the disk is full, so this goes off with a tenth of it still free
@@ -43,8 +41,8 @@ const database = async () => {
   }
 };
 
-// the root of the app's own filesystem, which in a container is the disk docker keeps
-// everything on — the database's volume and the dumps included
+// the root of the app's own filesystem, which in a container is the disk docker keeps everything
+// on, the database's volume and the dumps included
 const disk = async () => {
   const { bavail, blocks } = await statfs('/');
 

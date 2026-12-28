@@ -1,12 +1,9 @@
-// GET /api/user is what the store hydrates from, and PATCH /api/user is the settings form.
-// POST /api/user/carry goes the other way from GET: what a browser kept before its visitor had an
-// account, taken into the account.
+// GET /api/user is what the store hydrates from, PATCH is the settings form, and POST /carry takes
+// what a browser kept before its visitor had an account.
 //
-// the payload is shaped like the store's slices rather than like the tables, so the client can
-// hand each branch straight to its set<Slice>State with no reshaping in between.
-//
-// it carries neither the statistic nor the texts: the statistic page's loader sums its own rows,
-// and the catalogue belongs to nobody, so a route loader reads it out of queries/texts.mts.
+// the payload is shaped like the store's slices rather than like the tables, so the client can hand
+// each branch straight over. the statistic and the texts are not in it: route loaders read those
+// out of queries/
 
 import express from 'express';
 import * as _ from 'lodash-es';
@@ -44,8 +41,7 @@ import type { Run } from '../../../constants/metrics.ts';
 
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 
-// a row exists for every account from signup on, but an account that predates the settings
-// table — or one whose row was never written — should hydrate rather than 500
+// signup writes the row, but an account older than the table should hydrate rather than 500
 const settingsFor = async (userId: string) => (
   await getSettings(userId) ?? await createSettings(userId)
 );
@@ -61,17 +57,15 @@ const payload = (
     email: authUser.email,
     name: authUser.name,
     bio: authUser.bio ?? null,
-    // a column with no constraint behind it, so an id the table has since dropped is read as
-    // no picture rather than handed to the header to draw a broken image
+    // the column has no constraint, so an id the table has since dropped is read as no picture
+    // rather than drawn as a broken image
     avatar: isAvatar(authUser.avatar) ? authUser.avatar : null,
     keyboard: settings.keyboard,
     theme: settings.theme,
     lightPalette: settings.lightPalette,
     darkPalette: settings.darkPalette,
     speedUnit: settings.speedUnit,
-    // the columns are flat and the store is not, so the two nested branches are built back up
-    // here. it is the one place that mapping is written down in this direction — `patch` below
-    // is the other way round
+    // the columns are flat and the store is not. `flatten` below is the way back
     line: {
       font: settings.lineFont,
       size: settings.lineSize,
@@ -101,13 +95,9 @@ const payload = (
   history,
 });
 
-// exported because the ssr render needs exactly this and has no request to make it with:
-// server/hydrateStore.mts calls it straight after reading the session.
-//
-// the learn progress rides down with the settings rather than being asked for separately: the
-// page draws the level and every letter's score above the lesson, so a render that did not
-// have it would draw an empty curriculum and then jump. the last runs of each mode ride along
-// for the same reason: the arrows beside the figures are read from them
+// exported for the ssr render, which has no request to make it with (server/hydrateStore.mts). the
+// progress and the last runs ride along because the page draws both: a render without them would
+// draw an empty course and then jump
 export const hydrationPayload = async (authUser: SessionUser) => {
   const [settings, learn, learnRuns, practiceRuns] = await Promise.all([
     settingsFor(authUser.id),
@@ -132,10 +122,8 @@ const RANGES = {
   keypadVolume: [VOLUME_MIN, VOLUME_MAX],
 } as const satisfies Partial<Record<keyof SettingsPatch, readonly [number, number]>>;
 
-// whether one column could hold this value — what `patch` refuses a request over, and what
-// `carry` leaves a setting behind over. absent means "not being changed", so it always fits.
-//
-// a column in neither list and not the layout is a switch
+// whether one column could hold this value. absent means "not being changed", so it always fits,
+// and a column in none of the lists is a switch
 const fits = (field: string, value: unknown) => {
   if (value === undefined) {
     return true;
@@ -169,9 +157,8 @@ type SettingsBody = Partial<Pick<UserState, Chosen>> & {
   keypad?: Partial<KeypadSettings>;
 };
 
-// the domain shape — nested metronome and all — flattened to the columns. it is the one place that
-// mapping is written down in this direction; `payload` above is the other way round. reading only
-// these paths is the first of the two whitelists; queries/settings picks again over the column
+// the store's shape flattened to the columns; `payload` above is the other way round. reading only
+// these paths is the first of two whitelists, and queries/settings picks again over the column
 // names
 const flatten = ({
   keyboard, theme, lightPalette, darkPalette, speedUnit, metronome, line, keypad,
@@ -201,24 +188,16 @@ const flatten = ({
   keypadVolume: keypad?.volume,
 });
 
-// what a row holds while its account has chosen nothing: the columns' own defaults are these same
-// values (server/schema.mts), but for the layout, which is the one the language the account was
-// made in opens on (server/auth.mts) — and so may be any of them. an account that has chosen one
-// of those layouts and nothing else is therefore one a browser's copy can still settle, as an
-// account that had chosen the english one was before there was more than one
+// what a row holds while its account has chosen nothing: the columns' own defaults, but for the
+// layout, which is the one of the language the account was made in (server/auth.mts) and so may be
+// any of these
 const UNTOUCHED: SettingsBaseline = {
   ...flatten(defaults.user),
   keyboard: Object.values(DEFAULT_KEYBOARD),
 };
 
-// the form sends the domain shape, so the flattening to columns happens here.
-//
-// **and the values are checked as well as the keys.** every one of these is a union in
-// constants/defaultState and a class in a stylesheet, so the database refuses anything else —
-// but a constraint violation reaches the browser as a 500 with the generic message, which is
-// the wrong answer to a request that was simply wrong. the layout matters most of them:
-// `getKeysFromKeyboard` resolves it during the render, so a value no layout answers for would be
-// every page for that account
+// **the values are checked as well as the keys.** the database refuses a bad one too, but as a 500
+// with the generic message, which is the wrong answer to a request that was simply wrong
 const patch: SessionHandler = (req, res, next) => {
   const settings = flatten(req.body ?? {});
 
@@ -238,21 +217,18 @@ const patch: SessionHandler = (req, res, next) => {
     .catch(next);
 };
 
-// what a browser kept before its visitor had an account — the decoded anonymous state, settings
-// and every course — taken into the account, but only into what the account has not made its own
-// yet: a course it has no row for, and settings still as the account started (`UNTOUCHED`). the
-// browser offers it on every signed-in page that finds a copy (`carryOver` in store/bootstrap.ts),
-// so taking it twice has to take nothing, and an account that has been used is never overwritten
-// by whatever a browser it signs into happened to keep. answers with whether anything was taken.
+// takes what a browser kept into the account, but only where the account has not made its own yet:
+// a course it has no row for, and settings still as it started (`UNTOUCHED`). the browser offers it
+// on every signed-in page that finds a copy (`carryOver` in store/bootstrap.ts), so taking it twice
+// has to take nothing. answers with whether anything was taken.
 //
-// the level comes from the browser here, which POST /api/learn never accepts. but an anonymous
-// visitor's progress is worked out in the browser and nowhere else, so the copy was theirs either
-// way, and the most a forged one buys is a level its owner did not earn, in a course only they
-// see. it is checked all the same (`keptCourse`), since every later lesson is folded into it.
+// the level comes from the browser here, which POST /api/learn never accepts. an anonymous
+// visitor's progress was the browser's either way, and the most a forged one buys is a level its
+// owner did not earn, in a course only they see. `keptCourse` checks it all the same, since every
+// later lesson is folded into it.
 //
-// a part that does not pass is left behind rather than refusing the rest: the copy can be older
-// than the rules it is read under, and a palette since retired should not cost anybody their
-// letters
+// a part that does not pass is left behind rather than refusing the rest: a palette since retired
+// should not cost anybody their letters
 const carry: SessionHandler = (req, res, next) => {
   const { user, learn } = req.body ?? {};
   const kept = learn?.progress ?? {};
@@ -267,8 +243,8 @@ const carry: SessionHandler = (req, res, next) => {
     }
   });
 
-  // whether anything is taken is the row's to say rather than a comparison with the defaults here:
-  // an account made on /ru starts on the russian layout, and an english one in the copy is a change
+  // whether anything is taken is the row's to say, not a comparison with the defaults: an account
+  // made on /ru starts on the russian layout, and an english one in the copy is a change
   const settings = _.pickBy(
     flatten(_.isPlainObject(user) ? user : {}),
     (value, field) => value !== undefined && fits(field, value),
