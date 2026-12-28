@@ -4,8 +4,8 @@ import type { Finger, Hand, Key, KeyType, Row } from './types';
 // each key types. the board on screen, the hands and the home keys all find their places by
 // position, which is what keeps that true
 
-// the finger on each key, row by row from the left: p r m i for pinky, ring, middle and index,
-// upper case for the left hand
+// the finger on each key that types something, row by row from the left: p r m i for pinky, ring,
+// middle and index, upper case for the left hand
 const FINGERS = ['PPRMIIiimrppp', 'PRMIIiimrpppp', 'PRMIIiimrpp', 'PRMIIiimrp'];
 
 const FINGER_NAMES: Record<string, Finger> = {

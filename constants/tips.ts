@@ -18,9 +18,9 @@ import russianQuotes from './quotes/ru';
 // the same in every language
 type AdviceId = keyof typeof en.advice.items;
 
-// advice that /guide backs with a study carries the section that does, and the page draws
-// a link to it. advice a study contradicts is left out: sleep "locking in" a skill,
-// slowing down to break a plateau
+// advice that /guide backs with a study carries the section that does, and the page draws a link to
+// it. advice a study contradicts is rewritten rather than linked, so nothing here says that sleep
+// "locks in" a skill or that slowing down breaks a plateau
 export interface Advice {
   id: AdviceId;
   why?: GuideSection;

@@ -5,8 +5,8 @@
 // attribute that disagreed would be a cookie silently shadowing itself. the race socket reaches
 // this file from node's side, so nothing here may use an alias or read the dom at import time
 
-// who the visitor is: hex the server mints, which a race calls a spectator without an account by.
-// not a credential, since anyone can write their own
+// who the visitor is: the only thing a race has to call a spectator without an account by. not a
+// credential, since anyone can write their own
 export const ANONYMOUS_ID = 'tt_anonymous_id';
 
 // the server mints one on a first visit and the browser on a sign-out, so it is written with the
@@ -16,7 +16,8 @@ export const newAnonymousId = () => Array.from(
   byte => byte.toString(16).padStart(2, '0'),
 ).join('');
 
-// their settings and their learn progress, compressed
+// what they have done: their settings and the level of each course, compressed. the letter scores
+// are in local storage (utils/anonymousState.ts)
 export const ANONYMOUS_STATE = 'tt_anonymous_state';
 
 // a session cookie would throw away a guest's settings and every level they had earned

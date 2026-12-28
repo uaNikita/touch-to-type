@@ -108,8 +108,8 @@ const isLetter = (letter: unknown) => {
       || reach.every(value => typeof value === 'number' && Number.isFinite(value) && value >= 0));
 };
 
-// two that the types alone do not catch, and both would be a 500: a layout nobody ships is resolved
-// during the render, and a letter is read field by field above every lesson
+// two that the types alone do not catch: a layout nobody ships, and a letter
+// missing a field the page reads
 const sane = (state: TempState): TempState => {
   const user = state.user as TempState | undefined;
 

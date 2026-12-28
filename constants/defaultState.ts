@@ -109,9 +109,8 @@ export type SpeedUnit = typeof SETTING_VALUES.speedUnit[number];
 // how the typing line is drawn, and only the line: it is the one thing on the page the visitor
 // reads for minutes at a time.
 //
-// `whitespace` says whether the marks show, and the mark is kept beside it rather than folded
-// into a three-value setting, so that the toggle in the typing bar can put a chosen bar back
-// rather than a default bullet
+// `whitespace` says whether the marks show, and the mark is kept beside it rather than folded into
+// a three-value setting, so that switching them back on brings back the mark that was chosen
 export interface LineSettings {
   // Inter, and Source Serif 4 beside Source Code Pro, which share a designer and a skeleton. the
   // stack behind each is in _tokens.scss

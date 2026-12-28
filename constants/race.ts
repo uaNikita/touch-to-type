@@ -84,8 +84,8 @@ export const rank = <T extends Standing>(racers: readonly T[]): T[] => (
 // on different layouts could otherwise never be put in one room, and at this much traffic each
 // would race alone while the other was on the site.
 //
-// english, because the catalogue is fullest in it. a visitor on another layout is told to switch on
-// the page itself (`LanguageNote`) rather than handed a text their keys cannot type.
+// it costs a visitor on another layout the trouble of switching, and the page says so
+// (`LanguageNote`) rather than handing them a text their keys cannot type.
 //
 // a race still carries a language and `findOpen` still matches on one, so the day there are enough
 // people for two rooms this is the one line that goes
