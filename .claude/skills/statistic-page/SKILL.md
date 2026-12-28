@@ -9,13 +9,12 @@ The token set the colours come from is the `styling` skill; what a session row i
 written is the `typing-loop` skill; the rest is `CLAUDE.md`'s. What follows is only this page.
 When a rule here and that file disagree, say so rather than guessing — one of the two is stale.
 
-**Charts** are Recharts, in `app/routes/statistic/index.tsx` and nowhere else. Four charts;
-three of them share one session row each, since they all plot the same x axis. **Over sessions
-it is lines** (accuracy, speed per mode) — a trend is the question there. **Over categories it
-is bars**: the characters chart stacks hits and typos, so a bar is every press of a character
-and its red top the share missed; duration stays bars, being an amount per session. **A chart
-takes its data as a prop** — don't reach for a library driven imperatively out of an effect: refs, a
-constructor on mount, an update on every filter change, and instances that leak without a cleanup.
+**Charts** are Recharts, in `app/routes/statistic/index.tsx` and nowhere else. Four charts; three of
+them share one session row each, since they all plot the same x axis. **Over sessions it is lines**
+(accuracy, speed per mode) — a trend is the question there. **Over categories it is bars**: the
+characters chart stacks hits and typos, so a bar is every press of a character and its red top the
+share missed; duration stays bars, being an amount per session. **A chart takes its data as a prop**
+— don't reach for a library driven imperatively out of an effect.
 
 **Over the filter is the practice calendar, and it is the one thing on the page the filter does
 not touch** — the last `CALENDAR_WEEKS` (12) weeks of everything, a square a day shaded by the
@@ -85,15 +84,13 @@ they are both there so a test can hold them to each other rather than trusting t
 or a slow response is drawn against a newer axis. A loader has no such race, which is why there
 is no `GET /api/statistic` — `POST` stays.
 
-- **Colours are tokens in `_tokens.scss` like every other colour**, and `useChartColours`
-  (beside the page) is what fetches them — Recharts takes a colour as a *prop*, so something
-  has to. They were written out in the component for exactly that reason and stayed light-theme
-  values on a dark page: `GRID` was `#e6e6e6`, a bright hairline on `--tt-bg: #1a1918`. The
-  hook is a `useSyncExternalStore` over a `MutationObserver` on `<html>`'s `data-theme` and over
-  the system's own light-or-dark setting, which the `system` theme follows — that is what makes
-  it a subscription rather than an effect that writes state — and what keeps it
-  from depending on `ThemeSync` having run first. The stylesheet also keeps the height, which
-  `ResponsiveContainer` needs from its parent or it measures zero and draws nothing.
+- **Colours are tokens in `_tokens.scss` like every other colour**, and `useChartColours` (beside
+  the page) is what fetches them — Recharts takes a colour as a *prop*, and a literal in the
+  component can only be right in one of the two themes. The hook is a `useSyncExternalStore` over a
+  `MutationObserver` on `<html>`'s theme and palette attributes and over the system's own
+  light-or-dark setting, which the `system` theme follows, so it does not depend on `ThemeSync`
+  having run first. The stylesheet also keeps the height, which `ResponsiveContainer` needs from its
+  parent or it measures zero and draws nothing.
 - **The fills are the site's own inks**: ok's
   green and error's red for hits/typos, next's blue, the gold and a magenta for the modes. The
   check is simulated protanopia, deuteranopia and tritanopia (Machado 2009, full severity) with
@@ -106,9 +103,8 @@ is no `GET /api/statistic` — `POST` stays.
   lightness spread, and the dark set flips it (hits and race go lighter than their partners):
   ΔE 14.4 for hits/typos and 14.2 for the three modes, every fill between 3:1 and 9:1 against
   the dark ground.
-- **Bars are thin and square**, at most `BAR_WIDTH` (10px) — the way chartist drew them. A wide
-  block of the same fill reads much louder; a cap rather than a fixed width lets a crowded axis
-  narrow them.
+- **Bars are thin and square**, at most `BAR_WIDTH` (10px): a wide block of the same fill reads much
+  louder, and a cap rather than a fixed width lets a crowded axis narrow them.
 - **The speed chart draws one series per mode**, which is why `SessionRow` carries
   `speed_<mode>` keys rather than a flat `speed` — recharts leaves a gap for an absent key, where
   a zero would claim the visitor typed that mode and scored nothing. `connectNulls` then joins
@@ -122,8 +118,6 @@ is no `GET /api/statistic` — `POST` stays.
   `_tokens.scss`, along with what goes wrong if the lightness spread is lost. Green and red are absent because they already mean hits and
   typos above. Re-run the check before changing any of the three; do not reason about it by eye.
 - Charts with one series deliberately have **no** legend: the heading names the series. The speed
-  chart has one now, because three fills cannot introduce themselves.
-- SSR renders the container and no marks, since there is nothing to measure server-side.
-  A chart is therefore never part of the server markup, so don't rely on one being there —
-  even now that a signed-in visitor's rows are in hand before the render starts.
-
+  chart has one, because three fills cannot introduce themselves.
+- SSR renders the container and no marks, since there is nothing to measure server-side, so don't
+  rely on a chart being in the server markup.
