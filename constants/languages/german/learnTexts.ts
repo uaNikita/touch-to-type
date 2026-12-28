@@ -1,7 +1,6 @@
-// the learn mode's connected prose, in the order its marks open — english/learnTexts.ts says what a
-// passage is and what an exam has to carry. the comma opens before the full stop, as in russian, so
-// the first group may use both. no dash, no quotation marks and no exclamation mark: german sets
-// all three often, none is a key the course teaches, so these are worded to do without. ß is
+// the learn mode's connected prose, in the order its marks open: see english/learnTexts.ts. the
+// comma opens before the full stop, so the first group may use both. no dash, no quotation marks
+// and no exclamation mark: the course teaches none of them, so these are worded to do without. ß is
 // written as germany writes it, not as switzerland does
 export const passages = [
   'Der Wasserkocher klickt, dann wird es still im Haus. Zehn Minuten lang braucht niemand etwas von dir.',

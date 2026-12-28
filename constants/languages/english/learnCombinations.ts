@@ -1,11 +1,9 @@
-// the joins english leans on hardest: the fifty commonest two-letter and the fifty commonest
-// three-letter runs inside words, most frequent first. counted by Peter Norvig over the Google
-// Books corpus — "English Letter Frequency Counts: Mayzner Revisited", norvig.com/mayzner.html.
-// th alone is about one join in twenty-eight.
+// the fifty commonest two-letter and the fifty commonest three-letter runs inside english words,
+// most frequent first, counted by Peter Norvig over the Google Books corpus: "English Letter
+// Frequency Counts: Mayzner Revisited", norvig.com/mayzner.html.
 //
-// the learn mode's combination lessons are drawn from these, filtered to the letters a level has
-// unlocked. the word list cannot stand in for them: it carries no counts, so `the` would weigh
-// no more there than `xt`
+// the learn mode's combination lessons are drawn from these. the word list cannot stand in for
+// them: it carries no counts, so `the` would weigh no more there than `xt`
 export default [
   'th', 'he', 'in', 'er', 'an', 're', 'on', 'at', 'en', 'nd',
   'ti', 'es', 'or', 'te', 'of', 'ed', 'is', 'it', 'al', 'ar',

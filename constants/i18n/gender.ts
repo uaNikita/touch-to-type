@@ -3,10 +3,9 @@ import type { Locale } from 'utils/locale';
 
 export type Gender = 'male' | 'female' | 'neuter';
 
-// a racer's animal by its grammatical gender, in the languages whose adjectives agree with it —
-// Быстрая выдра, Быстрый барсук, Быстрое окапи. the adjective's forms are context keys in that
-// language's message file (`swift_female`, `swift_neuter`) beside the masculine base, and this is
-// which of them a name reads. english has no entry, and neither will any language like it
+// a racer's animal by its grammatical gender, in the languages whose adjectives agree with it:
+// Быстрая выдра, Быстрый барсук, Быстрое окапи. the adjective's forms are context keys in the
+// message file (`swift_female`, `swift_neuter`) beside the masculine base
 export const ANIMAL_GENDER: Partial<Record<Locale, Record<Animal, Gender>>> = {
   ru: {
     otter: 'female', // выдра

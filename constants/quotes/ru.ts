@@ -1,11 +1,11 @@
 import type { Quote } from '../tips';
 
-// the english list in its order, each line in the form a russian reader knows it where there is
-// one (Спеши медленно, Капля долбит камень, Бороться и искать…) and translated faithfully where
-// there is not. Tolstoy is the one original here. six english lines are not: four of
-// Shakespeare's, whose russian verse could not be checked line by line, Carroll's pun on lessons
-// and lessening, which does not survive translation, and Carlyle's fragment, which only reads
-// once it is rewritten
+// the english list in its order, each line in the form a russian reader knows it where there is one
+// and translated faithfully where there is not. Tolstoy is the one original here.
+//
+// six english lines are left out: four of Shakespeare's, whose russian verse could not be
+// checked line by line, Carroll's pun on lessons and lessening, and Carlyle's fragment, which
+// only reads once it is rewritten
 export default [
   {
     text: 'Тому, чему надо научиться, чтобы это делать, мы учимся, делая это.',

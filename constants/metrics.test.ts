@@ -1,10 +1,9 @@
-// what a run of typing is reported as, which two modes read out and which therefore has to mean
-// the same thing in both. the arithmetic is small; what is pinned here is the editorial position
-// inside it — that a fast run full of typos is worth less than a careful slow one.
+// what a run of typing is reported as, which has to mean the same thing in both modes that read it
+// out. what is pinned is the editorial position inside the arithmetic: a fast run full of typos is
+// worth less than a careful slow one.
 //
-// and the accuracy inside it separately, because the race reaches it by a second road: a lane
-// knows the characters it got through and the typos that were reported, where a run counts the
-// keystrokes. the two must not be able to arrive at different numbers.
+// the accuracy is pinned separately, because the race reaches it by a second road: a lane knows the
+// characters it got through and the typos that were reported, where a run counts the keystrokes
 
 import { describe, expect, it } from 'vitest';
 
@@ -16,7 +15,7 @@ describe('run metrics', () => {
   const MINUTE = 60_000;
 
   it('measures speed in five-character words', () => {
-    // 201 keys in a minute: the first started the clock, and the other 200 are 40 words
+    // the first key started the clock, and the other 200 are 40 words
     expect(metricsOf({ typed: 201, mistakes: 0, ms: MINUTE }).wpm).toBe(40);
     expect(metricsOf({ typed: 101, mistakes: 0, ms: MINUTE / 2 }).wpm).toBe(40);
   });
@@ -33,8 +32,7 @@ describe('run metrics', () => {
   });
 
   it('leaves a typo out of the speed but not out of the accuracy', () => {
-    // 200 keystrokes in the minute, 20 of them wrong: 180 landed, the first of which started
-    // the clock, so 35.8 words rather than 39.8
+    // 180 landed, the first of which started the clock
     const run = metricsOf({ typed: 200, mistakes: 20, ms: MINUTE });
 
     expect(run.wpm).toBeCloseTo(35.8, 10);
@@ -45,10 +43,8 @@ describe('run metrics', () => {
     const clean = metricsOf({ typed: 200, mistakes: 0, ms: MINUTE });
     const sloppy = metricsOf({ typed: 200, mistakes: 20, ms: MINUTE });
 
-    // accuracy reaches the score three times over — through the words, through the speed and
-    // once explicitly — so the same keystrokes at 90% are worth 0.9³ of them at 100%. this is
-    // the number `scoreOf` used to get from an explicit cube, and the point of pinning it is
-    // that the two spellings are not obviously the same one
+    // accuracy reaches the score three times over: through the words, through the speed and once
+    // explicitly. so the same keystrokes at 90% are worth 0.9³ of them at 100%
     expect(sloppy.score / clean.score).toBeCloseTo(0.729, 3);
   });
 
@@ -59,18 +55,16 @@ describe('run metrics', () => {
     expect(fast.wpm, 'ahead on the clock').toBeGreaterThan(careful.wpm);
     expect(fast.accuracy).toBe(90);
 
-    // same characters, and the careful run is slower — but it scores higher, which is the
-    // editorial position of the number
+    // the careful run is slower, but it scores higher
     expect(careful.score).toBeGreaterThan(fast.score);
   });
 
-  // the race reads this one directly: a lane knows the characters it got through and the
-  // typos it reported, and neither of those is the gross keystroke count a run is measured by
+  // the race reads this one directly, off the characters it got through and the typos it reported
   it('reads accuracy off the characters that landed and the ones that did not', () => {
     expect(accuracyOf(180, 20)).toBe(90);
     expect(accuracyOf(200, 0)).toBe(100);
 
-    // and the same two figures a run would hand it, so the two modes cannot drift apart
+    // the same two figures a run would hand it, so the two cannot drift apart
     expect(accuracyOf(180, 20)).toBe(metricsOf({ typed: 200, mistakes: 20, ms: 60_000 }).accuracy);
 
     // nothing typed and nothing wrong: nothing to charge against
@@ -90,7 +84,7 @@ describe('run metrics', () => {
   });
 });
 
-// the arrow beside a figure: the latest runs against as many before them, never one against one
+// the latest runs against as many before them, never one against one
 describe('trend', () => {
   const MINUTE = 60_000;
   const run = (typed: number, mistakes: number, ms = MINUTE) => metricsOf({ typed, mistakes, ms });
@@ -116,8 +110,8 @@ describe('trend', () => {
   it('pools a stretch rather than averaging its runs', () => {
     // 300 timed keys over a minute and a half: 40 words a minute
     const before = [run(101, 0, MINUTE / 2), run(101, 0, MINUTE / 2), run(101, 0, MINUTE / 2)];
-    // a short run at 40 and two long ones at 20. run by run that averages 26.7; pooled it is
-    // 450 timed keys over 4.25 minutes, 21.2 — the long runs are most of the typing
+    // a short run at 40 and two long ones at 20. run by run that averages 26.7; pooled it is 450
+    // timed keys over 4.25 minutes, 21.2: the long runs are most of the typing
     const latest = [run(51, 0, MINUTE / 4), run(201, 0, MINUTE * 2), run(201, 0, MINUTE * 2)];
 
     expect(trendOf([...before, ...latest])?.wpm).toBeCloseTo(450 / 5 / 4.25 - 40, 10);

@@ -1,8 +1,7 @@
 // the learn mode's connected prose, in the order its marks open. a passage is one thought in a
-// line or two, and a lesson near the end of the course is a few of them. which ones depends on
-// what is open, so the first group has nothing but capitals and full stops, and each group after
-// it adds a mark, more than once to a passage where the sentence can carry it. the facts are
-// facts: look one up before adding it.
+// line or two, and a lesson near the end of the course is a few of them. the first group has
+// nothing but capitals and full stops, and each group after it adds a mark. the facts are facts:
+// look one up before adding it.
 //
 // nothing here may use a character the course does not teach: no digits, no quotation marks, no
 // dash, no curly apostrophe
@@ -66,7 +65,7 @@ export const passages = [
 ];
 
 // what the exam is typed from, one whole text at a time. each carries every letter and mark of the
-// course, or a visitor could pass without once reaching for a j, and fills the exam's five lines —
+// course, or a visitor could pass without once reaching for a j, and fills the exam's five lines.
 // store/index.test.ts holds them to both
 export const exams = [
   'Nobody remembers the exact day it happened. One week you were hunting for every key, and the next your hands just knew the way. It\'s quiet, this kind of progress. It hides in half-finished lessons and lazy evenings, and then it is simply there. Who would have guessed it on the first morning?',

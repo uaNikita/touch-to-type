@@ -1,15 +1,13 @@
-// the pictures an account can wear instead of the first letter of its name, by theme, in the
-// order the picker draws them. each is one of Microsoft's Fluent Emoji (MIT), its flat style,
-// and the value beside an id is that emoji's own name — which is what `npm run avatars`
-// (scripts/avatars.mts) fetches it by, and the only thing the name is read for.
+// the pictures an account can wear instead of the first letter of its name, by theme, in the order
+// the picker draws them. each is one of Microsoft's Fluent Emoji (MIT), and the value beside an id
+// is that emoji's own name, which `npm run avatars` fetches it by.
 //
-// they keep their own colours whatever the theme, so none may be drawn in black: the chess
-// pawn and the ninja were, and on the dark ground they were a pair of eyes and nothing
+// they keep their own colours whatever the theme, so none may be drawn in black: on the dark ground
+// that is a pair of eyes and nothing.
 //
-// the files are public/avatars/<id>.svg, fetched by a root-relative path and never imported, so
-// the header carries one small picture rather than a chunk holding every one of them. an id is
-// what `user.avatar` stores: renaming one strands every account wearing it on its letter
-// again, and `constants/avatars.test.ts` checks the table and the folder say the same thing
+// an id is what `user.avatar` stores, so renaming one strands every account wearing it
+// on its letter again. constants/avatars.test.ts checks that this table and
+// public/avatars/ say the same thing
 export const AVATARS = {
   faces: {
     joy: 'Face with tears of joy',

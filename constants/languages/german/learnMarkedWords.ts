@@ -1,13 +1,12 @@
-// the learn mode's german words that carry a mark, which learnWords.json leaves out because it is
-// lowercase letters only. two kinds, and both wait for their mark's level:
+// the german words that carry a mark, which learnWords.json leaves out because it is lowercase
+// letters only. both kinds wait for their mark's level.
 //
-// the nouns. german writes every one with a capital, and a noun typed in lowercase is a word
-// spelled wrong, so they are kept here until ⇧ opens rather than drilled wrong for twenty-six
-// levels. it makes the early lessons verbs, adjectives and the little words, which german has
-// plenty of. by then every letter is open, so the nouns are free to use any of them.
+// the nouns: german writes every one with a capital, so they wait for ⇧ rather than
+// being drilled misspelt for twenty-six levels. every letter is open by then, so they
+// are free to use any of them.
 //
-// the words with a hyphen inside, as in russian: the ones people actually write with one —
-// a letter before a noun, the compounds of two names, a few borrowed from english, and x-mal
+// the words with a hyphen inside, the ones people actually write with one: a letter before a noun,
+// the compounds of two names, a few borrowed from english, and x-mal
 export default [
   'Haus', 'Häuser', 'Zeit', 'Zeiten', 'Tag', 'Tage', 'Jahr', 'Jahre', 'Mensch', 'Menschen',
   'Leute', 'Kind', 'Kinder', 'Frau', 'Frauen', 'Mann', 'Männer', 'Freund', 'Freunde', 'Freundin',

@@ -5,8 +5,8 @@ import learnMarkedWords from './learnMarkedWords';
 import { exams, passages } from './learnTexts';
 import learnWords from './learnWords.json';
 
-// no learnCombinations, as in russian: the combination lessons fall back on the runs the word
-// list carries most often (utils/generateLearnLesson.ts)
+// no learnCombinations, as in russian: the lessons fall back on the runs the
+// word list carries most often
 export default {
   keyboards: [
     {

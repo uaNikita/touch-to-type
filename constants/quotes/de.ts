@@ -1,14 +1,15 @@
 import type { Quote } from '../tips';
 
-// the english list in its order. three lines are german already: Goethe twice, and Bach as Forkel
-// heard him. most of the rest are a published translation, checked against its text and put in
-// today's spelling — Schlegel-Tieck's Shakespeare, Richard Wilhelm's Laotse, Konfuzius, Zhuangzi
-// and Menzius, Kirchmann's and Stahr's Aristoteles, Schulthess's Epiktet, Schneider's Mark Aurel,
-// Schleiermacher's Platon, Voss's Hesiod, Apelt's Diogenes Laertios, Zimmermann's Alice — or the
-// german proverb a latin line is known by (Eile mit Weile, Steter Tropfen höhlt den Stein). where
-// no german form could be checked, the line is translated faithfully. three english lines are not
-// here: Troilus, whose german verse says something else, and, as in the russian list, Carroll's
-// pun on lessons and Carlyle's fragment
+// the english list in its order. three lines are german already: Goethe twice, and Bach as
+// Forkel heard him. most of the rest are a published translation, checked against its text and
+// put in today's spelling: Schlegel-Tieck's Shakespeare, Richard Wilhelm's Laotse, Konfuzius,
+// Zhuangzi and Menzius, Kirchmann's and Stahr's Aristoteles, Schulthess's Epiktet, Schneider's
+// Mark Aurel, Schleiermacher's Platon, Voss's Hesiod, Apelt's Diogenes Laertios, Zimmermann's
+// Alice, or the german proverb a latin line is known by. where no german form could be checked,
+// the line is translated faithfully.
+//
+// three english lines are left out: Troilus, whose german verse says something else, and, as in the
+// russian list, Carroll's pun on lessons and Carlyle's fragment
 export default [
   {
     text: 'Was man tun soll, wenn man es gelernt hat, das lernt man durch Tun.',

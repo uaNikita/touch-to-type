@@ -1,11 +1,8 @@
-// the progression rules, which the browser and the server both run — and the reason this
-// module is pure is so that "they agree" is something a test can hold them to rather than
-// something two implementations promise each other.
+// the progression rules, which the browser and the server both run.
 //
-// what is pinned here is the behaviour the mode is designed around: a score that eases in
-// rather than being earned in two keystrokes, one that follows recent lessons rather than the
-// whole history, and a level that goes up while no more than one letter is under the line and
-// never comes back down.
+// what is pinned is the behaviour the mode is designed around: a score that eases in rather than
+// being earned in two keystrokes and follows recent lessons rather than the whole history, and a
+// level that never comes back down
 
 import * as _ from 'lodash-es';
 import { describe, expect, it } from 'vitest';
@@ -137,7 +134,7 @@ describe('the courses', () => {
     expect(unitsOf('ß')).toStrictEqual(['ß']);
   });
 
-  // ß in capitals is SS, two letters on one cap, and Shift on its key types ? anyway
+  // ß in capitals is SS, two letters on one cap
   it('draws a letter as its capital, and ß as itself', () => {
     expect(['e', 'ё', 'ä', 'ß', '.'].map(capitalOf)).toStrictEqual(['E', 'Ё', 'Ä', 'ß', '.']);
   });
@@ -196,8 +193,8 @@ describe('mastery', () => {
     expect(second.letters[0]).toMatchObject({ character: 'e', typed: 14, mistakes: 3 });
   });
 
-  // a score is stored, and only worked out again when a lesson carries the letter — so one
-  // saved under older rules has to be re-derived as it is read, or it stands until then
+  // a score saved under older rules has to be worked out again as it is read, or it stands until a
+  // lesson carries its letter
   it('works a saved score out again under the rules in force', () => {
     const saved = {
       character: 'h', typed: 40, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 100,
@@ -207,8 +204,8 @@ describe('mastery', () => {
       .toEqual([{ ...saved, mastery: Math.round(100 * 40 / MASTERY_SAMPLES) }]);
   });
 
-  // otherwise a score lifted over the threshold leaves the next letter shut until a lesson comes
-  // round
+  // otherwise a score lifted over the threshold leaves the next letter shut
+  // until a lesson comes round
   it('works the level out again with the scores, and never lowers it', () => {
     const under = (character: string): LetterMastery => ({
       character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 0,
@@ -220,7 +217,6 @@ describe('mastery', () => {
   });
 });
 
-// a lesson's worth of `character`, every touch clean and timed at `ms`
 const timedAt = (character: string, ms: number, typed = LESSON_EVIDENCE * 2): LetterTally[] => [{
   character, typed, mistakes: 0, timed: typed, totalMs: typed * ms,
 }];
@@ -246,7 +242,7 @@ describe('a known key', () => {
   });
 });
 
-// which keystrokes are never timed, and which way a held Shift is read when the key has no case
+// which keystrokes are never timed, and how a held Shift is read when the key has no case
 describe('taking Shift', () => {
   const keys = _.find(keyboards, { name: 'english' })!.keys;
 
@@ -261,8 +257,7 @@ describe('taking Shift', () => {
 });
 
 describe('the reach', () => {
-  // accuracy alone let through a visitor who looks for every key, which is the reason the time
-  // is in the score at all
+  // the reason the time is in the score at all: a visitor who looks for every key
   it('holds a letter typed clean but slowly under the line', () => {
     const slow = drill(start, timedAt('e', 2 * REACH_TARGET_MS), 10);
 
@@ -277,7 +272,7 @@ describe('the reach', () => {
   it('eases a first timing in rather than letting it decide', () => {
     const solid = apply(start, clean(['e']));
 
-    // the slowest a reach can count for, which is what a pause mid-word now comes to
+    // the slowest a reach can count for, as a pause mid-word does
     const once = apply(solid, timedAt('e', REACH_CEILING_MS, 1));
 
     expect(masteryOf(once.letters, 'e'), 'one slow reach is one reach of evidence')
@@ -314,7 +309,7 @@ describe('progression', () => {
     expect(opened.level, 'one still is, and it does not hold the next one').toBe(2);
     expect(unlockedAt(opened.level)).toContain(nextLetter(1, 'english'));
 
-    // the new letter is under the line as well, so now two are and nothing more opens
+    // the new letter is under the line as well, so now two are
     expect(apply(opened, clean(rest)).level).toBe(2);
     expect(apply(opened, clean([first])).level, 'either of the two lets the next one in').toBe(3);
   });
@@ -387,8 +382,8 @@ describe('progression', () => {
   });
 });
 
-// what a browser kept, offered to an account on its first signed-in page. the copy is the
-// visitor's own to edit, and what passes here is written into rows every later lesson folds into
+// the copy is the visitor's own to edit, and what passes here is written into rows
+// every later lesson folds into
 describe('a course a browser kept', () => {
   const letter = (character: string, fields: Partial<LetterMastery> = {}): LetterMastery => ({
     character, typed: 120, mistakes: 6, accuracy: 0.95, timed: 100, ms: 400, mastery: 0, ...fields,

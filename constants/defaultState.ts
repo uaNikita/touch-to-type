@@ -6,33 +6,29 @@ import type { ExamResult, LetterTally, ProgressByLanguage } from './learn';
 import type { AnnouncedKind, LessonKind, OffRecordRun } from './lessonKinds';
 import type { RunMetrics } from './metrics';
 
-// the five slices seeded from here. `main` is the sixth and is not in this file: nothing
-// merges into it from outside, so the store is where it is described
+// `main` is the sixth slice and is not in this file: nothing merges into it from outside
 
-// which mode a *saved session* was typed in, and nothing else — not a preference, which could
-// only disagree with the url. it has to be recorded, because a session outlives its page and the
-// statistic filter has no other way to know what it was.
+// which mode a *saved session* was typed in, and not a preference: a session outlives its page, and
+// the statistic filter has no other way to know.
 //
-// rename a mode everywhere at once, migration included: a mode meaning one thing in the database
-// and another in the store is a trap nobody finds until a filter quietly matches nothing
+// rename a mode everywhere at once, migration included, or a filter quietly matches nothing
 export type UserMode = 'learn' | 'practice' | 'race';
 
-// one entry per distinct character of a session. a count is absent rather than zero
-// until a touch of that kind happens
+// one entry per distinct character of a session. a count is absent rather than zero until a
+// touch of that kind happens
 export interface Press {
   character: string;
   hits?: number;
   typos?: number;
-  // summed time-to-press, so the average is totalMs / (hits + typos)
+  // summed time to press, so the average is totalMs / (hits + typos)
   totalMs?: number;
-  // keystrokes the clock could not speak for — the first of a run, and one after a pause past
-  // MAX_PRESS_MS — counted above and charged nothing here. only the browser keeps it:
-  // `sessionFrom` fills their time in and drops the count before the session is sent
+  // keystrokes the clock could not speak for: the first of a run, and one after a pause past
+  // MAX_PRESS_MS. only the browser keeps it: `sessionFrom` fills their time in and drops the count
+  // before the session is sent
   untimed?: number;
 }
 
-// what arrived instead of what the lesson asked for, counted per pair. `presses` can say a
-// character was missed; only this says what was hit in its place
+// what arrived instead of what the lesson asked for, counted per pair
 export interface Confusion {
   expected: string;
   actual: string;
@@ -46,22 +42,21 @@ export interface Session {
   end: number;
   presses: Press[];
   confusions: Confusion[];
-  // which catalogue text was typed, when the session was a Practice passage or a race
+  // which catalogue text was typed, in Practice or a race
   textId?: number | null;
 }
 
-// milliseconds between beats, and the range the slider offers. it is written here rather than
-// in the slider's props because three things need the same two numbers: the control, the
-// controller that refuses a value outside them, and the column's own check constraint. 300 is
-// about as fast as a beat is still a beat; 2000 is slow enough to walk a lesson to
+// milliseconds between beats. here rather than in the slider's props because three things need the
+// same two numbers: the control, the controller that refuses a value outside them, and the
+// column's own check constraint. 300 is about as fast as a beat is still a beat; 2000 is slow
+// enough to walk a lesson to
 export const METRONOME_MIN_MS = 300;
 
 export const METRONOME_MAX_MS = 2000;
 
 export const METRONOME_STEP_MS = 100;
 
-// how loud a sound is, in per cent of the loudest it goes. there is no zero: silence is what the
-// switch beside it is for, and a slider saying it too could only disagree
+// in per cent of the loudest it goes. there is no zero: silence is what the switch beside it is for
 export const VOLUME_MIN = 10;
 
 export const VOLUME_MAX = 100;
@@ -74,21 +69,16 @@ export interface Metronome {
   volume: number;
 }
 
-// every value a settings field may hold, written down once as data rather than five times as a
-// union. this is the same shape `LANGUAGE_NAMES` has in constants/languages/types, and for the
-// same reason: a union is gone by run time, and two things need this list while the process is
-// running — `PATCH /api/user`, which refuses anything outside it with a 400, and the check
-// constraints in server/schema.mts, which are built from these lists rather than repeating
-// them. the types below are derived, so a value added here is a value everywhere.
+// every value a settings field may hold. a list rather than a union, because a union is gone by run
+// time and two things need it then: `PATCH /api/user`, which refuses anything outside it, and the
+// check constraints in server/schema.mts. the types below are derived from it.
 //
-// a field whose values are a *drawing* decision belongs here. `keyboard` does not — its list is
-// the layouts the app ships, which constants/languages already owns
+// `keyboard` is not here: its list is the layouts the app ships, KEYBOARD_NAMES
 export const SETTING_VALUES = {
   theme: ['system', 'light', 'dark'],
   // which colours each theme wears: ours, or a well-known editor theme. each name is a rule in
-  // _tokens.scss, and constants/palettes.test.ts fails on a name here with no rule there, or the
-  // other way round. a family keeps one name in both lists — catppuccin is latte in the one and
-  // mocha in the other — and github is the only one besides ours that is in both
+  // _tokens.scss, and constants/palettes.test.ts holds the two lists together. a family keeps one
+  // name in both: catppuccin is latte in the one and mocha in the other
   lightPalette: ['default', 'github', 'catppuccin', 'solarized', 'gruvbox'],
   darkPalette: ['default', 'github', 'catppuccin', 'gruvbox', 'solarized', 'dracula'],
   // `locale` is whichever unit the page's language counts in, until the visitor picks one
@@ -103,33 +93,28 @@ export const SETTING_VALUES = {
   keypadBoard: ['everywhere', 'learn'],
 } as const;
 
-// which set of tokens the document is painted with. it is stored the same way the keyboard is,
-// which is what lets the server put it on <html> before the first byte and never flash the
-// wrong ground. `system` is the default and leaves the choice to the visitor's own setting:
-// the server cannot know that one, so the stylesheet decides it with a media query rather
-// than anything here — see _tokens.scss
+// stored the way the keyboard is, so that the server can put it on <html> before the first byte.
+// `system` leaves the choice to the visitor's own setting, which the server cannot know, so the
+// stylesheet decides it with a media query
 export type Theme = typeof SETTING_VALUES.theme[number];
 
-// the palette each theme is painted in, set apart from the theme itself: which of the two is on
-// is the visitor's system's business or the header's, and what each looks like is a choice made
-// once, on /settings/appearance. both go on <html> beside `data-theme`
+// set apart from the theme itself: which of the two is on is the system's business or the header's,
+// and what each looks like is a choice made once, on /settings/appearance
 export type LightPalette = typeof SETTING_VALUES.lightPalette[number];
 export type DarkPalette = typeof SETTING_VALUES.darkPalette[number];
 
-// what a speed is read out in. every run is kept in wpm whatever this says
+// every run is kept in wpm whatever this says
 export type SpeedUnit = typeof SETTING_VALUES.speedUnit[number];
 
-// how the typing line is drawn. the interface stays on Inter whatever this says — the line is
-// the one thing on the page the visitor reads for minutes at a time, and it is theirs to set.
+// how the typing line is drawn, and only the line: it is the one thing on the page the visitor
+// reads for minutes at a time.
 //
-// `whitespace` is what `hiddenChars` was, under a name that says which way round it goes: true
-// shows the marks. the mark itself is kept beside it rather than folded into a three-value
-// setting, so the toggle in the typing bar can put a chosen bar back rather than a default
-// bullet
+// `whitespace` says whether the marks show, and the mark is kept beside it rather than folded
+// into a three-value setting, so that the toggle in the typing bar can put a chosen bar back
+// rather than a default bullet
 export interface LineSettings {
-  // three reading modes, one family tree: Inter, and Source Serif 4 beside Source Code Pro,
-  // which share a designer and a skeleton. the stack behind each and mono's own size
-  // correction are in `_tokens.scss`; a value nothing recognises reads as `sans`
+  // Inter, and Source Serif 4 beside Source Code Pro, which share a designer and a skeleton. the
+  // stack behind each is in _tokens.scss
   font: typeof SETTING_VALUES.lineFont[number];
   size: typeof SETTING_VALUES.lineSize[number];
   weight: typeof SETTING_VALUES.lineWeight[number];
@@ -141,25 +126,23 @@ export interface LineSettings {
   caretMovement: typeof SETTING_VALUES.lineCaretMovement[number];
 }
 
-// how the on-screen keyboard is drawn, and what it is allowed to give away. three of the four
-// colour a key by the finger that reaches it and differ only in the drawing — `wash` is a flat
-// filled key (*Flat keys*, and the one a visitor starts on), `classic` the moulded 3D cap this
-// app has always had (*Keycaps*), `plain` no key at all with the letter standing on its finger's
-// rule (*Underlines*). `temperature` is the odd one and colours by hand instead: the left warm
-// and the right cool, saturation falling off towards the pinky.
+// how the on-screen keyboard is drawn. three of the four colour a key by the finger that reaches
+// it: `wash` is a flat filled key (*Flat keys*), `classic` the moulded 3D cap (*Keycaps*), `plain`
+// no key at all with the letter standing on its finger's rule (*Underlines*). `temperature` colours
+// by hand instead: the left warm and the right cool, saturation falling off towards the pinky.
 //
-// the stored values keep their old names and the labels do not match them any more, which is on
-// purpose — a rename here is a database migration and a value already in every visitor's cookie
+// the labels do not match the stored values on purpose: a rename here is a database migration, and
+// a value already in every visitor's cookie
 export interface KeypadSettings {
   design: typeof SETTING_VALUES.keypadDesign[number];
   labels: boolean;
   fingerColours: boolean;
   nextKey: boolean;
-  // where the board is drawn at all. Learn always has it: a letter nobody has met yet has to be
-  // shown somewhere
+  // where the board is drawn at all. Learn always has it: a letter nobody has met yet
+  // has to be shown somewhere
   board: typeof SETTING_VALUES.keypadBoard[number];
-  // a sound on the keystrokes that land and one on those that miss, each with a switch of its
-  // own, and one volume over the two
+  // a sound on the keystrokes that land and one on those that miss, each with a switch of its own,
+  // and one volume over the two
   sound: boolean;
   missSound: boolean;
   volume: number;
@@ -170,7 +153,7 @@ export interface UserState {
   email: string | null;
   name: string | null;
   bio: string | null;
-  // a picture from constants/avatars.ts, or null for the first letter of the name
+  // an id from constants/avatars.ts, or null for the first letter of the name
   avatar: AvatarName | null;
   keyboard: KeyboardName;
   theme: Theme;
@@ -182,78 +165,63 @@ export interface UserState {
   metronome: Metronome;
 }
 
-// what is left of it. the access and refresh tokens lived here until better-auth replaced
-// them with an httpOnly session cookie — which javascript cannot read, so there is nothing
-// for the store to hold and nothing to serialize into the page. whether a visitor is signed
-// in is `user.id`, not the presence of a token.
-//
-// the anonymous token is not a credential: it identifies a spectator to the race socket
+// no session token: better-auth keeps it in an httpOnly cookie, and whether a visitor is
+// signed in is `user.id`. the anonymous token is not a credential: it identifies a
+// spectator to the race socket
 export interface FetchState {
   anonymousToken: string | null;
 }
 
-// the run in progress: which catalogue text is being typed, and that text split at the caret.
-// it is not the catalogue — those rows are shipped content and reach the page through a route
-// loader — and it deliberately outlives nothing: where the caret got to stops mattering the
-// moment the run ends, which is also when the session is written.
-//
-// `rest` rather than the old `last`, so both modes name the same thing the same way:
-// learn.lesson has carried `typed`/`rest` all along
+// the run in progress: which catalogue text is being typed, and that text split at the caret. it
+// outlives nothing: where the caret got to stops mattering the moment the run ends
 export interface PracticeState {
   id: number | null;
   typed: string;
   rest: string;
-  // the finished passages, oldest first: the last is what the tiles read out and the rest are
-  // what its arrow is read from (`trendOf`). a signed-in visitor's arrive with the page from
-  // typing_sessions; an anonymous one's start with the sitting
+  // the finished passages, oldest first: the tiles read the last and its arrow the
+  // rest (`trendOf`). a signed-in visitor's arrive with the page; an anonymous
+  // one's start with the sitting
   history: RunMetrics[];
-  // how many passages this sitting has finished, which is the one figure here that is about
-  // the sitting rather than about a single run
+  // the one figure here that is about the sitting rather than about a single run
   passages: number;
 }
 
-// what the learn mode has to remember between lessons. `progress` is the visitor's level and
-// letters in each language's course — the server owns it, and this is a copy that the browser
-// keeps up to date so the bar can move before the request lands. `lesson` is what is being typed
-// right now, and `tally` is what this one lesson has scored so far: it is the delta the server is
-// sent at the end, which is why it is counted separately from the session statistic
+// `progress` is the server's, and this is a copy the browser keeps up to date so that the page can
+// move before the request lands. `tally` is what this one lesson has scored so far, which the
+// server is sent at the end, so it is counted apart from the session statistic
 export interface LearnState {
   progress: ProgressByLanguage;
   lesson: {
-    // which of constants/lessonKinds.ts this one was dealt as, which decides whether it is
-    // recorded when it ends
+    // which decides whether it is recorded when it ends
     kind: LessonKind;
-    // which kind's message the page says as it opens, picked when the lesson was built so the
+    // which kind's message the page says as it opens, picked when the lesson was built so that the
     // server's render and the browser's agree on it
     note: AnnouncedKind | null;
     typed: string;
     rest: string;
-    // whether the character in hand has been missed already, which keeps the keystroke that
-    // finally lands it from being timed as a reach: it times the recovery instead
+    // whether the character in hand has been missed already: the keystroke that finally lands it
+    // times the recovery rather than the reach
     missed: boolean;
   };
   tally: LetterTally[];
-  // the finished lessons, oldest first: the last is what the tiles read out and the rest are
-  // what its arrow is read from (`trendOf`). a signed-in visitor's arrive with the page from
-  // typing_sessions; an anonymous one's start with the sitting, since twenty runs would not fit
-  // in the cookie
+  // as in practice. twenty runs would not fit in an anonymous visitor's cookie
   history: RunMetrics[];
-  // the last finished lesson when its kind keeps it out of `history`, and null once a recorded
-  // one finishes after it. not persisted: it is the reading of one lesson, nothing more
+  // the last finished lesson when its kind keeps it out of `history`, and null once a recorded one
+  // finishes after it. not persisted
   offRecord: OffRecordRun | null;
   // how the exam that has just ended went, until the card that says so is put away
   exam: ExamResult | null;
-  // how far along the learn mode's tips are, counted rather than kept in range: the page
-  // takes it modulo however many there are. null until a lesson is finished this sitting — see
-  // `tipFor` beside the learn actions. kept in an anonymous visitor's cookie, and nowhere else
+  // how far along the tips are: the page takes it modulo however many there are. null until a
+  // lesson is finished this sitting (`tipFor` in the learn slice). kept in an anonymous visitor's
+  // cookie, and nowhere else
   tip: number | null;
 }
 
 export interface RaceState {
   // the id of the race being watched, if any
   active?: string | null;
-  // the live socket.io client, and the one thing in the store that would not survive
-  // JSON. it never has to: nothing sets it outside the browser
+  // the live socket.io client, and the one thing in the store that would not survive JSON: nothing
+  // sets it outside the browser
   socket?: Socket;
 }
 
@@ -265,10 +233,9 @@ export interface DefaultState {
   race: RaceState;
 }
 
-// what a store starts as before anything is merged over it — the server renders from these,
-// and `mergeState` lays the anonymous state cookie or the account's settings on top. nothing
-// here is ever mutated: every slice clones its own branch, because live state that aliased this
-// object would carry one visitor's typing into the next request
+// what a store starts as before the anonymous cookie or the account's settings are merged over it.
+// nothing here may be mutated: live state that aliased this object would carry one visitor's
+// typing into the next request
 export const defaults: DefaultState = {
   fetch: {
     anonymousToken: null,
@@ -305,9 +272,8 @@ export const defaults: DefaultState = {
     },
 
     keypad: {
-      // the flat key, which is the quietest of the three that colour by finger: it teaches the
-      // same map as the moulded cap without drawing a second object under the line. the cap is
-      // still there for anyone who wants it, one press away in the gear beside the board
+      // the quietest of the three that colour by finger: it teaches the same map as the moulded cap
+      // without drawing a second object under the line
       design: 'wash',
       labels: true,
       fingerColours: true,
@@ -336,9 +302,8 @@ export const defaults: DefaultState = {
     passages: 0,
   },
   learn: {
-    // the first level of every course, with nothing typed yet. a signed-in visitor's own
-    // progress replaces it the moment /api/user answers; an anonymous one's comes out of the
-    // tt_anonymous_state cookie
+    // the first level of every course, with nothing typed yet. an account's own progress, or what
+    // the browser kept, replaces it
     progress: {
       english: { level: 1, letters: [], finished: false },
       russian: { level: 1, letters: [], finished: false },

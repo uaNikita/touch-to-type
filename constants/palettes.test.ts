@@ -9,20 +9,16 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { SETTING_VALUES } from 'constants/defaultState';
 
-// every palette a visitor can pick, held to what ours are held to: text that reads, an accent
-// that can be found, and a next key that neither the caret nor a finger can be mistaken for. it
-// reads the compiled stylesheet rather than a copy of the colours, because _tokens.scss is the
-// only place a colour is written down — a second list here would be one that could disagree.
+// every palette a visitor can pick, held to what ours are held to: text that reads, an accent that
+// can be found, and a next key that neither the caret nor a finger can be mistaken for. it reads
+// the compiled stylesheet, because _tokens.scss is the only place a colour is written down.
 //
-// the numbers are WCAG's: 7:1 for the text being read, 4.5:1 for every other colour that is
-// text somewhere (the nav, a caption, what has been typed, an error under a field, a delta), and
-// 3:1 for the accent, which is a line and a fill rather than a letter
+// the numbers are WCAG's: 7:1 for the text being read, 4.5:1 for every other colour that is text
+// somewhere, and 3:1 for the accent, which is a line and a fill rather than a letter
 
 type Tokens = Record<string, string>;
 
 const TOKENS = fileURLToPath(new URL('../static/styles/_tokens.scss', import.meta.url));
-
-// ---------------------------------------------------------------- colour
 
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
@@ -82,8 +78,7 @@ const hueDistance = (a: number, b: number) => {
   return d > 180 ? 360 - d : d;
 };
 
-// `color-mix(in oklab, a p%, b)` the way a browser does it: a straight line between the two, which
-// is the hue and the chroma taken as one point on the wheel
+// `color-mix(in oklab, a p%, b)` the way a browser does it: a straight line between the two
 const mixOklab = (a: number[], b: number[], share: number) => {
   const [la, ca, ha] = oklchOf(a);
   const [lb, cb, hb] = oklchOf(b);
@@ -97,10 +92,8 @@ const mixOklab = (a: number[], b: number[], share: number) => {
   ]);
 };
 
-// ---------------------------------------------------------------- the stylesheet
-
-// every rule's custom properties, keyed by selector. a rule inside the media query keys the
-// same way as one outside it, which is fine here: the selectors the query holds are its own
+// every rule's custom properties, keyed by selector. a rule inside the media query keys the same
+// way as one outside it: the selectors the query holds are its own
 const rulesOf = (css: string) => {
   const rules = new Map<string, Tokens>();
 
@@ -119,8 +112,8 @@ const rulesOf = (css: string) => {
   return rules;
 };
 
-// what a theme's own set declares twice: the base's formula, and over it the value ours was drawn
-// with
+// what a theme's own set declares twice: the base's formula, and over it the
+// value ours was drawn with
 const overriddenIn = (css: string, theme: 'light' | 'dark') => {
   const [, body] = css.match(new RegExp(`\\[data-theme=['"]?${theme}['"]?\\] \\{([^{}]*)\\}`))!;
   const names = [...body.matchAll(/(--tt-[\w-]+):/g)].map(([, name]) => name);
@@ -140,7 +133,7 @@ const LIGHT = SETTING_VALUES.lightPalette;
 const DARK = SETTING_VALUES.darkPalette;
 
 // what an element is painted with under each palette: our set, the dark set over it, and the
-// palette's own rule over both. ours has no rule of its own, which is what `default` means
+// palette's own rule over both. ours has none, which is what `default` means
 const tokensOf = (kind: 'light' | 'dark', name: string): Tokens => (
   kind === 'light'
     ? { ...rules.get(':root'), ...rules.get(`[data-light-palette=${name}]`) }
@@ -152,7 +145,7 @@ const tokensOf = (kind: 'light' | 'dark', name: string): Tokens => (
 );
 
 // the accent at text size, which the base works out of two of the eight rather than a palette
-// naming it — so this evaluates the formula the base wrote, in whichever of its forms it is
+// naming it, so this evaluates the formula the base wrote
 const accentTextOf = (tokens: Tokens) => {
   const value = tokens['--tt-accent-text'];
 
@@ -190,8 +183,7 @@ describe('every palette a visitor can pick', () => {
       .toEqual(DARK.filter(name => name !== 'default').sort());
   });
 
-  // the second copy is the one a visitor gets who left the theme to their system, and the two
-  // are written by one loop — this is what keeps it that way
+  // the second copy is what a visitor gets who left the theme to their system
   it.each(DARK.filter(name => name !== 'default'))(
     'dark %s is the same whether chosen or left to the system',
     name => {
@@ -200,9 +192,8 @@ describe('every palette a visitor can pick', () => {
     },
   );
 
-  // the two sit on one element, so a value ours writes over a formula stays there under every
-  // other palette unless that one writes the formula again. it did not, and github's blue came with
-  // our brown links
+  // the two sit on one element, so a value ours writes over a formula stays there under every other
+  // palette unless that one writes the formula again
   it.each(palettes.filter(([, name]) => name !== 'default'))(
     '%s %s wears none of the values drawn for ours',
     (kind, name) => {
@@ -237,8 +228,8 @@ describe('every palette a visitor can pick', () => {
       expect(contrast(accentTextOf(tokens()), bg())).toBeGreaterThanOrEqual(4.5);
     });
 
-    // the charts' fills belong to the base and were checked against our ground; a palette moves
-    // the ground under them, and this is what says they still stand off it
+    // the charts' fills belong to the base and were checked against our ground, and a palette
+    // moves the ground under them
     it.each(CHARTS)('keeps the %s bars at 3:1', chart => {
       const [, l, c, h] = tokens()[`--tt-chart-${chart}`]
         .match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/)!.map(Number);
@@ -246,9 +237,8 @@ describe('every palette a visitor can pick', () => {
       expect(contrast(rgbOfOklch([l, c, h]), bg())).toBeGreaterThanOrEqual(3);
     });
 
-    // the caret must not look like an error, and the next key must not look like the caret or
-    // like a finger: the fingers run 48°–222°, so the next key stays between our 265 and 305 —
-    // the far side of the pinky's steel blue, never towards it
+    // the caret must not look like an error, and the next key must not look like the caret or like
+    // a finger: the fingers run 48°–222°, so the next key stays between our 265 and 305
     it('keeps the caret, the error and the next key apart', () => {
       const [, , accentHue] = oklchOf(rgbOf(tokens()['--tt-accent']));
       const [, , errorHue] = oklchOf(rgbOf(tokens()['--tt-error']));
