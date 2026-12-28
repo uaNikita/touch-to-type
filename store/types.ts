@@ -19,11 +19,6 @@ import type { ProgressByLanguage } from 'constants/learn';
 import type { Run } from 'constants/metrics';
 import type { Key, KeyboardName } from 'constants/languages/types';
 
-// every slice declares the actions it implements, beside the implementation. this file is
-// what adds them up — the arrow points this way so that a slice can be read on its own, and
-// so that a domain moving its actions out of the store is one line to drop from the sum below
-import type { UserActions } from './slices/user';
-
 // mergeState is a deep merge, so anything handed to a set<Slice>State is partial all the
 // way down. an array is left whole rather than made partial, which is the other half of
 // that contract: an array in the source replaces the one it lands on
@@ -117,7 +112,7 @@ export interface SessionRun {
 
 // ---------------------------------------------------------------- the store
 
-// the six data slices. only these are serialized into the page
+// the six slices, and all there is in the store: every one of them goes into the page
 export type StoreData = DefaultState & { main: MainState };
 
 // what the server hands the browser. the socket is a live socket.io client and the one thing in
@@ -125,45 +120,4 @@ export type StoreData = DefaultState & { main: MainState };
 // of this type is what says so where the root loader's data is typed
 export type PreloadedState = Omit<StoreData, 'race'> & { race: Omit<RaceState, 'socket'> };
 
-// race is absent, and that is the migration rather than an oversight: its actions are built
-// over the store instead of living in it, so they are neither in this bag nor reachable
-// through `get()`. see store/slices/modes/race.ts
-export type StoreActions = UserActions;
-
-// a slice's data lives under its own key and its actions sit flat beside it, which is
-// what lets any action reach any other through get(). it also means an action name has
-// to be unique across all six: a later slice would silently overwrite an earlier one's
-export type Store = StoreData & StoreActions;
-
-// the two ways to write to one slice, and the only ones there are. `patch` merges into it and
-// takes either an object or a function of it; `reset` replaces it whole.
-//
-// it is a type of its own because both halves of the store need the same pair: a slice still
-// inside it is handed one, and a domain whose actions have moved out builds one with
-// `sliceWriter` (store/actions.ts). Writing to a slice must not mean two different things
-// depending on which side of that line the code sits
-export interface SliceWriter<K extends keyof StoreData> {
-  patch: (
-    value: Partial<StoreData[K]> | ((slice: StoreData[K]) => Partial<StoreData[K]>),
-  ) => void;
-  reset: (value: StoreData[K]) => void;
-}
-
-// what a slice factory is handed: the writer above, plus the two reaches
-export interface SliceApi<K extends keyof StoreData> extends SliceWriter<K> {
-  get: () => Store;
-  // the store itself, for the one thing the rest cannot express: reaching an application-wide
-  // operation in store/bootstrap, or a domain that has moved its actions out. it is zustand's
-  // own third argument to the initializer, so nothing is built to provide it
-  store: StoreApi<Store>;
-}
-
-// a factory returns its own data under its own key plus whatever actions still live in the
-// store, flat beside it. a slice whose actions have moved out returns only the data
-export type Slice<K extends keyof StoreData, A = unknown> = Pick<StoreData, K> & A;
-
-// zustand's store with the action bag bolted on. no action is ever replaced, so the bag
-// is built once and keeps its identity for the store's whole life
-export interface AppStore extends StoreApi<Store> {
-  actions: StoreActions;
-}
+export type AppStore = StoreApi<StoreData>;

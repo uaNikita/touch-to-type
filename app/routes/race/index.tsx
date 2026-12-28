@@ -7,9 +7,9 @@ import type { TFunction } from 'i18next';
 import Link from 'components/Link';
 import { keyboards } from 'constants/languages';
 import { RACE_LANGUAGE } from 'constants/race';
-import { useActions, useMainActions, useSelector } from 'store/react';
+import { useMainActions, useSelector, useUserActions } from 'store/react';
 import type { MainActions } from 'store/slices/main';
-import type { StoreActions } from 'store/types';
+import type { UserActions } from 'store/slices/user';
 
 import Button from 'components/Button';
 
@@ -47,7 +47,7 @@ interface TrackProps {
   // a finished run, filed as a typing session. it is written from here for the reason the
   // server cannot write it: the client filters a typo out before it emits, so the race only
   // ever saw the characters that were right and cannot answer for accuracy
-  processAddStatistic: StoreActions['processAddStatistic'];
+  processAddStatistic: UserActions['processAddStatistic'];
   // a rematch, and why it is handed in rather than asked for here: `useQuickStart` is a hook
   // and this is a class. the button sits at the top of the screen after the flag, where the
   // count was, so both of them are handled where the race's state is
@@ -626,7 +626,7 @@ const Race = () => {
     typos: _.sumBy(sessionStatistic.presses, 'typos') || 0,
   }));
 
-  const { processAddStatistic } = useActions();
+  const { processAddStatistic } = useUserActions();
   const { typeChar, setCharToType, addTouch } = useMainActions();
 
   const { start, error } = useQuickStart();

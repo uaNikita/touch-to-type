@@ -527,7 +527,7 @@ and the chain that gets it there has three links:
      kind of server-generated value `getLoadContext` exists to pass along;
    - `init(store)` (`store/bootstrap.ts`) — loads keys for the active keyboard and
      generates the learn mode's first lesson;
-   - `serialize(store)` — the six data slices, without the actions.
+   - `store.getState()` — the six slices, which is the whole of it: no action lives in the store.
 3. `app/root.tsx` builds the store the tree actually uses with
    `useState(() => createAppStore(loaderData.state))`, and renders `StoreContext` around the
    tree with it — react 19 renders a context itself, so there is no provider component. The same
@@ -540,8 +540,8 @@ state — including a freshly generated lesson — and hands it to a `useState` 
 will never look at it again. Nothing crashes; the state just silently stops matching the page.
 
 The store that `hydrateStore` builds exists only to be serialised — two stores per document
-request, and that is deliberate: `init` drives the store's own actions, so there is no way to
-run it without one, and the second is a plain object copy away.
+request, and that is deliberate: `init` drives actions, and those are built over a store, so there is no
+way to run it without one, and the second is a plain object copy away.
 
 `PreloadedState` in `store/types.ts` is `StoreData` without `race.socket`. The socket is a live
 socket.io client, only ever set in the browser, and typing it out of what the server hands over
@@ -655,9 +655,10 @@ server/         index.mts (the node bootstrap) and app.mts (the express app). Pl
                 controllers/api/ (routers), queries/ (drizzle), schema.mts +
                 authSchema.mts, auth.mts, migrations/, seed/, hydrateStore.mts,
                 loadContext.mts, and config.mts + database.mts, the two bootstraps.
-store/          index.ts (factory), react.tsx (StoreContext, useSelector, useActions +
-                a hook per domain that has moved out), actions.ts (where those bags are
-                kept), bootstrap.ts (init and clearAppData), slices/.
+store/          index.ts (createAppStore), react.tsx (StoreContext, useSelector, a hook per
+                domain's actions), actions.ts (where the actions are kept, and what a slice is
+                written with), bootstrap.ts (init, clearAppData and the rest that reaches every
+                domain), slices/ (a slice's data, and the actions that change it).
 constants/      i18n/ (the words on screen, a json per locale), defaultState.ts,
                 avatars.ts (the pictures an account can wear, by theme),
                 meta.ts (page copy + the meta tag builder), learn.ts (the progression), lessonKinds.ts (what kinds of lesson Learn deals, and
@@ -700,8 +701,8 @@ imported, because the bundler does not rewrite those paths.
 
 ### Reaching the store
 
-**A component reaches the store itself.** `useSelector(selector)` for data and
-`useActions()` for the actions, both from `store/react`, and every component is imported by its
+**A component reaches the store itself.** `useSelector(selector)` for data and a hook per
+domain for the actions, all from `store/react`, and every component is imported by its
 directory: `import Keypad from 'components/Keypad'`.
 
 ```js
@@ -710,23 +711,21 @@ const { keys, pressedKeys } = useSelector(({ main }) => ({
   pressedKeys: main.pressedKeys,
 }));
 
-const { processSetUserSettings } = useActions();
+const { processSetUserSettings } = useUserActions();
 ```
 
 `useSelector` subscribes and re-renders only when the selection changes by shallow
 comparison, so returning a fresh object each call is fine as long as its values are stable.
-`useActions` does not subscribe at all: the bag is built once per store and never changes
+The hooks are `useMainActions()`, `useUserActions()`, `useFetchActions()`, `useLearnActions()`,
+`usePracticeActions()`, `useRaceActions()`, and `useAppActions()` for what `store/bootstrap.ts` does
+to the whole app. None of them subscribes: a bag is built once per store and never changes
 identity, which also makes an action safe in a dependency array.
 
-**A domain whose actions have left the store has a hook of its own instead** —
-`useRaceActions()`, `usePracticeActions()`, `useLearnActions()` — and it answers with the same kind of bag under
-the same promise. **`actionsFor` (`store/actions.ts`) is what keeps it**: one bag per (store,
-factory) pair in a `WeakMap`, so the identity is stable for the store's whole life and a
-request's actions are collected with the request's store. **A `useMemo` would not do**: react
-may throw one away, and these go in dependency arrays. It sits in a module of its own rather
-than in `store/react.tsx` because react is not its only caller — `store/bootstrap.ts` reaches
-a mode's clear action and has to get the same bag. Every domain that moves out is one line
-beside those two; `useActions()` keeps whatever has not moved yet.
+**`actionsFor(store, create<Slice>Actions)` (`store/actions.ts`) is what keeps a bag**: one per
+(store, factory) pair in a `WeakMap`, so the identity is stable for the store's whole life and a
+request's actions are collected with the request's store. **A `useMemo` would not do**: react may
+throw one away, and these go in dependency arrays. It is also how anything outside react gets the
+same bag — another domain, `store/bootstrap.ts`, `server/hydrateStore.mts`, a test.
 
 **Most components are functions; four are classes** — `RenderField`, `Slider`,
 `DayPickerField` and `Track`. `Track`,
@@ -950,90 +949,52 @@ the branch straight, and an untouched branch keeps its reference, which is what
 The one thing already in the store that breaks that last rule is `race.socket`, a live
 Socket.IO client — it is only ever set in the browser, so it never reaches the server render.
 
-**Only what touches state belongs in a slice, and the store is being walked back towards
-that.** An action name is global across all six slices (below), so every function that becomes
-one costs a name nothing else may take — and most of what does not touch state does not need
-one. Three things have moved out so far and each names the shape: the http client is
-`utils/api.ts` (request in, response out), the row a finished run is filed as is
-`utils/session.ts`, and what the level and the scores spell is `lessonFor` in
-`store/slices/modes/learn.ts` — a plain exported function beside the factory rather than an
-action, since it reads state and writes none. `store/index.test.ts` calls that one directly,
-which is the test the change is for: a derivation should not need a store to be exercised.
-The rule for a new one: if it neither patches a slice nor decides *when* something is
-persisted, it is a module, not an action.
+**The store holds data and nothing else, and what changes it is built over it.** A slice module —
+`store/slices/*.ts`, and the modes' in `slices/modes/` — exports `initialState`, which
+`store/index.ts` puts under the slice's own key, and `create<Slice>Actions(store)`, which answers with
+a bag typed by the `<Slice>Actions` beside it. Inside a bag the actions are plain consts calling
+each other directly. Another domain's are taken at the top of the factory:
 
-**Slice modules** (`store/slices/*.ts`) each default-export a factory taking
-`{ patch, reset, get, store }` and returning **its data under its own slice key plus whatever
-actions still live in the store, flat beside it**. `patch` merges into that slice and takes
-either an object or a function of the current slice; `reset` replaces it; `get` reaches the
-whole store. `store` is zustand's own third argument to the initializer, passed through for
-the one thing the other three cannot express — reaching `store/bootstrap.ts`, or a domain
-whose actions have moved out.
+```js
+const { fetchJSON } = actionsFor(store, createFetchActions);
+```
 
-**`patch` and `reset` are one definition, `sliceWriter` in `store/actions.ts`**, and both
-sides of the store build theirs from it: `composeSlices` for a slice still inside, and each
-domain that has moved out for itself, so writing to a slice means one thing everywhere.
-`SliceWriter` in `store/types.ts` is the type they share, and `SliceApi` extends it.
+So an action's name is its module's own — Learn and Practice both have an `updateCharToType` — and
+the imports say who depends on whom.
 
-**`store/bootstrap.ts` is what the application does to itself, and no slice owns it** —
-`init` and `clearAppData`. A slice reaching sideways into five others through `get()` is the
-one shape the store cannot express as a dependency; here the reaching is the module's whole
-job, and it is the only place allowed to do it. Both take
-the store, which a slice action has as its `store` argument, and two callers are inside the
-store — a 401 and a sign-out in `store/slices/fetch.ts`. A component reaches them through `useAppActions()`.
+**`sliceWriter` (`store/actions.ts`) is the only way a slice is written.** `patch` merges into it
+and takes either an object or a function of the current slice; `reset` replaces it.
 
-**`store/types.ts` holds the shared shape, and each slice declares its own actions.**
-`<Slice>Actions` lives beside the implementation it describes — `UserActions` in
-`store/slices/user.ts`, `RaceActions` in the race module — and `types.ts` imports the three that
-are still in the store and adds them up as `StoreActions`. **The arrow points that way on
-purpose**: a slice can then be read on its own, and a domain moving its actions out is one line
-to drop from that sum rather than a block to relocate. The cycle it makes is type-only and so
-erased outright — nothing in `types.ts` imports a value. What stays in `types.ts` is what more
-than one slice needs: `MainState`, `SessionStatistic`, `UserResponse`, `SessionRun`,
-`DeepPartial`, and the plumbing (`SliceApi`, `Slice`, `StoreData`, `Store`, `AppStore`).
-A factory is typed `(api: SliceApi<'user'>) => Slice<'user', UserActions>`, so `get()` sees
-every action still in the store while no slice imports another for a value. The composition in `store/index.ts` is the one loose
-spot and deliberately so: it walks a map of factories with different slice types, so it casts
-once, at that boundary, where nothing but the wiring can be wrong.
+**The import graph is the statement, and the arrow points one way**: `bootstrap` → every domain; a
+mode → the core, which is `main`, `user` and `fetch`; and inside the core `user` → `fetch` →
+`main`. **The core may not reach a mode**: anything that would point up is a fan-out across every
+domain, and those are `store/bootstrap.ts`'s — `init`, `clearAppData`, `changeKeyboard`,
+`setData`, `getData`, `carryOver`. The one arrow back is `fetch` → `bootstrap`, since a 401 and a
+sign-out clear the whole app; that cycle is harmless because neither side is called while the
+modules load.
 
-Actions being flat is what lets any of them call any other — `get().fetchJSON(...)`,
-`get().setUserState(...)` — with no slice importing another and no circular imports. It also
-means **an action still in the store has to have a name no other slice uses**, since a later
-one would silently overwrite an earlier one's — `store/index.ts` throws on the collision
-rather than letting a name be quietly shadowed. Only the data keys are serialized; `serialize(store)` in `store/index.ts` picks them by name.
+**Only what touches state is an action.** The http client is `utils/api.ts` (request in, response
+out), the row a finished run is filed as is `utils/session.ts`, and what the level and the scores
+spell is `lessonFor` in `store/slices/modes/learn.ts` — a plain exported function beside the
+factory, since it reads state and writes none. The rule for a new one: if it neither patches a
+slice nor decides *when* something is persisted, it is a module, not an action.
 
-**No mode has actions in the store, and `StoreActions` is `main`, `user` and `fetch` — the core
-the modes are written against.** `race`, `practice` and `learn` keep data there and nothing
-else: the factory returns the data alone and `create<Domain>Actions(store)` beside it is what
-changes it. So a mode's action names are its module's rather than global, and `get()` cannot
-reach them — anything wanting one imports it and says so, which the types enforce rather than
-agreement. Inside a domain the actions are plain consts calling each other directly.
+**`store/types.ts` is what more than one slice needs** — `MainState`, `SessionStatistic`,
+`UserResponse`, `SessionRun`, `DeepPartial`, `StoreData` and `AppStore` — and it imports nothing from
+a slice.
 
-**A mode may reach the core and the core may not reach a mode.** A mode calls `typeChar`,
-`addTouch`, `processAddStatistic`, `processAction` and `fetchJSON` through `store.getState()`,
-while nothing in `main`, `user` or `fetch` knows a mode module exists. Anything that would point
-up belongs somewhere else: a fan-out across every domain is `store/bootstrap.ts`'s (`init`,
-`clearAppData`, `setData`, `getData`).
-
-**The import graph is the statement**: `bootstrap` → every domain; a mode → the core; the core →
-nothing. When adding an action, which of those three it is, is the thing to get right — and
-`store.getState()` not answering with a mode's actions is what makes guessing wrong a compile
-error rather than a habit.
-
-Every domain has a way to clear itself: `clear<Slice>State` for the three still in the store,
-and `clearState` for each of the three that have moved out. `set<Slice>State` is not
-universal: `main` and `practice` have none, since nothing merges into either from outside.
-`learn` has a `setProgress` instead, which takes every course's level and letter scores whole
-(`setCourseProgress` is one course, whole): they arrive whole, from the server or the browser's
-keeping, and a deep merge over an array of letters is
-exactly the corruption `mergeState`'s array rule exists to prevent. Both have a `setHistory` on
-the same terms: `/api/user`'s `history` branch, a signed-in visitor's last runs, replaced whole.
+Every domain has a `clearState`. A setter is not universal: nothing merges into `main` or
+`practice` from outside, so neither has one. `learn` has a `setProgress`, which takes every course's
+level and letter scores whole (`setCourseProgress` is one course, whole): they arrive whole, from the
+server or the browser's keeping, and a deep merge over an array of letters is exactly the corruption
+`mergeState`'s array rule exists to prevent. Both modes have a `setHistory` on the same terms:
+`/api/user`'s `history` branch, a signed-in visitor's last runs, replaced whole.
 Anything throttled (`_.throttle` around a save) is built **inside** the factory, so it is per
 store rather than per module: at module level one signed-in visitor's save would swallow the
 next visitor's, since the server creates a store per request.
 
 Store shape: `main`, `user`, `fetch`, `practice`, `learn`, `race` — form state is
-react-hook-form's, not the store's. All six hold data; three of them (`main`, `user`, `fetch`) still hold actions.
+react-hook-form's, not the store's.
 
 ### ESLint
 

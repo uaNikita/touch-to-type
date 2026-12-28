@@ -280,7 +280,7 @@ somebody cares to invent. Unset is the honest fallback rather than a guess, and
 **The request itself is `utils/api.ts` and the store holds only what a response *means*.**
 `requestJSON` builds the request, parses the answer and hands both back; `fetchJSON` is the
 seven lines around it that put a message on screen and clear the app on a 401. The split is the
-rule the store is being walked towards — what is not state does not live in a slice — and what
+store's own rule — what is not state is not an action — and what
 it buys immediately is that anything may import the client without reaching for a store first.
 The api's own types (`FetchResponse`, `RequestParams`, `ResponseData`) live there too.
 

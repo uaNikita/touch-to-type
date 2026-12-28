@@ -27,18 +27,19 @@ import { sessionFrom } from 'utils/session';
 import { LETTERS } from 'utils/anonymousState';
 
 import { actionsFor } from './actions';
-import { createAppStore, serialize } from './index';
+import { createAppStore } from './index';
 import {
-  carryOver, changeKeyboard, clearAppData, init, restoreLetters,
+  carryOver, changeKeyboard, clearAppData, init, restoreLetters, setData,
 } from './bootstrap';
 import { createMainActions } from './slices/main';
 import { createFetchActions } from './slices/fetch';
+import { createUserActions } from './slices/user';
 import { createPracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
 import {
   LESSON_LETTERS, createLearnActions, lessonFor, lessonMetrics, tipFor,
 } from './slices/modes/learn';
-import type { AppStore, Store } from './types';
+import type { AppStore } from './types';
 import type { LearnProgress, LetterMastery } from 'constants/learn';
 
 // the same seed a first-time visitor gets
@@ -48,6 +49,7 @@ const makeStore = (): AppStore => createAppStore(mergeState({}, defaults));
 // hands back the same bag every time — exactly what usePracticeActions gets in a component
 const mainActions = (store: AppStore) => actionsFor(store, createMainActions);
 const fetchActions = (store: AppStore) => actionsFor(store, createFetchActions);
+const userActions = (store: AppStore) => actionsFor(store, createUserActions);
 const practiceActions = (store: AppStore) => actionsFor(store, createPracticeActions);
 const learnActions = (store: AppStore) => actionsFor(store, createLearnActions);
 
@@ -95,7 +97,7 @@ describe('store construction', () => {
     const store = makeStore();
     const state = store.getState();
 
-    expect(Object.keys(serialize(store)).sort()).toStrictEqual(
+    expect(Object.keys(state).sort()).toStrictEqual(
       ['fetch', 'learn', 'main', 'practice', 'race', 'user'],
     );
 
@@ -106,12 +108,12 @@ describe('store construction', () => {
     expect(state.main.keys.length).toBeGreaterThan(20);
   });
 
-  it('serializes the data and none of the actions', () => {
+  it('holds nothing but data, so the page can carry it over', () => {
     const store = makeStore();
 
     init(store);
 
-    const payload = serialize(store);
+    const payload = store.getState();
 
     expect(Object.values(payload).every(slice => (
       Object.values(slice).every(value => typeof value !== 'function')
@@ -131,17 +133,34 @@ describe('store construction', () => {
     const hydrated = createAppStore({ user: { ...defaults.user, keyboard: 'russian' } });
 
     expect(hydrated.getState().user.keyboard).toBe('russian');
-    expect(typeof hydrated.getState().setUserState, 'actions survive').toBe('function');
   });
 
   it('keeps two stores apart', () => {
     const a = makeStore();
     const b = makeStore();
 
-    a.getState().setUserState({ line: { whitespace: false } });
+    userActions(a).setUserState({ line: { whitespace: false } });
 
     expect(a.getState().user.line.whitespace).toBe(false);
     expect(b.getState().user.line.whitespace).toBe(true);
+  });
+
+  it('hands each branch of an account to the slice that owns it', () => {
+    const store = makeStore();
+    const run = { typed: 100, mistakes: 4, ms: 30_000 };
+
+    setData(store, {
+      user: { ...defaults.user, id: 'u1', email: 'a@b.c', name: 'Ann', keyboard: 'german' },
+      learn: { ...defaults.learn.progress, german: { level: 4, letters: [], finished: false } },
+      history: { learn: [run], practice: [run, run] },
+    });
+
+    const { user, learn, practice } = store.getState();
+
+    expect(user).toMatchObject({ email: 'a@b.c', name: 'Ann', keyboard: 'german' });
+    expect(learn.progress.german.level).toBe(4);
+    expect(learn.history).toHaveLength(1);
+    expect(practice.history).toHaveLength(2);
   });
 
   it('never aliases constants/defaultState', () => {
@@ -1594,7 +1613,7 @@ describe('what a filed run spans', () => {
       // and then they stop, and the race is called on them half a minute later
       vi.setSystemTime(31_000);
 
-      store.getState().processAddStatistic({ mode: 'race', textId: 7 });
+      userActions(store).processAddStatistic({ mode: 'race', textId: 7 });
     }
     finally {
       vi.useRealTimers();
@@ -1610,7 +1629,7 @@ describe('what a filed run spans', () => {
 
     store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
 
-    store.getState().processAddStatistic({ mode: 'race', textId: 7 });
+    userActions(store).processAddStatistic({ mode: 'race', textId: 7 });
 
     expect(bodies).toStrictEqual([]);
   });
@@ -1717,7 +1736,7 @@ describe('the practice mode', () => {
 
     init(store);
     practiceActions(store).startPassage({ id: 7, content: 'hi' });
-    store.getState().setUserState({ email: 'a@b.c' });
+    userActions(store).setUserState({ email: 'a@b.c' });
 
     practiceActions(store).typeCharacter('h');
     expect(posted, 'nothing saved mid-run').toStrictEqual([]);
@@ -1862,7 +1881,7 @@ describe('the user slice', () => {
   it('merges nested objects and leaves siblings alone', () => {
     const store = makeStore();
 
-    store.getState().setUserState({ metronome: { interval: 900 } });
+    userActions(store).setUserState({ metronome: { interval: 900 } });
 
     expect(store.getState().user.metronome)
       .toStrictEqual({ on: false, interval: 900, volume: 100 });
@@ -1876,7 +1895,7 @@ describe('the user slice', () => {
 
     const before = store.getState().main.keys;
 
-    store.getState().processSetUserSettings({ keyboard: 'russian' });
+    userActions(store).processSetUserSettings({ keyboard: 'russian' });
     mainActions(store).getKeysFromKeyboard();
 
     const after = store.getState().main.keys;
@@ -1889,8 +1908,8 @@ describe('the user slice', () => {
     const store = makeStore();
 
     init(store);
-    store.getState().setUserState({ line: { whitespace: false } });
-    store.getState().setUserState({ email: 'a@b.c' });
+    userActions(store).setUserState({ line: { whitespace: false } });
+    userActions(store).setUserState({ email: 'a@b.c' });
     createRaceActions(store).setRace('abc');
     mainActions(store).addTouch('a', 'a');
 
@@ -1914,14 +1933,14 @@ describe('subscriptions', () => {
     const store = makeStore();
     const seen: boolean[] = [];
 
-    const unsubscribe = store.subscribe((state: Store) => seen.push(state.user.line.whitespace));
+    const unsubscribe = store.subscribe(state => seen.push(state.user.line.whitespace));
 
-    store.getState().setUserState({ line: { whitespace: false } });
-    store.getState().setUserState({ line: { whitespace: true } });
+    userActions(store).setUserState({ line: { whitespace: false } });
+    userActions(store).setUserState({ line: { whitespace: true } });
 
     unsubscribe();
 
-    store.getState().setUserState({ line: { whitespace: false } });
+    userActions(store).setUserState({ line: { whitespace: false } });
 
     expect(seen, 'two notifications, none after unsubscribing').toStrictEqual([false, true]);
   });
@@ -1933,7 +1952,7 @@ describe('subscriptions', () => {
 
     const { practice, learn } = store.getState();
 
-    store.getState().setUserState({ line: { whitespace: false } });
+    userActions(store).setUserState({ line: { whitespace: false } });
 
     expect(store.getState().practice).toBe(practice);
     expect(store.getState().learn).toBe(learn);
@@ -1955,7 +1974,7 @@ describe('persisting an anonymous visitor', () => {
   it('writes a setting to the cookie and nothing to the server', () => {
     const store = makeStore();
 
-    store.getState().processSetUserSettings({ keyboard: 'russian' });
+    userActions(store).processSetUserSettings({ keyboard: 'russian' });
 
     expect(document.cookie, 'the compressed cookie is set').toContain(`${ANONYMOUS_STATE}=`);
     expect(anonymousState.get()).toStrictEqual({ user: { keyboard: 'russian' } });
@@ -1970,7 +1989,7 @@ describe('persisting an anonymous visitor', () => {
 
     mainActions(store).addTouch('a', 'a');
 
-    store.getState().processAddStatistic({ mode: 'practice' });
+    userActions(store).processAddStatistic({ mode: 'practice' });
 
     expect(posted, 'nothing sent without an account').toStrictEqual([]);
     expect(anonymousState.get(), 'and nothing kept in the browser either').toStrictEqual({});
@@ -2065,7 +2084,7 @@ describe('persisting an anonymous visitor', () => {
     const signedIn = () => {
       const store = makeStore();
 
-      store.getState().setUserState({ email: 'someone@example.com' });
+      userActions(store).setUserState({ email: 'someone@example.com' });
 
       return store;
     };
@@ -2142,7 +2161,7 @@ describe('persisting an anonymous visitor', () => {
     const store = makeStore();
 
     init(store);
-    store.getState().setUserState({ email: 'someone@example.com' });
+    userActions(store).setUserState({ email: 'someone@example.com' });
 
     await learnActions(store).processFinishLesson([{ character: 'e', typed: 8, mistakes: 1 }]);
 
@@ -2170,7 +2189,7 @@ describe('persisting an anonymous visitor', () => {
     const store = makeStore();
 
     init(store);
-    store.getState().setUserState({ email: 'someone@example.com' });
+    userActions(store).setUserState({ email: 'someone@example.com' });
 
     await fetchActions(store).fetchJSON('/api/learn');
 
@@ -2194,9 +2213,9 @@ describe('persisting an anonymous visitor', () => {
     const store = makeStore();
 
     // the fork is `user.email`, and a store that has one takes the server branch
-    store.getState().setUserState({ email: 'someone@example.com' });
+    userActions(store).setUserState({ email: 'someone@example.com' });
 
-    await store.getState().processSetUserSettings({ keyboard: 'russian' });
+    await userActions(store).processSetUserSettings({ keyboard: 'russian' });
 
     expect(anonymousState.get(), 'nothing kept in the browser').toStrictEqual({});
 
@@ -2219,11 +2238,11 @@ describe('persisting an anonymous visitor', () => {
 
       const store = makeStore();
 
-      store.getState().setUserState({ email: 'someone@example.com' });
+      userActions(store).setUserState({ email: 'someone@example.com' });
 
-      store.getState().processSetUserSettings({ theme: 'dark' });
-      store.getState().processSetUserSettings({ keypad: { sound: true } });
-      store.getState().processSetUserSettings({ line: { caret: 'block' } });
+      userActions(store).processSetUserSettings({ theme: 'dark' });
+      userActions(store).processSetUserSettings({ keypad: { sound: true } });
+      userActions(store).processSetUserSettings({ line: { caret: 'block' } });
 
       vi.advanceTimersByTime(1000);
 

@@ -2,7 +2,7 @@ import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import * as _ from 'lodash-es';
 
-import { useActions, useFetchActions, useSelector } from 'store/react';
+import { useFetchActions, useSelector, useUserActions } from 'store/react';
 
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
@@ -33,7 +33,7 @@ export interface AsyncFieldProps {
 const AsyncField = ({ name, ...rest }: AsyncFieldProps) => {
   const saved = useSelector(({ user }) => user[name]);
 
-  const { setUserState } = useActions();
+  const { setUserState } = useUserActions();
   const { fetchJSON } = useFetchActions();
   const { t } = useTranslation();
 

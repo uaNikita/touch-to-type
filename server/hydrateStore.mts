@@ -4,7 +4,7 @@ import {
   ANONYMOUS_ID, ANONYMOUS_STATE, COOKIE_MAX_AGE_MS, newAnonymousId,
 } from 'constants/cookies';
 import { defaults } from 'constants/defaultState';
-import { createAppStore, serialize } from 'store';
+import { createAppStore } from 'store';
 import { actionsFor } from 'store/actions';
 import { init, setData } from 'store/bootstrap';
 import { createFetchActions } from 'store/slices/fetch';
@@ -101,7 +101,7 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
 
   init(store);
 
-  return serialize(store);
+  return store.getState();
 };
 
 export default hydrateStore;

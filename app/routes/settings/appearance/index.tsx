@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { useActions, useSelector } from 'store/react';
+import { useSelector, useUserActions } from 'store/react';
 import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
 import { useFigures } from 'components/Metrics/hints';
@@ -27,7 +27,7 @@ const AppearanceOptions = () => {
     darkPalette: user.darkPalette,
   }));
 
-  const { processSetUserSettings } = useActions();
+  const { processSetUserSettings } = useUserActions();
 
   // the unit in force rather than the stored value, which until somebody presses one of the two
   // is neither of them

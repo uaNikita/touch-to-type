@@ -1,6 +1,5 @@
 import * as _ from 'lodash-es';
 import Cookies from 'js-cookie';
-import type { StoreApi } from 'zustand/vanilla';
 
 import { ANONYMOUS_ID, browserAttributes } from 'constants/cookies';
 import { i18nFor } from 'constants/i18n';
@@ -13,9 +12,9 @@ import type { FetchResponse, RequestParams, ResponseData } from 'utils/api';
 import { actionsFor, sliceWriter } from '../actions';
 import { clearAppData, init } from '../bootstrap';
 import { createMainActions } from './main';
-import type { Slice, Store } from '../types';
+import type { AppStore } from '../types';
 
-const initialState = (): FetchState => ({ ...defaults.fetch });
+export const initialState = (): FetchState => ({ ...defaults.fetch });
 
 // the store has no tree to read a locale off. these only ever speak in the browser — requestJSON
 // does nothing during a render — so the address bar is what says which language
@@ -35,9 +34,7 @@ export interface FetchActions {
   logOut: () => Promise<void>;
 }
 
-export default (): Slice<'fetch'> => ({ fetch: initialState() });
-
-export const createFetchActions = (store: StoreApi<Store>): FetchActions => {
+export const createFetchActions = (store: AppStore): FetchActions => {
   const { patch, reset } = sliceWriter(store, 'fetch');
 
   const { setGlobalMessage } = actionsFor(store, createMainActions);

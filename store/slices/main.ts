@@ -1,12 +1,11 @@
 import * as _ from 'lodash-es';
-import type { StoreApi } from 'zustand/vanilla';
 
 import { getIdsFromCharacter, playKeySound } from 'utils';
 import { keyboards } from 'constants/languages';
 import { defaults } from 'constants/defaultState';
 
 import { sliceWriter } from '../actions';
-import type { MainState, SessionStatistic, Slice, Store } from '../types';
+import type { AppStore, MainState, SessionStatistic } from '../types';
 
 // the longest gap that still counts as reaching for a key. past this nobody is reaching — they
 // have stopped typing — and the whole of the pause would otherwise land on the one character
@@ -28,7 +27,7 @@ const emptySessionStatistic = (): SessionStatistic => ({
 
 // this slice is not in constants/defaultState and never arrives from outside — the server
 // renders from these values and they reach the browser as the root route's loader data
-const initialState = (): MainState => ({
+export const initialState = (): MainState => ({
   keys: _.find(keyboards, { name: 'english' })!.keys,
 
   pressedKeys: [],
@@ -76,11 +75,9 @@ export interface MainActions {
   typeChar: (character: string, wrong?: boolean) => void;
 }
 
-export default (): Slice<'main'> => ({ main: initialState() });
-
-// built over the store rather than kept in it, as every domain's are. it is the bottom of the
-// graph: it reads the visitor's settings and calls nobody, and everything else calls it
-export const createMainActions = (store: StoreApi<Store>): MainActions => {
+// the bottom of the graph: it reads the visitor's settings and calls nobody, and every other
+// domain calls it
+export const createMainActions = (store: AppStore): MainActions => {
   const { getState } = store;
 
   const { patch, reset } = sliceWriter(store, 'main');

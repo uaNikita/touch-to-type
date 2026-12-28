@@ -6,7 +6,7 @@ import classNames from 'classnames';
 import Avatar from 'components/Avatar';
 import { AVATAR_THEMES, AVATARS, avatarUrl } from 'constants/avatars';
 import type { AvatarName } from 'constants/avatars';
-import { useActions, useFetchActions, useSelector } from 'store/react';
+import { useFetchActions, useSelector, useUserActions } from 'store/react';
 import type { FetchActions } from 'store/slices/fetch';
 import type { UserActions } from 'store/slices/user';
 
@@ -84,7 +84,7 @@ const AvatarPicker = () => {
   }));
 
   const { fetchJSON } = useFetchActions();
-  const { setUserState } = useActions();
+  const { setUserState } = useUserActions();
   const { t } = useTranslation();
 
   // one per visit to the page, so what it is sending and what it last saved stay its own

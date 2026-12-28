@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { useActions, useAppActions, useSelector } from 'store/react';
+import { useAppActions, useSelector, useUserActions } from 'store/react';
 import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
 import Grid from 'components/Setting/Grid';
@@ -26,7 +26,7 @@ const KeypadSettings = () => {
     keypad: user.keypad,
   }));
 
-  const { processSetUserSettings } = useActions();
+  const { processSetUserSettings } = useUserActions();
 
   const { changeKeyboard } = useAppActions();
 

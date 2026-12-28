@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { useActions, useSelector } from 'store/react';
+import { useSelector, useUserActions } from 'store/react';
 import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
 import Grid from 'components/Setting/Grid';
@@ -31,7 +31,7 @@ const LineSettings = () => {
     metronome: user.metronome,
   }));
 
-  const { processSetUserSettings } = useActions();
+  const { processSetUserSettings } = useUserActions();
 
   const set = (settings: Partial<Line>) => processSetUserSettings({ line: settings });
 

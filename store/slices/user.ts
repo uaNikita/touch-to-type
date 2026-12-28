@@ -5,24 +5,28 @@ import type { UserState } from 'constants/defaultState';
 import { anonymousState, mergeState } from 'utils';
 import { sessionFrom } from 'utils/session';
 
-import { actionsFor } from '../actions';
+import { actionsFor, sliceWriter } from '../actions';
 import { createFetchActions } from './fetch';
 import { createMainActions } from './main';
-import type { DeepPartial, SessionRun, Slice, SliceApi } from '../types';
+import type { AppStore, DeepPartial, SessionRun } from '../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
-const initialState = (): UserState => _.cloneDeep(defaults.user);
+export const initialState = (): UserState => _.cloneDeep(defaults.user);
 
 export interface UserActions {
-  clearUserState: () => void;
+  clearState: () => void;
   setUserState: (data: DeepPartial<UserState>) => void;
   processSetUserSettings: (settings: DeepPartial<UserState>) => Promise<unknown>;
   processAddStatistic: (run: SessionRun) => Promise<unknown>;
 }
 
-export default ({ patch, reset, get, store }: SliceApi<'user'>): Slice<'user', UserActions> => {
+export const createUserActions = (store: AppStore): UserActions => {
+  const { patch, reset } = sliceWriter(store, 'user');
+
   const { processAction } = actionsFor(store, createMainActions);
   const { fetchJSON } = actionsFor(store, createFetchActions);
+
+  const setUserState: UserActions['setUserState'] = data => patch(user => mergeState(user, data));
 
   // each change carries only what it touched, so what is sent is everything piled up since the
   // last request. lodash hands a trailing call its newest arguments alone, and three settings
@@ -49,15 +53,13 @@ export default ({ patch, reset, get, store }: SliceApi<'user'>): Slice<'user', U
   // character. a session is written once, when the run that produced it ends, and a throttle
   // there would *drop* the second of two runs finishing close together rather than smooth it
 
-  return {
-    user: initialState(),
+  return ({
+    clearState: () => reset(initialState()),
 
-    clearUserState: () => reset(initialState()),
-
-    setUserState: data => patch(user => mergeState(user, data)),
+    setUserState,
 
     processSetUserSettings: settings => {
-      get().setUserState(settings);
+      setUserState(settings);
 
       return processAction(
         () => anonymousState.assign({ user: settings }),
@@ -75,7 +77,7 @@ export default ({ patch, reset, get, store }: SliceApi<'user'>): Slice<'user', U
     // the browser on /statistic; that page is behind an account now, so keeping the copy would be
     // collecting typing nobody is ever shown
     processAddStatistic: ({ mode, textId }) => {
-      const { user, main } = get();
+      const { user, main } = store.getState();
 
       const body = sessionFrom(
         { keyboard: user.keyboard, mode, textId },
@@ -91,5 +93,5 @@ export default ({ patch, reset, get, store }: SliceApi<'user'>): Slice<'user', U
         () => fetchJSON('/api/statistic', { body }),
       );
     },
-  };
+  });
 };

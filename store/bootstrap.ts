@@ -1,5 +1,4 @@
 import * as _ from 'lodash-es';
-import type { StoreApi } from 'zustand/vanilla';
 
 import { newAnonymousId } from 'constants/cookies';
 import { anonymousState } from 'utils';
@@ -12,24 +11,19 @@ import { createFetchActions } from './slices/fetch';
 import { createMainActions } from './slices/main';
 import { createLearnActions } from './slices/modes/learn';
 import { createPracticeActions } from './slices/modes/practice';
-import type { Store, UserResponse } from './types';
+import { createUserActions } from './slices/user';
+import type { AppStore, UserResponse } from './types';
 
 // what the application does to itself, as opposed to what a slice does to its own state.
 //
-// neither is a slice action: booting the app is not something `main` owns, and wiping every
-// visitor-held thing is not something `fetch` does. a slice reaching sideways into five others
-// through `get()` is the one shape the store cannot express as a dependency; here the reaching
-// is the module's whole job, and it is the only one allowed to do it.
-//
-// they take the store rather than the state getter, because a domain that has moved its
-// actions out is reached through `actionsFor` rather than through `get()`. `SliceApi` carries
-// the same store, which is how the two callers inside the store — a 401 and a sign-out — hand
-// it over.
+// neither is any one slice's: booting the app is not something `main` owns, and wiping every
+// visitor-held thing is not something `fetch` does. reaching sideways into every domain is this
+// module's whole job, and it is the only one allowed to do it.
 
 // what GET /api/user answers with, handed to whichever domain owns each branch. it answers in
 // slice shape, so there is nothing to reshape
-export const setData = (store: StoreApi<Store>, { user, learn, history }: UserResponse) => {
-  store.getState().setUserState(user);
+export const setData = (store: AppStore, { user, learn, history }: UserResponse) => {
+  actionsFor(store, createUserActions).setUserState(user);
 
   actionsFor(store, createLearnActions).setProgress(learn);
   actionsFor(store, createLearnActions).setHistory(history.learn);
@@ -39,7 +33,7 @@ export const setData = (store: StoreApi<Store>, { user, learn, history }: UserRe
 // the browser's own hydration, on a reload after signing in. the server does not come through
 // here: hydrateStore reads the session and the rows directly rather than making an http
 // request to itself
-export const getData = (store: StoreApi<Store>) => actionsFor(store, createFetchActions)
+export const getData = (store: AppStore) => actionsFor(store, createFetchActions)
   .fetchJSON<UserResponse>('/api/user', { method: 'GET' })
   .then(res => {
     if (res.ok) {
@@ -51,7 +45,7 @@ export const getData = (store: StoreApi<Store>) => actionsFor(store, createFetch
 
 // loads the keys for the active keyboard and builds the first lesson. runs during ssr as well
 // — it is what puts a lesson in the markup the visitor first sees
-export const init = (store: StoreApi<Store>) => {
+export const init = (store: AppStore) => {
   actionsFor(store, createMainActions).getKeysFromKeyboard();
 
   actionsFor(store, createLearnActions).startNewLesson();
@@ -70,8 +64,8 @@ export const init = (store: StoreApi<Store>) => {
 //
 // Race is deliberately absent. Its text is handed out by the server and shared with other
 // people, so there is nothing here that could honestly replace it
-export const changeKeyboard = (store: StoreApi<Store>, keyboard: KeyboardName) => {
-  store.getState().processSetUserSettings({ keyboard });
+export const changeKeyboard = (store: AppStore, keyboard: KeyboardName) => {
+  actionsFor(store, createUserActions).processSetUserSettings({ keyboard });
 
   actionsFor(store, createMainActions).getKeysFromKeyboard();
 
@@ -87,7 +81,7 @@ export const changeKeyboard = (store: StoreApi<Store>, keyboard: KeyboardName) =
 //
 // the copy goes once the account has answered, taken or refused, and stays when no answer came:
 // then the next page offers it again
-export const carryOver = (store: StoreApi<Store>): Promise<boolean> => {
+export const carryOver = (store: AppStore): Promise<boolean> => {
   const kept = anonymousState.get();
 
   if (_.isEmpty(kept)) {
@@ -127,7 +121,7 @@ export const carryOver = (store: StoreApi<Store>): Promise<boolean> => {
 // again: the board, the lesson, the theme and the level the new-letter card watches were all drawn
 // from the account as it was, and a second render is the one way to change them all at once. it
 // happens once in an account's life, since the copy is gone by then
-export const restoreLetters = (store: StoreApi<Store>) => {
+export const restoreLetters = (store: AppStore) => {
   if (store.getState().user.email) {
     carryOver(store).then(carried => {
       if (carried) {
@@ -162,25 +156,23 @@ export const restoreLetters = (store: StoreApi<Store>) => {
 // everything the visitor holds, gone: the anonymous id, the cookie their settings live in and the
 // storage their letter scores do, and every slice's state. `race` is deliberately absent, as it
 // was when this was an action — a live socket and the race behind it are not the sign-out's to end
-export const clearAppData = (store: StoreApi<Store>) => {
+export const clearAppData = (store: AppStore) => {
   anonymousState.clear();
 
-  const { clearUserState, setUserState } = store.getState();
-  const { clearState, setFetchState } = actionsFor(store, createFetchActions);
-
-  clearState();
   actionsFor(store, createMainActions).clearState();
-  clearUserState();
+  actionsFor(store, createUserActions).clearState();
+  actionsFor(store, createFetchActions).clearState();
+  actionsFor(store, createLearnActions).clearState();
+  actionsFor(store, createPracticeActions).clearState();
 
   // back to what a first visit gets, which on /ru is the russian layout rather than the english
   // one `defaults` holds. only ever in the browser — a sign-out or a lost session — so the
   // address bar is what says which language the page is in. not saved: it is a default
-  setUserState({ keyboard: DEFAULT_KEYBOARD[localeOf(window.location.pathname)] });
+  actionsFor(store, createUserActions).setUserState({
+    keyboard: DEFAULT_KEYBOARD[localeOf(window.location.pathname)],
+  });
 
   // a fresh id rather than none. only a full page load mints one otherwise, and until then the
   // race socket refused the visitor — /race sat on its loader for good after a sign-out
-  setFetchState({ anonymousToken: newAnonymousId() });
-
-  actionsFor(store, createLearnActions).clearState();
-  actionsFor(store, createPracticeActions).clearState();
+  actionsFor(store, createFetchActions).setFetchState({ anonymousToken: newAnonymousId() });
 };

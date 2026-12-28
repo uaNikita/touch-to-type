@@ -1,9 +1,8 @@
 import * as _ from 'lodash-es';
-import type { StoreApi } from 'zustand/vanilla';
 
-import type { SliceWriter, Store, StoreData } from './types';
+import type { AppStore, StoreData } from './types';
 
-// where a domain's actions are kept once they stop living inside the store.
+// where every domain's actions are kept, since none of them live in the store.
 //
 // a factory is handed the store and answers with the bag its domain owns. this holds one bag
 // per (store, factory) pair for as long as the store is alive, which is what makes the
@@ -12,18 +11,26 @@ import type { SliceWriter, Store, StoreData } from './types';
 // take its actions with it when it is collected.
 //
 // it lives here rather than in `store/react` because the react binding is not the only caller:
-// `store/bootstrap` reaches for a mode's clear action too, and must get the same bag.
+// the domains reach each other through it, and so does `store/bootstrap`, and all of them must
+// get the same bag.
 
-export type ActionsFactory<T> = (store: StoreApi<Store>) => T;
+export type ActionsFactory<T> = (store: AppStore) => T;
 
-// the pair a domain writes to its own slice with, and the same pair `SliceApi` hands a slice
-// that still lives in the store — `composeSlices` builds its own through here too, so there is
-// one definition of what writing to a slice means rather than one per side of that line.
+interface SliceWriter<K extends keyof StoreData> {
+  // merges into the slice, and takes either an object or a function of it
+  patch: (
+    value: Partial<StoreData[K]> | ((slice: StoreData[K]) => Partial<StoreData[K]>),
+  ) => void;
+  // replaces it whole
+  reset: (value: StoreData[K]) => void;
+}
+
+// the two ways a domain writes to its own slice, and the only ones there are.
 //
 // `setState` takes a function of the whole state rather than a captured copy, so two writes
 // landing in the same tick cannot overwrite each other
 export const sliceWriter = <K extends keyof StoreData>(
-  store: StoreApi<Store>,
+  store: AppStore,
   key: K,
 ): SliceWriter<K> => ({
   patch: value => store.setState(state => ({
@@ -31,14 +38,14 @@ export const sliceWriter = <K extends keyof StoreData>(
       ...state[key],
       ...(_.isFunction(value) ? value(state[key]) : value),
     },
-  } as Partial<Store>)),
+  } as Partial<StoreData>)),
 
-  reset: value => store.setState({ [key]: value } as Partial<Store>),
+  reset: value => store.setState({ [key]: value } as Partial<StoreData>),
 });
 
-const bags = new WeakMap<StoreApi<Store>, Map<unknown, unknown>>();
+const bags = new WeakMap<AppStore, Map<unknown, unknown>>();
 
-export const actionsFor = <T>(store: StoreApi<Store>, create: ActionsFactory<T>): T => {
+export const actionsFor = <T>(store: AppStore, create: ActionsFactory<T>): T => {
   let byFactory = bags.get(store);
 
   if (!byFactory) {

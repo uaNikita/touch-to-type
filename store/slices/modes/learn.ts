@@ -12,7 +12,6 @@
 // arithmetic against their cookie.
 
 import * as _ from 'lodash-es';
-import type { StoreApi } from 'zustand/vanilla';
 
 import { anonymousState, generateLearnLesson } from 'utils';
 import { runFrom } from 'utils/session';
@@ -34,10 +33,11 @@ import { keyboards, languageOf } from 'constants/languages';
 import { actionsFor, sliceWriter } from '../../actions';
 import { createFetchActions } from '../fetch';
 import { MAX_PRESS_MS, createMainActions } from '../main';
-import type { Slice, Store } from '../../types';
+import { createUserActions } from '../user';
+import type { AppStore } from '../../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
-const initialState = (): LearnState => _.cloneDeep(defaults.learn);
+export const initialState = (): LearnState => _.cloneDeep(defaults.learn);
 
 // a lesson as it is dealt: what kind it is, what the page says as it opens, and the text
 export interface Lesson {
@@ -225,14 +225,10 @@ export interface LearnActions {
   startLessonOver: () => void;
 }
 
-export default (): Slice<'learn'> => ({ learn: initialState() });
-
-// the mode's own actions, built over the store rather than kept in it. everything reached
-// through `core()` belongs to the core — the keypad, the session tally, the saved session, the
-// persistence fork — and the arrow only ever points that way: nothing in `main`, `user` or
-// `fetch` knows this module exists. the mode's own actions call each other directly, where in
-// a slice a sibling had to be fetched back out of `get()`
-export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
+// what it takes from `main`, `user` and `fetch` is the core — the keypad, the session tally, the
+// saved session — and the arrow only ever points that way: none of the three knows this module
+// exists
+export const createLearnActions = (store: AppStore): LearnActions => {
   const { getState } = store;
 
   const {
@@ -240,6 +236,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   } = actionsFor(store, createMainActions);
 
   const { fetchJSON } = actionsFor(store, createFetchActions);
+  const { processAddStatistic } = actionsFor(store, createUserActions);
 
   const { patch, reset } = sliceWriter(store, 'learn');
 
@@ -333,7 +330,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     patch({ tip: tip + 1, exam: exam ? examResult(tally) : null });
 
     if (recorded) {
-      getState().processAddStatistic({ mode: 'learn' });
+      processAddStatistic({ mode: 'learn' });
     }
 
     const saved = processAction(

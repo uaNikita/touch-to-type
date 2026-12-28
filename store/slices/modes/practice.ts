@@ -9,7 +9,6 @@
 // the same for everybody, and nobody holds a copy of it.
 
 import * as _ from 'lodash-es';
-import type { StoreApi } from 'zustand/vanilla';
 
 import { defaults } from 'constants/defaultState';
 import type { PracticeState } from 'constants/defaultState';
@@ -20,10 +19,11 @@ import { runFrom } from 'utils/session';
 
 import { actionsFor, sliceWriter } from '../../actions';
 import { createMainActions } from '../main';
-import type { Slice, Store } from '../../types';
+import { createUserActions } from '../user';
+import type { AppStore } from '../../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
-const initialState = (): PracticeState => _.cloneDeep(defaults.practice);
+export const initialState = (): PracticeState => _.cloneDeep(defaults.practice);
 
 // no set<Slice>State and no crud: the catalogue is not the store's to hold, and the run in
 // progress is only ever begun and advanced from inside the browser. the one thing /api/user
@@ -45,18 +45,17 @@ export interface PracticeActions {
   typeCharacter: (character: string) => void;
 }
 
-export default (): Slice<'practice'> => ({ practice: initialState() });
-
-// the mode's own actions, built over the store rather than kept in it. everything it reaches
-// for through `core()` belongs to the core — the keypad, the session tally, the saved session
-// — and the arrow only ever points that way: nothing in `main`, `user` or `fetch` knows this
-// module exists
-export const createPracticeActions = (store: StoreApi<Store>): PracticeActions => {
+// what it takes from `main`, `user` and `fetch` is the core — the keypad, the session tally, the
+// saved session — and the arrow only ever points that way: none of the three knows this module
+// exists
+export const createPracticeActions = (store: AppStore): PracticeActions => {
   const { getState } = store;
 
   const {
     addTouch, clearSessionStatistic, setCharToType, typeChar,
   } = actionsFor(store, createMainActions);
+
+  const { processAddStatistic } = actionsFor(store, createUserActions);
 
   const { patch, reset } = sliceWriter(store, 'practice');
 
@@ -146,7 +145,7 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
           }));
         }
 
-        getState().processAddStatistic({ mode: 'practice', textId: id });
+        processAddStatistic({ mode: 'practice', textId: id });
       }
     },
   });

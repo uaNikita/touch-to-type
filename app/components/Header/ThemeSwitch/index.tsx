@@ -1,4 +1,4 @@
-import { useActions, useSelector } from 'store/react';
+import { useSelector, useUserActions } from 'store/react';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import Segmented from 'components/Segmented';
@@ -27,7 +27,7 @@ const ThemeSwitch = () => {
 
   const theme = useSelector(({ user }) => user.theme);
 
-  const { processSetUserSettings } = useActions();
+  const { processSetUserSettings } = useUserActions();
 
   return (
     <Segmented
