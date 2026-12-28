@@ -10,26 +10,21 @@ import { initialState as race } from './slices/modes/race';
 
 import type { AppStore, StoreData } from './types';
 
-// the store holds data and nothing else, so it can be handed to the page as it is. what changes
-// it is each slice's own `create<Slice>Actions`, built over the store — see ./actions.ts.
-//
-// one store per request on the server, one per page in the browser
+// one store per request on the server, one per page in the browser. it holds data and nothing else:
+// what changes it is each slice's own `create<Slice>Actions` (./actions.ts)
 export const createAppStore = (preloadedState?: Partial<StoreData>): AppStore => (
   createStore<StoreData>(() => ({
     main: main(),
     user: user(),
     fetch: fetch(),
 
-    // modes
     practice: practice(),
     learn: learn(),
     race: race(),
 
-    // spread into the initializer rather than applied with setState afterwards, so that
-    // getInitialState() answers with the seed rather than with an empty store.
-    // cloned because the server seeds this straight out of constants/defaultState and
-    // mergeState passes arrays through by reference: without the clone the store's
-    // `learn.letters` *is* the constant's array, and one stray push outlives the request
+    // in the initializer rather than set afterwards, so that getInitialState() answers with it:
+    // that is what hydration compares the markup with. cloned, since the server seeds this straight
+    // out of constants/defaultState and mergeState passes arrays through by reference
     ..._.cloneDeep(preloadedState),
   }))
 );

@@ -22,8 +22,7 @@ export const createRaceActions = (store: AppStore): RaceActions => {
 
     setRace: id => patch({ active: id }),
 
-    // the live socket.io client. it is the one thing in the store that would not survive
-    // JSON, and it never has to: nothing sets it outside the browser
+    // the one thing in the store that would not survive JSON, and only the browser sets it
     setSocket: socket => patch({ socket }),
   };
 };

@@ -1,7 +1,5 @@
-// drives the store's actions — the layer SSR never reaches and the browser is otherwise
-// the only way to. no network is touched: every action that persists goes through
-// processAction, which only calls the server for a signed-in visitor, and these stores
-// have no email
+// drives the store's actions, which SSR never reaches. a store here has no email unless its test
+// gives it one, so nothing it saves goes to the server
 import * as _ from 'lodash-es';
 import {
   afterEach, beforeEach, describe, expect, it, vi,
@@ -45,8 +43,6 @@ import type { LearnProgress, LetterMastery } from 'constants/learn';
 // the same seed a first-time visitor gets
 const makeStore = (): AppStore => createAppStore(mergeState({}, defaults));
 
-// the practice mode's actions are built over the store rather than kept in it, and actionsFor
-// hands back the same bag every time — exactly what usePracticeActions gets in a component
 const mainActions = (store: AppStore) => actionsFor(store, createMainActions);
 const fetchActions = (store: AppStore) => actionsFor(store, createFetchActions);
 const userActions = (store: AppStore) => actionsFor(store, createUserActions);
@@ -63,8 +59,8 @@ const EN = COURSES.english;
 const unlockedAt = (level: number) => lettersForLevel(level, 'english');
 const englishOf = (store: AppStore) => store.getState().learn.progress.english;
 
-// a lesson's kind is drawn at random, and combinations are not recorded — so a test about what a
-// recorded lesson leaves behind deals itself one rather than taking the draw
+// a lesson's kind is drawn at random, and some are not recorded, so a test about what a recorded
+// one leaves behind deals itself one
 const dealWords = (store: AppStore) => {
   const { level, letters } = englishOf(store);
 
@@ -119,8 +115,7 @@ describe('store construction', () => {
       Object.values(slice).every(value => typeof value !== 'function')
     )), 'no functions in the payload').toBe(true);
 
-    // a Set, a Map or a Date would survive a value comparison as {} or a string, so the
-    // shape is checked too — those are exactly what convertListsToSets existed to repair
+    // a Set, a Map or a Date would not survive the page, and a value comparison alone would miss it
     expect(JSON.parse(JSON.stringify(payload)), 'round-trips as json')
       .toStrictEqual(withoutUndefined(payload));
 
@@ -173,10 +168,8 @@ describe('store construction', () => {
 });
 
 describe('the keypad', () => {
-  // this runs inside init(), which runs during the render, so a stored name no layout answers
-  // for is not a board that draws oddly — it is every page for that account answering 500.
-  // the controller and the column both refuse one now; this is the last of the three, and the
-  // only one that helps an account where a bad value is already stored
+  // this runs during the render, so throwing on a name already stored would be every page of that
+  // account answering 500
   it('falls back to the default layout rather than throwing on an unknown one', () => {
     const store = makeStore();
 
@@ -197,9 +190,6 @@ describe('the keypad', () => {
     expect(store.getState().main.pressedKeys).toStrictEqual(['Left Shift', 'KeyB']);
   });
 
-  // the touch is charged to the character that was *asked for*, which is the whole point of
-  // addTouch taking two of them: charging it to the key that was pressed left the key nobody
-  // can type looking clean and blamed whichever neighbour turned up instead
   it('tallies hits and typos against the character asked for, and times each one', () => {
     vi.useFakeTimers();
 
@@ -235,9 +225,7 @@ describe('the keypad', () => {
     }
   });
 
-  // a gap that long is somebody who has stopped typing rather than reached slowly, and any of
-  // it would otherwise land on the one character they stopped at — and stay there, summed with
-  // every past session, at the top of *Slowest to reach*
+  // or it would sit at the top of *Slowest to reach* for good, on the character they stopped at
   it('charges a keystroke after a pause nothing rather than the pause', () => {
     vi.useFakeTimers();
 
@@ -401,8 +389,7 @@ describe('the learn mode', () => {
     expect(state.main.idCharsToType.length).toBeGreaterThan(0);
   });
 
-  // a reach is timed only where it says how well the key is known: not a word's first letter,
-  // which also times reading the word, and not the keystroke that finally lands a missed one
+  // a word's first letter also times reading the word, and a retry the recovery from the miss
   it('times a reach only inside a word, and only at the first try', () => {
     vi.useFakeTimers();
 
@@ -447,8 +434,7 @@ describe('the learn mode', () => {
     }
   });
 
-  // one moment of thought mid-word is a slow reach, and counted as one — but no slower than the
-  // ceiling, or it would sink whichever letter it landed on
+  // any slower, and one moment of thought would sink the letter it landed on
   it('counts a pause inside a word as a reach of a second at most', () => {
     vi.useFakeTimers();
 
@@ -571,8 +557,7 @@ describe('the learn mode', () => {
     expect(lesson.rest.length, 'a new lesson was generated').toBeGreaterThan(10);
     expect(tally, 'the tally starts again with the lesson').toStrictEqual([]);
 
-    // a clean lesson, so every letter it asked for scored — and the space between the words
-    // is not a letter and carries no mastery of its own
+    // every letter it asked for scored; the space between the words is not a letter
     expect(letters.length).toBeGreaterThan(0);
     expect(letters.every(letter => letter.mistakes === 0 && letter.accuracy === 1)).toBe(true);
     expect(letters.some(letter => letter.character === ' ')).toBe(false);
@@ -675,17 +660,14 @@ describe('the learn mode', () => {
       [...lesson].filter(character => character === weak).length / lesson.length
     );
 
-    // one lesson is a sample, so both figures are the average of several: the weighting is a
-    // preference between words or joins, not a guarantee about any single draw — and it holds
-    // whichever kind the lesson is dealt as
+    // an average, since the weighting is a preference between words and no guarantee about one draw
     const averageShare = () => _.mean(
       _.times(40, () => share(
         lessonFor(store.getState().user.keyboard, store.getState().learn).text,
       )),
     );
 
-    // the letters are not evenly spread through english, so the comparison is against this
-    // same letter's share before it went badly rather than against 1/n
+    // letters are not evenly spread through english, so it is compared with its own earlier share
     const flat = averageShare();
 
     // everything mastered but one, which has been missed every time it was asked for
@@ -744,12 +726,9 @@ describe('the learn mode', () => {
   });
 });
 
-// the kinds of lesson Learn deals: words twice as often as combinations, combinations built out of
-// unlocked letters alone, a drill that scores the letters without writing down its speed, and
-// connected prose once there is enough open to write it
 describe('the learn mode’s kinds of lesson', () => {
-  // the line wraps at a space and keeps the space at the end of the line it closes, so this is
-  // where a lesson ends at LINE_CHARS to a line: on which one, and how much of it is taken
+  // where a lesson ends at LINE_CHARS to a line: on which line, and how much of it is taken. the
+  // line wraps at a space and keeps it
   const endOf = (text: string) => text.split(' ').reduce(({ line, used }, token) => (
     used + token.length + 1 > LINE_CHARS
       ? { line: line + 1, used: token.length + 1 }
@@ -814,7 +793,7 @@ describe('the learn mode’s kinds of lesson', () => {
     });
   });
 
-  // random words could leave a letter out, and an exam once came up without a j
+  // random words could leave a letter out
   it.each(LANGUAGE_NAMES)('asks for everything the %s course teaches in every exam', language => {
     const { order } = COURSES[language];
     const { learnExams: exams = [] } = _.find(languages, { name: language })!;
@@ -966,8 +945,8 @@ describe('the learn mode’s kinds of lesson', () => {
     expect(_.uniq(kinds).sort()).toStrictEqual(['prose', 'words']);
   });
 
-  // once a small pool has been gone through it starts over, and the piece it ended on is only kept
-  // from coming next: left out of the whole round, it fell behind the others
+  // the piece a round ended on is only kept from coming next: left out of the whole next round, it
+  // would fall behind the others
   it('goes through a small pool of words evenly', () => {
     const letters = unlockedAt(1);
     const pool = wordsForLetters('english', letters);
@@ -991,9 +970,7 @@ describe('the learn mode’s kinds of lesson', () => {
     });
   });
 
-  // a sweep of 560 lessons in english and 680 in russian, a few milliseconds each, so it gets more
-  // than vitest's 5 s default: alone each takes under two, and under a full parallel run one once
-  // ran past five
+  // hundreds of lessons in one go, which a full parallel run can push past vitest's 5 s default
   it.each(LANGUAGE_NAMES)('fills the %s level’s lines and never spills past them, whichever the kind', language => {
     _.range(1, COURSES[language].maxLevel + 1).forEach(level => {
       const letters = lettersForLevel(level, language);
@@ -1038,7 +1015,6 @@ describe('the learn mode’s kinds of lesson', () => {
     expect(linesOf(lesson.text), lesson.text).toBe(LAST_LINES);
   });
 
-  // a lesson grown to five lines is not worth two and a half of the first ones for the same typing
   it('scores a lesson over two lines at most, so a longer one is worth no more', () => {
     // the same pace and the same share of misses, over two lines and over five
     const pace = (typed: number) => ({ typed, mistakes: typed / 20, ms: typed * 300 });
@@ -1093,8 +1069,7 @@ describe('the learn mode’s kinds of lesson', () => {
     expect(share).toBeLessThan(FOCUS_SHARE + 0.15);
   });
 
-  // the end marks are one draw. with the focus at half and two weak marks beside it they came to
-  // more than every word, and the comma, checked last, got a third of its share
+  // the end marks are one draw: a focus at half and two weak marks beside it pass every word
   it('keeps the focus mark its half when the other end marks are weak too, and spares them', () => {
     const letters = unlockedAt(EN.maxLevel);
     const scored = (character: string, mastery: number) => ({
@@ -1172,8 +1147,7 @@ describe('the learn mode’s kinds of lesson', () => {
   });
 });
 
-// the end of the course. the rules are constants/learn.test.ts's; this is that the lesson is dealt,
-// that the result waits for its card, and what the server is told
+// the rules themselves are constants/learn.test.ts's
 describe('the exam', () => {
   const everything = () => EN.order.map(character => ({
     character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 20, ms: 400, mastery: 100,
@@ -1308,9 +1282,7 @@ describe('starting a course over', () => {
   });
 });
 
-// the layout decides which keys exist and which language a run is spelled in, so every run in
-// progress is stale the moment it changes. this is the invariant nothing else holds: it was
-// three calls in a component, and practice was added without being added to them
+// a run in progress is spelled in the old layout's language, so every mode has to drop its own
 describe('changing the layout', () => {
   it('replaces the lesson and drops the passage, so neither is left in the old language', () => {
     const store = makeStore();
@@ -1349,8 +1321,8 @@ describe('changing the layout', () => {
     expect(passages).toBe(1);
   });
 
-  // the page stays where it is through this one, so nothing else would zero the half that was
-  // typed: it was filed with the next lesson, english letters in a russian row
+  // the page stays where it is, so nothing else zeroes what was typed: it would be filed with the
+  // next lesson, english letters in a russian row
   it('drops what was typed into the lesson it replaced', () => {
     const store = makeStore();
 
@@ -1392,7 +1364,6 @@ describe('changing the layout', () => {
     expect(store.getState().main.keys.some(({ key }) => key === 'ф')).toBe(true);
   });
 
-  // each language is a course of its own, with its own letter order and its own marks
   it('switches courses, and leaves the one it left where it was', () => {
     const store = makeStore();
 
@@ -1525,9 +1496,8 @@ describe('the german course', () => {
   });
 });
 
-// the clock is the session's identity as much as its start: `started_at` is what the upsert
-// keys on, so a run filed without one is filed nowhere, and two runs filed under a key that
-// moved between them are filed twice
+// `started_at` is what the upsert keys on: a run without one is filed nowhere, and a run whose key
+// moved is filed twice
 describe('the session clock', () => {
   it('is started by the first keystroke of a run and by no later one', () => {
     vi.useFakeTimers();
@@ -1547,9 +1517,8 @@ describe('the session clock', () => {
     }
   });
 
-  // practice zeroes on every passage while its page stays mounted, so a clock started once per
-  // page would leave every passage after the first with no start — and sessionFrom answers null
-  // for one of those, so the run would silently never be written
+  // practice stays mounted between passages, so a clock started once per page would leave every
+  // passage after the first without a start, and never written
   it('starts again for a run that zeroed the one before it', () => {
     vi.useFakeTimers();
 
@@ -1570,9 +1539,8 @@ describe('the session clock', () => {
     }
   });
 
-  // `discountAwayTime` pushes `start` forward past every pause over five seconds, and a pause
-  // between two lessons is one — so a sitting left un-zeroed inserted a second row under the
-  // moved key, carrying the first lesson's presses over again
+  // a pause between two lessons moves `start`, so a sitting left un-zeroed would file the first
+  // lesson's presses again under the moved key
   it('gives each finished lesson its own row rather than a moved key', () => {
     const store = makeStore();
     const bodies = postedBodies();
@@ -1592,11 +1560,8 @@ describe('the session clock', () => {
 });
 
 describe('what a filed run spans', () => {
-  // the two discounts both measure a pause when the visitor comes back to it — `MAX_PRESS_MS`
-  // on the next keystroke, the focus rule on the focus returning — and a race is the one mode
-  // that files a run without them: the deadline the first finisher arms ends it for everybody
-  // still going. so a racer who stopped dead had the whole wait charged to their typing, which
-  // on a passage of a hundred-odd characters nearly halved the speed the row was worth
+  // a race files a run whose racer has stopped, since the deadline ends it for everybody, and that
+  // wait is not typing
   it('ends at the last keystroke rather than at the moment it was filed', () => {
     const store = makeStore();
     const bodies = postedBodies();
@@ -1710,8 +1675,7 @@ describe('the practice mode', () => {
       expect(first.history[0].wpm).toBeGreaterThan(0);
       expect(first.passages).toBe(1);
 
-      // the next passage arriving is a patch rather than a reset, which is what leaves the
-      // reading on screen while it is being typed
+      // a patch rather than a reset, so the reading stays on screen while the next one is typed
       typeWholePassage('again');
 
       const second = store.getState().practice;
@@ -1725,11 +1689,7 @@ describe('the practice mode', () => {
     }
   });
 
-  // the run is the unit of work, and its end is the only thing that writes a session. it used
-  // to be written on every keystroke past the tenth second, throttled to one request per two.
-  //
-  // the server is the only place a session goes now, so the store has to be signed in for there
-  // to be anything to watch — an anonymous visitor's run is counted and then dropped
+  // signed in, since an anonymous visitor's run is counted and then dropped
   it('writes the session when the run ends and not before', () => {
     const store = makeStore();
     const posted = postedBodies();
@@ -1760,9 +1720,8 @@ describe('the practice mode', () => {
   });
 });
 
-// a keystroke is only typing while the surface has focus, so time it did not have any is not
-// time to charge anybody for. two different readers subtract two timestamps to get a duration,
-// and pushing the earlier one forward is what keeps both of them plain subtraction
+// time without focus is charged to nobody: the clocks are pushed forward, so every reader goes on
+// subtracting two timestamps
 describe('time the surface was not listening', () => {
   it('pushes the start of the run and the last keystroke forward together', () => {
     const store = makeStore();
@@ -1780,9 +1739,8 @@ describe('time the surface was not listening', () => {
       .toBe(lastAt! + 30_000);
   });
 
-  // the other half of the same rule, and the half the browser has no event for: nobody blurs
-  // anything by walking away from an open lesson, so the pause between two keystrokes is the
-  // only evidence there is. what is past the ceiling comes off the clocks like a blur would
+  // nobody blurs anything by walking away from an open lesson, so the pause between two keystrokes
+  // is the only evidence
   it('takes a pause past the ceiling off the run, not only off the key', () => {
     vi.useFakeTimers();
 
@@ -1817,8 +1775,7 @@ describe('time the surface was not listening', () => {
   });
 });
 
-// a page left mid-run takes the surface with it, and with that the only thing that knew how long
-// the visitor was away: half a lesson, a look at /help and the other half read as one slow run
+// the surface is the only thing that knows how long the visitor was away, and it goes with the page
 describe('a run its page was left in the middle of', () => {
   it('starts the same lesson over', () => {
     const store = makeStore();
@@ -1862,11 +1819,10 @@ describe('a run its page was left in the middle of', () => {
   });
 });
 
-// what seeds every store: hydrateStore merges the defaults with an anonymous visitor's cookie
-// before serialising, and setUserState merges the same way on the way in
+// hydrateStore merges an anonymous visitor's cookie over the defaults, and setUserState merges the
+// same way
 describe('mergeState', () => {
-  // the rule immutable's mergeDeep did not have. `learn.letters` arrives whole — from the
-  // server or the cookie — and merging it element-wise is exactly the corruption this prevents
+  // `learn.letters` arrives whole, and merging it by index would corrupt it
   it('replaces arrays rather than merging them index-wise', () => {
     const merged = mergeState(
       { learn: { level: 1, letters: [{ character: 'e' }, { character: 't' }] } },
@@ -1959,11 +1915,8 @@ describe('subscriptions', () => {
   });
 });
 
-// processAction is the fork between the two ways state is persisted, and it does nothing at
-// all when import.meta.env.SSR — which is true under a node environment, so these ran without
-// executing anything they claimed to cover until vitest.config.mts grew a jsdom project. the
-// first assertion is what pins that: it fails, rather than silently passing, if this file is
-// ever moved back to an ssr transform.
+// processAction does nothing when import.meta.env.SSR, so under a node environment these would run
+// without covering anything. the first assertion fails if this file is ever moved back to one
 describe('persisting an anonymous visitor', () => {
   beforeEach(() => anonymousState.clear());
 
@@ -1980,9 +1933,7 @@ describe('persisting an anonymous visitor', () => {
     expect(anonymousState.get()).toStrictEqual({ user: { keyboard: 'russian' } });
   });
 
-  // the one thing that is not persisted either way. a session used to go to localStorage and be
-  // summed by the browser on /statistic; that page is behind an account now, so keeping the copy
-  // would be collecting typing nobody is ever going to be shown
+  // /statistic is behind an account, so a copy would be typing nobody is ever shown
   it('keeps a typed session nowhere at all', () => {
     const store = makeStore();
     const posted = postedBodies();
@@ -2004,9 +1955,8 @@ describe('persisting an anonymous visitor', () => {
 
     const stored = anonymousState.get() as { learn: { progress: Record<string, LearnProgress> } };
 
-    // the lesson being typed and the tally behind it are the run in progress, and a run does
-    // not survive the page. what has to outlive it is the level and the scores, in every course —
-    // and where the advice had got to, which the render would otherwise guess from the scores
+    // the lesson and its tally are the run in progress, which does not outlive the page. the
+    // levels, the scores and the tip have to
     expect(Object.keys(stored.learn).sort()).toStrictEqual(['progress', 'tip']);
     expect(Object.keys(stored.learn.progress).sort()).toStrictEqual(['english', 'german', 'russian']);
     expect(stored.learn.progress.english.level).toBe(1);
@@ -2016,8 +1966,7 @@ describe('persisting an anonymous visitor', () => {
       .toStrictEqual({ level: 1, letters: [], finished: false });
   });
 
-  // a render reads the cookie and not local storage, so the page arrives with the levels and no
-  // scores, and the browser puts them back once it has hydrated
+  // a render reads the cookie and not local storage, so the page arrives without the scores
   it('puts the letter scores back once the page is the browser’s', () => {
     const letter = { character: 'e', typed: 40, mistakes: 2, accuracy: 0.95, mastery: 38 };
 
@@ -2038,9 +1987,8 @@ describe('persisting an anonymous visitor', () => {
       .toStrictEqual({ level: 1, letters: [], finished: false });
   });
 
-  // scores saved under older rules, which the current ones read as enough to open a letter: the
-  // page was drawn and dealt at the cookie's level, so the letter has to wait for a lesson to end,
-  // or its card comes up as the page loads and no lesson is ever built around it
+  // the page was drawn at the cookie's level. raised as it loads, the letter's card would come up
+  // over a lesson without it
   it('opens a letter the scores now allow with the next lesson, not as the page loads', () => {
     const scores = unlockedAt(1).slice(WEAK_ALLOWED).map(character => ({
       character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, mastery: MASTERY_THRESHOLD - 1,
@@ -2072,7 +2020,6 @@ describe('persisting an anonymous visitor', () => {
     expect(lesson.rest.split(' ').every(join => join.includes(opened))).toBe(true);
   });
 
-  // a signed-in visitor's scores are the account's, and a copy left from before the sign-in is
   // offered to the account rather than read: the server decides what of it the account takes
   describe('what the browser kept, once there is an account', () => {
     const answer = (status: number, body: unknown = { carried: true }) => vi.fn(() => (
@@ -2181,8 +2128,7 @@ describe('persisting an anonymous visitor', () => {
     expect(store.getState().learn.progress.russian.level).toBe(1);
   });
 
-  // a session that expired mid-lesson: the 401 wipes everything the visitor held, and the app
-  // has to come back up on the layout it was reset to rather than on an empty board
+  // the 401 wipes everything, and the app has to come back up rather than sit on an empty board
   it('loads the keys and a lesson again after a lost session', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(null, { status: 401 }))));
 
@@ -2204,8 +2150,7 @@ describe('persisting an anonymous visitor', () => {
   });
 
   it('sends a setting to the server instead, for a signed-in visitor', async () => {
-    // stubbed because the saves are relative urls: the browser resolves those against its own
-    // origin and node's fetch — which is what jsdom leaves in place — rejects them outright
+    // stubbed because node's fetch, which jsdom leaves in place, rejects a relative url
     const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
 
     vi.stubGlobal('fetch', fetchMock);
@@ -2260,9 +2205,8 @@ describe('persisting an anonymous visitor', () => {
   });
 });
 
-// JSON drops a key whose value is undefined rather than keeping it, so the round-trip is
-// compared against the payload with those stripped. two of them are deliberate:
-// race.active and sessionStatistic.start
+// JSON drops a key whose value is undefined, and two of those are deliberate: race.active and
+// sessionStatistic.start
 function withoutUndefined(value: unknown): unknown {
   if (Array.isArray(value)) {
     return value.map(withoutUndefined);

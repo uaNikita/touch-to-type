@@ -1,12 +1,5 @@
-// the practice mode's run in progress, and nothing else. this was the text mode's crud — add,
-// remove, update, refresh, select, and a caret position saved to the server on every hit — and
-// all of it went with the texts being anybody's: the catalogue is shipped content the server
-// picks from, and a run is begun, typed and finished inside the browser.
-//
-// what that removes besides the actions: the optimistic local id that had to be renumbered when
-// POST answered, the throttled `saveTyped`, and the two ways the same list could be read
-// (postgres for a signed-in visitor, localStorage for everyone else). there is one catalogue,
-// the same for everybody, and nobody holds a copy of it.
+// the practice mode's run in progress and the finished ones. the catalogue is not here: the server
+// picks each text, and no copy of it reaches the browser
 
 import * as _ from 'lodash-es';
 
@@ -25,29 +18,22 @@ import type { AppStore } from '../../types';
 // cloned so that live state and constants/defaultState never share a nested object
 export const initialState = (): PracticeState => _.cloneDeep(defaults.practice);
 
-// no set<Slice>State and no crud: the catalogue is not the store's to hold, and the run in
-// progress is only ever begun and advanced from inside the browser. the one thing /api/user
-// still hands this slice is the history of finished runs — it stopped carrying `text` when the
-// texts stopped being anybody's
 export interface PracticeActions {
   clearState: () => void;
-  // a signed-in visitor's last passages, from typing_sessions, which the arrow is read from
+  // a signed-in visitor's last passages, which the arrow is read from
   setHistory: (runs: Run[]) => void;
-  // begins a run: the caret at the start of this text, and the session statistic zeroed
+  // begins a run: the caret at the start, the session statistic zeroed
   startPassage: (text: Pick<CatalogueText, 'id' | 'content'>) => void;
-  // puts a half-typed passage back to its first character, for a visitor leaving the page: the
-  // surface that knew how long they were away goes with it, so the clock would charge them for it
+  // puts a half-typed passage back to its first character when the visitor leaves the page: the
+  // surface that would have taken their time away off the clock goes with it
   startPassageOver: () => void;
-  // the text goes and nothing takes its place yet: the page asks for the next one. what has been
-  // finished stays, and so do the figures read off it
+  // the text goes, and the page asks for the next one. the finished ones stay in `history`
   dropPassage: () => void;
   updateCharToType: () => void;
   typeCharacter: (character: string) => void;
 }
 
-// what it takes from `main`, `user` and `fetch` is the core — the keypad, the session tally, the
-// saved session — and the arrow only ever points that way: none of the three knows this module
-// exists
+// a mode may reach the core — `main`, `user`, `fetch` — and none of the three may reach a mode
 export const createPracticeActions = (store: AppStore): PracticeActions => {
   const { getState } = store;
 
@@ -59,12 +45,7 @@ export const createPracticeActions = (store: AppStore): PracticeActions => {
 
   const { patch, reset } = sliceWriter(store, 'practice');
 
-  // the caret at the start and the session statistic zeroed, so a run is always measured from
-  // its own first keystroke rather than from whatever the previous one left behind.
-  //
-  // a patch rather than a reset, and that is the whole of what `history` and `passages` need
-  // to survive the next passage arriving: they are the reading the visitor is looking at while
-  // typing it
+  // a patch rather than a reset: `history` and `passages` are what the visitor reads while typing
   const startPassage: PracticeActions['startPassage'] = ({ id, content }) => {
     clearSessionStatistic();
 
@@ -103,8 +84,7 @@ export const createPracticeActions = (store: AppStore): PracticeActions => {
       const { id, rest } = getState().practice;
       const charToType = rest[0];
 
-      // the run is over and the next text has not arrived yet: the keypad still answers a
-      // keystroke, but there is nothing left to score and the session is already written
+      // the run is over and the next text has not arrived: the keypad answers, nothing is scored
       if (!charToType) {
         typeChar(character);
 
@@ -115,8 +95,7 @@ export const createPracticeActions = (store: AppStore): PracticeActions => {
 
       typeChar(character, !hit);
 
-      // the character the text asked for comes first, so a typo is charged to the key that was
-      // missed rather than to the one that turned up in its place
+      // the character asked for comes first, so a typo is charged to the key that was missed
       addTouch(charToType, character);
 
       if (!hit) {
@@ -128,14 +107,9 @@ export const createPracticeActions = (store: AppStore): PracticeActions => {
         rest: practice.rest.substring(1),
       }));
 
-      // the last character ends the run, and the end of a run is the only thing that writes a
-      // session now — no ten-second threshold, no throttle, no partial saves. nobody awaits this:
-      // the component asks for the next text at the same moment, which is why that request
-      // carries the finished id rather than trusting this to have landed
       if (rest.length === 1) {
         const run = runFrom(getState().main.sessionStatistic);
 
-        // the finished passage joins the history, which is what the tiles read out
         if (run) {
           const finished = metricsOf(run);
 
@@ -145,6 +119,8 @@ export const createPracticeActions = (store: AppStore): PracticeActions => {
           }));
         }
 
+        // nobody awaits this: the page asks for the next text at the same moment, and sends the
+        // finished id with that request rather than trusting this to have landed
         processAddStatistic({ mode: 'practice', textId: id });
       }
     },
