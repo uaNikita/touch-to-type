@@ -7,6 +7,7 @@ import pg from 'pg';
 import * as authSchema from './authSchema.mts';
 import config from './config.mts';
 import * as appSchema from './schema.mts';
+import log, { errorFields } from './utils/log.mts';
 
 // better-auth's adapter finds its tables on the drizzle instance, so both halves are on it
 const schema = { ...appSchema, ...authSchema };
@@ -41,8 +42,9 @@ const pool = globalThis.ttPool ?? new pg.Pool({
 // that takes the process down over one dropped socket, and the pool replaces the client
 if (!globalThis.ttPool) {
   pool.on('error', (error: Error) => {
-    // eslint-disable-next-line no-console
-    console.error(`postgres pool error (${host}:${port}/${name}):`, error.message);
+    log.error('postgres pool error', {
+      host, port, name, ...errorFields(error),
+    });
   });
 
   globalThis.ttPool = pool;
