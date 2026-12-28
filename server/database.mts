@@ -8,7 +8,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 
 import * as authSchema from './authSchema.mts';
-import getConfig from './config.mts';
+import config from './config.mts';
 import * as appSchema from './schema.mts';
 
 // better-auth's adapter finds its tables on the drizzle instance, so both halves have to be
@@ -21,7 +21,7 @@ const {
   host,
   port,
   name,
-} = getConfig('database');
+} = config.database;
 
 // this module is evaluated twice, and the pool is cached across both. the process runs two
 // module graphs on purpose — index.mts and the race sockets are node's, everything the request
@@ -33,8 +33,7 @@ declare global {
 
 // pg names two of these differently from the config, which describes a database rather
 // than a driver. drizzle.config.mts maps the same four for drizzle-kit — change both.
-// username and password are absent from default.cjs on purpose: pg falls back to PGUSER
-// and PGPASSWORD, so the local credentials never reach a committed file
+// username and password are undefined locally, and pg then falls back to PGUSER and PGPASSWORD
 const pool = globalThis.ttPool ?? new pg.Pool({
   host,
   port,

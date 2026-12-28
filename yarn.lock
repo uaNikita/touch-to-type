@@ -2748,15 +2748,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"config@npm:^5.0.1":
-  version: 5.0.1
-  resolution: "config@npm:5.0.1"
-  dependencies:
-    json5: "npm:^2.2.3"
-  checksum: 10/20920c671a4b49e4da2a64c53806f37d787e806abf7c5e205b2a22abef74a82cdd7336c66d78c92b585b1bd2320300df40e55a70c644ebae73a391865bcc377b
-  languageName: node
-  linkType: hard
-
 "content-disposition@npm:^2.0.1":
   version: 2.0.1
   resolution: "content-disposition@npm:2.0.1"
@@ -6949,7 +6940,6 @@ __metadata:
     autoprefixer: "npm:^10.7.1"
     better-auth: "npm:^1.7.31"
     classnames: "npm:^2.5.1"
-    config: "npm:^5.0.1"
     cookie: "npm:^2.0.2"
     cross-env: "npm:^10.1.0"
     date-fns: "npm:^4.4.0"

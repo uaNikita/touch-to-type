@@ -8,7 +8,7 @@ import 'static/styles/main.scss';
 
 // both are read by the loader alone, which react-router strips out of the client build along
 // with whatever only it imported — this is the one route module allowed to reach the server
-import getConfig from '../server/config.mts';
+import config from '../server/config.mts';
 import { preloadedState } from '../server/loadContext.mts';
 
 import { createAppStore } from 'store';
@@ -29,10 +29,10 @@ export const loader = async ({ context }: Route.LoaderArgs) => ({
   state: await context.get(preloadedState)(),
 
   // canonical and og:url are absolute, and constants/meta.ts builds them out of this
-  publicUrl: getConfig('publicUrl'),
+  publicUrl: config.publicUrl,
 
   // set on the live site alone, and /privacy says what it sends wherever it is
-  analyticsToken: getConfig('analyticsToken'),
+  analyticsToken: config.analyticsToken,
 });
 
 // the store is created once per page and seeded from this loader, so re-running it on a

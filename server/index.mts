@@ -8,7 +8,7 @@ import { stripVTControlCharacters } from 'node:util';
 
 import express from 'express';
 
-import getConfig from './config.mts';
+import config from './config.mts';
 import { closeDatabase } from './database.mts';
 import { app, server } from './server.mts';
 import log, { errorFields } from './utils/log.mts';
@@ -26,9 +26,8 @@ import type { app as appHandler } from './app.mts';
 
 type ServerApp = { app: typeof appHandler };
 
-// serving the built bundle and picking a config file are separate concerns: NODE_ENV drives the
-// config package, which on production.cjs expects the deployment's env vars, so SERVE_BUILD
-// exists to run the real bundle locally against the dev config
+// a production server always serves the built bundle, and SERVE_BUILD is how to run that bundle
+// locally with everything else as it is in development
 const serveBuild = process.env.SERVE_BUILD === '1' || process.env.NODE_ENV === 'production';
 
 const buildDirectory = path.join(import.meta.dirname, '../build');
@@ -55,7 +54,7 @@ const start = async () => {
   // said here rather than there because auth.mts is constructed once per module graph and this
   // is the process, and said at start-up rather than on the request that first needs it
   if (process.env.NODE_ENV === 'production') {
-    const { header, trustedProxies } = getConfig('clientIp');
+    const { header, trustedProxies } = config.clientIp;
 
     if (!header && !trustedProxies.length) {
       log.warn('no client ip configured: sign-ins are rate-limited in one bucket for everybody. set CLIENT_IP_HEADER or TRUSTED_PROXIES');
@@ -63,9 +62,9 @@ const start = async () => {
 
     // GDPR wants whoever is responsible for the data named on /privacy, and the page leaves
     // the section out rather than inventing one — so an open site with neither set says so
-    const { name, address } = getConfig('controller');
+    const { name, address } = config.controller;
 
-    if (getConfig('allowIndexing') && !(name && address)) {
+    if (config.allowIndexing && !(name && address)) {
       log.warn('the site is open to crawlers but /privacy names nobody. set CONTROLLER_NAME and CONTROLLER_ADDRESS');
     }
   }
@@ -153,7 +152,7 @@ const start = async () => {
     });
   }
 
-  const port = getConfig('port');
+  const port = config.port;
 
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);

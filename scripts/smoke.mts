@@ -144,7 +144,8 @@ const server = spawn(process.execPath, ['server/index.mts'], {
   env: {
     ...process.env,
     SERVE_BUILD: '1',
-    NODE_CONFIG: JSON.stringify({ port: PORT, publicUrl: ORIGIN }),
+    PORT: String(PORT),
+    PUBLIC_URL: ORIGIN,
   },
   stdio: ['ignore', 'ignore', 'inherit'],
 });

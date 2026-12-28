@@ -16,7 +16,7 @@
 
 import http from 'node:http';
 
-import getConfig from '../server/config.mts';
+import config from '../server/config.mts';
 
 // gmail's smtp accepts XOAUTH2 against the full-mailbox scope alone. the narrower
 // gmail.send is an api scope, and nodemailer speaks smtp
@@ -26,7 +26,7 @@ const SCOPE = 'https://mail.google.com/';
 // rather than the app's own 5550 so this can be run while the dev server is up
 const REDIRECT = 'http://localhost:5551/oauth2callback';
 
-const { user, clientId, clientSecret } = getConfig('mail');
+const { user, clientId, clientSecret } = config.mail;
 
 if (!clientId || !clientSecret) {
   throw new Error(

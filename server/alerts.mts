@@ -12,7 +12,7 @@
 // they came. one that was only named is not counted as mailed, so it goes whole the next time it
 // comes. a path goes without its query string, which can carry a token
 
-import getConfig from './config.mts';
+import config from './config.mts';
 import sendMail from './utils/sendMail.mts';
 
 import type { RequestHandler } from 'express';
@@ -34,7 +34,7 @@ interface Alert {
 }
 
 const host = () => {
-  const publicUrl = getConfig('publicUrl');
+  const publicUrl = config.publicUrl;
 
   return publicUrl ? new URL(publicUrl).host : 'localhost';
 };
@@ -72,8 +72,8 @@ const mailer = (what: string) => {
     // sendMail has written the smtp answer down already, and an alert that cannot be sent has
     // nowhere left to go
     sendMail({
-      from: getConfig('mail').from,
-      to: getConfig('monitoring').alertTo,
+      from: config.mail.from,
+      to: config.monitoring.alertTo,
       subject: `[${host()}] ${total === 1 ? whole[0].subject : `${what}: ${total} in the last hour`}`,
       text: [
         ...whole.flatMap(({ lines, count }) => [
@@ -99,7 +99,7 @@ const mailer = (what: string) => {
   };
 
   return (alert: Alert) => {
-    if (!getConfig('monitoring').alertTo) {
+    if (!config.monitoring.alertTo) {
       return;
     }
 

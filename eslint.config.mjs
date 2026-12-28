@@ -31,13 +31,11 @@ export default [
 
   {
     files: [
-      '**/*.js', '**/*.jsx', '**/*.cjs', '**/*.mjs',
+      '**/*.js', '**/*.jsx', '**/*.mjs',
       '**/*.ts', '**/*.mts', '**/*.cts', '**/*.tsx',
     ],
     languageOptions: {
       ecmaVersion: 'latest',
-      // the only commonjs left is server/config/*.cjs, which the config package loads
-      // by name; module covers everything else and module.exports parses either way
       sourceType: 'module',
       parserOptions: {
         ecmaFeatures: { jsx: true },

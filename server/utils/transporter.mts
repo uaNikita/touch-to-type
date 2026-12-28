@@ -1,10 +1,10 @@
 import nodemailer from 'nodemailer';
 
-import getConfig from '../config.mts';
+import config from '../config.mts';
 
 const {
   user, clientId, clientSecret, refreshToken,
-} = getConfig('mail');
+} = config.mail;
 
 // 587 with STARTTLS rather than 465: cloud hosts block outgoing 25 and 465 against spam, Hetzner
 // by default. `secure: false` only means the connection starts in plain text; `requireTLS`

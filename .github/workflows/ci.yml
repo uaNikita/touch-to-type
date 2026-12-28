@@ -97,7 +97,7 @@ jobs:
       # out on purpose, since its own browser client is a plausible future import.
       - name: no server code in the client bundle
         run: |
-          if grep -rlE 'drizzle-orm|nodemailer|NODE_CONFIG_DIR|PGPASSWORD|MAIL_CLIENT_SECRET|BETTER_AUTH_SECRET' build/client; then
+          if grep -rlE 'drizzle-orm|nodemailer|PGPASSWORD|MAIL_CLIENT_SECRET|BETTER_AUTH_SECRET' build/client; then
             echo "::error::server-only code reached build/client — see the files above"
             exit 1
           fi

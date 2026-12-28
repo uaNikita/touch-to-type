@@ -18,7 +18,7 @@ import type { RouterContext } from 'react-router';
 
 import { alertOnServerError } from './alerts.mts';
 import { auth } from './auth.mts';
-import getConfig from './config.mts';
+import config from './config.mts';
 import controllers from './controllers/index.mts';
 import setupErrors from './errors.mts';
 import health from './health.mts';
@@ -30,7 +30,7 @@ import {
   DEFAULT_LOCALE, LOCALES, OFFERED, localeOf,
 } from 'utils/locale';
 
-const allowIndexing = getConfig('allowIndexing');
+const allowIndexing = config.allowIndexing;
 
 // closed for good regardless of the switch: personal pages, the forms an account is opened
 // with (nobody searches for a sign-in form), a url that carries a verification token, and the
@@ -96,11 +96,11 @@ app.use((req, _res, next) => {
   next();
 });
 
-const analytics = Boolean(getConfig('analyticsToken'));
+const analytics = Boolean(config.analyticsToken);
 
 // the race socket's origin, named beside 'self' because older safari does not count a
 // websocket to the page's own host as 'self'
-const socketOrigin = getConfig('publicUrl').replace(/^http/, 'ws');
+const socketOrigin = config.publicUrl.replace(/^http/, 'ws');
 
 // what a page may load and run. the nonce is what lets react-router's inline scripts through —
 // the loader data and the module imports it writes into every page — and nothing injected into

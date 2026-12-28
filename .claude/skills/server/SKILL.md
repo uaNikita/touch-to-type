@@ -100,7 +100,7 @@ ours and no html shell in a template literal.
 
 `/robots.txt` is a **resource route** — `app/routes/robots-txt.ts`, a loader and no component —
 driven by the `allowIndexing` config key. Its header says why it is a route rather than express
-middleware, and why closed is the default in both config files. Nothing in `public/` shadows it.
+middleware, and why closed is the default. Nothing in `public/` shadows it.
 `/sitemap.xml` is its sibling, `app/routes/sitemap-xml.ts`: six paths out of `PATHS` there,
 made absolute with `publicUrl` and a 404 without one. It is served open or closed, and
 `robots.txt` names it only once the site is open.
@@ -155,8 +155,8 @@ development it sits behind vite's middleware, which passes it through — nothin
 `/api/auth` looks like a source file.
 
 Its instance is `server/auth.mts`, its four tables `server/authSchema.mts`, and it reads
-**`BETTER_AUTH_SECRET` from the environment** (deliberately not from `default.cjs`, which is
-committed). Two of its options carry their reasons beside themselves in that file:
+**`BETTER_AUTH_SECRET` from the environment** (deliberately not through `server/config.mts`,
+which is committed). Two of its options carry their reasons beside themselves in that file:
 `requireEmailVerification` and `databaseHooks.user.create.after`.
 
 **There is a second way in, and it is off until it is configured.** `socialProviders.google` is
@@ -169,7 +169,7 @@ are decisions:
 
 - **It is a *web* OAuth client and not the desktop one mail uses**, and it needs
   `<origin>/api/auth/callback/google` registered as a redirect uri for every origin the app is
-  served at. `GoogleAuthConfig` in `server/config.mts` says so beside the type; `.env.example`
+  served at. `googleAuth` in `server/config.mts` says so beside the values; `.env.example`
   says it again where somebody setting it up will be looking.
 - **`account.accountLinking` names google as a trusted provider**, so a google sign-in for an
   address that already has a password here is joined to that account. **Only once our own copy of
@@ -410,18 +410,13 @@ link is already in hand in `index.mts`. It is a `<td>` carrying the border and t
 rather than an `<a>` carrying them, because Outlook draws mail with Word's engine and ignores
 padding on an inline element.
 
-Config: the `config` package, reached only through `server/config.mts` — which forces
-`NODE_CONFIG_DIR` to `server/config`, declares `AppConfig`, and exports the typed `get` every
-call site uses. `default.cjs` holds dev values; `production.cjs` reads `env.dbhost`,
-`env.dbport`, `env.dbuser`, `env.dbpassword`, `env.PORT`, `env.ALLOW_INDEXING`,
-`env.PUBLIC_URL`, `env.CLOUDFLARE_ANALYTICS_TOKEN` (the beacon `app/root.tsx` renders, which
-stays off in development on purpose) and the `clientIp` pair (`env.CLIENT_IP_HEADER`, `env.TRUSTED_PROXIES`). Both are CommonJS because the `config` package `require`s them by name, and
-both ports go through `Number()` there since `AppConfig` declares them as numbers. **`AppConfig`
-declares no secret at all** — `database`, `mail`, `googleAuth`, `port`, `allowIndexing`,
-`publicUrl`, `analyticsToken`, `controller`, `clientIp` and nothing else, with `mail`'s OAuth trio, `googleAuth`'s
-pair and `controller`'s (`CONTROLLER_NAME`, `CONTROLLER_ADDRESS` — who `/privacy` names as
-responsible for the data) read out of the environment inside `default.cjs` the way the database
-credentials are;
-the two real secrets (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never enter the config
-layer at all. What deploys it is `compose.yaml` on one server, which sets every one of
-those names but the secrets — CLAUDE.md's `## Deployment` says why it is one server.
+Config: **`server/config.mts` is one plain object, and each value in it is an environment variable
+or the default a local server runs on.** Nothing else in `server/**` reads a deployment fact off
+`process.env`, and its types are inferred, so a new setting is one line there and one in
+`.env.example`. Two things to keep true of it. **A secret is never a default**, since the file is
+committed; the two real ones (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never enter it at all. And **a
+default is what suits a local server and is safe on a forgetful one**: `allowIndexing` closed, no
+analytics token, and an empty `publicUrl` in production — the one value that asks for `NODE_ENV` —
+so that `canonical` is left out rather than naming localhost. What deploys it is `compose.yaml` on
+one server, which passes the server's `.env` through and sets the database, `PUBLIC_URL`,
+`TRUSTED_PROXIES` and `BACKUPS_DIR` itself — CLAUDE.md's `## Deployment` says why it is one server.

@@ -74,7 +74,6 @@
     "@react-router/node": "^8.5.5",
     "better-auth": "^1.7.31",
     "classnames": "^2.5.1",
-    "config": "^5.0.1",
     "cookie": "^2.0.2",
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.4",

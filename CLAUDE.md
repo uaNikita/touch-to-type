@@ -100,7 +100,7 @@ the server gets it from (see [Deployment](#deployment)). Two things it does that
 
 - **`yarn lint --max-warnings=0`**, only there — a `console.log` while debugging should not stop
   you locally, and should stop a merge.
-- **A grep over `build/client` for `drizzle-orm`, `nodemailer`, `NODE_CONFIG_DIR`, `PGPASSWORD`,
+- **A grep over `build/client` for `drizzle-orm`, `nodemailer`, `PGPASSWORD`,
   `MAIL_CLIENT_SECRET` and `BETTER_AUTH_SECRET`.** This is the one check neither lint nor `tsc`
   can make. Route modules import server code at the top level — `root.tsx` reaches
   `server/config.mts`, the statistic page reaches `server/queries/` — and what keeps it out of
@@ -148,16 +148,14 @@ it for the same reason vite wants it.
 
 **Two switches that look like one.** `SERVE_BUILD=1` makes the server use `build/` — the built
 `build/server/index.js` plus `express.static('build/client')` — instead of Vite. `NODE_ENV`
-separately drives which file the `config` package reads. The production image sets
-`NODE_ENV=production`, which implies `SERVE_BUILD`; locally you want `SERVE_BUILD` alone, because
-`production.cjs` expects the env vars `compose.yaml` hands the container and dies without them.
-That is what `start-prod` does.
+is what the libraries read, and `NODE_ENV=production` — the image's — implies `SERVE_BUILD`.
+Locally you want `SERVE_BUILD` alone, which is what `start-prod` does: in production better-auth
+refuses to run without `BETTER_AUTH_SECRET`, and every page is then a 500.
 
-**PostgreSQL must be running on `localhost:5432`, db `ttt`** — see
-`server/config/default.cjs`.
+**PostgreSQL must be running on `localhost:5432`, db `ttt`** — see `server/config.mts`.
 
-`default.cjs` deliberately carries no database credentials: `username` and `password` are
-absent there, and `pg` falls back to `PGUSER` / `PGPASSWORD` from the environment when they
+`config.mts` deliberately carries no database credentials: `username` and `password` are
+undefined locally, and `pg` falls back to `PGUSER` / `PGPASSWORD` from the environment when they
 are. Set those rather than writing them into the config, which is committed. **better-auth
 reads `BETTER_AUTH_SECRET` from the environment for the same reason.** Without `PGPASSWORD`
 against a SCRAM server every query dies with *"client password must be a string"*, and
@@ -221,9 +219,7 @@ Node runs `server/index.mts` with no transpile in front of it — `npm start` an
 `CMD` both point at that file. What it loads from there differs: vite's module graph in development,
 `build/server/index.js` under `SERVE_BUILD`.
 
-**`package.json` says `"type": "module"` and the whole tree is ESM.** The only `require` left
-is the one in `server/config.mts`, and the only CommonJS files anywhere are the two the `config`
-package loads by name. See the extension table under [TypeScript](#typescript) for what each
+**`package.json` says `"type": "module"` and the whole tree is ESM.** See the extension table under [TypeScript](#typescript) for what each
 extension is doing.
 
 ## Build pipeline
@@ -252,7 +248,7 @@ for the reason the comment there gives.
 Anything the ssr build reaches is bundled into `build/server/assets/`, so a path resolved from the module's own
 directory points at the bundle rather than at the source tree. Two places read files that way
 and both now resolve from `process.cwd()` instead: `server/config.mts` finding
-`server/config/`, and `server/email-templates/index.mts` reading its templates. Every way
+`.env`, and `server/email-templates/index.mts` reading its templates. Every way
 the process starts runs from the project root — `npm start`, `start-prod`, the image (whose
 `WORKDIR` is the root), drizzle-kit — so cwd is the reliable anchor. `server/index.mts` still uses
 `import.meta.dirname` and is right to: node runs that one itself.
@@ -460,13 +456,11 @@ written down for anything the browser draws**: the titles, and the wordmark in
 `components/Logo`, which renders `{site}` rather than a literal. `touch-to-type` in
 `package.json` is left alone on purpose: an npm name is lowercase-kebab and nobody reads it.
 
-Two copies are left and each is a boundary rather than an oversight. The **mail chrome** takes it
-as data: `server/email-templates/index.mts` imports `site` — by a *relative* path, since node
-loads that half of `server/**` itself, which is also why it is a module of its own rather than a
-line in `meta.ts`, whose import of the message files goes through an alias — and hands it to `layout.{html,txt}` as `<%= site %>`,
-beside the theme it already passes the same way. The **`from` name** in
-`server/config/default.cjs` is a literal, because the `config` package `require()`s that file as
-CommonJS and it can import nothing of ours. The gmail address and `touchtotype.com` in
+**Mail** takes it from there too, and by a *relative* path, since node loads that half of
+`server/**` itself — which is also why it is a module of its own rather than a line in `meta.ts`,
+whose import of the message files goes through an alias. `server/config.mts` builds the `from` name
+out of it, and `server/email-templates/index.mts` hands it to `layout.{html,txt}` as
+`<%= site %>`, beside the theme it already passes the same way. The gmail address and `touchtotype.com` in
 `components/Email` are addresses, not the name, and do not follow it.
 
 Two kinds of head content, and the split is what it always was:
@@ -1101,14 +1095,14 @@ after the checks on that commit pass: `latest` cannot point at a red master. `np
 
 ### TypeScript
 
-**The tree is TypeScript, `strict` and `checkJs` both on.** Three extensions are in play and
-each one is load-bearing:
+**The tree is TypeScript, `strict` and `checkJs` both on** — `checkJs` for the two `.mjs` configs at
+the root, the only javascript there is. Two kinds of extension are in play and each is
+load-bearing:
 
 | extension | where | why not plain `.ts` |
 |---|---|---|
 | `.ts` / `.tsx` | `app/` `constants/` `store/` `utils/`, and `react-router.config.ts` at the root | — |
 | `.mts` | every file in `server/**`, plus `vitest.config.mts` | node runs `server/index.mts` itself, stripping the types, and the rest of `server/**` keeps the extension so nothing at the filename lies about which half of the tree a file is in — even though most of it goes through vite now, as the ssr build's graph |
-| `.cjs` | `server/config/default.cjs`, `server/config/production.cjs` | the only CommonJS left. The `config` package resolves these two by name and `require`s them, so they cannot be ESM. `allowJs` exists for them and for nothing else |
 
 `constants/languages/types.ts` holds the domain vocabulary below as real types — `Key`,
 `Finger`, `Hand`, `Row`, `KeyType` — and `layout()` beside it returns `Key[]`, so every
@@ -1154,12 +1148,6 @@ What that leaves:
 - **`SessionRequest.authUser` is optional**, because express declares `user` that way and a handler
   demanding it would not be assignable to `RequestHandler`. `controllers/api/authenticate.mts` is
   what actually guarantees it, so a handler behind it reads `req.authUser!`.
-- **`server/config.mts` holds the one `require` left in the tree**, and the comment there says
-  why: `NODE_CONFIG_DIR` must be set before the `config` package is first evaluated, and an
-  import declaration is hoisted above every statement in its own module. A dynamic import
-  expresses the ordering too, at the price of making most of `server/**` asynchronous. The same
-  file declares `AppConfig` and wraps `config.get`, which is generic over a type it cannot
-  infer — without the wrapper every call site would quietly read back `unknown`.
 - **`server/database.mts` builds the pool as an import side effect**, and *when* it runs does not
   matter: `pg`'s Pool connects lazily on the first query, and drizzle carries the schema on the
   instance rather than registering models globally. There is no connect-then-load ordering for

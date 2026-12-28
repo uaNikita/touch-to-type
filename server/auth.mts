@@ -9,7 +9,7 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { getOAuthState } from 'better-auth/api';
 
-import getConfig from './config.mts';
+import config from './config.mts';
 import db from './database.mts';
 import emailTemplates from './email-templates/index.mts';
 import { createSettings } from './queries/settings.mts';
@@ -19,9 +19,9 @@ import { isAvatar } from '../constants/avatars.ts';
 import { DEFAULT_KEYBOARD, localeOf } from '../utils/locale.ts';
 import { PASSWORD_MIN_LENGTH } from '../utils/validation.ts';
 
-const { from } = getConfig('mail');
-const { header: clientIpHeader, trustedProxies } = getConfig('clientIp');
-const google = getConfig('googleAuth');
+const { from } = config.mail;
+const { header: clientIpHeader, trustedProxies } = config.clientIp;
+const google = config.googleAuth;
 
 // whether *Continue with Google* exists at all. the credentials are a deployment fact and are
 // unset locally by default, so the provider is only handed to better-auth when both are there
@@ -56,10 +56,10 @@ export const auth = betterAuth({
   // without this better-auth derives the origin from the incoming request and warns that
   // callbacks and redirects may not follow. publicUrl is empty when PUBLIC_URL is unset in
   // production, and passing undefined then lets better-auth fall back to BETTER_AUTH_URL
-  baseURL: getConfig('publicUrl') || undefined,
+  baseURL: config.publicUrl || undefined,
 
   // no `secret` here on purpose: better-auth reads BETTER_AUTH_SECRET from the environment,
-  // which keeps it out of server/config/default.cjs — that file is committed
+  // which keeps it out of server/config.mts — that file is committed
   emailAndPassword: {
     enabled: true,
 
@@ -131,7 +131,7 @@ export const auth = betterAuth({
   // themselves into deliberately by sending an x-forwarded-for of their own for the proxy to
   // append to.
   //
-  // both ways out are deployment facts and both are empty until production.cjs fills them, so
+  // both ways out are deployment facts and both are empty until the environment fills them, so
   // an option is only passed when it has a value — an empty `ipAddressHeaders` would mean no
   // header is read at all rather than the default one. express's own `trust proxy` does not
   // cover any of this: better-auth reads its own options.

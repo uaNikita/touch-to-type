@@ -35,10 +35,10 @@ docker run -d --name ttt-pg -p 5432:5432 \
   -e POSTGRES_DB=ttt -e POSTGRES_PASSWORD=postgres postgres:18
 ```
 
-Credentials and the auth secret come from the environment, never from `server/config/`,
+Credentials and the auth secret come from the environment, never from `server/config.mts`,
 which is committed. `pg` falls back to `PGUSER` and `PGPASSWORD` when the config names
 neither, and better-auth reads its own secret directly. Copy `.env.example` to `.env` and fill
-it in — `server/config.mts` loads that file on import, and it is gitignored — or export them:
+it in — `server/config.mts` loads it on import, and it is gitignored — or export them:
 
 ```bash
 export PGUSER=postgres PGPASSWORD=postgres
@@ -134,10 +134,9 @@ what applies to any edit.
 
 ## Configuration
 
-`server/config/` is read by the `config` package: `default.cjs` for development,
-`production.cjs` for the environment variables `compose.yaml` sets. They are the only CommonJS files left —
-`config` resolves them by name and `require`s them. Everything reads them through
-`server/config.mts`, which is where the expected shape is written down.
+`server/config.mts` is all of it: one object, where each value is an environment variable or the
+default a local server runs on. To run a second copy of the project beside the first, set `PORT`
+in its `.env`.
 
 Database credentials, `BETTER_AUTH_SECRET` and the three mail values are deliberately **not**
 in there — they come from the environment, so a committed file never carries them. See
@@ -151,8 +150,8 @@ the whole site. `.env.example` says what each takes; the server warns on start-u
 is set in production.
 
 Two switches that look alike: `SERVE_BUILD=1` serves the bundle from `build/` (that's
-`start-prod`), while `NODE_ENV=production` switches the config file. Locally you only want
-the first — `production.cjs` expects the deployment's variables and crashes without them.
+`start-prod`), while `NODE_ENV=production` is the live site — it serves the bundle too, and
+better-auth then refuses to run without `BETTER_AUTH_SECRET`. Locally you only want the first.
 
 ## Deploying
 
@@ -262,11 +261,11 @@ echo '/swapfile none swap sw 0 0' >> /etc/fstab
 |---|---|
 | `EADDRINUSE :::5550` | an old process is still listening |
 | `ECONNREFUSED 127.0.0.1:5432` | PostgreSQL isn't running |
-| `client password must be a string` | `PGPASSWORD` isn't set, and `default.cjs` names no password |
+| `client password must be a string` | `PGPASSWORD` isn't set, and `server/config.mts` names no password |
 | `db-migrate` hangs on its spinner | the same thing — drizzle-kit doesn't report the failure |
 | `403 MISSING_OR_NULL_ORIGIN` | better-auth needs an `Origin` header; `curl` and bare `fetch` don't send one |
 | `npm run build` fails on working code | it starts with the linter — look further up the log |
-| the server won't listen, or can't reach postgres, right after you set `NODE_ENV=production` | that switches the config to `production.cjs`, which expects the deployment's variables — unset, they give an undefined host and a `NaN` port |
+| every page 500s right after you set `NODE_ENV=production` | better-auth refuses to run in production without `BETTER_AUTH_SECRET` |
 | every page 500s with `Invalid context value provided to handleRequest` | `--conditions development` is missing — run through `npm start`, not bare `node` |
 | a missing `build/server/index.js` | `SERVE_BUILD=1` without a build; run `npm run build` |
 | `/practice` or `/race` never hands you a text | the catalogue is empty — run `npm run db-seed` |

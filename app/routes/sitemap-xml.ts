@@ -1,6 +1,6 @@
 import { OFFERED, localePath } from 'utils/locale';
 
-import getConfig from '../../server/config.mts';
+import config from '../../server/config.mts';
 
 // the pages worth arriving at from a search: the three modes, and the three pages written to
 // be read. the rest is behind an account, a form or a redirect, and the settings are reached from
@@ -13,7 +13,7 @@ const PATHS = ['/', '/practice', '/race', '/guide', '/help', '/privacy'];
 // or not the site is open, since it lists nothing a crawler could not find by following links —
 // robots.txt is what opens the site, and it points here only once it does
 export const loader = () => {
-  const publicUrl = getConfig('publicUrl');
+  const publicUrl = config.publicUrl;
 
   // every <loc> has to be absolute, and an unset PUBLIC_URL is no origin to build one from
   if (!publicUrl) {

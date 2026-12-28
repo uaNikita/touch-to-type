@@ -15,7 +15,7 @@ import type { Locale } from 'utils/locale';
 import type { Route } from './+types/index';
 import type { PrivacyProps } from './types';
 
-import getConfig from '../../../server/config.mts';
+import config from '../../../server/config.mts';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'privacy');
 
@@ -30,11 +30,11 @@ export const handle = readable;
 // the analytics paragraph is the same kind of fact: it is true only where app/root.tsx renders
 // the beacon, so it is drawn on the same condition
 export const loader = () => {
-  const { name, address } = getConfig('controller');
+  const { name, address } = config.controller;
 
   return {
     controller: name && address ? { name, address } : null,
-    analytics: Boolean(getConfig('analyticsToken')),
+    analytics: Boolean(config.analyticsToken),
   };
 };
 

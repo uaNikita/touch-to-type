@@ -17,9 +17,7 @@
     "noEmit": true,
     "isolatedModules": true,
 
-    // the two files the `config` package loads by name are the last javascript in the
-    // tree, and the last commonjs — it resolves default.cjs / production.cjs itself
-    // and knows nothing of .mts
+    // for eslint.config.mjs and vite.config.mjs, the only javascript in the tree
     "allowJs": true,
     "checkJs": true,
 

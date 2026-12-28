@@ -3,7 +3,7 @@
 
 import { defineConfig } from 'drizzle-kit';
 
-import getConfig from './server/config.mts';
+import config from './server/config.mts';
 
 const {
   username,
@@ -11,7 +11,7 @@ const {
   host,
   port,
   name,
-} = getConfig('database');
+} = config.database;
 
 export default defineConfig({
   dialect: 'postgresql',

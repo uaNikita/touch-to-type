@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { sql } from 'drizzle-orm';
 
-import getConfig from './config.mts';
+import config from './config.mts';
 import db from './database.mts';
 import log, { errorFields } from './utils/log.mts';
 
@@ -53,7 +53,7 @@ const disk = async () => {
 
 // the newest finished dump. a failed one is left as .partial, which this does not count
 const backup = async () => {
-  const { backupsDir } = getConfig('monitoring');
+  const { backupsDir } = config.monitoring;
 
   if (!backupsDir) {
     return true;
