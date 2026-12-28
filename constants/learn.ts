@@ -150,12 +150,8 @@ export const REACH_CEILING_MS = 2 * REACH_TARGET_MS;
 // score eases in. it was 20, which the lesson that opens a letter — forty-odd touches of it —
 // passed in one go, so an accurate visitor went from level 2 to 22 in twenty-one lessons. a
 // hundred is about five lessons of real practice per letter, rare or common, because every lesson
-// gives half its room to the weakest letter (utils/generateLearnLesson.ts)
+// gives half its room or more to the letters under the threshold (utils/generateLearnLesson.ts)
 export const MASTERY_SAMPLES = 100;
-
-// how much more often a word carrying a weak letter is drawn, inside each half of the lesson: the
-// focus letter's half and the rest. it is what spreads the rest towards the second-weakest
-export const WEAKNESS_BOOST = 4;
 
 // what the mode knows about one letter. `accuracy` is the recency-weighted share of touches
 // that landed, 0..1; `ms` is the recency-weighted time a timed reach took, over `timed` of them,
@@ -256,13 +252,15 @@ export const isKnown = (letters: LetterMastery[], character: string): boolean =>
   || unitsOf(character).every(unit => masteryOf(letters, unit) >= MASTERY_THRESHOLD)
 );
 
-const opensNext = ({ level, letters }: LearnProgress, language: LanguageName): boolean => {
-  const weak = lettersForLevel(level, language).filter(
-    character => masteryOf(letters, character) < MASTERY_THRESHOLD,
-  );
+// the ones still under the threshold, whatever keeps them there: misses, slow reaches, or only too
+// few touches yet
+export const weakOf = (characters: string[], letters: LetterMastery[]): string[] => (
+  characters.filter(character => masteryOf(letters, character) < MASTERY_THRESHOLD)
+);
 
-  return weak.length <= WEAK_ALLOWED;
-};
+const opensNext = ({ level, letters }: LearnProgress, language: LanguageName): boolean => (
+  weakOf(lettersForLevel(level, language), letters).length <= WEAK_ALLOWED
+);
 
 // a level is never taken back. mastery moves in both directions — that is the point of
 // weighting recent lessons — and a letter slipping under the threshold should mean the next
@@ -377,7 +375,7 @@ export const isExamDue = (progress: LearnProgress, language: LanguageName): bool
 
   return !progress.finished
     && progress.level >= maxLevel
-    && order.every(unit => masteryOf(progress.letters, unit) >= MASTERY_THRESHOLD);
+    && !weakOf(order, progress.letters).length;
 };
 
 // rounded before it is judged, so that the figure shown is the figure that decided

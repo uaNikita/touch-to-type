@@ -2,19 +2,23 @@ import * as _ from 'lodash-es';
 
 import { languages } from 'constants/languages';
 import {
-  CAPITALS, COURSES, MASTERY_THRESHOLD, WEAKNESS_BOOST, masteryOf, unitsOf,
+  CAPITALS, COURSES, unitsOf, weakOf,
 } from 'constants/learn';
 import type { LetterMastery } from 'constants/learn';
 import type { LessonKind } from 'constants/lessonKinds';
 import type { Key, LanguageName } from 'constants/languages/types';
 
-// the learn mode's lessons, one generator per kind in constants/lessonKinds.ts, and the one thing
-// that makes them adaptive: a piece is drawn in proportion to how badly its weakest letter is
-// going. utils/generateLesson.ts, which this replaces, spelled words out of scraped syllables —
-// nonsense that reads like a language rather than words of one. a lesson of words is real words
-// now, filtered to what the visitor has unlocked; a lesson of combinations is the joins between
-// letters the language actually leans on, which is a drill on purpose rather than nonsense by
-// accident; and one of prose is whole sentences, once enough is open to spell them.
+// the learn mode's lessons, one generator per kind in constants/lessonKinds.ts. a lesson of words
+// is real words, filtered to what the visitor has unlocked; one of combinations is the joins
+// between letters the language actually leans on; and one of prose is whole sentences, once enough
+// is open to spell them.
+//
+// what makes them adaptive is the focus letters, the ones still under the threshold: each gets as
+// much of a lesson as all the learnt ones together, so one gets half and two a third each. a fixed
+// share, because drawing q's seventeen words five times as often as the rest still left about
+// three of them a lesson. and an even one, whatever holds each score down: the lowest had it all
+// once, and a j typed clean but short of its hundred touches turned up once a lesson beside an x
+// that was missed and got twenty-six.
 //
 // nothing here decides what is unlocked or what a score means. that is constants/learn.ts, and
 // it is shared with the server so the two cannot disagree.
@@ -83,22 +87,11 @@ export const COMBINATION_ROUNDS = 2;
 // two lines has room for the four or five commonest
 const OPENING_JOINS = 6;
 
-// the share of a lesson's pieces that carry its focus letter — the unlocked letter going worst.
-// weighting alone was not enough: a word with q in it was drawn five times as often as one
-// without, and with seventeen q words against six hundred others that still left a lesson about
-// three of them, where n, in two hundred words, got twenty. a fixed share gives a rare letter
-// the same practice as a common one.
-//
-// combinations do not read it: they take their joins from the two lists in turn, which is half
-// whatever this says (`pickJoins`)
-export const FOCUS_SHARE = 0.5;
-
 // how often a word is dressed in a mark that sits on a word rather than inside it, while nothing
 // pulls on that mark: a capital to start a sentence and the odd one besides, a full stop or a comma
-// every eight to ten words, a question much less often. a mark going badly is boosted the way a
-// weak letter's words are, and the focus takes FOCUS_SHARE of the words, so a mark is drilled as
-// hard as a letter would be. the apostrophe and the hyphen are not here: they live inside words,
-// and are drawn with them (learnMarkedWords.ts).
+// every eight to ten words, a question much less often. a focus mark goes on as
+// many words as a focus letter would be in. the apostrophe and the hyphen are not here: they live
+// inside words, and are drawn with them (learnMarkedWords.ts).
 //
 // russian sets a comma before nearly every clause, so it gets twice the commas for the same full
 // stops — in the practice catalogue's passages, one comma in eight words against one full stop in
@@ -134,41 +127,6 @@ const unitsIn = (piece: string) => {
   }
 
   return units;
-};
-
-// the unlocked letter with the lowest score, while any is under the threshold. a tie goes to the
-// later letter in the curriculum, which is the newer and the rarer
-export const focusOf = (letters: string[], mastery: LetterMastery[]): string | null => {
-  const weakest = _.minBy([...letters].reverse(), letter => masteryOf(mastery, letter));
-
-  return weakest !== undefined && masteryOf(mastery, weakest) < MASTERY_THRESHOLD ? weakest : null;
-};
-
-// 0 for a letter at or past the threshold, 1 for one never typed. a letter that is done
-// weighs nothing extra — it still turns up inside the words the weak ones live in
-const weaknessOf = (mastery: LetterMastery[], character: string) => (
-  Math.max(0, MASTERY_THRESHOLD - masteryOf(mastery, character)) / MASTERY_THRESHOLD
-);
-
-// the weakest letter in the piece decides its weight. averaging would bury a single bad letter
-// under the four good ones beside it, which is the opposite of the point
-const weigh = (piece: string, mastery: LetterMastery[]) => (
-  1 + WEAKNESS_BOOST * Math.max(...[...unitsIn(piece)].map(c => weaknessOf(mastery, c)))
-);
-
-// the index of one weight, drawn in proportion to it
-const pickWeighted = (weights: number[]): number => {
-  let point = Math.random() * _.sum(weights);
-
-  for (let i = 0; i < weights.length; i += 1) {
-    point -= weights[i];
-
-    if (point <= 0) {
-      return i;
-    }
-  }
-
-  return weights.length - 1;
 };
 
 // the lines `maxChars` comes to, and how much each holds
@@ -207,10 +165,10 @@ const place = (layout: Layout, piece: string, lineChars: number, lines: number):
   return { line, used };
 };
 
-// pieces drawn in proportion to their weights until no more fit on the lines. a piece is not
-// drawn twice while anything else in its pool is left, which is what keeps a level with fifteen
-// words in it from reading as the same three over and over. an early level runs the pool dry
-// inside one lesson and starts it over, so the repeats are spread rather than clumped.
+// pieces drawn at random until no more fit on the lines. a piece is not drawn twice while anything
+// else in its pool is left, which is what keeps a level with fifteen words in it from reading as
+// the same three over and over. an early level runs the pool dry inside one lesson and starts it
+// over, so the repeats are spread rather than clumped.
 //
 // a piece that no longer fits is set aside rather than ending the lesson, so a shorter one can
 // take the room left on the last line: the room only ever shrinks, so it will not fit later
@@ -219,10 +177,10 @@ const place = (layout: Layout, piece: string, lineChars: number, lines: number):
 // nor does a piece follow itself, unless it is the only one there is: a pool started over could
 // open on the one it had just ended on, and the last line could have room for nothing else.
 //
-// with a `focus`, the pieces that carry the focus letter and the rest are two pools, and each
-// draw takes from the focus letter's with FOCUS_SHARE. each starts over on its own when drawn dry,
-// so a rare letter's few words come round again inside one lesson while the rest are still
-// unread — the repeats there are the practice.
+// each `focus` letter's pieces are a pool, the ones that carry none are another, and a draw is as
+// likely from any of them. each starts over on its own when drawn dry, so a rare letter's few words
+// come round again inside one lesson while the rest are still unread — the repeats there are the
+// practice.
 //
 // `decorate` dresses a piece before it is placed, knowing the one placed before it — which is how
 // a capital knows a sentence has just ended. it answers with the forms the piece may take, most
@@ -233,16 +191,15 @@ const place = (layout: Layout, piece: string, lineChars: number, lines: number):
 // instead of starting over
 interface FillOptions {
   once?: boolean;
-  focus?: (piece: string) => boolean;
+  focus?: string[];
   decorate?: (piece: string, previous: string | undefined) => string[];
 }
 
 const fill = (
   pool: string[],
-  weights: number[],
   maxChars: number,
   {
-    once = false, focus, decorate = piece => [piece],
+    once = false, focus = [], decorate = piece => [piece],
   }: FillOptions = {},
 ): string => {
   const { lineChars, lines } = linesIn(maxChars);
@@ -251,8 +208,10 @@ const fill = (
   const aside = new Set<number>();
   const fits = (index: number) => !aside.has(index);
 
-  // without a focus the first is empty, and the rest is the whole pool
-  const [focused, others] = _.partition([...pool.keys()], index => focus?.(pool[index]) ?? false);
+  const focused = focus.map(letter => (
+    [...pool.keys()].filter(index => unitsIn(pool[index]).has(letter))
+  ));
+  const strata = [...focused, _.difference([...pool.keys()], ...focused)];
 
   const pieces: string[] = [];
   let layout: Layout = { line: 1, used: 0 };
@@ -261,15 +220,14 @@ const fill = (
   const mayFollow = (index: number) => index !== last || pool.length === 1;
 
   for (;;) {
-    const open = [focused, others]
-      .map(stratum => stratum.filter(fits))
-      .filter(stratum => stratum.some(mayFollow));
+    // the first open one of a shuffle is any of them as likely, and the others are not walked
+    const stratum = _.shuffle(strata)
+      .find(indexes => indexes.some(index => fits(index) && mayFollow(index)))
+      ?.filter(fits);
 
-    if (!open.length) {
+    if (!stratum) {
       break;
     }
-
-    const stratum = open.length > 1 && Math.random() >= FOCUS_SHARE ? open[1] : open[0];
 
     const isReady = (index: number) => unused.has(index) && mayFollow(index);
 
@@ -278,8 +236,7 @@ const fill = (
       stratum.forEach(index => unused.add(index));
     }
 
-    const available = stratum.filter(isReady);
-    const index = available[pickWeighted(available.map(i => weights[i]))];
+    const index = _.sample(stratum.filter(isReady))!;
 
     let piece: string | undefined;
     let next: Layout | null = null;
@@ -468,35 +425,23 @@ export const combinationsForLetters = (
 const dresser = (
   rates: Record<string, number>,
   letters: string[],
-  mastery: LetterMastery[],
-  focus: string | null,
+  focus: string[],
 ) => {
   const rateOf = (unit: string) => {
     if (!letters.includes(unit)) {
       return 0;
     }
 
-    if (unit === focus) {
-      return FOCUS_SHARE;
-    }
-
-    return Math.min(FOCUS_SHARE, rates[unit] * (1 + WEAKNESS_BOOST * weaknessOf(mastery, unit)));
+    return focus.includes(unit) ? 1 / (focus.length + 1) : rates[unit];
   };
 
   // a language with no rate for capitals puts one at a sentence's start and nowhere else, even
   // while Shift is the focus — see german's
   const capitals = CAPITALS in rates ? rateOf(CAPITALS) : 0;
 
-  // the end marks are one draw, so their rates may not add up past 1 — three weak marks, or a weak
-  // one beside the focus, would, and then the one checked last went short. the focus keeps its
-  // share and the others give way to what is left, in proportion
-  const rated = ['.', '?', ','].map(mark => ({ mark, rate: rateOf(mark) }));
-  const kept = rated.find(({ mark }) => mark === focus)?.rate ?? 0;
-  const others = _.sumBy(rated, ({ mark, rate }) => (mark === focus ? 0 : rate));
-  const scale = others > 1 - kept ? (1 - kept) / others : 1;
-  const ends = rated.map(({ mark, rate }) => ({
-    mark, rate: mark === focus ? rate : rate * scale,
-  }));
+  // the end marks are one draw, so their rates may not add up past 1. they come nearest with two
+  // in focus, a third of the words each, beside russian's comma at its own 0.2
+  const ends = ['.', '?', ','].map(mark => ({ mark, rate: rateOf(mark) }));
 
   // a capital costs no room, so the word without its end mark is the barest it can be
   return (word: string, previous: string | undefined) => {
@@ -525,18 +470,14 @@ const wordsLesson: Generator = ({
     return '';
   }
 
-  const focus = focusOf(letters, mastery);
-
-  // recomputed per lesson rather than cached, because the whole point is that it moves with
-  // the scores — and the pool is a few hundred words at most.
-  //
-  // a mark that sits on a word has no words of its own to give the focus's half to: dressing the
-  // words is how it gets its share instead
+  // a mark that sits on a word has no words of its own to be drawn from: dressing the words is how
+  // it gets its share instead
   const rates = DRESSING[language];
+  const [marks, spelled] = _.partition(weakOf(letters, mastery), unit => unit in rates);
 
-  return fill(pool, pool.map(word => weigh(word, mastery)), maxChars, {
-    focus: focus !== null && !(focus in rates) ? word => unitsIn(word).has(focus) : undefined,
-    decorate: dresser(rates, letters, mastery, focus),
+  return fill(pool, maxChars, {
+    focus: spelled,
+    decorate: dresser(rates, letters, marks),
   });
 };
 
@@ -627,14 +568,14 @@ const inRounds = (joins: string[], maxChars: number): string => {
 };
 
 // each join typed COMBINATION_REPEATS times running — `ed ed ed ed de de de de` — and then again
-// later on. half of them carry the focus letter, as half the words do in a lesson of words: the
-// frequency list has nothing for x or q, so its joins are taken from the words as well. a lesson
-// for letters just opened is made of their joins alone, the commonest of them, shared out between
-// the letters if there are two.
+// later on. each focus letter's joins and the rest take turns, so the shares are those of a lesson
+// of words: the frequency list has nothing for x or q, so their joins are taken from the words as
+// well. a lesson for letters just opened is made of their joins alone, the commonest of them,
+// shared out between the letters if there are two.
 //
 // a full stop, a comma or a question mark is in no join, nor is a capital until the words that are
-// spelled with one are open. a lesson about one of those comes back empty and is dealt as words,
-// where the mark has its half, rather than as a drill that leaves out what is going worst
+// spelled with one are open. a lesson with one of those to drill comes back empty and is dealt as
+// words, where the mark has its share, rather than as joins that leave it out
 const combinationsLesson: Generator = ({
   language, keys, letters, mastery, opened, maxChars,
 }) => {
@@ -646,21 +587,22 @@ const combinationsLesson: Generator = ({
     return lists.length ? inRounds(pickJoins(lists, list => list[0], maxChars), maxChars) : '';
   }
 
-  const focus = focusOf(letters, mastery);
-  const focused = focus ? joinsWith(focus) : [];
-  const joins = _.uniq([...combinationsForLetters(language, keys, letters), ...focused]);
+  const joins = combinationsForLetters(language, keys, letters);
+  const focused = weakOf(letters, mastery).map(letter => (
+    _.union(joins.filter(join => unitsIn(join).has(letter)), joinsWith(letter))
+  ));
 
-  if (!joins.length || (focus && !focused.length)) {
+  if (!joins.length || focused.some(list => !list.length)) {
     return '';
   }
 
-  const lists = focus ? _.partition(joins, join => unitsIn(join).has(focus)) : [joins];
-  const pick = (list: string[]) => list[pickWeighted(list.map(join => weigh(join, mastery)))];
+  // shuffled, since a short lesson has no room for a turn each when many are in focus
+  const lists = [..._.shuffle(focused), _.difference(joins, ...focused)];
 
-  return inRounds(pickJoins(lists, pick, maxChars), maxChars);
+  return inRounds(pickJoins(lists, list => _.sample(list)!, maxChars), maxChars);
 };
 
-// a few passages of the language's prose, drawn by the weak letters in them the way words are. a
+// a few passages of the language's prose, drawn by the focus letters in them the way words are. a
 // mark turns up in a passage as often as it does in print, so this drills it less than words do —
 // and is the nearest a lesson comes to what the typing is for
 const proseLesson: Generator = ({
@@ -673,12 +615,7 @@ const proseLesson: Generator = ({
     return '';
   }
 
-  const focus = focusOf(letters, mastery);
-
-  return fill(pool, pool.map(passage => weigh(passage, mastery)), maxChars, {
-    once: true,
-    focus: focus ? passage => unitsIn(passage).has(focus) : undefined,
-  });
+  return fill(pool, maxChars, { once: true, focus: weakOf(letters, mastery) });
 };
 
 // one text out of the language's own, whole: each is written to carry everything the course

@@ -152,11 +152,13 @@ const German = () => {
 
         <p>
           Die meisten Lektionen bestehen aus echten Wörtern, geschrieben nur aus Buchstaben, die du
-          schon kennst — und solange einer davon noch unter 85 liegt, gehört die Hälfte jeder
-          Lektion dem, bei dem du am schwächsten bist. Die Hälfte der Wörter enthält ihn, egal wie
-          selten er ist, also bekommt <b>q</b> genauso viel deiner Zeit wie <b>n</b>, und die andere
-          Hälfte neigt sich trotzdem deinen nächsten Schwachstellen zu. Darauf musst du nicht
-          achten. Es folgt dir einfach still.
+          schon kennst — und jeder davon, der noch unter 85 liegt, bekommt so viel Platz in der
+          Lektion wie alle, die du schon gelernt hast, zusammen. Ein einzelner steckt in der Hälfte
+          der Wörter, zwei in je etwa einem Drittel, egal wie selten sie sind, also bekommt{' '}
+          <b>q</b> genauso viel deiner Zeit wie <b>n</b>. Was einen Buchstaben zurückhält, spielt
+          keine Rolle: Einer, den du immer wieder verfehlst, und einer, den du sauber, aber noch
+          nicht oft genug getippt hast, teilen sich die Lektion zu gleichen Teilen. Darauf musst du
+          nicht achten. Es folgt dir einfach still.
         </p>
 
         <p>
@@ -172,10 +174,9 @@ const German = () => {
           freigeschaltet wurde — dann besteht die nächste Lektion immer aus seinen
           Buchstabenfolgen, bevor es mit Wörtern weitergeht. Ein Hinweis unten sagt es dir, wenn
           eine beginnt, außer direkt nach einem neuen Buchstaben, wenn dessen eigene Karte vor dir
-          liegt. Jede andere Lektion mit Buchstabenfolgen gibt die Hälfte ihrer Verbindungen
-          deinem schwächsten Buchstaben, so wie eine Lektion mit Wörtern. Verfehlst du am
-          häufigsten ein Zeichen, das in keiner Verbindung vorkommt, wie das Komma, bekommst du
-          stattdessen Wörter.
+          liegt. Jede andere Lektion mit Buchstabenfolgen teilt ihre Verbindungen so auf wie eine
+          Lektion mit Wörtern ihre Wörter. Solange ein Zeichen unter 85 liegt, das in keiner
+          Verbindung vorkommt, wie das Komma, bekommst du stattdessen Wörter.
         </p>
 
         <p>
@@ -247,9 +248,9 @@ const German = () => {
           sie dorthin, sobald sie freigeschaltet sind — und ein Wort nach einem Punkt oder einem
           Fragezeichen beginnt groß, wie ein Satz. Bindestrich und Apostroph stehen innerhalb von
           Wörtern, deshalb kommen sie mit eigenen Wörtern: <b>E-Mail</b>, <b>U-Bahn</b>,{' '}
-          <b>T-Shirt</b> im Deutschen, <b>{'don\'t'}</b> und <b>well-known</b> im Englischen. Jedes
-          Zeichen bekommt eine halbe Lektion, solange es dein schwächstes ist, genau wie ein
-          Buchstabe.
+          <b>T-Shirt</b> im Deutschen, <b>{'don\'t'}</b> und <b>well-known</b> im Englischen.
+          Solange ein Zeichen unter 85 liegt, bekommt es seinen Anteil an den Wörtern, genau wie
+          ein Buchstabe.
         </p>
 
         <p>
