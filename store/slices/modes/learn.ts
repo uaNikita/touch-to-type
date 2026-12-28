@@ -31,9 +31,9 @@ import type { Run, RunMetrics } from 'constants/metrics';
 import type { KeyboardName, LanguageName } from 'constants/languages/types';
 import { keyboards, languageOf } from 'constants/languages';
 
-import { sliceWriter } from '../../actions';
+import { actionsFor, sliceWriter } from '../../actions';
+import { MAX_PRESS_MS, createMainActions } from '../main';
 import type { Slice, Store } from '../../types';
-import { MAX_PRESS_MS } from 'store/slices/main';
 
 // cloned so that live state and constants/defaultState never share a nested object
 const initialState = (): LearnState => _.cloneDeep(defaults.learn);
@@ -232,7 +232,11 @@ export default (): Slice<'learn'> => ({ learn: initialState() });
 // `fetch` knows this module exists. the mode's own actions call each other directly, where in
 // a slice a sibling had to be fetched back out of `get()`
 export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
-  const core = store.getState;
+  const { getState } = store;
+
+  const {
+    addTouch, clearSessionStatistic, processAction, setCharToType, typeChar,
+  } = actionsFor(store, createMainActions);
 
   const { patch, reset } = sliceWriter(store, 'learn');
 
@@ -256,8 +260,8 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   // changed under it, so that a row is one lesson. only with one begun: changing the layout in the
   // middle of a race deals a lesson too, and the race's count is not this mode's to zero
   const setCurrentLesson: LearnActions['setCurrentLesson'] = ({ kind, note, text }) => {
-    if (core().learn.tally.length) {
-      core().clearSessionStatistic();
+    if (getState().learn.tally.length) {
+      clearSessionStatistic();
     }
 
     patch({
@@ -269,13 +273,13 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   };
 
   const dealLesson = (opened: string[] = []) => setCurrentLesson(
-    lessonFor(core().user.keyboard, core().learn, opened),
+    lessonFor(getState().user.keyboard, getState().learn, opened),
   );
 
   const startNewLesson = () => dealLesson();
 
   const startLessonOver = () => {
-    const { kind, note, typed, rest } = core().learn.lesson;
+    const { kind, note, typed, rest } = getState().learn.lesson;
 
     setCurrentLesson({ kind, note, text: typed + rest });
   };
@@ -291,22 +295,22 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   const processFinishLesson: LearnActions['processFinishLesson'] = tally => {
     const {
       progress: courses, history, lesson: { kind },
-    } = core().learn;
+    } = getState().learn;
 
     // the lesson in hand is always the active layout's: changing it deals a new one
-    const language = languageOf(core().user.keyboard);
+    const language = languageOf(getState().user.keyboard);
     const { level } = courses[language];
 
     const { recorded } = LESSON_KINDS[kind];
     const exam = kind === 'exam';
 
     // read before the letters move, since until now the count may be standing in for it
-    const tip = tipFor(core().learn);
+    const tip = tipFor(getState().learn);
 
     // the finished lesson joins the history, which is what the tiles read out — or, for a kind
     // that is not recorded, stands beside it for the tiles to read until a recorded one lands.
     // a run nobody typed leaves both alone: nothing happened to report
-    const run = runFrom(core().main.sessionStatistic);
+    const run = runFrom(getState().main.sessionStatistic);
 
     if (run) {
       const metrics = lessonMetrics(run);
@@ -326,12 +330,12 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     patch({ tip: tip + 1, exam: exam ? examResult(tally) : null });
 
     if (recorded) {
-      core().processAddStatistic({ mode: 'learn' });
+      getState().processAddStatistic({ mode: 'learn' });
     }
 
-    const saved = core().processAction(
-      () => anonymousState.path('learn', _.pick(core().learn, ['progress', 'tip'])),
-      () => core().fetchJSON('/api/learn', { body: { language, letters: tally, exam } })
+    const saved = processAction(
+      () => anonymousState.path('learn', _.pick(getState().learn, ['progress', 'tip'])),
+      () => getState().fetchJSON('/api/learn', { body: { language, letters: tally, exam } })
         .then(response => {
           // ok says the status was a 2xx, not that a body came back in the shape this reads.
           // the optimistic apply above already stands, so an answer that is not progress is
@@ -367,7 +371,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     const start = (progress: LearnProgress) => {
       setCourseProgress(language, progress);
 
-      if (languageOf(core().user.keyboard) === language) {
+      if (languageOf(getState().user.keyboard) === language) {
         patch({ exam: null });
         dealLesson();
       }
@@ -375,13 +379,13 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
     let reset = false;
 
-    return core().processAction(
+    return processAction(
       () => {
         start(_.cloneDeep(defaults.learn.progress[language]));
-        anonymousState.path('learn', _.pick(core().learn, ['progress', 'tip']));
+        anonymousState.path('learn', _.pick(getState().learn, ['progress', 'tip']));
         reset = true;
       },
-      () => core().fetchJSON(`/api/learn/${language}`, { method: 'DELETE' })
+      () => getState().fetchJSON(`/api/learn/${language}`, { method: 'DELETE' })
         .then(response => {
           if (response.ok && _.isArray(response.data?.letters)) {
             start(response.data);
@@ -394,9 +398,9 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
   };
 
   const updateCharToType = () => {
-    const { rest } = core().learn.lesson;
+    const { rest } = getState().learn.lesson;
 
-    core().setCharToType(rest ? rest[0] : null);
+    setCharToType(rest ? rest[0] : null);
   };
 
   return ({
@@ -425,7 +429,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     processFinishLesson,
 
     typeCharacter: character => {
-      const { lesson, tally } = core().learn;
+      const { lesson, tally } = getState().learn;
       const { rest } = lesson;
 
       const charToType = rest[0];
@@ -433,27 +437,27 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
       // between lessons: the tally has gone to the server and the next lesson has not been
       // built yet. the keypad still answers, but there is nothing left to score
       if (!charToType) {
-        core().typeChar(character);
+        typeChar(character);
 
         return;
       }
 
       const hit = charToType === character;
 
-      core().typeChar(character, !hit);
+      typeChar(character, !hit);
 
       // the character the lesson asked for comes first, so a typo is charged to the key that
       // was missed rather than to whichever neighbour turned up instead
-      const { lastAt } = core().main.sessionStatistic;
-      core().addTouch(charToType, character);
+      const { lastAt } = getState().main.sessionStatistic;
+      addTouch(charToType, character);
 
       // the gap the core has just measured, read off the clock it moved rather than measured
       // again: a pause past the ceiling is still in it, which is what `reachTime` checks for
-      const gap = lastAt === undefined ? null : core().main.sessionStatistic.lastAt! - lastAt;
+      const gap = lastAt === undefined ? null : getState().main.sessionStatistic.lastAt! - lastAt;
 
       // a space is a separator between words rather than a letter with a score, so it is typed
       // and counted in the session statistic but never carries mastery of its own
-      const { keys } = core().main;
+      const { keys } = getState().main;
       const shifted = takesShift(keys, charToType);
       const withShift = takesShift(keys, character);
 

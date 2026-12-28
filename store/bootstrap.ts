@@ -8,6 +8,7 @@ import type { KeyboardName, LanguageName } from 'constants/languages/types';
 import type { ProgressByLanguage } from 'constants/learn';
 
 import { actionsFor } from './actions';
+import { createMainActions } from './slices/main';
 import { createLearnActions } from './slices/modes/learn';
 import { createPracticeActions } from './slices/modes/practice';
 import type { Store, UserResponse } from './types';
@@ -50,7 +51,7 @@ export const getData = (store: StoreApi<Store>) => store.getState()
 // loads the keys for the active keyboard and builds the first lesson. runs during ssr as well
 // — it is what puts a lesson in the markup the visitor first sees
 export const init = (store: StoreApi<Store>) => {
-  store.getState().getKeysFromKeyboard();
+  actionsFor(store, createMainActions).getKeysFromKeyboard();
 
   actionsFor(store, createLearnActions).startNewLesson();
 };
@@ -71,7 +72,7 @@ export const init = (store: StoreApi<Store>) => {
 export const changeKeyboard = (store: StoreApi<Store>, keyboard: KeyboardName) => {
   store.getState().processSetUserSettings({ keyboard });
 
-  store.getState().getKeysFromKeyboard();
+  actionsFor(store, createMainActions).getKeysFromKeyboard();
 
   actionsFor(store, createLearnActions).startNewLesson();
   actionsFor(store, createPracticeActions).dropPassage();
@@ -164,11 +165,11 @@ export const clearAppData = (store: StoreApi<Store>) => {
   anonymousState.clear();
 
   const {
-    clearFetchState, clearMainState, clearUserState, setFetchState, setUserState,
+    clearFetchState, clearUserState, setFetchState, setUserState,
   } = store.getState();
 
   clearFetchState();
-  clearMainState();
+  actionsFor(store, createMainActions).clearState();
   clearUserState();
 
   // back to what a first visit gets, which on /ru is the russian layout rather than the english

@@ -29,6 +29,7 @@ import { createAppStore, serialize } from './index';
 import {
   carryOver, changeKeyboard, clearAppData, init, restoreLetters,
 } from './bootstrap';
+import { createMainActions } from './slices/main';
 import { createPracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
 import {
@@ -43,6 +44,7 @@ const makeStore = (): AppStore => createAppStore(mergeState({}, defaults));
 
 // the practice mode's actions are built over the store rather than kept in it, and actionsFor
 // hands back the same bag every time — exactly what usePracticeActions gets in a component
+const mainActions = (store: AppStore) => actionsFor(store, createMainActions);
 const practiceActions = (store: AppStore) => actionsFor(store, createPracticeActions);
 const learnActions = (store: AppStore) => actionsFor(store, createLearnActions);
 
@@ -160,18 +162,18 @@ describe('the keypad', () => {
 
     store.setState({ user: { ...store.getState().user, keyboard: 'klingon' as never } });
 
-    expect(() => store.getState().getKeysFromKeyboard()).not.toThrow();
+    expect(() => mainActions(store).getKeysFromKeyboard()).not.toThrow();
     expect(store.getState().main.keys.length, 'the english board').toBeGreaterThan(0);
   });
 
   it('unions and subtracts pressed keys', () => {
     const store = makeStore();
 
-    store.getState().pressKeys(['KeyA', 'Left Shift']);
-    store.getState().pressKeys(['KeyA', 'KeyB']);
+    mainActions(store).pressKeys(['KeyA', 'Left Shift']);
+    mainActions(store).pressKeys(['KeyA', 'KeyB']);
     expect(store.getState().main.pressedKeys).toStrictEqual(['KeyA', 'Left Shift', 'KeyB']);
 
-    store.getState().unPressKeys(['KeyA']);
+    mainActions(store).unPressKeys(['KeyA']);
     expect(store.getState().main.pressedKeys).toStrictEqual(['Left Shift', 'KeyB']);
   });
 
@@ -183,7 +185,7 @@ describe('the keypad', () => {
 
     try {
       const store = makeStore();
-      const { addTouch } = store.getState();
+      const { addTouch } = mainActions(store);
 
       addTouch('a', 'a');
       vi.advanceTimersByTime(100);
@@ -221,7 +223,7 @@ describe('the keypad', () => {
 
     try {
       const store = makeStore();
-      const { addTouch } = store.getState();
+      const { addTouch } = mainActions(store);
 
       addTouch('a', 'a');
       vi.advanceTimersByTime(600_000);
@@ -246,7 +248,7 @@ describe('the keypad', () => {
 
     try {
       const store = makeStore();
-      const { addTouch } = store.getState();
+      const { addTouch } = mainActions(store);
 
       // a is first and so untimed, then timed at 100 and 300; b only ever comes after a pause
       addTouch('a', 'a');
@@ -275,8 +277,8 @@ describe('the keypad', () => {
   it('does not carry a zeroed session into the next one', () => {
     const store = makeStore();
 
-    store.getState().addTouch('a', 'a');
-    store.getState().clearSessionStatistic();
+    mainActions(store).addTouch('a', 'a');
+    mainActions(store).clearSessionStatistic();
     expect(store.getState().main.sessionStatistic).toStrictEqual({
       presses: [],
       confusions: [],
@@ -284,7 +286,7 @@ describe('the keypad', () => {
       lastAt: undefined,
     });
 
-    store.getState().addTouch('z', 'z');
+    mainActions(store).addTouch('z', 'z');
     expect(store.getState().main.sessionStatistic.presses).toHaveLength(1);
   });
 
@@ -292,7 +294,7 @@ describe('the keypad', () => {
     const store = makeStore();
 
     init(store);
-    store.getState().typeChar('a', true);
+    mainActions(store).typeChar('a', true);
 
     expect(store.getState().main.pressedKeys.length, 'pressed').toBeGreaterThan(0);
     expect(store.getState().main.pressedWrongKeys.length, 'pressed wrong').toBeGreaterThan(0);
@@ -1355,8 +1357,8 @@ describe('changing the layout', () => {
     const store = makeStore();
 
     init(store);
-    store.getState().addTouch('a', 'a');
-    store.getState().addTouch('t', 'y');
+    mainActions(store).addTouch('a', 'a');
+    mainActions(store).addTouch('t', 'y');
 
     const { sessionStatistic } = store.getState().main;
 
@@ -1518,9 +1520,9 @@ describe('the session clock', () => {
       const store = makeStore();
 
       vi.setSystemTime(1_000);
-      store.getState().addTouch('a', 'a');
+      mainActions(store).addTouch('a', 'a');
       vi.setSystemTime(2_000);
-      store.getState().addTouch('b', 'b');
+      mainActions(store).addTouch('b', 'b');
 
       expect(store.getState().main.sessionStatistic.start).toBe(1_000);
     }
@@ -1539,7 +1541,7 @@ describe('the session clock', () => {
       const store = makeStore();
 
       vi.setSystemTime(1_000);
-      store.getState().addTouch('a', 'a');
+      mainActions(store).addTouch('a', 'a');
       practiceActions(store).startPassage({ id: 7, content: 'hi' });
       vi.setSystemTime(5_000);
       practiceActions(store).typeCharacter('h');
@@ -1590,7 +1592,7 @@ describe('what a filed run spans', () => {
     try {
       vi.setSystemTime(1_000);
 
-      store.getState().addTouch('e', 'e');
+      mainActions(store).addTouch('e', 'e');
 
       // and then they stop, and the race is called on them half a minute later
       vi.setSystemTime(31_000);
@@ -1621,7 +1623,7 @@ describe('the practice mode', () => {
   it('begins a run at the start of the text and zeroes what came before', () => {
     const store = makeStore();
 
-    store.getState().addTouch('a', 'a');
+    mainActions(store).addTouch('a', 'a');
     practiceActions(store).startPassage({ id: 7, content: 'hello' });
 
     const state = store.getState();
@@ -1749,11 +1751,11 @@ describe('time the surface was not listening', () => {
   it('pushes the start of the run and the last keystroke forward together', () => {
     const store = makeStore();
 
-    store.getState().addTouch('h', 'h');
+    mainActions(store).addTouch('h', 'h');
 
     const { start, lastAt } = store.getState().main.sessionStatistic;
 
-    store.getState().discountAwayTime(30_000);
+    mainActions(store).discountAwayTime(30_000);
 
     const { sessionStatistic } = store.getState().main;
 
@@ -1793,7 +1795,7 @@ describe('time the surface was not listening', () => {
   it('leaves a run nobody has started alone', () => {
     const store = makeStore();
 
-    store.getState().discountAwayTime(30_000);
+    mainActions(store).discountAwayTime(30_000);
 
     expect(store.getState().main.sessionStatistic.start).toBeUndefined();
   });
@@ -1878,7 +1880,7 @@ describe('the user slice', () => {
     const before = store.getState().main.keys;
 
     store.getState().processSetUserSettings({ keyboard: 'russian' });
-    store.getState().getKeysFromKeyboard();
+    mainActions(store).getKeysFromKeyboard();
 
     const after = store.getState().main.keys;
 
@@ -1893,7 +1895,7 @@ describe('the user slice', () => {
     store.getState().setUserState({ line: { whitespace: false } });
     store.getState().setUserState({ email: 'a@b.c' });
     createRaceActions(store).setRace('abc');
-    store.getState().addTouch('a', 'a');
+    mainActions(store).addTouch('a', 'a');
 
     clearAppData(store);
 
@@ -1973,7 +1975,7 @@ describe('persisting an anonymous visitor', () => {
     const store = makeStore();
     const posted = postedBodies(store);
 
-    store.getState().addTouch('a', 'a');
+    mainActions(store).addTouch('a', 'a');
 
     store.getState().processAddStatistic({ mode: 'practice' });
 

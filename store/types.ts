@@ -23,7 +23,6 @@ import type { Key, KeyboardName } from 'constants/languages/types';
 // what adds them up — the arrow points this way so that a slice can be read on its own, and
 // so that a domain moving its actions out of the store is one line to drop from the sum below
 import type { FetchActions } from './slices/fetch';
-import type { MainActions } from './slices/main';
 import type { UserActions } from './slices/user';
 
 // mergeState is a deep merge, so anything handed to a set<Slice>State is partial all the
@@ -131,7 +130,6 @@ export type PreloadedState = Omit<StoreData, 'race'> & { race: Omit<RaceState, '
 // over the store instead of living in it, so they are neither in this bag nor reachable
 // through `get()`. see store/slices/modes/race.ts
 export type StoreActions =
-  & MainActions
   & UserActions
   & FetchActions;
 

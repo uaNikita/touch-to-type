@@ -7,7 +7,7 @@ import {
   ALargeSmall, Settings, Type, X,
 } from 'lucide-react';
 
-import { useActions } from 'store/react';
+import { useMainActions } from 'store/react';
 import Button from 'components/Button';
 import useAppForm from 'components/Form/useAppForm';
 import ThemeSwitch from 'components/Header/ThemeSwitch';
@@ -139,7 +139,7 @@ const Kit = () => {
   const [tab, setTab] = useState(0);
   const [modal, setModal] = useState(false);
 
-  const { setGlobalMessage } = useActions();
+  const { setGlobalMessage } = useMainActions();
 
   return (
     <div className={styles.root}>

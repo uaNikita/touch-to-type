@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 
-import { useActions } from 'store/react';
+import { useMainActions } from 'store/react';
 import { Megaphone, X } from 'lucide-react';
 
 import Join from './Join';
@@ -15,7 +15,7 @@ import styles from './global-message.module.scss';
 const GlobalMessage = ({ text, join }: { text: string; join?: string }) => {
   const [entered, setEntered] = useState(false);
 
-  const { setGlobalMessage } = useActions();
+  const { setGlobalMessage } = useMainActions();
   const { t } = useTranslation();
 
   const close = useCallback(() => setGlobalMessage(false), [setGlobalMessage]);

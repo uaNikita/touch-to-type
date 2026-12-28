@@ -2,7 +2,7 @@ import { useLocaleNavigate } from 'components/useLocale';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useActions } from 'store/react';
+import { useActions, useMainActions } from 'store/react';
 import { validateField } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
@@ -43,7 +43,8 @@ const validate = (hasPassword: boolean, phrase: string) => (
 // an account made through *Continue with Google* has no password to confirm with. better-auth
 // takes a recent sign-in instead, which is the same proof that it is really them
 const DeleteAccountModal = ({ hasPassword }: { hasPassword: boolean }) => {
-  const { logOut, fetchJSON, setGlobalMessage } = useActions();
+  const { logOut, fetchJSON } = useActions();
+  const { setGlobalMessage } = useMainActions();
 
   const navigate = useLocaleNavigate();
   const { t } = useTranslation();

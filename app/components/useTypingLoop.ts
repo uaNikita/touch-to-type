@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useActions, useSelector } from 'store/react';
+import { useMainActions, useSelector } from 'store/react';
 import { shiftFor } from 'utils';
 
 import type { ShiftSide } from 'utils';
@@ -128,7 +128,7 @@ const useTypingLoop = (
   onType?: OnType,
   { enabled = true, label = 'Typing area' }: TypingLoopOptions = {},
 ) => {
-  const { clearSessionStatistic, discountAwayTime } = useActions();
+  const { clearSessionStatistic, discountAwayTime } = useMainActions();
 
   // the element's only ref: nothing outside the loop measures the box
   const surface = useRef<HTMLDivElement>(null);

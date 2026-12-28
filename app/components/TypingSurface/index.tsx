@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useActions } from 'store/react';
+import { useMainActions } from 'store/react';
 import useTypingLoop from 'components/useTypingLoop';
 
 import type { ReactNode } from 'react';
@@ -39,7 +39,7 @@ const TypingSurface = ({
   const { t } = useTranslation();
 
   const { surfaceProps, veiled, notice } = useTypingLoop(onType, { enabled, label });
-  const { setVeiled } = useActions();
+  const { setVeiled } = useMainActions();
 
   const describe = (said: Notice) => {
     if (said.kind === 'capsLock') {

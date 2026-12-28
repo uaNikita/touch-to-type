@@ -7,7 +7,8 @@ import type { TFunction } from 'i18next';
 import Link from 'components/Link';
 import { keyboards } from 'constants/languages';
 import { RACE_LANGUAGE } from 'constants/race';
-import { useActions, useSelector } from 'store/react';
+import { useActions, useMainActions, useSelector } from 'store/react';
+import type { MainActions } from 'store/slices/main';
 import type { StoreActions } from 'store/types';
 
 import Button from 'components/Button';
@@ -34,9 +35,9 @@ import styles from './race.module.scss';
 interface TrackProps {
   raceId: string;
   socket: Socket;
-  typeChar: StoreActions['typeChar'];
-  setCharToType: StoreActions['setCharToType'];
-  addTouch: StoreActions['addTouch'];
+  typeChar: MainActions['typeChar'];
+  setCharToType: MainActions['setCharToType'];
+  addTouch: MainActions['addTouch'];
 
   // this racer's own typo count, live, and the only way the rest of the field can be shown an
   // Errors column at all: a typo never leaves the browser as text, so nothing on the other side
@@ -625,9 +626,8 @@ const Race = () => {
     typos: _.sumBy(sessionStatistic.presses, 'typos') || 0,
   }));
 
-  const {
-    typeChar, setCharToType, addTouch, processAddStatistic,
-  } = useActions();
+  const { processAddStatistic } = useActions();
+  const { typeChar, setCharToType, addTouch } = useMainActions();
 
   const { start, error } = useQuickStart();
 

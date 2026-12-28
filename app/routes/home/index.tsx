@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { EXAM_ACCURACY, EXAM_REACH_MS } from 'constants/learn';
 import { pageMeta } from 'constants/meta';
-import { useActions, useLearnActions, useSelector } from 'store/react';
+import { useLearnActions, useMainActions, useSelector } from 'store/react';
 import { tipFor } from 'store/slices/modes/learn';
 import { adviceAt, quoteAt } from 'constants/tips';
 import { languageOf } from 'constants/languages';
@@ -43,7 +43,7 @@ const Learn = () => {
     typeCharacter, updateCharToType, startLessonOver,
   } = useLearnActions();
 
-  const { setGlobalMessage } = useActions();
+  const { setGlobalMessage } = useMainActions();
   const { t } = useTranslation();
   const locale = useLocale();
 

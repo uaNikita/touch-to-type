@@ -5,6 +5,8 @@ import type { UserState } from 'constants/defaultState';
 import { anonymousState, mergeState } from 'utils';
 import { sessionFrom } from 'utils/session';
 
+import { actionsFor } from '../actions';
+import { createMainActions } from './main';
 import type { DeepPartial, SessionRun, Slice, SliceApi } from '../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
@@ -17,7 +19,9 @@ export interface UserActions {
   processAddStatistic: (run: SessionRun) => Promise<unknown>;
 }
 
-export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActions> => {
+export default ({ patch, reset, get, store }: SliceApi<'user'>): Slice<'user', UserActions> => {
+  const { processAction } = actionsFor(store, createMainActions);
+
   // each change carries only what it touched, so what is sent is everything piled up since the
   // last request. lodash hands a trailing call its newest arguments alone, and three settings
   // changed inside a second used to lose the one in the middle
@@ -53,7 +57,7 @@ export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActi
     processSetUserSettings: settings => {
       get().setUserState(settings);
 
-      return get().processAction(
+      return processAction(
         () => anonymousState.assign({ user: settings }),
         () => saveSettings(settings),
       );
@@ -80,7 +84,7 @@ export default ({ patch, reset, get }: SliceApi<'user'>): Slice<'user', UserActi
         return Promise.resolve();
       }
 
-      return get().processAction(
+      return processAction(
         () => {},
         () => get().fetchJSON('/api/statistic', { body }),
       );

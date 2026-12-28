@@ -9,7 +9,9 @@ import { requestJSON } from 'utils/api';
 import { localeOf } from 'utils/locale';
 import type { FetchResponse, RequestParams, ResponseData } from 'utils/api';
 
+import { actionsFor } from '../actions';
 import { clearAppData, init } from '../bootstrap';
+import { createMainActions } from './main';
 import type { Slice, SliceApi } from '../types';
 
 const initialState = (): FetchState => ({ ...defaults.fetch });
@@ -62,7 +64,7 @@ export default (
     params?: RequestParams,
   ): Promise<FetchResponse<T>> => requestJSON<T>(url, params)
     .catch(error => {
-      get().setGlobalMessage(say('messages.failed'));
+      actionsFor(store, createMainActions).setGlobalMessage(say('messages.failed'));
 
       throw error;
     })
@@ -79,7 +81,7 @@ export default (
         init(store);
 
         // last, since the clearing takes a message with everything else
-        get().setGlobalMessage(say('messages.signedOut'));
+        actionsFor(store, createMainActions).setGlobalMessage(say('messages.signedOut'));
       }
 
       return response;

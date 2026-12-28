@@ -18,7 +18,8 @@ import type { Run } from 'constants/metrics';
 import type { CatalogueText } from 'constants/texts';
 import { runFrom } from 'utils/session';
 
-import { sliceWriter } from '../../actions';
+import { actionsFor, sliceWriter } from '../../actions';
+import { createMainActions } from '../main';
 import type { Slice, Store } from '../../types';
 
 // cloned so that live state and constants/defaultState never share a nested object
@@ -51,7 +52,11 @@ export default (): Slice<'practice'> => ({ practice: initialState() });
 // — and the arrow only ever points that way: nothing in `main`, `user` or `fetch` knows this
 // module exists
 export const createPracticeActions = (store: StoreApi<Store>): PracticeActions => {
-  const core = store.getState;
+  const { getState } = store;
+
+  const {
+    addTouch, clearSessionStatistic, setCharToType, typeChar,
+  } = actionsFor(store, createMainActions);
 
   const { patch, reset } = sliceWriter(store, 'practice');
 
@@ -62,7 +67,7 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
   // to survive the next passage arriving: they are the reading the visitor is looking at while
   // typing it
   const startPassage: PracticeActions['startPassage'] = ({ id, content }) => {
-    core().clearSessionStatistic();
+    clearSessionStatistic();
 
     patch({
       id,
@@ -79,7 +84,7 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
     startPassage,
 
     startPassageOver: () => {
-      const { id, typed, rest } = core().practice;
+      const { id, typed, rest } = getState().practice;
 
       // a finished one stays finished: its id is what the next text is asked for with
       if (id !== null && rest) {
@@ -90,30 +95,30 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
     dropPassage: () => patch({ id: null, typed: '', rest: '' }),
 
     updateCharToType: () => {
-      const { rest } = core().practice;
+      const { rest } = getState().practice;
 
-      core().setCharToType(rest ? rest[0] : null);
+      setCharToType(rest ? rest[0] : null);
     },
 
     typeCharacter: character => {
-      const { id, rest } = core().practice;
+      const { id, rest } = getState().practice;
       const charToType = rest[0];
 
       // the run is over and the next text has not arrived yet: the keypad still answers a
       // keystroke, but there is nothing left to score and the session is already written
       if (!charToType) {
-        core().typeChar(character);
+        typeChar(character);
 
         return;
       }
 
       const hit = charToType === character;
 
-      core().typeChar(character, !hit);
+      typeChar(character, !hit);
 
       // the character the text asked for comes first, so a typo is charged to the key that was
       // missed rather than to the one that turned up in its place
-      core().addTouch(charToType, character);
+      addTouch(charToType, character);
 
       if (!hit) {
         return;
@@ -129,7 +134,7 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
       // the component asks for the next text at the same moment, which is why that request
       // carries the finished id rather than trusting this to have landed
       if (rest.length === 1) {
-        const run = runFrom(core().main.sessionStatistic);
+        const run = runFrom(getState().main.sessionStatistic);
 
         // the finished passage joins the history, which is what the tiles read out
         if (run) {
@@ -141,7 +146,7 @@ export const createPracticeActions = (store: StoreApi<Store>): PracticeActions =
           }));
         }
 
-        core().processAddStatistic({ mode: 'practice', textId: id });
+        getState().processAddStatistic({ mode: 'practice', textId: id });
       }
     },
   });

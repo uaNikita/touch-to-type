@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useActions, useLearnActions, useSelector } from 'store/react';
+import { useLearnActions, useMainActions, useSelector } from 'store/react';
 import Button from 'components/Button';
 import Modal from 'components/Modal';
 
@@ -28,7 +28,7 @@ interface ResetProps {
 const Reset = ({ language, onClose }: ResetProps) => {
   const { t } = useTranslation();
   const { processResetCourse } = useLearnActions();
-  const { setGlobalMessage } = useActions();
+  const { setGlobalMessage } = useMainActions();
   // only an account keeps a statistic, so only an account is told it stays
   const signedIn = useSelector(({ user }) => Boolean(user.email));
   const [busy, setBusy] = useState(false);
