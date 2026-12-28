@@ -1,0 +1,11 @@
+// the box is the caller's to size. never `overflow: visible` on the svg: the frames of a moving
+// drawing stand in a row inside it, and the rest of the row would show
+.drawing {
+  display: block;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+}

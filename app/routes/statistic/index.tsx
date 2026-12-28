@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router';
 import classNames from 'classnames';
 import { format } from 'date-fns';
 import type { TFunction } from 'i18next';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import {
   Bar,
   BarChart,
@@ -18,7 +18,7 @@ import {
   YAxis,
 } from 'recharts';
 
-import Link from 'components/Link';
+import SignInLinks from 'components/SignInLinks';
 import { useLocale } from 'components/useLocale';
 import { useFigures } from 'components/Metrics/hints';
 import { pageMeta } from 'constants/meta';
@@ -194,15 +194,7 @@ const SignInRequired = () => {
     <section className={styles.signIn}>
       <h1 className={styles.signInTitle}>{t('statistic.title')}</h1>
       <p>{t('statistic.signIn')}</p>
-      <p>
-        <Trans
-          i18nKey="statistic.signInLinks"
-          components={{
-            signIn: <Link to="/authorization/sign-in" />,
-            signUp: <Link to="/authorization/sign-up" />,
-          }}
-        />
-      </p>
+      <SignInLinks />
     </section>
   );
 };

@@ -6,8 +6,10 @@ import type { TFunction } from 'i18next';
 
 import Link from 'components/Link';
 import { keyboards } from 'constants/languages';
-import { RACE_LANGUAGE } from 'constants/race';
-import { useMainActions, useSelector, useUserActions } from 'store/react';
+import { RACE_LANGUAGE, RETURN_SECONDS } from 'constants/race';
+import {
+  useMainActions, useRaceActions, useSelector, useUserActions,
+} from 'store/react';
 import type { MainActions } from 'store/slices/main';
 import type { UserActions } from 'store/slices/user';
 
@@ -51,6 +53,8 @@ interface TrackProps {
   // a rematch, handed in because `useQuickStart` is a hook and this is a class
   startAgain: () => void;
   startError: string | null;
+  // the race is not there any more, and there is no result of it to read
+  onGone: () => void;
   // the words, handed in for the reason `startAgain` is: useTranslation is a hook
   t: TFunction;
 }
@@ -116,6 +120,10 @@ class Track extends Component<TrackProps, TrackState> {
   // round trip
   sentTypos = 0;
 
+  // what separates the server's count of this racer's typos from this page's, which forgets its
+  // own in a reload. the count goes up whole, so without this it would start over from zero
+  typosBefore = 0;
+
   awaitingAck = false;
 
   // whether this run has been filed. there are two moments it can be, this racer's own
@@ -132,12 +140,20 @@ class Track extends Component<TrackProps, TrackState> {
     const {
       props: {
         socket,
-        typos,
       },
       state: {
+        status,
         typed,
       },
     } = this;
+
+    // the flag takes the typing surface away and the typo count with it, which reads below as a
+    // count that changed
+    if (status === 'endend') {
+      return;
+    }
+
+    const typos = this.typosBefore + this.props.typos;
 
     // one chunk on the wire at a time: the server matches a chunk against the text it has *left*,
     // so offering the same characters again before the ack would be refused
@@ -166,7 +182,11 @@ class Track extends Component<TrackProps, TrackState> {
       // the racer types to the end while the server still holds them mid-text, and nothing finishes
       // them but the 30 s deadline
       if (error) {
-        this.setState({ error });
+        // a chunk that crossed the flag on its way up is refused, and there is nothing in that
+        // for somebody already reading the result
+        if (this.state.status !== 'endend') {
+          this.setState({ error });
+        }
 
         return;
       }
@@ -216,7 +236,15 @@ class Track extends Component<TrackProps, TrackState> {
         socket,
         setCharToType,
       },
+      state: {
+        status,
+      },
     } = this;
+
+    // a result is final, and the server forgets it before the visitor has to
+    if (status === 'endend') {
+      return;
+    }
 
     this.awaitingAck = true;
 
@@ -227,9 +255,17 @@ class Track extends Component<TrackProps, TrackState> {
         }
 
         if (_.isString(res)) {
-          this.setState({
-            error: res,
-          });
+          // a race this page was in the middle of went while the connection was down — a restart,
+          // or a lobby that let its lane go — so there is another to ask for rather than a
+          // refusal to read
+          if (this.state.status) {
+            this.props.onGone();
+          }
+          else {
+            this.setState({
+              error: res,
+            });
+          }
 
           return;
         }
@@ -240,6 +276,16 @@ class Track extends Component<TrackProps, TrackState> {
 
         // a racer who has already finished is watching the others come in
         const typing = res.status === 'ongoing' && !you?.time;
+
+        if (res.status === 'ongoing') {
+          this.sentTypos = you?.errors ?? 0;
+
+          // a reload forgot this page's count of typos. a connection that only dropped did not,
+          // and the ones made meanwhile are still to be sent
+          if (this.state.typed === null) {
+            this.typosBefore = this.sentTypos - this.props.typos;
+          }
+        }
 
         // a race already running tells us how long ago it started, which is what puts this
         // browser's clock back on the race's after a reload
@@ -516,6 +562,10 @@ class Track extends Component<TrackProps, TrackState> {
     // broadcast, and before it there is no place and no speed to put in a column
     const started = ['start', 'ongoing', 'endend'].includes(status);
 
+    // they went away and the race stopped waiting for them
+    const mine = _.find(users, { id: you! });
+    const stopped = finished && mine?.dropped && !mine.time;
+
     // the text every racer was handed, whichever side of the caret each character has reached
     const textLength = (typed?.length ?? 0) + (rest?.length ?? 0);
 
@@ -538,6 +588,9 @@ class Track extends Component<TrackProps, TrackState> {
         >
           {t('race.tagline')}
         </ModeHead>
+
+        {/* without a word of why, a result a few characters long reads as a race that broke */}
+        {stopped && <p className={styles.note}>{t('race.stopped', { seconds: RETURN_SECONDS })}</p>}
 
         <LanguageNote />
 
@@ -603,6 +656,8 @@ const Race = () => {
   const { processAddStatistic } = useUserActions();
   const { typeChar, setCharToType, addTouch } = useMainActions();
 
+  const { setRace } = useRaceActions();
+
   const { start, error } = useQuickStart();
 
   // asked once per visit, and only when the visitor has no race to be shown, which the layout has
@@ -651,6 +706,7 @@ const Race = () => {
         processAddStatistic={processAddStatistic}
         startAgain={start}
         startError={error}
+        onGone={() => setRace(null)}
         t={t}
       />
     );

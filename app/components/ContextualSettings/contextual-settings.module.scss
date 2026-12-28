@@ -1,12 +1,12 @@
 // the icon sits outside the column, level with the top of what it changes, and is nearly invisible
 // until it is looked for: it shares the screen with the line being read. the parent gives it a
-// relative box the width of its own column.
+// relative box, and `--gear-at` is for the one whose box is wider than what the icon belongs to
 //
 // deliberately not `.icon-button`: that class draws a control that says it is
 // one, and this one may not
 .gear {
   position: absolute;
-  left: 100%;
+  left: var(--gear-at, 100%);
   top: -10px;
   margin-left: 14px;
   display: inline-flex;

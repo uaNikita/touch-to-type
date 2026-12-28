@@ -19,7 +19,7 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, 'race');
 const RaceLayout = () => {
   const activeRace = useSelector(({ race }) => race.active);
 
-  const { setRace, setSocket, clearState } = useRaceActions();
+  const { resumeRace, setSocket, clearState } = useRaceActions();
 
   // why the server would not take the connection, and how many times the visitor has asked since:
   // the count is what opens another one
@@ -41,11 +41,16 @@ const RaceLayout = () => {
     // have already finished, which is how a reload finds its way back to a result.
     //
     // `?? null` because an ack is only as good as the server that sent it, and undefined is the
-    // loader below where null is "no race"
+    // loader below where null is "no race".
+    //
+    // this runs again whenever a lost connection comes back, and then "no race" is no news: see
+    // `resumeRace`
     const registered = (target: Socket) => {
       setSocket(target);
 
-      target.emit('get active race', (id?: string | null) => setRace(id ?? null));
+      target.emit('get active race', (id?: string | null) => {
+        resumeRace(id ?? null);
+      });
     };
 
     // the handshake reads better-auth's session cookie, or the anonymous id beside it, and refuses
@@ -81,7 +86,7 @@ const RaceLayout = () => {
 
       clearState();
     };
-  }, [setRace, setSocket, clearState, attempt]);
+  }, [resumeRace, setSocket, clearState, attempt]);
 
   if (refusal) {
     return <Refused refusal={refusal} onRetry={retry} />;

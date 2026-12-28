@@ -1,6 +1,6 @@
 ---
 name: race-mode
-description: How the multiplayer Race mode works — the Socket.IO namespace and its four events, the Race status machine and its five endings, the lobby's two clocks, the in-memory store, a racer's identity and the forty animals, the lanes and the result screen, and the two ways a finished race is written down. Use whenever you touch anything under app/routes/race/, server/controllers/modes/race/, constants/race.ts, constants/animals.json, components/Animal, queries/race.mts, race_results, or /race/laps — and before answering any question about racing, lobbies, racers, lanes, laps or race results.
+description: How the multiplayer Race mode works — the Socket.IO namespace and its four events, the Race status machine and its five endings, the lobby's two clocks, the in-memory store, a racer's identity and the forty animals, the lanes and the result screen, and the two ways a finished race is written down. Use whenever you touch anything under app/routes/race/, server/controllers/modes/race/, constants/race.ts, public/animals/, components/Animal, queries/race.mts, race_results, or /race/laps — and before answering any question about racing, lobbies, racers, lanes, laps or race results.
 ---
 
 # Race mode
@@ -104,18 +104,14 @@ session is written by the client that counted the keystrokes.
 *and* no typo since the last ack" — and `sentText` and `sentTypos` both move only on the ack. Both
 halves are load-bearing. A burst of typos moves no characters and still has to go out. And an empty
 chunk is something `Racer.type` accepts, so without the count the call the ack makes would keep the
-wire busy with them for the whole race.
+wire busy with them for the whole race. Nothing goes up once the race is over: the flag unmounts the
+surface, which zeroes the page's count, and that would read as a count that had changed.
+`typosBefore` is the same problem on the way in — what the server's count is ahead of a page that has
+just reloaded.
 
 `Race` (`Race.mts`) is a status machine: `created` → `waiting for racers` (the lobby's two
 clocks) → `final countdown` (3 · 2 · 1 · Go) → `start` → `ongoing` (polls progress every 500 ms)
 → `endend`. Idle races self-destruct after 1 hour.
-
-**A connection that went away is not a racer who left.** `dropRacer` marks the lane *left* at once
-and `allDone` waits the grace out, because a reload and a second without a network look the same as
-leaving from the server. The page does the other half: `registered` arrives again when the
-connection is back, and `Track.sync` asks `get race` where it stands, keeps whatever was typed
-meanwhile and sends the rest. An ack lost with the old connection never comes, so without that
-nothing more would go out.
 
 **`end` also takes every racer's listeners off their sockets** (`Racer.detach`). The socket outlives
 the race and carries the rematch, and the finished race's racer would answer first: `notRunning`, to
@@ -124,10 +120,34 @@ characters meant for the next one.
 **There are five ways a race can end.** The last racer finishing is the obvious one. Then: a 30 s
 deadline armed by the *first* finisher (`racerFinished`), because otherwise a racer who walks away
 leaves the whole field watching a track that never ends; every remaining racer having been away for
-`RETURN_GRACE` (10 s), which the poll notices; the last racer leaving a lobby; and the idle hour.
+`RETURN_SECONDS` (10), which the poll notices; the last racer leaving a lobby; and the idle hour.
 **Every timer a race owns is a field so that `end` can stop it** — otherwise a countdown still in
 flight walks the machine on past the finish, into `ongoing`, after the race has been called.
 `server/controllers/modes/race/Race.test.mts` pins all of that.
+
+**A racer who went away is waited for `RETURN_SECONDS` (10), and then counts as done.** A reload is
+a socket closing and another opening, and a second without a network looks the same from the
+server, so a race run alone used to be over the moment its only racer refreshed, and what they
+came back to was a result: first of one, at one per cent.
+`Racer.droppedAt` is when they went, `setSocket` clears it, and `allDone` reads it — the poll is what
+ends a race nobody came back to, so there is no timer for it. A finisher watching somebody else
+leave waits the same ten seconds. Before the gun nothing is waited for: `dropRacer` takes the lane
+away at once.
+
+**A race that stopped without them is what they come back to, and it says why.** For
+`RESULTS_GRACE` it is found like any other result, and the page puts `race.stopped` over it — read
+off their own lane, which is `dropped` with no `time`. A result of one per cent with no word of why
+reads as a race that broke. Don't put them in a new race instead: what they came back for is the
+one they left, and **Race again** is one press away.
+
+**A lost connection comes back through the same door as a reload.** The server says `registered` on
+every connect, and `Track.sync` asks `get race` where it stands: a chunk on the wire when the
+connection went is never answered, so `awaitingAck` would otherwise hold the typing back for good.
+What was typed offline is kept, typos included, and the rest of it is sent. A finished race does
+not ask, and `resumeRace` ignores an answer of "no race" while there is one on screen — a result
+being read must not turn into a new race because the wifi blinked. A race that really is gone, by
+a restart or by a lobby that closed without this visitor, is refused to `sync`, and the page then
+asks for another.
 
 `end()` then hands the race to `onEnd` after a minute, which is how the store forgets it. The
 minute is deliberate: the results are worth answering by id after the flag, so a reload of that
@@ -205,29 +225,53 @@ drawings and the words to the list, and the type of the gender table holds the r
 in the room, so the account id or the anonymous cookie token may not be in it. `RacerData.you` is
 how a client knows which lane is its own.
 
-**The forty drawings are `constants/animals.json`, and `components/Animal` is what renders one.**
-That is a wrapper component where the [icons rule](../../../CLAUDE.md#icons) says there should
-not be one, and the reason is that lucide's rule does not reach: an icon is `import { Flag }`,
-chosen where it is drawn, and an animal is chosen by the *server* — the name arrives over a
-socket, and no import takes a string. So the drawing has to be data, and something has to turn
-data into elements.
+**The drawings are `public/animals/`, five svgs to an animal, and `components/Animal` puts one
+into the page.** `otter.svg` is the still one, for a list and for the moment before the rest has
+arrived; `otter-ready`, `-run`, `-joy` and `-tired` move. That is a wrapper component where the
+[icons rule](../../../CLAUDE.md#icons) says there should not be one, and the reason is that lucide's
+rule does not reach: an icon is `import { Flag }`, chosen where it is drawn, and an animal is chosen
+by the *server* — the name arrives over a socket, and no import takes a string.
 
-**It is inlined rather than served from `public/`, for what `currentColor` then buys.** The lane's
-own colour reaches the animal by plain inheritance, so which lane is yours (gold) and which theme is
-on are both already answered. An svg behind `background-image` is a separate document that no page
-variable can reach, and `mask-image` paints a solid square wherever it is unsupported. The cost is
-~45 kB of path data, in a chunk of its own that only a visitor who opens the Race section loads.
+- **Fetched, and only for who is racing.** The folder is ~8 MB, and one animal's five files are
+  ~60 kB compressed. `Animal` asks for all four states as soon as a racer is in the lobby, so by the
+  gun no change of state waits for the network. `drawings.ts` keeps what came, for as long as the
+  page lives.
+- **Inline, never an `<img>`.** The colour is the css `color` around the svg and the tempo is
+  `--pace`, and neither reaches a separate document. The shading is black and white at a low
+  opacity, so it works over any lane in either theme. `--tex` turns it down, 1 to 0; nothing
+  sets it.
+- **Leave the files as they come.** The frames stand in a row inside the svg and a rule of its own
+  steps through them, so svgo breaks one and `overflow: visible` shows the whole row. The rule is
+  named after the number of frames (`rc8`), so several svgs on one page declare the same thing
+  twice rather than fight over it.
 
-The data is json because 45 kB of generated path strings is not a file `@stylistic/max-len` should
-be run over. `constants/race.test.ts` is what holds it to `ANIMALS`: a name with no drawing is an
-empty lane, and no build or typecheck can see one, since `Animal` takes a `string` on purpose (a
-name off a socket is not proof).
+`constants/race.test.ts` holds the folder to `ANIMALS` — a missing file is an empty lane, or an
+animal that stops moving halfway through a race, and no build or typecheck can see either.
 
-**Every drawing shares one ground, and the lanes stylesheet depends on it.** In the 24-unit
-frame the longer side is 20 units; a land animal's feet sit at 22, and a bird flies centred
-higher up. `.mark` hangs the frame `var(--mark) / 12` below the road so that the feet land on
-it, which nothing checks — a new drawing has to keep that line, or its animal runs under the
-road or floats above it.
+**Every drawing shares one ground, and the lanes stylesheet depends on it.** In the 24-unit frame a
+land animal's feet sit at 22, and a bird flies higher up. `.runner` hangs the frame
+`var(--mark) / 12` below the road so that the feet land on it, which nothing checks — a new drawing
+has to keep that line, or its animal runs under the road or floats above it.
+
+**A drawing is 120px in a field of one or two, 84px in one of three and 56px past that.** Five lanes
+at 84px already put the line being typed under the bottom edge of a laptop's screen.
+
+**What the animal is doing is `Lanes/Runner`, and it is decided in the browser.** `ready` before
+the gun, `run` after it, `joy` for the first over the line, `tired` for everybody else who is done —
+and for a racer whose speed has dropped well below their own average and stayed there.
+
+- **`gait.ts` is that last rule, pure, on two thresholds**: under 60% of the average for a second
+  and a half to tire, over 85% for one second to recover. One line would flip the drawing back and
+  forth. The speed is read over the last two seconds, so a lane that stops tires in two and a half
+  — any sooner and ordinary pauses between words do it — and the visitor sees it about a second
+  later than that, since the lane itself lags the keys. Before the first character it waits three,
+  and it never tires on a tick where the speed is coming back. It runs on a clock of its own rather than on `move`, because the server sends nothing while
+  the whole field stands still, which is exactly when an animal has to notice that it stopped.
+- **`--pace` is written straight to the element, and the animation's time is stretched with it.** An
+  animation keeps its time and not its frame when its duration changes, so the pace alone would
+  throw the drawing to another frame of its stride twice a second.
+- **A tired animal that stands is held on its first frame**, or it would walk on the spot. The ones
+  that fly or swim are listed in `AFLOAT` and never held: they stay up by moving.
 
 **A racer's time is the race's clock, not their own.** `Race.startedAt` is stamped when the gun goes
 off and `RacerView.time` is milliseconds from it — one anchor for the whole field, which is what
@@ -261,12 +305,17 @@ the gun or at the flag:
   position in the server's order: the rows re-sort at the flag, and a lane changing colour there
   would read as a different racer. **It is counted over the other racers alone** — with you in, five
   racers wrap round four colours and two of the others come out the same.
-- **The animal is placed *inside* the track**, `calc(progress * (100% - var(--mark)))`, rather
-  than centred on the progress point. Centred, a 36px drawing hangs half over each end — so the
-  nose would claim a progress the fill under it does not show.
+- **The animal is placed *inside* the track** rather than centred on the progress point:
+  its `translateX` is the progress times `100cqw - var(--mark)`, the road less the drawing, and
+  `.track` is the container that `cqw` is measured from. Centred, the drawing hangs half over each
+  end — so the nose would claim a progress the fill under it does not show. Don't go back to a
+  `translateX` in per cent: that is of the element's own width, so the box has to be as wide as the
+  road, and it scrolls the page sideways as it travels.
 - **Empty seats are drawn while the race is open**, up to `LANES` (2) and no further. A second
   racer then fills a row that was already there instead of pushing the text and the keyboard
-  down the page; past that the table grows, which is rare and is good news.
+  down the page; past that the table grows, which is rare and is good news. **A seat nobody took
+  stays until the flag, without its word**: taken away at the gun, it pulled the text up by a whole
+  lane just as a solo racer started reading it.
 - **The rows keep the server's order while the race is on and are sorted once at the flag.** A
   place is read out of `rank` either way, so the numbers are live; it is the *rows* that hold
   still, because a table re-sorting under you mid-word is one more thing to follow.

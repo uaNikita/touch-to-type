@@ -33,8 +33,8 @@ class Racer {
   // still typing
   end?: number;
 
-  // when their socket went away mid-race, and nothing while they are on one: RETURN_GRACE in
-  // Race.mts
+  // when their socket went away mid-race, and nothing while they are on one. the race waits
+  // `RETURN_SECONDS` for them: see `allDone`
   droppedAt?: number;
 
   // told to us rather than seen, since a typo never leaves the browser: see RacerView.errors

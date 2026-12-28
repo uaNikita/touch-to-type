@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 import {
   LANES, cpm, rank, wpm,
 } from 'constants/race';
-import Animal from 'components/Animal';
 import { useFigures } from 'components/Metrics/hints';
 import useRacerName from '../useRacerName';
+import Runner from './Runner';
 
 import type { RaceUser } from '../types';
 
@@ -82,8 +82,11 @@ const Lanes = ({
 
   // one empty lane beside you reads as room for somebody; two read as nobody came. so the
   // field is drawn at `LANES` and grows from there, which makes it jump for a third
-  // racer: rare, and good news
-  const open = started ? 0 : Math.max(0, LANES - users.length);
+  // racer: rare, and good news.
+  //
+  // a seat nobody took stays until the flag: gone at the gun, it pulls the text up from under
+  // eyes that have just started reading it
+  const open = finished ? 0 : Math.max(0, LANES - users.length);
 
   return (
     <div className={styles.lanes}>
@@ -105,15 +108,14 @@ const Lanes = ({
             <span className={styles.track}>
               <span className={styles.fill} style={{ width: `${progress * 100}%` }} />
 
-              {/* the drawing is inline, so it takes the lane's own colour, which a background-image
-                  could not: that is a separate document */}
-              <span
-                className={styles.mark}
-                // inside the track rather than centred on the point — the stylesheet says why
-                style={{ left: `calc(${progress} * (100% - var(--mark)))` }}
-              >
-                <Animal name={animal} className={styles.animal} />
-              </span>
+              <Runner
+                animal={animal}
+                progress={progress}
+                textLength={textLength}
+                started={started}
+                over={done || finished || Boolean(dropped)}
+                won={done && at === 1}
+              />
             </span>
 
             <div className={styles.caption}>
@@ -169,7 +171,8 @@ const Lanes = ({
           <span className={styles.track} />
           <div className={styles.caption}>
             <span className={styles.pos} />
-            <span className={styles.name}>{t('race.lanes.open')}</span>
+            {/* nobody can sit in it once the gun has gone, so it stops saying so */}
+            <span className={styles.name}>{!started && t('race.lanes.open')}</span>
           </div>
         </div>
       ))}

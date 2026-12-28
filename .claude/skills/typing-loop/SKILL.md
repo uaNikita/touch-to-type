@@ -57,11 +57,13 @@ nowhere, silently.
 - **Being typable takes the focus**, whether that is the countdown or a lesson simply being on
   screen — opening one is the whole of asking to type. It is `focus({ preventScroll: true })`, or
   the browser drags the surface to the top of the window as the page settles.
-- **`document` carries the two ways back that the surface itself cannot hear**, and nothing
-  else. The Enter that focuses an idle surface back ignores Enter pressed on a control that
-  answers to it (`a`, `button`, a field, `.drop-down`), and cannot leak into the lesson, since
-  the surface has no focus at the moment it fires. The other is a character pressed while the
-  focus is in the line's own settings — see the bullet below.
+- **`document` carries the two ways back that the surface itself cannot hear**, and one thing
+  that is not typing: while `enabled` is false it stops Space from scrolling the page, since a
+  racer who presses it before the gun would lose the line just as it opens. The Enter that focuses
+  an idle surface back ignores Enter pressed on a control that answers to it (`a`, `button`, a
+  field, `.drop-down`), and cannot leak into the lesson, since the surface has no focus at the
+  moment it fires. The other is a character pressed while the focus is in the line's own
+  settings — see the bullet below.
 - **The veil is not in the server markup, and the loop's focus state is four-valued to keep it
   out.** `null` is a surface the focus has never been in, which is what every render is looking at,
   server or first client. `'chrome'` is the focus sitting in the gear or its panel, which

@@ -65,7 +65,8 @@ export interface RacerView {
   // as text, so this is reported rather than observed. nothing is decided by it
   errors: number;
   // the socket went away mid-race: they keep their lane and their progress, but nobody waits for
-  // them. a racer who leaves a lobby is removed from it instead
+  // them for long, and one who comes back takes the lane up again. a racer who leaves a lobby is
+  // removed from it instead
   dropped?: boolean;
 }
 

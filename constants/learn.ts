@@ -129,13 +129,9 @@ export const REACH_CEILING_MS = 2 * REACH_TARGET_MS;
 
 // how many touches a letter needs before its accuracy counts in full. without it a letter typed
 // correctly twice would sit at 100 and open the next level on the spot. a hundred is about five
-// lessons per letter, rare or common, because every lesson gives half its room to the weakest one;
-// at twenty, the one lesson that opens a letter would pass it too
+// lessons per letter, rare or common, because every lesson gives half its room or more to the
+// letters under the threshold; at twenty, the one lesson that opens a letter would pass it too
 export const MASTERY_SAMPLES = 100;
-
-// how much more often a word carrying a weak letter is drawn, inside each half of the lesson: the
-// focus letter's and the rest
-export const WEAKNESS_BOOST = 4;
 
 // what the mode knows about one letter. `accuracy` is the recency-weighted share of touches that
 // landed, 0..1; `ms` is the recency-weighted time of a timed reach, over `timed` of them, and 0
@@ -228,13 +224,15 @@ export const isKnown = (letters: LetterMastery[], character: string): boolean =>
   || unitsOf(character).every(unit => masteryOf(letters, unit) >= MASTERY_THRESHOLD)
 );
 
-const opensNext = ({ level, letters }: LearnProgress, language: LanguageName): boolean => {
-  const weak = lettersForLevel(level, language).filter(
-    character => masteryOf(letters, character) < MASTERY_THRESHOLD,
-  );
+// the ones still under the threshold, whatever keeps them there: misses, slow reaches, or only too
+// few touches yet
+export const weakOf = (characters: string[], letters: LetterMastery[]): string[] => (
+  characters.filter(character => masteryOf(letters, character) < MASTERY_THRESHOLD)
+);
 
-  return weak.length <= WEAK_ALLOWED;
-};
+const opensNext = ({ level, letters }: LearnProgress, language: LanguageName): boolean => (
+  weakOf(lettersForLevel(level, language), letters).length <= WEAK_ALLOWED
+);
 
 // a level is never taken back: a letter slipping under the threshold should mean the next lessons
 // drill it, not that the letter it opened disappears from under the visitor
@@ -344,7 +342,7 @@ export const isExamDue = (progress: LearnProgress, language: LanguageName): bool
 
   return !progress.finished
     && progress.level >= maxLevel
-    && order.every(unit => masteryOf(progress.letters, unit) >= MASTERY_THRESHOLD);
+    && !weakOf(order, progress.letters).length;
 };
 
 // rounded before it is judged, so that the figure shown is the figure that decided

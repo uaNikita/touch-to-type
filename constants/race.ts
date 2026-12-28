@@ -22,8 +22,8 @@ export const RACE_REFUSALS = [
 
 export type RaceRefusal = typeof RACE_REFUSALS[number];
 
-// the names the drawings in constants/animals.json carry. deliberately shape-diverse, since a
-// silhouette has to be namable at twenty pixels: that is why there is no second cat beside the lynx
+// the names the drawings in public/animals carry. deliberately shape-diverse, since a silhouette
+// has to be namable at twenty pixels: that is why there is no second cat beside the lynx
 export const ANIMALS = [
   'otter', 'pelican', 'badger', 'heron', 'fox',
   'hare', 'lynx', 'marten', 'ibex', 'tapir',
@@ -100,6 +100,11 @@ export const LANES = 2;
 // visitors who were both here and got put in separate rooms, which is what a fourth
 // arrival at a cap of three does
 export const CAPACITY = 5;
+
+// how long a racer who went away is still waited for. a reload is a socket closing and another
+// opening, so without it a race run alone was over the moment its only racer pressed refresh.
+// the page says the number too, to a visitor who came back later than that
+export const RETURN_SECONDS = 10;
 
 const pickOne = <T>(from: readonly T[]): T => from[Math.floor(Math.random() * from.length)];
 

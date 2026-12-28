@@ -18,8 +18,8 @@ import type { LanguageName } from 'constants/languages/types';
 import { ANONYMOUS_STATE } from 'constants/cookies';
 import { anonymousState, generateLearnLesson, mergeState } from 'utils';
 import {
-  COMBINATION_REPEATS, COMBINATION_ROUNDS, FIRST_LINES, FOCUS_SHARE, LAST_LINES, LINE_CHARS,
-  combinationsForLetters, focusOf, linesFor, wordsForLetters,
+  COMBINATION_REPEATS, COMBINATION_ROUNDS, FIRST_LINES, LAST_LINES, LINE_CHARS,
+  combinationsForLetters, linesFor, wordsForLetters,
 } from 'utils/generateLearnLesson';
 import { sessionFrom } from 'utils/session';
 import { LETTERS } from 'utils/anonymousState';
@@ -654,7 +654,20 @@ describe('the learn mode', () => {
 
     init(store);
 
-    const [weak, ...rest] = unlockedAt(1);
+    // everything learnt at first, down to the newest letter, which is a rare enough one
+    const level = 5;
+    const letters = unlockedAt(level);
+    const weak = letters.at(-1)!;
+
+    learnActions(store).setProgress({
+      ...store.getState().learn.progress,
+      english: {
+        level,
+        letters: letters.map(character => ({
+          character, typed: 100, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 100,
+        })),
+      },
+    });
 
     const share = (lesson: string) => (
       [...lesson].filter(character => character === weak).length / lesson.length
@@ -670,17 +683,16 @@ describe('the learn mode', () => {
     // letters are not evenly spread through english, so it is compared with its own earlier share
     const flat = averageShare();
 
-    // everything mastered but one, which has been missed every time it was asked for
+    // and then a lesson that missed it every time it was asked for
     learnActions(store).processFinishLesson([
-      { character: weak, typed: MASTERY_SAMPLES, mistakes: MASTERY_SAMPLES },
-      ...rest.map(character => ({ character, typed: MASTERY_SAMPLES, mistakes: 0 })),
+      { character: weak, typed: LESSON_EVIDENCE, mistakes: LESSON_EVIDENCE },
     ]);
 
     expect(averageShare(), 'the weak letter turns up more often than it did')
       .toBeGreaterThan(flat);
   });
 
-  it('gives half of every lesson to the weakest letter, however rare it is', () => {
+  it('gives half of every lesson to the one letter under the threshold, however rare it is', () => {
     // level 21 has just opened q, which seventeen words carry against n's two hundred, and
     // everything before it is done
     const letters = unlockedAt(21);
@@ -689,16 +701,14 @@ describe('the learn mode', () => {
       character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 100,
     }));
 
-    expect(focusOf(letters, mastery)).toBe(rare);
-
     const words = _.times(20, () => generateLearnLesson({
       kind: 'words', language: 'english', keys: englishKeys, letters, mastery,
     }).split(' ')).flat();
 
     const share = words.filter(word => word.includes(rare)).length / words.length;
 
-    expect(share, 'about half the words carry it').toBeGreaterThan(FOCUS_SHARE - 0.15);
-    expect(share).toBeLessThan(FOCUS_SHARE + 0.15);
+    expect(share, 'about half the words carry it').toBeGreaterThan(0.35);
+    expect(share).toBeLessThan(0.65);
 
     // the frequency list has no join with q in it, so these are the ones taken from the words
     const drills = _.times(20, () => generateLearnLesson({
@@ -709,20 +719,34 @@ describe('the learn mode', () => {
       .toBeGreaterThan(LESSON_EVIDENCE);
   });
 
-  it('leans on the newest of the letters tied at the bottom, and on none once all are done', () => {
-    const letters = unlockedAt(1);
+  // the lowest score used to take the whole half, so a letter typed clean but short of its hundred
+  // touches hardly turned up until the missed one had caught up with it
+  it('drills a letter that is only short of touches as much as one that is missed', () => {
+    const letters = unlockedAt(21);
+    const [short, missed] = ['j', 'x'];
 
-    expect(focusOf(letters, [])).toBe(letters.at(-1));
+    const mastery = letters.map(character => ({
+      character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 100,
+      ...character === short && { typed: 70, mastery: 70 },
+      ...character === missed && { mistakes: 60, accuracy: 0.4, mastery: 40 },
+    }));
 
-    expect(focusOf(letters, letters.map(character => ({
-      character,
-      typed: MASTERY_SAMPLES,
-      mistakes: 0,
-      accuracy: 1,
-      timed: 0,
-      ms: 0,
-      mastery: MASTERY_THRESHOLD,
-    })))).toBeNull();
+    const deal = (kind: 'words' | 'combinations') => _.times(60, () => generateLearnLesson({
+      kind, language: 'english', keys: englishKeys, letters, mastery,
+    }).split(' ')).flat();
+
+    const words = deal('words');
+    const joins = deal('combinations');
+
+    [short, missed].forEach(letter => {
+      const shareIn = (pieces: string[]) => (
+        pieces.filter(piece => piece.includes(letter)).length / pieces.length
+      );
+
+      expect(shareIn(words), `${letter}, a third of the words`).toBeGreaterThan(0.25);
+      expect(shareIn(words)).toBeLessThan(0.45);
+      expect(shareIn(joins), `${letter}, a third of the joins or more`).toBeGreaterThan(0.25);
+    });
   });
 });
 
@@ -833,8 +857,13 @@ describe('the learn mode’s kinds of lesson', () => {
 
       const deals = [
         { name: 'nothing weak', mastery: mastered(letters), opened: [], asks: [] },
-        // the newest is the focus when all of them are as weak
-        { name: 'all weak', mastery: [], opened: [], asks: _.takeRight(letters) },
+        { name: 'all weak', mastery: [], opened: [], asks: letters },
+        {
+          name: 'two weak',
+          mastery: mastered(_.dropRight(letters, 2)),
+          opened: [],
+          asks: _.takeRight(letters, 2),
+        },
         ...letters.map(weak => ({
           name: `${weak} weak`, mastery: mastered(_.without(letters, weak)), opened: [], asks: [weak],
         })),
@@ -861,7 +890,7 @@ describe('the learn mode’s kinds of lesson', () => {
 
         const what = `${language} level ${level}, ${name}: ${text}`;
 
-        // empty only when what the lesson is about is in no join, and is then dealt as words
+        // empty only when nothing it should drill is in a join, and is then dealt as words
         const carried = asks.filter(unit => joinsOf(language, letters, unit).length);
 
         if (asks.length && !carried.length) {
@@ -889,16 +918,17 @@ describe('the learn mode’s kinds of lesson', () => {
         expect(joins.length, `more than one to take turns: ${what}`).toBeGreaterThan(1);
 
         // a letter just opened brings its commonest join, and a weak one is in half of them — or a
-        // little less, at a long lesson's eleven joins to the five some marks have
+        // little less, at a long lesson's eleven joins to the five some marks have. two share them
+        // out, and when everything is weak a lesson has no room for a join of each
         carried.forEach(unit => {
           if (opened.length) {
             expect(joins, `${unit} opens: ${what}`).toContain(joinsOf(language, letters, unit)[0]);
           }
-          else {
+          else if (carried.length <= 2) {
             expect(
               joins.filter(join => carries(join, unit)).length / joins.length,
-              `${unit} has its half: ${what}`,
-            ).toBeGreaterThanOrEqual(0.4);
+              `${unit} has its share: ${what}`,
+            ).toBeGreaterThanOrEqual(carried.length === 1 ? 0.4 : 0.2);
           }
         });
 
@@ -931,18 +961,27 @@ describe('the learn mode’s kinds of lesson', () => {
     });
   }, 20_000);
 
-  it('deals words in place of combinations when the weakest is a mark no join carries', () => {
+  it('deals words in place of combinations only while all that is weak is in no join', () => {
     const store = makeStore();
 
     init(store);
 
     const { learn } = store.getState();
     const level = EN.order.indexOf(',') - INITIAL_LETTERS + 2;
-    const letters = mastered(_.without(unlockedAt(level), ','));
-    const progress = { ...learn.progress, english: { level, letters } };
-    const kinds = _.times(60, () => lessonFor('english', { ...learn, progress }).kind);
 
-    expect(_.uniq(kinds).sort()).toStrictEqual(['prose', 'words']);
+    const deal = (...weak: string[]) => {
+      const letters = mastered(_.difference(unlockedAt(level), weak));
+      const progress = { ...learn.progress, english: { level, letters } };
+
+      return _.times(60, () => lessonFor('english', { ...learn, progress }));
+    };
+
+    expect(_.uniq(_.map(deal(','), 'kind')).sort()).toStrictEqual(['prose', 'words']);
+
+    const drills = deal(',', 'q').filter(({ kind }) => kind === 'combinations');
+
+    expect(drills.length, 'a weak mark does not keep a letter’s joins back').toBeGreaterThan(0);
+    expect(drills.filter(({ text }) => !text.includes('q'))).toStrictEqual([]);
   });
 
   // the piece a round ended on is only kept from coming next: left out of the whole next round, it
@@ -977,11 +1016,7 @@ describe('the learn mode’s kinds of lesson', () => {
       const lines = linesFor(level, language);
       const maxChars = LINE_CHARS * lines;
 
-      // nothing is scored here, so the newest is the focus: in no join, it has no drill to deal
-      const drilled = joinsOf(language, letters, _.last(letters)!).length > 0;
-      const kinds = drilled ? ['words', 'combinations'] as const : ['words'] as const;
-
-      kinds.forEach(kind => _.times(10, () => {
+      (['words', 'combinations'] as const).forEach(kind => _.times(10, () => {
         const text = generateLearnLesson({
           kind, language, keys: keysOf(language), letters, mastery: [], maxChars,
         });
@@ -1057,46 +1092,34 @@ describe('the learn mode’s kinds of lesson', () => {
       character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery: 100,
     }));
 
-    expect(focusOf(letters, mastery)).toBe(',');
-
     const words = _.times(20, () => generateLearnLesson({
       kind: 'words', language: 'english', keys: englishKeys, letters, mastery,
     }).split(' ')).flat();
 
     const share = words.filter(word => word.endsWith(',')).length / words.length;
 
-    expect(share).toBeGreaterThan(FOCUS_SHARE - 0.15);
-    expect(share).toBeLessThan(FOCUS_SHARE + 0.15);
+    expect(share).toBeGreaterThan(0.35);
+    expect(share).toBeLessThan(0.65);
   });
 
-  // the end marks are one draw: a focus at half and two weak marks beside it pass every word
-  it('keeps the focus mark its half when the other end marks are weak too, and spares them', () => {
+  // the end marks are one draw, where the one checked last goes short if the rates pass 1
+  it('gives weak marks an even share of the words, whatever their scores', () => {
     const letters = unlockedAt(EN.maxLevel);
-    const scored = (character: string, mastery: number) => ({
-      character, typed: MASTERY_SAMPLES, mistakes: 0, accuracy: 1, timed: 0, ms: 0, mastery,
-    });
+    const mastery = [
+      ...mastered(_.difference(letters, ['.', ',', '?'])),
+      ...mastered(['.', ',']).map(letter => ({ ...letter, accuracy: 0.4, mastery: 40 })),
+    ];
 
-    const mastery = letters.filter(letter => !['.', ',', '?'].includes(letter))
-      .map(character => scored(character, 100))
-      .concat(scored('.', 40), scored(',', 40));
-
-    expect(focusOf(letters, mastery)).toBe('?');
-
-    const words = _.times(20, () => generateLearnLesson({
+    const words = _.times(60, () => generateLearnLesson({
       kind: 'words', language: 'english', keys: englishKeys, letters, mastery,
     }).split(' ')).flat();
 
-    const shareOf = (mark: string) => (
-      words.filter(word => word.endsWith(mark)).length / words.length
-    );
+    ['.', ',', '?'].forEach(mark => {
+      const share = words.filter(word => word.endsWith(mark)).length / words.length;
 
-    expect(shareOf('?')).toBeGreaterThan(FOCUS_SHARE - 0.1);
-    expect(shareOf('?')).toBeLessThan(FOCUS_SHARE + 0.1);
-
-    // what is left goes to the other two in proportion, so neither is starved
-    expect(shareOf(',')).toBeGreaterThan(0.15);
-    expect(shareOf('.')).toBeGreaterThan(0.15);
-    expect(shareOf('?') + shareOf('.') + shareOf(',')).toBeLessThanOrEqual(1);
+      expect(share, mark).toBeGreaterThan(0.15);
+      expect(share, mark).toBeLessThan(0.35);
+    });
   });
 
   it('drills a letter the moment it opens, scores it, and keeps the drill off the record', () => {

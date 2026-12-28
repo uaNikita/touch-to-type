@@ -1,6 +1,6 @@
 ---
 name: learn-and-practice
-description: The two single-player modes — Learn's letter-at-a-time progression (constants/learn.ts, its pure functions, mastery and the weakness boost, how a lesson is generated in the browser while progress is decided on the server) and Practice's shipped catalogue (the texts table's three check constraints, pickText, the next.ts resource route), plus the metrics both read out and why the score does not travel. Use whenever you touch app/routes/home/, app/routes/practice/, constants/learn.ts, constants/metrics.ts, constants/texts.ts, utils/generateLearnLesson.ts, learnWords.json, server/queries/learn.mts, server/queries/texts.mts, server/seed/, or the learn_progress / learn_letters / texts tables.
+description: The two single-player modes — Learn's letter-at-a-time progression (constants/learn.ts, its pure functions, mastery and the focus letters, how a lesson is generated in the browser while progress is decided on the server) and Practice's shipped catalogue (the texts table's three check constraints, pickText, the next.ts resource route), plus the metrics both read out and why the score does not travel. Use whenever you touch app/routes/home/, app/routes/practice/, constants/learn.ts, constants/metrics.ts, constants/texts.ts, utils/generateLearnLesson.ts, learnWords.json, server/queries/learn.mts, server/queries/texts.mts, server/seed/, or the learn_progress / learn_letters / texts tables.
 ---
 
 # Learn and Practice
@@ -13,9 +13,9 @@ the two is stale.
 ## Learn mode
 
 **`constants/learn.ts` is the whole of the progression, and both halves of the app run it.** The
-courses, the initial group, the threshold, the recency weight, the confidence samples, the weakness
-boost — and the pure functions over them: `lettersForLevel`, `masteryOf`, `applyLesson` and
-`rescore` among them. Nothing else decides what a level unlocks or what a score means.
+courses, the initial group, the threshold, the recency weight, the confidence samples — and the pure
+functions over them: `lettersForLevel`, `masteryOf`, `weakOf`, `applyLesson` and `rescore` among
+them. Nothing else decides what a level unlocks or what a score means.
 
 **There is a course per language, `COURSES`, and each keeps its own progress.** A course is a letter
 order — the alphabet by frequency, then capitals and the marks its prose sets — and the functions
@@ -85,12 +85,11 @@ retry after a miss times the recovery — which is what `lesson.missed` exists t
 that is not `recorded` times nothing, since a drill flatters speed. A letter with no timed reach yet
 is taken to be at the target (`reachOf`), so the first timings ease in.
 
-Five numbers shape how a score behaves — **`RECENCY_WEIGHT`** (how much of a new lesson's
+Four numbers shape how a score behaves — **`RECENCY_WEIGHT`** (how much of a new lesson's
 accuracy and reach replaces what came before), **`LESSON_EVIDENCE`** (how many touches a lesson
 needs to move a letter by all of that, so one slip on a rare letter is one keystroke's worth),
 **`MASTERY_SAMPLES`** (the confidence factor, so a letter typed correctly twice cannot unlock the
-next level on the spot), **`REACH_TARGET_MS`** (the reach that costs nothing) and
-**`WEAKNESS_BOOST`** (how much more often a word carrying a weak letter is drawn).
+next level on the spot) and **`REACH_TARGET_MS`** (the reach that costs nothing).
 `constants/learn.ts` holds the values and says beside each what it buys; don't copy the numbers
 here, where they can only go stale.
 
@@ -98,7 +97,7 @@ here, where they can only go stale.
 for one lesson to pass, the lesson that opens a letter — forty-odd touches of it — passes it every
 time, and an accurate visitor gets through the alphabet on nothing but combinations. The numbers in
 `learn.ts` are set, by simulating the climb, so that a letter typed clean takes about five lessons
-from opening to passing, rare or common, and the whole course about eighty in english and a hundred
+from opening to passing, rare or common, and the whole course about eighty in english and ninety
 in russian. A learner who starts each letter slow and missing one key in four, and settles at one in
 twenty-five, takes about twice that.
 
@@ -156,15 +155,20 @@ answers with the progress that produced. It will not accept a level or a score, 
 course the account has not started: an anonymous visitor's progress was worked out in the
 browser anyway, and `keptCourse` checks the copy (`CLAUDE.md`'s hydration section has the rest).
 
-**`utils/generateLearnLesson.ts` weights whole words by their weakest letter**, and draws without
-replacement while anything is left in the pool — the comments beside `weigh` and `fill` say why each
-of those is the rule. **On top of the weights, half of every lesson carries the focus letter** —
-`focusOf`, the unlocked letter going worst — through `FOCUS_SHARE`: the focus letter's pieces and
-the rest are two pools, drawn from by that share. Weighting alone gives q about three words a lesson
-against n's twenty, since seventeen words carry q and two hundred carry n. A combinations lesson
-gives half its joins to the focus as well, by taking turns rather than through `FOCUS_SHARE`. **A
-focus in no join — a full stop, a comma, a question mark, or a capital before the words spelled with
-one are open — turns the lesson into words**, where the mark has its half.
+**`utils/generateLearnLesson.ts` gives every focus letter as much of a lesson as all the learnt ones
+together.** The focus letters are `weakOf`: every open one under the threshold, whatever holds it
+there — misses, slow reaches, or only too few touches yet. Each has a pool of the pieces that carry
+it, the pieces that carry none are one more, and a draw is as likely from any of them: one focus
+letter gets half the lesson, two a third each. Pools rather than weights, because weighting gives q
+about three words a lesson against n's twenty, since seventeen words carry q and two hundred carry
+n. **And the share is even rather than the weakest's alone**, or a letter typed clean but at 70 of
+its hundred touches would turn up about once a lesson, waiting behind the one being missed. Each pool
+is drawn without replacement while anything is left in it. A combinations lesson shares its joins out
+the same way, by taking turns, with a rare letter's joins taken from the words the way the opening
+lesson's are. **A focus letter in no join — a full stop, a comma, a question mark, or a capital
+before the words spelled with one are open — waits for a lesson of words, and does not keep the
+others' joins back.** Only when every focus letter is one of those is a combinations lesson dealt as
+words instead.
 
 **A lesson is one of the kinds in `constants/lessonKinds.ts`, and three of them are drawn: words,
 combinations and prose.** Each lesson draws its kind at random by `share`, among the kinds whose
@@ -236,9 +240,8 @@ once `⇧` is too. Capitals, the full stop, the comma and the question mark sit 
 `fill` takes a `decorate` hook and `dresser` puts them on as each word is placed: a capital at a
 sentence's start and now and then besides, one end mark at most. `DRESSING` holds their base
 rates per language — russian twice the commas for the same full stops, as its prose sets them —
-a weak mark is boosted like a weak letter, and the focus mark takes `FOCUS_SHARE` of the
-words — it has no words of its own for the focus half, which is why the word pool is not split
-for it. A lesson opening one of those four has no joins to drill, so it falls back to words.
+and a focus mark goes on as many of the words as a focus letter would be in. It has no words of
+its own, which is why the word pool is not split for it. A lesson opening one of those four has no joins to drill, so it falls back to words.
 
 **The metrics panel reports the last finished lesson, not a live reading** — speed, accuracy and a
 score, each with an arrow for the trend. A lesson is the unit of work in this mode, so it is the

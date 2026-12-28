@@ -28,13 +28,15 @@ module, `DELETE /api/learn/:language` for an account. It is the one place a leve
 it is a tab rather than a link beside the lesson on purpose: a stray click there would cost weeks.
 The `learn-and-practice` skill has what a reset takes and what it leaves.
 
-**`/settings/account` is the fifth, and the only one behind a session**: the name, the bio and the avatar, the
-password, and deleting the account. The guard is its own loader rather than the layout's, since
-the other four are open to everybody; a visitor without an account sees *Sign in* in its place.
-*Other devices* there is better-auth's `revoke-other-sessions`: every `session` row but this
-browser's is deleted, and the next request from any of the others is a 401.
-The menu under the avatar opens the same tab. `/options/*` and `/settings/profile` are old
-addresses and redirect.
+**`/settings/account` is the fifth, and one tab for everybody.** With an account it is the avatar,
+the name and the bio, the password, the other devices, and deleting the account; without one it
+says that everything here lives in this browser alone and offers the way in. It is one tab rather
+than a profile and an account because two of them would say the same thing to a visitor without
+one, and a menu that changes on signing in is one more thing to learn. The avatars open in a
+window of their own (`Modal`), since the sheet of them is longer than the rest of the page.
+*Other devices* is better-auth's `revoke-other-sessions`: every `session` row but this browser's
+is deleted, and the next request from any of the others is a 401. The menu under the avatar opens
+the same tab. `/options/*` and `/settings/profile` are old addresses and redirect.
 
 **`nextKey` is on or off, and on does not mean always lit.** A key the visitor already knows —
 `isKnown` in `constants/learn.ts`: every unit it asks for at the threshold, and the space — waits
@@ -83,11 +85,19 @@ panel, where a keystroke anywhere is typing rather than dismissal (see [the `typ
 skill](../typing-loop/SKILL.md)). The listener is attached only while the panel is open, so it can
 never take an Escape meant for something else.
 
-Both components have a column wrapper (`.wrap`, `.column`) carrying the width and the air around the
-line and the board. That is what the gear is positioned against, and it is why the panel opens
-inside the column rather than pushing the line out of it.
+**Both groups are three columns, and a column is one question** — `Setting/Group` inside
+`Setting/Grid`. The line's are the text, the caret and the metronome; the keyboard's are which
+keyboard it is (layout, design), what it gives away (letters, finger colours, next key, on screen at
+all) and how it sounds. A new setting goes into the group whose question it answers, and the columns
+have no headings: each would repeat the title under it.
 
-**The gear sits at `left: 100%` of that column, which means the column may never scroll.** It is
+Both components have a column wrapper (`.wrap`, `.geared`) carrying the width and the air around the
+line and the board, `--tt-col-width` in both, since three groups do not fit in the 840px of the
+board. That is what the gear is positioned against, and it is why the panel opens inside the column
+rather than pushing the line out of it. The keyboard's gear still stands at the board's edge rather
+than the column's — `--gear-at`.
+
+**The gear sits past the edge of its column, which means the column may never scroll.** It is
 58px of content past the column's own right edge, so an `overflow-x` on the same box shows a
 scrollbar at every window size and parks the gear off the end of it. Anything that has to scroll
 goes in a box of its own under the column, as the keyboard's `.board` does.

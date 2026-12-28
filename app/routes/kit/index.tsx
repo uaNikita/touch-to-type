@@ -19,6 +19,7 @@ import RenderField from 'components/RenderField';
 import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
 import Grid from 'components/Setting/Grid';
+import Group from 'components/Setting/Group';
 import Slider from 'components/Slider';
 import { useLocale } from 'components/useLocale';
 import DayPickerField from '../statistic/DayPickerField';
@@ -362,25 +363,29 @@ const Kit = () => {
 
       <Section title="A settings group">
         <Grid>
-          <Setting title="A row" hint="What the choice does, in the visitor's terms.">
-            <Segmented
-              name="A row"
-              value={size}
-              onChange={setSize}
-              options={[{ value: 's', label: 'off' }, { value: 'm', label: 'on' }]}
-            />
-          </Setting>
-          <Setting title="Another row" hint="Two columns, a short control and a line of prose under it.">
-            <Segmented
-              name="Another row"
-              value={face}
-              onChange={setFace}
-              options={[{ value: 'sans', label: 'sans' }, { value: 'serif', label: 'serif' }]}
-            />
-          </Setting>
-          <Setting title="A wide row" hint="The whole row of the grid, for a control too wide to share it." wide>
-            <LayoutPicker value={keyboard} onChange={setKeyboard} />
-          </Setting>
+          <Group>
+            <Setting title="A row" hint="What the choice does, in the visitor's terms.">
+              <Segmented
+                name="A row"
+                value={size}
+                onChange={setSize}
+                options={[{ value: 's', label: 'off' }, { value: 'm', label: 'on' }]}
+              />
+            </Setting>
+            <Setting title="Another row" hint="In the same group, so under the first.">
+              <Segmented
+                name="Another row"
+                value={face}
+                onChange={setFace}
+                options={[{ value: 'sans', label: 'sans' }, { value: 'serif', label: 'serif' }]}
+              />
+            </Setting>
+          </Group>
+          <Group>
+            <Setting title="A row of another group" hint="In a column of its own.">
+              <LayoutPicker value={keyboard} onChange={setKeyboard} />
+            </Setting>
+          </Group>
         </Grid>
       </Section>
 

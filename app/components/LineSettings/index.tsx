@@ -4,6 +4,7 @@ import { useSelector, useUserActions } from 'store/react';
 import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
 import Grid from 'components/Setting/Grid';
+import Group from 'components/Setting/Group';
 import Slider from 'components/Slider';
 
 import {
@@ -47,152 +48,156 @@ const LineSettings = () => {
       : set({ whitespace: true, whitespaceMark: value })
   );
 
-  // the grid fills row by row, so the order here alternates between its two columns: the text
-  // on the left — font, size, weight — and the caret on the right, with the metronome's two last
-  // under them
+  // the text, the caret, and the beat to type to
   return (
     <Grid>
-      <Setting
-        title={t('options.font.title')}
-        hint={t('options.font.hint')}
-      >
-        <Segmented
-          name={t('options.font.title')}
-          value={line.font}
-          onChange={font => set({ font })}
-          options={[
-            { value: 'sans', label: 'Inter' },
-            { value: 'serif', label: 'Source Serif 4' },
-            { value: 'mono', label: 'Source Code Pro' },
-          ]}
-        />
-      </Setting>
+      <Group>
+        <Setting
+          title={t('options.font.title')}
+          hint={t('options.font.hint')}
+        >
+          <Segmented
+            name={t('options.font.title')}
+            value={line.font}
+            onChange={font => set({ font })}
+            options={[
+              { value: 'sans', label: 'Inter' },
+              { value: 'serif', label: 'Source Serif 4' },
+              { value: 'mono', label: 'Source Code Pro' },
+            ]}
+          />
+        </Setting>
 
-      <Setting
-        title={t('options.caret.title')}
-        hint={t('options.caret.hint')}
-      >
-        <Segmented
-          name={t('options.caret.title')}
-          value={line.caret}
-          onChange={caret => set({ caret })}
-          options={[
-            { value: 'block', label: t('options.caret.block') },
-            { value: 'box', label: t('options.caret.box') },
-            { value: 'line', label: t('options.caret.line') },
-            { value: 'underline', label: t('options.caret.underline') },
-          ]}
-        />
-      </Setting>
+        <Setting
+          title={t('options.size.title')}
+          hint={t('options.size.hint')}
+        >
+          <Segmented
+            name={t('options.size.title')}
+            value={line.size}
+            onChange={size => set({ size })}
+            options={[
+              { value: 'small', label: t('options.size.small') },
+              { value: 'regular', label: t('options.size.regular') },
+              { value: 'large', label: t('options.size.large') },
+            ]}
+          />
+        </Setting>
 
-      <Setting
-        title={t('options.size.title')}
-        hint={t('options.size.hint')}
-      >
-        <Segmented
-          name={t('options.size.title')}
-          value={line.size}
-          onChange={size => set({ size })}
-          options={[
-            { value: 'small', label: t('options.size.small') },
-            { value: 'regular', label: t('options.size.regular') },
-            { value: 'large', label: t('options.size.large') },
-          ]}
-        />
-      </Setting>
+        <Setting
+          title={t('options.weight.title')}
+          hint={t('options.weight.hint')}
+        >
+          <Segmented
+            name={t('options.weight.title')}
+            value={line.weight}
+            onChange={weight => set({ weight })}
+            options={[
+              { value: 400, label: t('options.weight.regular') },
+              { value: 600, label: t('options.weight.semibold') },
+            ]}
+          />
+        </Setting>
 
-      <Setting
-        title={t('options.caretMovement.title')}
-        hint={t('options.caretMovement.hint')}
-      >
-        <Segmented
-          name={t('options.caretMovement.title')}
-          value={line.caretMovement}
-          onChange={caretMovement => set({ caretMovement })}
-          options={[
-            { value: 'jump', label: t('options.caretMovement.jump') },
-            { value: 'smooth', label: t('options.caretMovement.smooth') },
-          ]}
-        />
-      </Setting>
+        <Setting
+          title={t('options.whitespace.title')}
+          hint={t('options.whitespace.hint')}
+        >
+          <Segmented
+            name={t('options.whitespace.title')}
+            value={whitespace}
+            onChange={setWhitespace}
+            options={[
+              { value: 'none', label: t('options.whitespace.none') },
+              { value: 'bar', label: t('options.whitespace.bar') },
+              { value: 'bullet', label: t('options.whitespace.bullet') },
+            ]}
+          />
+        </Setting>
+      </Group>
 
-      <Setting
-        title={t('options.weight.title')}
-        hint={t('options.weight.hint')}
-      >
-        <Segmented
-          name={t('options.weight.title')}
-          value={line.weight}
-          onChange={weight => set({ weight })}
-          options={[
-            { value: 400, label: t('options.weight.regular') },
-            { value: 600, label: t('options.weight.semibold') },
-          ]}
-        />
-      </Setting>
+      <Group>
+        <Setting
+          title={t('options.caret.title')}
+          hint={t('options.caret.hint')}
+        >
+          <Segmented
+            name={t('options.caret.title')}
+            value={line.caret}
+            onChange={caret => set({ caret })}
+            options={[
+              { value: 'block', label: t('options.caret.block') },
+              { value: 'box', label: t('options.caret.box') },
+              { value: 'line', label: t('options.caret.line') },
+              { value: 'underline', label: t('options.caret.underline') },
+            ]}
+          />
+        </Setting>
 
-      <Setting
-        title={t('options.whitespace.title')}
-        hint={t('options.whitespace.hint')}
-      >
-        <Segmented
-          name={t('options.whitespace.title')}
-          value={whitespace}
-          onChange={setWhitespace}
-          options={[
-            { value: 'none', label: t('options.whitespace.none') },
-            { value: 'bar', label: t('options.whitespace.bar') },
-            { value: 'bullet', label: t('options.whitespace.bullet') },
-          ]}
-        />
-      </Setting>
+        <Setting
+          title={t('options.caretMovement.title')}
+          hint={t('options.caretMovement.hint')}
+        >
+          <Segmented
+            name={t('options.caretMovement.title')}
+            value={line.caretMovement}
+            onChange={caretMovement => set({ caretMovement })}
+            options={[
+              { value: 'jump', label: t('options.caretMovement.jump') },
+              { value: 'smooth', label: t('options.caretMovement.smooth') },
+            ]}
+          />
+        </Setting>
+      </Group>
 
-      <Setting
-        title={t('options.metronome.title')}
-        hint={t('options.metronome.hint')}
-      >
-        <Segmented
-          name={t('options.metronome.title')}
-          value={metronome.on}
-          onChange={on => setMetronome({ on })}
-          options={[
-            { value: false, label: t('options.off') },
-            { value: true, label: t('options.on') },
-          ]}
-        />
+      <Group>
+        <Setting
+          title={t('options.metronome.title')}
+          hint={t('options.metronome.hint')}
+        >
+          <Segmented
+            name={t('options.metronome.title')}
+            value={metronome.on}
+            onChange={on => setMetronome({ on })}
+            options={[
+              { value: false, label: t('options.off') },
+              { value: true, label: t('options.on') },
+            ]}
+          />
 
-        {/* the metronome in components/TypingActions keeps time from `user.metronome`, so the
-            slider can be dragged mid-lesson and the next interval is the new one */}
-        <Slider
-          name={t('options.metronome.interval')}
-          valueText={ms => t('options.metronome.value', { ms })}
-          className={styles.slider}
-          min={METRONOME_MIN_MS}
-          max={METRONOME_MAX_MS}
-          step={METRONOME_STEP_MS}
-          defaultValue={metronome.interval}
-          onChange={interval => setMetronome({ interval })}
-        />
-      </Setting>
+          {/* the metronome in components/TypingActions keeps time from `user.metronome`, so the
+              slider can be dragged mid-lesson and the next interval is the new one */}
+          <Slider
+            name={t('options.metronome.interval')}
+            valueText={ms => t('options.metronome.value', { ms })}
+            className={styles.slider}
+            min={METRONOME_MIN_MS}
+            max={METRONOME_MAX_MS}
+            step={METRONOME_STEP_MS}
+            defaultValue={metronome.interval}
+            onChange={interval => setMetronome({ interval })}
+          />
+        </Setting>
 
-      <Setting
-        title={t('options.metronomeVolume.title')}
-        hint={t('options.metronomeVolume.hint')}
-      >
-        <Slider
-          name={t('options.metronomeVolume.title')}
-          valueText={percent => `${percent}%`}
-          className={styles.slider}
-          min={VOLUME_MIN}
-          max={VOLUME_MAX}
-          step={VOLUME_STEP}
-          defaultValue={metronome.volume}
-          onChange={volume => {
-            setMetronome({ volume });
-            playBeat(volume);
-          }}
-        />
-      </Setting>
+        <Setting
+          title={t('options.metronomeVolume.title')}
+          hint={t('options.metronomeVolume.hint')}
+        >
+          <Slider
+            name={t('options.metronomeVolume.title')}
+            valueText={percent => `${percent}%`}
+            className={styles.slider}
+            min={VOLUME_MIN}
+            max={VOLUME_MAX}
+            step={VOLUME_STEP}
+            defaultValue={metronome.volume}
+            onChange={volume => {
+              setMetronome({ volume });
+              playBeat(volume);
+            }}
+          />
+        </Setting>
+      </Group>
     </Grid>
   );
 };

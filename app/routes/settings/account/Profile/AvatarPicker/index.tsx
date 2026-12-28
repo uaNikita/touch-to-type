@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
 
 import Avatar from 'components/Avatar';
-import { AVATAR_THEMES, AVATARS, avatarUrl } from 'constants/avatars';
+import Button from 'components/Button';
+import Modal from 'components/Modal';
 import type { AvatarName } from 'constants/avatars';
 import { useFetchActions, useSelector, useUserActions } from 'store/react';
 import type { FetchActions } from 'store/slices/fetch';
 import type { UserActions } from 'store/slices/user';
+
+import Sheet from './Sheet';
 
 import styles from './avatar-picker.module.scss';
 
@@ -65,16 +67,8 @@ const saverFor = ({ fetchJSON, setUserState }: Actions, initial: AvatarName | nu
   };
 };
 
-// every picture in constants/avatars.ts, by theme, and the letter ahead of them. a choice applies
-// as it is pressed, like a setting, and the header changes with it.
-//
-// the sheet is shut until asked for, so the page loads none of the pictures but the one worn. it
-// stays open through a choice: the arrows choose as they walk, and shutting it on a change would
-// end the walk at its first step.
-//
-// the options are native radios sharing one name, which is what makes the whole sheet one stop for
-// Tab and lets the arrows walk it with no script of ours. the input lies over its picture unseen,
-// so a press anywhere on the circle is a press on the radio
+// the picture worn, and the way to change it. the sheet of them is longer than the rest of the
+// page, so it opens in a window over it, and none of the pictures is loaded until it does
 const AvatarPicker = () => {
   const { avatar, nickname } = useSelector(({ user }) => ({
     avatar: user.avatar,
@@ -86,7 +80,8 @@ const AvatarPicker = () => {
   const { setUserState } = useUserActions();
   const { t } = useTranslation();
 
-  // one per visit to the page, so what it is sending and what it last saved stay its own
+  // one per visit to the page, so what it is sending and what it last saved stay its own. it is
+  // here rather than in the sheet, which can close and open again with a save still out
   const [save] = useState(() => saverFor({ fetchJSON, setUserState }, avatar));
   const [open, setOpen] = useState(false);
 
@@ -95,61 +90,26 @@ const AvatarPicker = () => {
     save(next);
   };
 
-  const option = (value: AvatarName | null, label: string) => (
-    <label
-      key={value ?? 'letter'}
-      className={classNames(styles.option, { [styles.chosen]: value === avatar })}
-      title={label}
-    >
-      <input
-        className={styles.input}
-        type="radio"
-        name="avatar"
-        checked={value === avatar}
-        onChange={() => choose(value)}
-        aria-label={label}
-      />
-      {value
-        ? <img className={styles.picture} src={avatarUrl(value)} alt="" loading="lazy" />
-        : <Avatar className={styles.letter} avatar={null} nickname={nickname} />}
-    </label>
-  );
-
-  const group = (id: string, title: string, options: ReactNode) => (
-    <div key={id} className={styles.theme} role="group" aria-labelledby={`avatar-${id}`}>
-      <p className={styles.kicker} id={`avatar-${id}`}>{title}</p>
-      <div className={styles.options}>{options}</div>
-    </div>
-  );
-
   return (
-    <div className="field">
-      <span className={classNames('field__label', styles.label)} id="avatar-label">
-        {t('settings.avatar.label')}
-      </span>
+    <>
+      <div className="field">
+        <span className={classNames('field__label', styles.label)}>
+          {t('settings.avatar.label')}
+        </span>
 
-      <div className={styles.picker}>
         <div className={styles.current}>
           <Avatar className={styles.worn} avatar={avatar} nickname={nickname} />
-          <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? t('settings.avatar.hide') : t('settings.avatar.show')}
-          </button>
+
+          <Button onClick={() => setOpen(true)}>{t('settings.avatar.change')}</Button>
         </div>
-
-        {open && (
-          <div className={styles.sheet} role="radiogroup" aria-labelledby="avatar-label">
-            {group('letter', t('settings.avatar.themes.letter'), option(null, t('settings.avatar.letter')))}
-
-            {AVATAR_THEMES.map(theme => group(
-              theme,
-              t(`settings.avatar.themes.${theme}`),
-              (Object.keys(AVATARS[theme]) as AvatarName[])
-                .map(name => option(name, t(`settings.avatar.names.${name}`))),
-            ))}
-          </div>
-        )}
       </div>
-    </div>
+
+      {open && (
+        <Modal onClose={() => setOpen(false)} label={t('settings.avatar.label')}>
+          <Sheet avatar={avatar} nickname={nickname} onChoose={choose} />
+        </Modal>
+      )}
+    </>
   );
 };
 

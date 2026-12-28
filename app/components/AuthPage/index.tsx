@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import Link from '../Link';
+import { useReturnTo } from '../returnTo';
 import Logo from 'components/Logo';
 
 import './auth-page.scss';
@@ -24,14 +25,20 @@ interface AuthNavProps {
 }
 
 // the counterpart link, and the note in front of it where the link alone would not say what it is
-// for. which screen is the way out of this one is the page's own business, so the page passes it in
-export const AuthNav = ({ note, to, children }: AuthNavProps) => (
-  <>
-    {note && <span className="auth-page__nav-note">{note}</span>}
+// for. which screen is the way out of this one is the page's own business, so the page passes it
+// in. where signing in leads back to goes along, so a visitor who crosses from one form to the
+// other still ends up on the page they came from
+export const AuthNav = ({ note, to, children }: AuthNavProps) => {
+  const returnTo = useReturnTo();
 
-    <Link className="auth-page__nav-link" to={to}>{children}</Link>
-  </>
-);
+  return (
+    <>
+      {note && <span className="auth-page__nav-note">{note}</span>}
+
+      <Link className="auth-page__nav-link" to={to} state={{ returnTo }}>{children}</Link>
+    </>
+  );
+};
 
 // where the link in a confirmation email lands, so the two forms that ask for one cannot
 // disagree. better-auth adds `error=<code>` to it when the link was stale or broken, and the

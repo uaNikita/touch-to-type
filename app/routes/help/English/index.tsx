@@ -147,11 +147,12 @@ const English = () => {
 
         <p>
           Most lessons are made of real words, spelled only out of letters you have already met —
-          and while any of them is still under 85, half of every lesson belongs to the one you
-          are worst at. Half the words carry it, however rare it is, so <b>q</b> gets as much of
-          your time as <b>n</b> does, and the other half still leans towards your next weak
-          spots. You don’t have to notice this. It
-          just quietly follows you around.
+          and each of those still under 85 gets as much of a lesson as all the ones you have
+          learnt put together. One such letter is in half the words, two are in about a third
+          each, however rare they are, so <b>q</b> gets as much of your time as <b>n</b> does.
+          What holds a letter back makes no difference: one you keep missing and one you type
+          cleanly but haven’t typed often enough yet share the lesson evenly. You don’t have to
+          notice this. It just quietly follows you around.
         </p>
 
         <p>
@@ -166,9 +167,9 @@ const English = () => {
           left to chance, except right after a letter opens — then the next lesson is always its
           combinations, before it goes into words. A note at the bottom says so as one starts,
           except right after a letter opens, when the letter’s own card is in front of you. Any
-          other combinations lesson gives half its joins to your weakest letter, the way a lesson
-          of words does. When what you miss most is a mark no join carries, like the comma, you
-          get words in its place.
+          other combinations lesson shares out its joins the way a lesson of words does its
+          words. When all you have left under 85 is a mark no join carries, like the comma, you get
+          words in its place.
         </p>
 
         <p>
@@ -233,8 +234,8 @@ const English = () => {
           open, lessons start putting them there — and a word after a full stop or a question
           mark starts with a capital, the way a sentence does. The apostrophe and the hyphen live
           inside words, so they come with words of their own: <b>{'don\'t'}</b>,{' '}
-          <b>{'I\'m'}</b>, <b>well-known</b>. Each mark gets half a lesson while it is your weakest, exactly as a
-          letter does.
+          <b>{'I\'m'}</b>, <b>well-known</b>. While a mark is under 85 it gets its share of the
+          words, exactly as a letter does.
         </p>
 
         <p>
@@ -358,7 +359,8 @@ const English = () => {
           English for now, whatever your keyboard is set to — one language is what keeps
           everybody in the same room rather than in one each. Everyone’s progress
           updates twice a second, so you can watch the others creep up on you. Refresh in the
-          middle and you are put back exactly where you were.
+          middle and you are put back exactly where you were. With nobody else left in it, a race
+          waits ten seconds for you to come back and then stops.
         </p>
 
         <p>

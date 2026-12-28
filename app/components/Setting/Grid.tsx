@@ -2,10 +2,8 @@ import type { ReactNode } from 'react';
 
 import styles from './setting.module.scss';
 
-// a group of settings is always laid out the same way, whether it is on a settings page or open
-// beside the line it changes. two to a row, because a row is a short control and a line of prose
-// under it: one column would be a very tall page and three would break the hint onto four lines. a
-// control too wide for half a row takes the whole of it
+// what a page or a panel of settings is laid out in: a column to each `Group`, three abreast
+// while there is room for three. it is the same wherever the group is opened from
 const Grid = ({ children }: { children: ReactNode }) => (
   <div className={styles.grid}>
     {children}

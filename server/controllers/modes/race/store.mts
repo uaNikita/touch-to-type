@@ -35,8 +35,9 @@ export const findByParticipant = (participant: string) => races.find(race => (
 ));
 
 // the race they have just finished, for `RESULTS_GRACE` after the flag. the result screen is drawn
-// from the race itself, so this is how a reload finds it again
-export const findFinishedByParticipant = (participant: string) => races.find(race => (
+// from the race itself, so this is how a reload finds it again. the last one they ran, since a race
+// stopped seconds after its gun can leave two of them in here at once
+export const findFinishedByParticipant = (participant: string) => races.findLast(race => (
   race.status === 'endend'
   && carries(race, participant)
 ));

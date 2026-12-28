@@ -37,7 +37,7 @@
     "veil": "Click or press Enter to activate…",
     "line": "Typing line",
     "lineSettings": "How the text looks",
-    "keypadSettings": "Keyboard hints",
+    "keypadSettings": "Keyboard",
     "quote": "“{{text}}” — {{author}}",
     "capsLock": "Caps Lock is on, so the line is not taking your keys. Turn it off and carry on.",
     "leftShift": "Use the left Shift for {{character}}. Shift is always the other hand’s.",
@@ -286,6 +286,7 @@
     "start": "Start a race",
     "again": "Race again",
     "tryAgain": "Try again",
+    "stopped": "The race stopped: it waits {{seconds}} seconds for you to come back.",
     "refusals": {
       "gone": "The server no longer has that race.",
       "signedOut": "You have been signed out here.",
@@ -323,7 +324,6 @@
     "laps": {
       "title": "Your races",
       "signIn": "Races are kept with your account, so this is where they add up once you have one.",
-      "signInLinks": "<signIn>Sign in</signIn> or <signUp>create an account</signUp>.",
       "empty": "No races yet.",
       "lineUp": "<race>Line up for one</race>.",
       "of": "of {{size}}"
@@ -588,7 +588,6 @@
   "statistic": {
     "title": "Your typing, over time",
     "signIn": "Sessions are kept with your account, so this is where they add up once you have one.",
-    "signInLinks": "<signIn>Sign in</signIn> or <signUp>create an account</signUp>.",
     "filters": {
       "all": "All",
       "mode": "Mode",
@@ -695,6 +694,7 @@
     "accountDeleted": "Your account has been deleted."
   },
   "auth": {
+    "signInLinks": "<signIn>Sign in</signIn> or <signUp>create an account</signUp>.",
     "or": "or",
     "google": "Continue with Google",
     "sentTo": "Sent to",
@@ -805,6 +805,10 @@
       "courses": "Courses",
       "account": "Account"
     },
+    "guest": {
+      "now": "For now your settings, your level and your letter scores live in this browser alone.",
+      "account": "With an account they follow you to any device, and your sessions start adding up in Stats. What you already have here moves into a new account by itself."
+    },
     "profile": {
       "title": "Profile",
       "name": "Name",
@@ -812,9 +816,8 @@
     },
     "avatar": {
       "label": "Avatar",
+      "change": "Change avatar",
       "letter": "First letter of your name",
-      "show": "Pick another",
-      "hide": "Hide",
       "themes": {
         "letter": "Letter",
         "faces": "Faces",

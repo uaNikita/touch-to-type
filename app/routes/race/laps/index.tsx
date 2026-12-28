@@ -2,6 +2,7 @@ import { format } from 'date-fns';
 import { Trans, useTranslation } from 'react-i18next';
 
 import Link from 'components/Link';
+import SignInLinks from 'components/SignInLinks';
 import { useLocale } from 'components/useLocale';
 import { pageMeta } from 'constants/meta';
 import Animal from 'components/Animal';
@@ -49,15 +50,7 @@ const SignInRequired = () => {
   return (
     <>
       <p>{t('race.laps.signIn')}</p>
-      <p>
-        <Trans
-          i18nKey="race.laps.signInLinks"
-          components={{
-            signIn: <Link to="/authorization/sign-in" />,
-            signUp: <Link to="/authorization/sign-up" />,
-          }}
-        />
-      </p>
+      <SignInLinks />
     </>
   );
 };

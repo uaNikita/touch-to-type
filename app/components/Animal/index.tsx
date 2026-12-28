@@ -1,56 +1,34 @@
-import { createElement } from 'react';
+import classnames from 'classnames';
 
-import animals from 'constants/animals.json';
+import { useDrawing } from './drawings';
 
-// one of the forty drawings in constants/animals.json, by name.
-//
-// a wrapper component where the icons rule says there should not be one: an icon is `import { Flag
-// }`, chosen where it is drawn, and an animal is chosen by the *server*, whose name for it arrives
-// over a socket. so the drawing has to be data, and something has to turn data into elements.
-//
-// inlined rather than fetched from public/ for what `currentColor` buys: the lane's own colour
-// reaches the animal by plain inheritance, in either theme. the cost is ~45 kB of path data in the
-// chunk, which only a visitor who opens the Race section loads.
-//
-// the shapes carry react's own attribute spelling (`fillRule`), so they spread straight onto an
-// element. the cast below goes through `unknown` because tsc reads a json array as an array, never
-// as a two-element tuple; `constants/race.test.ts` checks the data behind it
-type Shape = [tag: 'path' | 'ellipse' | 'circle', attrs: Record<string, string | number>];
+import type { AnimalState } from './drawings';
 
-interface Drawing {
-  transform: string;
-  shapes: Shape[];
-}
-
-const drawings = animals as unknown as Record<string, Drawing>;
+import styles from './animal.module.scss';
 
 interface AnimalProps {
   name: string;
+  // what it is doing. without one it is the still drawing, which is what a list wants
+  state?: AnimalState;
   className?: string;
 }
 
-const Animal = ({ name, className }: AnimalProps) => {
-  const drawing = drawings[name];
-
-  // a name off a socket is not proof there is a drawing for it, and the lane is better empty than
-  // broken. `constants/race.test.ts` checks that the forty we ship are all here
-  if (!drawing) {
-    return null;
-  }
+// one of the forty racers, by name: the server picks the animal and the name arrives over a
+// socket, so there is nothing here to import.
+//
+// the svg goes into the page rather than behind an <img>, because its colour is the css `color`
+// around it and its tempo is `--pace` — and neither reaches a separate document. the markup is
+// our own file from public/animals, so there is nothing in it to sanitize
+const Animal = ({ name, state, className }: AnimalProps) => {
+  const drawing = useDrawing(name, state);
 
   return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      // the racer's name is beside it on the lane, and reading the species out again
-      // would be the same thing twice
+    <span
+      className={classnames(styles.drawing, className)}
+      // the name is written beside it, and reading the species out again would be the same twice
       aria-hidden="true"
-    >
-      <g transform={drawing.transform}>
-        {drawing.shapes.map(([tag, attrs], index) => createElement(tag, { key: index, ...attrs }))}
-      </g>
-    </svg>
+      dangerouslySetInnerHTML={{ __html: drawing ?? '' }}
+    />
   );
 };
 

@@ -9,7 +9,7 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 
-import { CAPACITY } from '../../../../constants/race.ts';
+import { CAPACITY, RETURN_SECONDS } from '../../../../constants/race.ts';
 import Race from './Race.mts';
 import * as store from './store.mts';
 
@@ -31,8 +31,8 @@ const FINISH_GRACE = 1000 * 30;
 
 const RESULTS_GRACE = 1000 * 60;
 
-// how long a racer who went away is expected back, and the poll that notices they are not
-const RETURN_GRACE = 1000 * 10;
+// how long a racer who went away is waited for, and the poll that notices they never came back
+const RETURN_GRACE = RETURN_SECONDS * 1000;
 
 const POLL = 500;
 
@@ -308,16 +308,43 @@ describe('Race', () => {
     expect(time).toBeLessThan(4200);
   });
 
-  it('stops waiting for a racer whose socket went away', () => {
+  it('stops waiting for a racer who went away and stayed away', () => {
     const { race, one, two } = ongoing();
 
     one.type(TEXT, 0, () => {});
 
     race.dropRacer(two);
 
-    expect(race.status, 'they may only have reloaded').toBe('ongoing');
+    vi.advanceTimersByTime(RETURN_GRACE - 1);
 
-    vi.advanceTimersByTime(RETURN_GRACE + POLL);
+    expect(race.status).toBe('ongoing');
+
+    vi.advanceTimersByTime(POLL);
+
+    expect(race.status).toBe('endend');
+  });
+
+  // a reload is a socket closing and another opening, and alone there is nobody else to keep the
+  // race going in between: it used to be over before the page came back
+  it('lets a racer who is alone reload and type on', () => {
+    const race = newRace();
+    const alone = join(race, fakeSocket('one'));
+
+    vi.advanceTimersByTime(OPEN + TO_THE_FLAG);
+
+    alone.type(TEXT.slice(0, 3), 0, () => {});
+    race.dropRacer(alone);
+
+    vi.advanceTimersByTime(3000);
+
+    alone.setSocket(fakeSocket('one') as unknown as RaceSocket);
+
+    vi.advanceTimersByTime(RETURN_GRACE * 2);
+
+    expect(race.status).toBe('ongoing');
+    expect(race.users[0].dropped).toBe(false);
+
+    alone.type(TEXT.slice(3), 0, () => {});
 
     expect(race.status).toBe('endend');
   });
@@ -473,6 +500,39 @@ describe('the store', () => {
     expect(store.findFinishedByParticipant('one')).toBe(race);
 
     store.remove(race);
+  });
+
+  it('hands back a race that stopped waiting for its racer, marked as left', () => {
+    const { race, one, two } = ongoing();
+
+    store.add(race);
+
+    one.type(TEXT, 0, () => {});
+    race.dropRacer(two);
+
+    vi.advanceTimersByTime(RETURN_GRACE + POLL);
+
+    expect(race.status).toBe('endend');
+    expect(store.findFinishedByParticipant('two')).toBe(race);
+
+    // which is what the page reads to say why it stopped
+    expect(race.users[1]).toMatchObject({ dropped: true, time: undefined });
+
+    store.remove(race);
+  });
+
+  it('answers with the last of two finished races', () => {
+    const races = [newRace(), newRace()];
+
+    races.forEach(race => {
+      join(race, fakeSocket('one'));
+      store.add(race);
+      race.end();
+    });
+
+    expect(store.findFinishedByParticipant('one')).toBe(races[1]);
+
+    races.forEach(store.remove);
   });
 
   it('forgets a finished race once its results have had their while', () => {

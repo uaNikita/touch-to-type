@@ -36,7 +36,7 @@ Socket.IO multiplayer "Race" mode. Supports English
 (QWERTY, Dvorak, Colemak), Russian (ЙЦУКЕН, its Mac variant, typewriter) and German (QWERTZ)
 keyboard layouts, and its interface speaks the same three languages.
 
-~24k lines of code (plus ~6k of scss), and **eleven test files**. None renders a component, and only
+~24k lines of code (plus ~6k of scss), and **twelve test files**. None renders a component, and only
 `Race.test.mts` reaches server code. What each guards, and why that needs a test:
 
 - `store/index.test.ts` — the store's actions, which SSR never reaches and only the browser
@@ -49,7 +49,11 @@ keyboard layouts, and its interface speaks the same three languages.
   answers; the filter's two directions, which must agree with each other; and the practice
   calendar's days, which are the visitor's local ones.
 - `constants/race.test.ts` — a racer's identity (no two on one track are the same animal) and
-  the ranking, which the result screen and a saved result must read the same way.
+  the ranking, which the result screen and a saved result must read the same way; and that every
+  animal has its five drawings in `public/animals/`.
+- `app/routes/race/Lanes/Runner/gait.test.ts` — when a racer's animal tires, recovers and stands
+  still. It is all timing, and the way it goes wrong is a drawing that flips back and forth, which
+  no screenshot shows.
 - `server/controllers/modes/race/Race.test.mts` — the race lifecycle, where a failure is a race that
   hangs rather than a wrong value. It also pins who a finished race is written down for, and the
   lobby's two clocks.
@@ -597,14 +601,15 @@ constants/      i18n/ (the words on screen, a json per locale), defaultState.ts,
                 how often), metrics.ts (what a finished run is reported as),
                 texts.ts (the catalogue's bounds), tips.ts (the advice's order and links) +
                 quotes/ (a list of quotes per language),
-                guide.ts (/guide's sections, which the advice links into), race.ts +
-                animals.json (the forty drawings, which only components/Animal reads),
+                guide.ts (/guide's sections, which the advice links into), race.ts,
                 and the per-language keyboard data.
 utils/          Shared helpers, all isomorphic and none holding state: api.ts is the
                 http client, session.ts builds the row a finished run is filed as.
 static/         SCSS sources, and fonts/ — the seven woff2 files, and nothing else.
 public/         Copied to build/client/ verbatim: the icons, the metronome sample,
-                og-<locale>.png (the link cards) and avatars/ — the pictures an account can
+                og-<locale>.png (the link cards), animals/ — the forty racers, each still and
+                in four moving states, fetched one racer at a time and drawn inline by
+                components/Animal — and avatars/ — the pictures an account can
                 wear, by a fixed path so the header loads the one it shows rather than a
                 chunk of all of them, with their MIT license — and deliberately no images/.
 types/          Ambient declarations: stylesheets, vite's client types, jsx-a11y, and
@@ -681,9 +686,13 @@ only place a path is written down; there is no `<Routes>` or `<Route>` element a
   301 onto an error page tells a crawler the url permanently moved, and hides the mistyped address.
 - **A redirect is a loader too.** `/authorization` and `/settings` have no page of their own, so
   each is an `index.ts` that does nothing but `return localeRedirect(…)` at the tab it opens on;
-  `/learn` is the same, pointing at `/`, and `/options/*` at the tabs under `/settings`. Guarding a
-  page is a loader as well — `/settings/account` does it against the session rather than against the
-  store.
+  `/learn` is the same, pointing at `/`, and `/options/*` at the tabs under `/settings`. **A
+  page that needs an account turns nobody away**: `/settings/account`, `/statistic` and `/race/laps`
+  ask the session in their loader and answer `null` without one, and the page says at 200 what an
+  account would keep there, over `components/SignInLinks`.
+- **Signing in brings a visitor back to the page they pressed it on**, through
+  `components/returnTo.ts`: the link carries the page in the history entry's state, which no link
+  from outside can set. A link to `/authorization/sign-in` therefore passes `useReturnState()`.
 - **Every page is answered once per locale, and the url is what says which.** English is at the
   root, Russian under `/ru` and German under `/de`, out of the same files — `pages(locale)` in
   `app/routes.ts` builds the tree once for each, giving every copy after the first ids of its own. **A path is written once,
@@ -1105,21 +1114,21 @@ real page and the only reader of `race_results`; what it needs before it earns a
 Shared UI, all under `app/components/`: `Keypad` (the on-screen keyboard, with its own settings
 gear, and the hands on the home row while the line is veiled), `ContextualSettings` (that gear and
 the panel it opens), `LineSettings` / `KeypadSettings` (the two groups it and the settings pages
-share), `Segmented` and `Setting` (+ `Setting/Grid`) (what a group is built out of), `TypingActions`
+share), `Segmented` and `Setting` (+ `Setting/Grid` and `Setting/Group`) (what a group is built out of), `TypingActions`
 (the readout — its `statistic` prop, required — and a metronome that renders nothing and only keeps
 the beat; Race has no bar, and mounts the metronome by itself), `Metrics` (the stat block Learn and
 Practice pass as that prop: a figure per tile with an arrow for the trend, the tiles being the
 caller's, plus a card on hover with the sum the figure came from, which `hints.tsx` beside it writes
 out), `ModeHead` (the mode's name at the top of its column, plus an `aside` slot on the right of
 that row — Race puts its state there, and Learn a piece of advice), `TypingText` (the line itself),
-`TypingSurface` (the focusable box it is drawn in), `Animal` (one of the forty racer drawings, by
-name — the one component that turns data into elements) and `Slider` (a Radix Slider behind an
+`TypingSurface` (the focusable box it is drawn in), `Animal` (one of the forty racers, by
+name, still or in one of its four moving states — it fetches the svg and puts it into the page) and `Slider` (a Radix Slider behind an
 rc-slider-shaped API — `min`/`max`/`step`/`defaultValue`/`onChange`/`vertical`, plus a boolean
 `marks` that labels every step, since Radix has no marks of its own). A vertical slider gets no
 height from `static/styles/components/_slider.scss`; the consumer must set one.
 
 Other routes: `/authorization`, `/verify`, `/statistic`, `/guide`, `/help`, `/privacy`, `/settings`
-(open to everybody but its account tab), `/404`, `/robots.txt` and `/sitemap.xml`. `meta.pages` in
+(open to everybody, its account tab included), `/404`, `/robots.txt` and `/sitemap.xml`. `meta.pages` in
 the message files has a `home` and no `learn`, because the title `/` carries is the site's own.
 
 **`/guide`, `/help` and `/privacy` are written to be read, and the `help-copy` skill carries all
@@ -1283,8 +1292,8 @@ literal takes `tsc --noEmit` from 3.6 seconds to 83.
   address. That address is somebody's own and has no business in git history, so it comes out of the
   environment, and the section is left out while either is empty.
 - `components/NavLink.tsx`, `components/Link.tsx`, `components/sections.tsx`,
-  `components/useLocale.ts` and `components/useTypingLoop.ts` sit directly in `app/components/` —
-  the one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
+  `components/useLocale.ts`, `components/returnTo.ts` and `components/useTypingLoop.ts` sit directly
+  in `app/components/` — the one-directory-per-component rule isn't universal for a leaf helper with no stylesheet.
 - **The multiplayer race lives in memory.** Closing it is a redis-backed `store.mts` and nothing
   else.
 - **better-auth is constructed twice**, once per module graph — the sockets reach `auth.mts` through

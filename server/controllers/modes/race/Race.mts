@@ -1,6 +1,8 @@
 import * as _ from 'lodash-es';
 
-import { CAPACITY, racerIdentity, rank } from '../../../../constants/race.ts';
+import {
+  CAPACITY, RETURN_SECONDS, racerIdentity, rank,
+} from '../../../../constants/race.ts';
 import racesNamespace from './namespace.mts';
 import Racer from './Racer.mts';
 
@@ -32,10 +34,6 @@ const IDLE = 1000 * 60 * 60;
 
 // how often the ongoing race re-reads every lane and broadcasts what moved
 const POLL = 500;
-
-// how long a racer whose connection went away is still expected back: a reload and a moment with no
-// network look like leaving from here, and both are over in seconds
-const RETURN_GRACE = 1000 * 10;
 
 // the lobby runs on two clocks: the race goes off at whichever comes first, or in a full room
 
@@ -299,11 +297,12 @@ class Race {
 
   // a racer's socket went away. before the gun they were never really in the race, so their lane
   // goes: it would keep an animal out of circulation and never move. after it they keep their lane
-  // and their progress, which the others are ranked against, and the field stops waiting.
+  // and their progress, which the others are ranked against, and the field waits `RETURN_SECONDS`
+  // for them and no longer.
   //
-  // an empty lobby ends here; a track everybody has left or finished ends on the poll, once nobody
-  // is expected back. a departure can only bring the start *forward*: `openAt` never moves, and the
-  // short clock goes when the room drops back to one, with no stragglers left to wait for
+  // an empty lobby ends here; a track nobody is left on ends on the poll, which asks `allDone`
+  // every tick. a departure can only bring the start *forward*: `openAt` never moves, and the short
+  // clock goes when the room drops back to one, with no stragglers left to wait for
   dropRacer(racer: Racer) {
     // a finished race is still readable for a minute, and a visitor who navigated out of one and
     // came back would find their own lane labelled *left*
@@ -437,11 +436,12 @@ class Race {
       && this.racers.length < CAPACITY;
   }
 
-  // whether the race has anybody left to wait for. a racer away for longer than RETURN_GRACE
-  // counts as done for this and for nothing else — they are still on the track and still ranked
+  // whether the race has anybody left to wait for. a racer away for longer than
+  // `RETURN_SECONDS` counts as done for this and for nothing else — they are still on the track
+  // and still ranked
   get allDone() {
     const { racers } = this;
-    const gone = Date.now() - RETURN_GRACE;
+    const gone = Date.now() - RETURN_SECONDS * 1000;
 
     return racers.length > 0
       && racers.every(({ end, droppedAt }) => end || (droppedAt && droppedAt <= gone));
