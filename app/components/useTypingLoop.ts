@@ -323,7 +323,12 @@ const useTypingLoop = (
         return;
       }
 
-      if (focus !== 'chrome' || editable(e.target)) {
+      // the target is asked as well as the state: a page opened in a tab behind is sent no focus
+      // events, so the line never heard that the focus was its own before the chrome took it
+      const chrome = focus === 'chrome'
+        || (e.target instanceof Element && !!e.target.closest(CHROME));
+
+      if (!chrome || editable(e.target)) {
         return;
       }
 

@@ -204,7 +204,7 @@ const German = ({ controller, analytics, changed }: PrivacyProps) => (
       Einwilligung braucht es für die Cookies, die das nicht tun. Die Punkte der Buchstaben im
       lokalen Speicher sind dieselbe Art von Sache — sie bleiben in diesem Browser, und nichts
       außer der Seite liest sie. Daneben liegt, mit Konto oder ohne, <code>tt_tour</code>: eine
-      Zahl, die sagt, welche der ersten Hinweise beim Lernen du schon gesehen hast, damit sie
+      Zahl, die sagt, welche der ersten Hinweise beim Lernen du nicht mehr brauchst, damit sie
       nicht wiederkommen.
     </p>
 

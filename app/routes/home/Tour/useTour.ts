@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { isKeyboardless } from 'components/KeyboardNeeded/keyboardless';
 import { useSelector } from 'store/react';
@@ -30,6 +30,14 @@ const useTour = () => {
 
   // null for the server and the render that hydrates, neither of which can read the browser
   const behind = useSyncExternalStore(subscribe, partsBehind, () => null);
+
+  // somebody who has typed here before is past the hints for good. written down, because what says
+  // so goes when they sign out, and the page would then take them for new
+  useEffect(() => {
+    if (!arrivedNew && seenParts() < PARTS.length) {
+      markSeen(PARTS.length);
+    }
+  }, [arrivedNew]);
 
   const part = newcomer ? 0 : 1;
   const open = arrivedNew && behind !== null && behind <= part;

@@ -111,7 +111,8 @@ const Tour = ({
     }
   }, [box, above]);
 
-  // the focus goes to the button, so that Enter walks the hints, and back to the line after them
+  // the focus goes to the card and back to the line after it. the card rather than its button: the
+  // second part comes up under hands still typing, and the next Space would press the button
   const placed = box !== null;
 
   useEffect(() => {
@@ -121,22 +122,45 @@ const Tour = ({
 
     const line = document.activeElement as HTMLElement | null;
 
-    card.current?.querySelector<HTMLElement>('.button')?.focus({ preventScroll: true });
+    card.current?.focus({ preventScroll: true });
 
     return () => line?.focus({ preventScroll: true });
   }, [placed]);
 
+  // Enter walks the hints wherever the focus is, short of a button or a link it would press. caught
+  // on the way down, because the typing loop has a use of its own for it: the way back to the line
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onSkip();
+
+        return;
+      }
+
+      if (e.target instanceof Element && e.target.closest('a, button')) {
+        return;
+      }
+
+      // would scroll the page. the line still hears it, if it is the line that has the focus
+      if (e.key === ' ') {
+        e.preventDefault();
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+
+        // held down, it would run through them all
+        if (!e.repeat) {
+          onNext();
+        }
       }
     };
 
-    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keydown', onKeyDown, true);
 
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onSkip]);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [onNext, onSkip]);
 
   // the two keys a real board marks, by the names this layout gives them
   const [left, right] = bumpIds(keys).map(id => (
@@ -150,9 +174,15 @@ const Tour = ({
   }) as CSSProperties;
 
   return (
-    <div ref={root} className={styles.root}>
-      {/* takes the presses meant for the page under it, and leaves the focus on the button */}
-      <div className={styles.page} onMouseDown={e => e.preventDefault()} aria-hidden="true" />
+    // a press of the mouse leaves the focus where it is, on the card's own buttons too
+    <div
+      ref={root}
+      role="presentation"
+      className={styles.root}
+      onMouseDown={e => e.preventDefault()}
+    >
+      {/* takes the presses meant for the page under it */}
+      <div className={styles.page} aria-hidden="true" />
 
       {box && (
         <>
@@ -161,6 +191,7 @@ const Tour = ({
           <div
             ref={card}
             role="dialog"
+            tabIndex={-1}
             aria-label={t('tour.label')}
             aria-describedby={text}
             data-typing-chrome=""

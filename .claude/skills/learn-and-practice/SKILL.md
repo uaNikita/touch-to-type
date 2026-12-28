@@ -149,7 +149,10 @@ gear), since until then the figures are dashes and the caps empty. `isNewcomer` 
 local storage counts the parts gone through, so there is no column behind it. **Skip and Escape
 end both parts; a character typed ends the first and is typed into the lesson**, which works
 because the card is marked `data-typing-chrome` like the line's own settings. The second part takes
-no character: it comes up under hands still typing. While a hint is up no toast is said, and what
+no character: it comes up under hands still typing, which is also why the focus is the card's and
+not its button's — a Space would press it — and why the tour hears Enter for itself. Somebody who
+arrives with a lesson behind them has `tt_tour` written as done, or a sign-out would make them new
+again. While a hint is up no toast is said, and what
 each one points at is a `data-tour` on the element — a new hint is an entry in `PARTS`, a target
 and its words in every locale.
 

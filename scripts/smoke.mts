@@ -55,6 +55,8 @@ const learn = async (page: Page) => {
   const hint = page.getByRole('dialog', { name: 'How this page works' });
 
   await hint.waitFor();
+  // a click on the words took the focus off the card, and Enter then went to the line under it
+  await hint.locator('p').click();
   await page.keyboard.press('Enter');
   await hint.getByText('2 of 2').waitFor();
   await page.keyboard.press('Enter');
@@ -87,10 +89,11 @@ const learn = async (page: Page) => {
   await page.keyboard.type(lesson, { delay: 10 });
   await shows(page, /^accuracy\s+100/im);
 
-  // the rest of the hints wait for that lesson. a letter leaves them up, and Escape ends them
+  // the rest of the hints wait for that lesson. typing on past its end leaves them where they are,
+  // spaces included, and Escape ends them
   await hint.getByText('1 of 3').waitFor();
-  await page.keyboard.press('e');
-  check(await hint.isVisible(), 'a letter closed the hints after the first lesson');
+  await page.keyboard.type('ten eat ');
+  check(await hint.getByText('1 of 3').isVisible(), 'typing on moved the hints after the lesson');
   await page.keyboard.press('Escape');
   await ready(page);
   check(!await hint.isVisible(), 'Escape left the hints up');

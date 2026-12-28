@@ -34,6 +34,8 @@
   border: 1px solid var(--tt-rule);
   border-radius: var(--tt-radius);
   box-shadow: var(--tt-shadow);
+  // it holds the focus only so that the keys have somewhere to go, and is lit already
+  outline: none;
   animation: come 200ms ease;
   transition: top 320ms ease, left 320ms ease, transform 320ms ease;
 }

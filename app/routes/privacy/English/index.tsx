@@ -203,7 +203,7 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
       there is no cookie banner on this site: consent is for the cookies that are not. The letter
       scores in local storage are the same kind of thing — they stay in this browser, and nothing
       reads them but the page. So is <code>tt_tour</code> beside them, with an account or without: a
-      number that says which of Learn’s first hints you have been shown, so that they don’t come
+      number that says which of Learn’s first hints you no longer need, so that they don’t come
       back.
     </p>
 

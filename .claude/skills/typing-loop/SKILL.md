@@ -83,6 +83,9 @@ clock and the thing that decides whether a run exists is why the latch belongs b
   keyboard's settings would stop the lesson answering with nothing on screen saying so. A plain
   boolean would put *Click or press Enter to activate…* in the html of every page load and show
   it again the moment the settings were opened.
+  Learn's first hints (`routes/home/Tour`) write the mark themselves, so that the first character
+  typed over one goes into the lesson. The loop asks the keystroke's target beside the state, since
+  a page opened in a background tab is sent no focus events and the state is then still `null`.
 - **The loop holds the element's only ref, and it is not an option** — nothing outside it
   measures the box.
 
