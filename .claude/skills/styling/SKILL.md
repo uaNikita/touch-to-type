@@ -26,13 +26,12 @@ rather than in that list. `_fonts.scss` is the one entry whose position means no
 second only so that `tokens` stays first.
 
 **The three faces are ours, and `_fonts.scss` is generated: `npm run fonts` (`scripts/fonts.mts`)
-writes it and the seven woff2 files under `static/fonts/`.** Self-hosting saves a render-blocking
+writes it and the six woff2 files under `static/fonts/`.** Self-hosting saves a render-blocking
 request to an origin we do not control, which would also be told who is reading. Three things about
 the result are decisions, and the script's header carries all three: **one file per family and
-subset with a weight *range***; **only the subsets a page may render** — latin and cyrillic, plus
-greek for Inter, which no page draws today; and **Google's `unicode-range`s verbatim**, since they
-are what makes an unfetched subset free at runtime. A fourth face belongs in the script rather than
-beside it.
+subset with a weight *range***; **only the subsets a page may render**, latin and cyrillic; and
+**Google's `unicode-range`s verbatim**, since they are what makes an unfetched subset free at
+runtime. A fourth face belongs in the script rather than beside it.
 
 **`_tokens.scss` is the design system, and the only place a colour is written down.** It is first in
 the manifest, and a literal hex anywhere else is a bug: it can only be right in one of the two

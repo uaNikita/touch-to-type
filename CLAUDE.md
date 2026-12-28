@@ -605,7 +605,7 @@ constants/      i18n/ (the words on screen, a json per locale), defaultState.ts,
                 and the per-language keyboard data.
 utils/          Shared helpers, all isomorphic and none holding state: api.ts is the
                 http client, session.ts builds the row a finished run is filed as.
-static/         SCSS sources, and fonts/ — the seven woff2 files, and nothing else.
+static/         SCSS sources, and fonts/ — the six woff2 files, and nothing else.
 public/         Copied to build/client/ verbatim: the icons, the metronome sample,
                 og-<locale>.png (the link cards), animals/ — the forty racers, each still and
                 in four moving states, fetched one racer at a time and drawn inline by
