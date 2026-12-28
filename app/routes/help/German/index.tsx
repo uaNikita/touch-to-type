@@ -175,8 +175,8 @@ const German = () => {
           Buchstabenfolgen, bevor es mit Wörtern weitergeht. Ein Hinweis unten sagt es dir, wenn
           eine beginnt, außer direkt nach einem neuen Buchstaben, wenn dessen eigene Karte vor dir
           liegt. Jede andere Lektion mit Buchstabenfolgen teilt ihre Verbindungen so auf wie eine
-          Lektion mit Wörtern ihre Wörter. Solange ein Zeichen unter 85 liegt, das in keiner
-          Verbindung vorkommt, wie das Komma, bekommst du stattdessen Wörter.
+          Lektion mit Wörtern ihre Wörter. Liegen nur noch Zeichen unter 85, die in keiner
+          Verbindung vorkommen, wie das Komma, bekommst du stattdessen Wörter.
         </p>
 
         <p>

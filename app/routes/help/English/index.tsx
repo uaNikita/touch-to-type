@@ -171,8 +171,8 @@ const English = () => {
           combinations, before it goes into words. A note at the bottom says so as one starts,
           except right after a letter opens, when the letter’s own card is in front of you. Any
           other combinations lesson shares out its joins the way a lesson of words does its
-          words. While a mark no join carries, like the comma, is under 85, you get words in its
-          place.
+          words. When all you have left under 85 is a mark no join carries, like the comma, you get
+          words in its place.
         </p>
 
         <p>

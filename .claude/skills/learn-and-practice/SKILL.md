@@ -189,8 +189,9 @@ letter typed clean but at 70 of its hundred touches then turned up about once a 
 behind the one being missed. Each pool is drawn without replacement while anything is left in it.
 A combinations lesson shares its joins out the same way, by taking turns, with a rare letter's
 joins taken from the words the way the opening lesson's are. **A focus letter in no join — a full
-stop, a comma, a question mark, or a capital before the words spelled with one are open — turns
-the lesson into words**, where the mark has its share.
+stop, a comma, a question mark, or a capital before the words spelled with one are open — waits
+for a lesson of words, and does not keep the others' joins back.** Only when every focus letter is
+one of those is a combinations lesson dealt as words instead.
 
 **A lesson is one of the kinds in `constants/lessonKinds.ts`, and three of them are drawn: words,
 combinations and prose.** Each lesson draws its kind at random by `share`, among the kinds whose

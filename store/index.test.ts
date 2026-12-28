@@ -891,11 +891,10 @@ describe('the learn mode’s kinds of lesson', () => {
 
         const what = `${language} level ${level}, ${name}: ${text}`;
 
-        // empty only when something it should drill is in no join, and is then dealt as words. a
-        // letter that has just opened with another does not keep the other's joins back
+        // empty only when nothing it should drill is in a join, and is then dealt as words
         const carried = asks.filter(unit => joinsOf(language, letters, unit).length);
 
-        if (opened.length ? !carried.length : carried.length < asks.length) {
+        if (asks.length && !carried.length) {
           expect(text, what).toBe('');
 
           return;
@@ -963,7 +962,7 @@ describe('the learn mode’s kinds of lesson', () => {
     });
   }, 20_000);
 
-  it('deals words in place of combinations while a mark no join carries is weak', () => {
+  it('deals words in place of combinations only while all that is weak is in no join', () => {
     const store = makeStore();
 
     init(store);
@@ -971,14 +970,19 @@ describe('the learn mode’s kinds of lesson', () => {
     const { learn } = store.getState();
     const level = EN.order.indexOf(',') - INITIAL_LETTERS + 2;
 
-    // on its own, and beside a letter that does have joins
-    [[','], [',', 'q']].forEach(weak => {
+    const deal = (...weak: string[]) => {
       const letters = mastered(_.difference(unlockedAt(level), weak));
       const progress = { ...learn.progress, english: { level, letters } };
-      const kinds = _.times(60, () => lessonFor('english', { ...learn, progress }).kind);
 
-      expect(_.uniq(kinds).sort(), weak.join(' ')).toStrictEqual(['prose', 'words']);
-    });
+      return _.times(60, () => lessonFor('english', { ...learn, progress }));
+    };
+
+    expect(_.uniq(_.map(deal(','), 'kind')).sort()).toStrictEqual(['prose', 'words']);
+
+    const drills = deal(',', 'q').filter(({ kind }) => kind === 'combinations');
+
+    expect(drills.length, 'a weak mark does not keep a letter’s joins back').toBeGreaterThan(0);
+    expect(drills.filter(({ text }) => !text.includes('q'))).toStrictEqual([]);
   });
 
   // once a small pool has been gone through it starts over, and the piece it ended on is only kept
@@ -1015,11 +1019,7 @@ describe('the learn mode’s kinds of lesson', () => {
       const lines = linesFor(level, language);
       const maxChars = LINE_CHARS * lines;
 
-      // nothing is scored here, so everything is weak: with one of them in no join, it has no drill
-      const drilled = letters.every(letter => joinsOf(language, letters, letter).length);
-      const kinds = drilled ? ['words', 'combinations'] as const : ['words'] as const;
-
-      kinds.forEach(kind => _.times(10, () => {
+      (['words', 'combinations'] as const).forEach(kind => _.times(10, () => {
         const text = generateLearnLesson({
           kind, language, keys: keysOf(language), letters, mastery: [], maxChars,
         });

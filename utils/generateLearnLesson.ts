@@ -574,8 +574,9 @@ const inRounds = (joins: string[], maxChars: number): string => {
 // shared out between the letters if there are two.
 //
 // a full stop, a comma or a question mark is in no join, nor is a capital until the words that are
-// spelled with one are open. a lesson with one of those to drill comes back empty and is dealt as
-// words, where the mark has its share, rather than as joins that leave it out
+// spelled with one are open. beside a focus letter that has joins, one of those waits for the next
+// lesson of words. with nothing else in focus the lesson comes back empty and is dealt as words,
+// rather than as joins that drill nothing the visitor is short of
 const combinationsLesson: Generator = ({
   language, keys, letters, mastery, opened, maxChars,
 }) => {
@@ -588,11 +589,12 @@ const combinationsLesson: Generator = ({
   }
 
   const joins = combinationsForLetters(language, keys, letters);
-  const focused = weakOf(letters, mastery).map(letter => (
-    _.union(joins.filter(join => unitsIn(join).has(letter)), joinsWith(letter))
-  ));
+  const focus = weakOf(letters, mastery);
+  const focused = focus
+    .map(letter => _.union(joins.filter(join => unitsIn(join).has(letter)), joinsWith(letter)))
+    .filter(list => list.length);
 
-  if (!joins.length || focused.some(list => !list.length)) {
+  if (!joins.length || (focus.length && !focused.length)) {
     return '';
   }
 
