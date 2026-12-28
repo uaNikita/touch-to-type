@@ -1,29 +1,27 @@
-// mints the refresh token server/utils/transporter.mts signs into gmail with:
-// `npm run mail-token`. it is a script rather than a note in the readme because the token is
-// not a one-off — google expires the refresh tokens of an app it still lists as "Testing"
-// after seven days, so this gets run again, and it is run again whenever the client is
-// reissued.
+// mints the refresh token server/utils/transporter.mts signs into gmail with: `npm run
+// mail-token`. a script rather than a note in the readme because it gets run again: google
+// expires the refresh tokens of an app it still lists as "Testing" after seven days, and a
+// reissued client needs a new one.
 //
-// the alternative is google's own OAuth Playground, which works and means pasting the client
-// secret into somebody else's page. this asks google directly and the secret never leaves the
-// machine.
+// google's own OAuth Playground does the same, but it means pasting the client secret into a web
+// page. this asks google directly.
 //
 // it deliberately does not write .env: the token is printed and you paste it, so the one file
 // holding secrets stays something only a human has edited.
 //
-// node runs it itself, so the relative import names its extension and nothing here goes
-// through an alias.
+// node runs it itself, so the relative import names its extension and nothing
+// here goes through an alias
 
 import http from 'node:http';
 
 import config from '../server/config.mts';
 
-// gmail's smtp accepts XOAUTH2 against the full-mailbox scope alone. the narrower
-// gmail.send is an api scope, and nodemailer speaks smtp
+// gmail's smtp accepts XOAUTH2 against the full-mailbox scope alone: the narrower gmail.send is for
+// the api, and nodemailer speaks smtp
 const SCOPE = 'https://mail.google.com/';
 
-// has to match a redirect uri registered on the oauth client, character for character. 5551
-// rather than the app's own 5550 so this can be run while the dev server is up
+// has to match a redirect uri registered on the oauth client, character for character. 5551 rather
+// than the app's own 5550, so that this runs while the dev server is up
 const REDIRECT = 'http://localhost:5551/oauth2callback';
 
 const { user, clientId, clientSecret } = config.mail;
@@ -34,9 +32,9 @@ if (!clientId || !clientSecret) {
   );
 }
 
-// access_type=offline is what asks for a refresh token at all, and prompt=consent is what
-// makes google mint a fresh one — without it a second run for an account that has already
-// approved the app comes back with an access token and nothing else
+// access_type=offline is what asks for a refresh token at all, and prompt=consent is what makes
+// google mint a fresh one: without it a second run for an account that has already approved the app
+// comes back with an access token alone
 const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({
   client_id: clientId,
   redirect_uri: REDIRECT,
@@ -49,14 +47,14 @@ const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchPar
 
 const { pathname, port } = new URL(REDIRECT);
 
-// google hands the code back by redirecting the browser, so something has to be listening for
-// that one request. the server closes itself on it either way
+// google hands the code back by redirecting the browser, so something has to be
+// listening for that one request
 const waitForCode = () => new Promise<string>((resolve, reject) => {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? '/', REDIRECT);
 
-    // a browser asks for /favicon.ico off its own bat, and answering that as the callback
-    // would close the server before google's redirect ever arrived
+    // a browser asks for /favicon.ico by itself, and answering that as the callback would close the
+    // server before google's redirect arrived
     if (url.pathname !== pathname) {
       res.writeHead(404).end();
       return;
