@@ -7,7 +7,7 @@ import {
   ALargeSmall, Settings, Type, X,
 } from 'lucide-react';
 
-import { useActions } from 'store/react';
+import { useMainActions } from 'store/react';
 import Button from 'components/Button';
 import useAppForm from 'components/Form/useAppForm';
 import ThemeSwitch from 'components/Header/ThemeSwitch';
@@ -36,10 +36,10 @@ import 'components/AuthPage/auth-page.scss';
 
 import styles from './kit.module.scss';
 
-// every control the app draws, on one page, out of the real components on the real tokens — so
-// a change to one is seen beside all the others, in either theme and any palette. it is a tool
-// for whoever works on the app rather than a page for visitors: it answers only in development,
-// a 404 everywhere else, which is also why its headings are literals rather than message keys
+// every control the app draws, on one page, out of the real components on the real tokens, so a
+// change to one is seen beside all the others, in either theme and any palette. a tool for whoever
+// works on the app: it answers only in development, a 404 everywhere else, which is also why its
+// headings are literals rather than message keys
 export const loader = () => {
   if (!import.meta.env.DEV) {
     throw data(null, { status: 404 });
@@ -79,9 +79,9 @@ const META: FieldMeta = {
   asyncValidating: false,
 };
 
-// RenderField without a form around it: the states are what the specimens are about, so each
-// one is handed the meta that draws it rather than earning it by being typed into. a field's
-// name is a document-wide id, which is why every specimen has its own
+// RenderField without a form around it: each specimen is handed the meta that draws its state
+// rather than earning it by being typed into. a field's name is a document-wide id, which is why
+// every specimen has its own
 const FieldSpecimen = ({
   name, label, type = 'text', initial = '', meta, placeholder, children,
 }: {
@@ -140,7 +140,7 @@ const Kit = () => {
   const [tab, setTab] = useState(0);
   const [modal, setModal] = useState(false);
 
-  const { setGlobalMessage } = useActions();
+  const { setGlobalMessage } = useMainActions();
 
   return (
     <div className={styles.root}>

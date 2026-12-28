@@ -10,25 +10,24 @@ import type { MetricTile } from '.';
 
 import styles from './metrics.module.scss';
 
-// what each figure on the stat block is made of, for the card over its tile. every one is the
-// sum `metricsOf` actually did, written out with the visitor's own numbers, and the words under
-// it are what a sum cannot say. the numbers in those words are the code's — five characters to a
-// word, a pause charged MAX_PRESS_MS at most, the runs a trend is read from — so a change there
-// is a sentence to change here and on /help, which says the same at length
+// what each figure on the stat block is made of, for the card over its tile: the sum `metricsOf`
+// actually did, with the visitor's own numbers in it, and under it what a sum cannot say. the
+// numbers in those words are the code's, so a change there is a sentence to change here and on
+// /help, which says the same at length
 
 export interface HintContext {
   // the run the tile reads out, or nothing before the first one
   run: RunMetrics | null;
   trend: Trend | null;
-  // said in place of the arrow's sentence, when the run read out is one the arrow leaves out
+  // said in place of the arrow's sentence, when the run is one the arrow leaves out
   note?: string;
   // what one run is called in the mode reading it out
   unit: 'lesson' | 'passage';
 }
 
-// how a figure is read out: the locale's decimal mark, and the unit a speed is in — the one the
-// visitor picked, or the locale's own. every run is kept in wpm, so reading characters a minute is
-// a multiplication on the way to the screen
+// how a figure is read out: the locale's decimal mark, and the unit the visitor picked, or the
+// locale's own. every run is kept in wpm, so reading characters a minute is a multiplication
+// on the way to the screen
 export const useFigures = () => {
   const locale = useLocale();
   const chosen = useSelector(({ user }) => user.speedUnit);
@@ -46,8 +45,8 @@ export const useFigures = () => {
   };
 };
 
-// a figure and, under it, what the figure is. before the first run a figure is a dash, as it is
-// on the tile, and the captions alone read as the formula
+// a figure and, under it, what the figure is. before the first run a figure is a dash, and the
+// captions alone read as the formula
 interface Term {
   figure?: string;
   caption: string;
@@ -95,7 +94,7 @@ const SpeedHint = ({
   const { unit: speedUnit, cpm, format } = useFigures();
   const speedName = t(`units.${speedUnit}`);
 
-  // the key that started the clock took no time of its own — see `wpmOf`
+  // the key that started the clock took no time of its own, see `wpmOf`
   const timed = run && Math.max(0, run.landed - 1);
   // two places, because one is coarse enough to move the speed it is meant to explain
   const seconds = run?.seconds.toFixed(2);

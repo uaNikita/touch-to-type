@@ -6,7 +6,9 @@ import Avatar from 'components/Avatar';
 import Button from 'components/Button';
 import Modal from 'components/Modal';
 import type { AvatarName } from 'constants/avatars';
-import { useActions, useSelector } from 'store/react';
+import { useFetchActions, useSelector, useUserActions } from 'store/react';
+import type { FetchActions } from 'store/slices/fetch';
+import type { UserActions } from 'store/slices/user';
 
 import Sheet from './Sheet';
 
@@ -16,16 +18,15 @@ import styles from './avatar-picker.module.scss';
 // few dozen milliseconds, and better-auth allows a hundred requests in ten seconds
 const SAVE_GAP_MS = 400;
 
-type Actions = Pick<ReturnType<typeof useActions>, 'fetchJSON' | 'setUserState'>;
+type Actions = Pick<FetchActions, 'fetchJSON'> & Pick<UserActions, 'setUserState'>;
 
 // the store shows a choice the moment it is pressed, and the account takes it a moment later.
 //
-// one request is out at a time. a press while it is out, or in the gap after its answer,
-// waits, and only the newest of those goes next — so walking the sheet with the arrows sends a
-// few requests rather than one per picture passed, and the answers come back in the order the
-// presses were made. `saved` is what the account holds, so a save that does not land puts back
-// what the header wore before — unless something newer was pressed meanwhile, whose own answer
-// decides
+// one request is out at a time. a press while it is out, or in the gap after its answer, waits,
+// and only the newest of those goes next, so walking the sheet with the arrows sends a few
+// requests rather than one per picture passed. `saved` is what the account holds, so a save that
+// does not land puts back what the header wore before, unless something newer was pressed
+// meanwhile, whose own answer decides
 const saverFor = ({ fetchJSON, setUserState }: Actions, initial: AvatarName | null) => {
   let saved = initial;
   let wanted = initial;
@@ -75,16 +76,17 @@ const AvatarPicker = () => {
     nickname: user.name || user.email || '',
   }));
 
-  const actions = useActions();
+  const { fetchJSON } = useFetchActions();
+  const { setUserState } = useUserActions();
   const { t } = useTranslation();
 
   // one per visit to the page, so what it is sending and what it last saved stay its own. it is
   // here rather than in the sheet, which can close and open again with a save still out
-  const [save] = useState(() => saverFor(actions, avatar));
+  const [save] = useState(() => saverFor({ fetchJSON, setUserState }, avatar));
   const [open, setOpen] = useState(false);
 
   const choose = (next: AvatarName | null) => {
-    actions.setUserState({ avatar: next });
+    setUserState({ avatar: next });
     save(next);
   };
 

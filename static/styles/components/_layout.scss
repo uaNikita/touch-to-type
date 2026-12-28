@@ -1,8 +1,7 @@
 @use '../keyboardless' as *;
 
-// the design's frame: above 1440 the margins grow rather than the layout. below its own minimum
-// a computer's window scrolls sideways, which is what min-width says; a phone has no minimum —
-// see the end of this file
+// the design's frame: above 1440 the margins grow rather than the layout. below its minimum a
+// computer's window scrolls sideways; a phone has no minimum, see the end of this file
 .layout {
   max-width: 1440px;
   min-width: 770px;
@@ -18,9 +17,8 @@
   }
 }
 
-// the page's own landmark, and it carries the column the pages are written against: they were
-// direct children of the flex above until <main> went between, so it passes the same context on
-// rather than becoming a block that the two of them then disagree about
+// the pages are written against the column of the flex above, and <main> stands between the two, so
+// it passes the same context on
 .layout > main {
   display: flex;
   flex: 1;
@@ -28,17 +26,15 @@
   min-width: 0;
 }
 
-// the footer's hairline belongs at the bottom of the window even on a short page, which is
-// what the column above and this are between them
+// the footer's hairline belongs at the bottom of the window even on a short page
 .layout > footer:last-child {
   margin-top: auto;
 }
 
 // a screen with nothing to type on. the frame lets go of its minimum, and a page that needs typing
-// is swapped for components/KeyboardNeeded, which routes/layout.tsx puts beside it in the same
-// <main>. it is a swap in css rather than in react because the server cannot tell a phone from a
-// computer, and the first paint has to be right — so the page is still rendered, only not drawn.
-// a page marked `readable` gets no notice and no `keyboard-only`, and stays as it is
+// is swapped for components/KeyboardNeeded, which routes/layout.tsx puts beside it. in css rather
+// than in react because the server cannot tell a phone from a computer, and the first paint has to
+// be right. a page marked `readable` has neither the notice nor `keyboard-only`, and stays as it is
 @include keyboardless {
   .layout {
     min-width: 0;

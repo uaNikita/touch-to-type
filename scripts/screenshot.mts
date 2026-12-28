@@ -1,10 +1,10 @@
-// `node scripts/screenshot.mts <page.html[?query]> <width>x<height> <out.png>` — a page in this
-// repository drawn to a png of exactly that size: the link cards and the icons.
+// `node scripts/screenshot.mts <page.html[?query]> <width>x<height> <out.png>`: a page in this
+// repository drawn to a png of exactly that size, for the link cards and the icons.
 //
-// a headless browser's own --screenshot cannot do the icons, since its window is never narrower
-// than about 500px and the shot comes out cropped from a wider page. so this drives the browser
-// over its debugging protocol and sets the viewport itself. BROWSER names any chromium; the
-// default is where windows keeps edge
+// a headless browser's own --screenshot cannot do the icons: its window is never narrower than
+// about 500px, and the shot comes out cropped from a wider page. so this drives the browser over
+// its debugging protocol and sets the viewport itself. BROWSER names any chromium; the default is
+// where windows keeps edge
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

@@ -7,12 +7,10 @@ import type { Advice as AdviceProps } from 'constants/tips';
 
 import styles from './advice.module.scss';
 
-// a different piece of advice every lesson, on the right of the mode's name — handed to
-// ModeHead as its aside. drawn out of the flow, so however many lines one runs to, the line
-// being typed stays where it is; the stylesheet says how.
+// a different piece of advice every lesson, handed to ModeHead as its aside and drawn out of the
+// flow, see the stylesheet.
 //
-// advice that a study backs ends on a link to the section of /guide that names it: the advice
-// is the friend beside you, and the guide is where they got it from
+// advice that a study backs ends on a link to the section of /guide that says so
 const Advice = ({ id, why }: AdviceProps) => {
   const { t } = useTranslation();
 

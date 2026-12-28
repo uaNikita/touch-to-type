@@ -1,12 +1,10 @@
 @use '../../../static/styles/keyboardless' as *;
 
-// one row, one hairline under it, and nothing else drawn. the design runs that hairline edge
-// to edge; here it stops at the column, because #root carries `.layout` and everything on the
-// page sits inside those margins.
+// one row, one hairline under it, and nothing else drawn. the hairline stops at the column, because
+// #root carries `.layout` and everything on the page sits inside those margins.
 //
-// the height is `--tt-top-row`, which components/AuthPage's own logo row reads too — the
-// design had two stacked rows here, a brand row and the nav under it, and this is the one they
-// were merged into, so nothing about the nav links may decide where the hairline lands
+// the height is `--tt-top-row`, which components/AuthPage's own logo row reads too, so nothing
+// about the nav links may decide where the hairline lands
 .root {
   display: flex;
   align-items: center;
@@ -21,9 +19,8 @@
   }
 }
 
-// stretched to the row rather than centred in it, so that the gold underline on the current
-// section lands on the row's own bottom edge — and so the links can be re-padded without the
-// row growing under them
+// stretched to the row rather than centred in it, so that the gold underline on the current section
+// lands on the row's own bottom edge
 .sections {
   display: flex;
   align-self: stretch;
@@ -63,9 +60,8 @@
   }
 }
 
-// what is left after `.icon-button_boxed` is the position in the row and the state a nav link
-// has that a button does not. 17px matches the section links beside it rather than the theme
-// switch, whose icons are the segmented control's own
+// the position in the row, and the state a nav link has that a button does not: the rest is
+// `.icon-button_boxed`. 17px matches the section links beside it
 .gear {
   text-decoration: none;
   svg {
@@ -84,9 +80,9 @@
 }
 
 // a window narrower than the whole row. it is the translations that decide where: the row wants
-// about 955px of window in russian, 912 in german and 861 in english. the theme switch goes
-// first, since Options → Appearance has it too, and the gaps close up; that holds down to 800px
-// in russian, and below it the logo gives up its word (components/Logo)
+// about 955px of window in russian, 912 in german and 861 in english. the theme switch goes first,
+// since /settings/appearance has it too, and the gaps close up; that holds down to 800px in
+// russian, and below it the logo gives up its word (components/Logo)
 @media (max-width: 64rem) {
   .root {
     gap: 16px;
@@ -101,9 +97,9 @@
   }
 }
 
-// on a screen with nothing to type on the row is the logo alone. every section, the gear and the
-// account all lead to pages that need typing, which a phone is shown the notice in place of — and
-// the logo is the way back to that notice from the pages it points at
+// on a screen with nothing to type on the row is the logo alone: every section, the gear
+// and the account all lead to pages that need typing, and the logo is the way back to the
+// notice shown in their place
 @include keyboardless {
   .root > :not(:first-child) {
     display: none;

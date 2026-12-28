@@ -1,13 +1,10 @@
-// what somebody sitting beside you would say about technique, and a few people who said the
-// same thing better. none of it states a number of this app's (those are on the cards and in
-// /help), so none of it goes stale when a constant moves. a control is named the way its row
-// names it, so the advice can be followed.
+// what somebody sitting beside you would say about technique, and a few people who said the same
+// thing better. no advice states a number of this app's, so none goes stale when a constant moves,
+// and a control is named the way its row names it.
 //
-// two lists, because they are read at two different moments. the advice sits beside the learn
-// mode's figures and is read between lessons, hands still on the keys. a quote goes on the veil
-// over a line nobody is typing into, in learn and practice both, for someone who has stepped
-// away and has a moment. one count walks both, so each comes round again only once the rest of
-// its own list has
+// two lists, because they are read at two different moments: the advice between lessons, hands
+// still on the keys, and a quote on the veil over a line nobody is typing into. one count walks
+// both, so each comes round again only once the rest of its own list has
 
 import type { Locale } from 'utils/locale';
 import type en from './i18n/en.json';
@@ -17,13 +14,13 @@ import germanQuotes from './quotes/de';
 import englishQuotes from './quotes/en';
 import russianQuotes from './quotes/ru';
 
-// the words are `advice.items` in the message files, under these ids. the order and the links
-// stay here, since they are the same in every language
+// the words are `advice.items` in the message files, under these ids. the order and the links are
+// the same in every language
 type AdviceId = keyof typeof en.advice.items;
 
-// a piece of advice that /guide backs with a study carries the section that does, and the page
-// draws a link to it. advice a study contradicts is rewritten rather than linked — sleep "locking
-// in" a skill and slowing down to break a plateau were both here, and both are gone
+// advice that /guide backs with a study carries the section that does, and the page draws a link to
+// it. advice a study contradicts is rewritten rather than linked, so nothing here says that sleep
+// "locks in" a skill or that slowing down breaks a plateau
 export interface Advice {
   id: AdviceId;
   why?: GuideSection;
@@ -132,28 +129,26 @@ const ADVICE: (AdviceId | Required<Advice>)[] = [
   'oneDay',
 ];
 
-// a type rather than an interface, so it can be handed to t() as the values a message takes
+// a type rather than an interface, so that t() takes it as the values of a message
 export type Quote = {
   text: string;
   // who said it, and for a line spoken by a character, the book it is spoken in
   author: string;
 };
 
-// every one is there to keep somebody going, to cheer them up, or to say something true about how
-// a skill is learned — a fine line about anything else stays out. and every one is a line its
-// author is on record for, in a book, a letter or a speech, or as told by somebody who heard it:
-// a famous line with a doubtful source stays out too, however well it would fit. a translated
-// line is one common translation of it, and the list is shuffled by theme so two neighbours
-// rarely say the same thing.
+// every one keeps somebody going, cheers them up, or says something true about how a skill is
+// learned. and every one is a line its author is on record for, in a book, a letter or a speech, or
+// as told by somebody who heard it: a famous line with a doubtful source stays out. shuffled by
+// theme, so two neighbours rarely say the same thing.
 //
-// a list per language rather than a translation per line: a line is kept only in a form its
-// readers can trust, so the lists need not be the same length
+// a list per language rather than a translation per line: a line is kept only in a form its readers
+// can trust, so the lists need not be the same length
 const QUOTES: Record<Locale, Quote[]> = {
   en: englishQuotes, ru: russianQuotes, de: germanQuotes,
 };
 
-// what a count has reached. the count runs on past the end of any list, so whoever holds it
-// never has to know how long they are
+// the count runs on past the end of any list, so whoever holds it never has
+// to know how long they are
 export const adviceAt = (count: number): Advice => {
   const advice = ADVICE[count % ADVICE.length];
 

@@ -85,17 +85,17 @@ somebody it is a gap in the app rather than a verdict on them.
 - **No exclamation marks**, and no marketing adjectives: nothing here is powerful, seamless or
   intuitive.
 - **Sentence case everywhere**, headings included: "Four things that are true everywhere".
-- **Call things exactly what the screen calls them** — *Start game*, *Missed most*, Options — so
+- **Call things exactly what the screen calls them** — *Race again*, *Missed most*, *Settings* — so
   the reader can go and find them.
 - **One idea at a time.** Domain words stay precise: character, key, id.
 
 ## Show values, don't list them in a sentence
 
-**A set of values the reader compares is drawn, not written out.** "Under 95% is worth working
-on, 95% is good, 98% is excellent" is dry text, and nobody takes it in. Put the values under the
-paragraph as a small figure — `routes/help/Bands` for a three-step scale, `ModeMap` for a shape.
-The paragraph keeps what only a sentence can say: why the values are what they are, and what to
-do about them. The user asked for this as a rule.
+**A set of values the reader compares is drawn, not written out.** "Under 95% is worth working on,
+95% is good, 98% is excellent" is dry text, and nobody takes it in. Put the values under the
+paragraph as a small figure — `routes/help/Bands` for a three-step scale, `ModeMap` for a shape. The
+paragraph keeps what only a sentence can say: why the values are what they are, and what to do about
+them.
 
 ## Before finalizing — checklist
 
@@ -110,25 +110,24 @@ do about them. The user asked for this as a rule.
 
 The voice above is how they sound; this is how they are built.
 
-**`/guide` is how to practise, where `/help` is how the app works, and it is held to a stricter
-rule than either: every claim is a study's.** It is also the short one, and the user asked for
-that: each card is the advice and why it works better than the other way, in two to four lines
-— no account of who ran a study or how, and no citations, since it is advice rather than a
-paper. The studies are a comment at the top of the route module, one line per card, and a
-figure on the page is the paper's own and changes only against it. The familiar advice is said only as far as the studies bear it out: a glance down is fine
-while a reach is new, and a plateau is broken by pushing and by changing the method rather than
+**`/guide` is how to practise, where `/help` is how the app works, and it is held to a stricter rule
+than either: every claim is a study's.** It is also the short one: each card is the advice and why
+it works better than the other way, in two to four lines — no account of who ran a study or how, and
+no citations, since it is advice rather than a paper. The studies are a comment at the top of the
+route module, one line per card, and a figure on the page is the paper's own and changes only
+against it. The familiar advice is said only as far as the studies bear it out: a glance down is
+fine while a reach is new, and a plateau is broken by pushing and by changing the method rather than
 by slowing down.
 
-**It is cards rather than prose, and has no rail**: eleven of them, an icon and a heading each,
-in two columns under four kickers. Short advice laid out as a wall of text read as a wall of
-text, and the user asked for it to look like something. **Its card ids are the `GuideSection`
-type in `constants/guide.ts`**, not the route module, because the advice in `constants/tips.ts`
-links into them through `why` and a component may not import a route. The page draws its cards
-out of a `Record<GuideSection, Card>`, and each card names its group rather than a group listing
-its cards — so an id without a card, a card left off the page, or advice linking to one that does
-not exist, is a compile error. **Advice linked to a card has to agree with it**, and advice a
-study contradicts is rewritten rather than linked. The footer, `/help` and that advice are the
-ways in; the page ends with a lesson and a link back to `/help`.
+**It is cards rather than prose, and has no rail**: an icon and a heading each, in two columns under
+four kickers, since short advice laid out as a wall of text reads as one. **Its card ids are the
+`GuideSection` type in `constants/guide.ts`**, not the route module, because the advice in
+`constants/tips.ts` links into them through `why` and a component may not import a route. The page
+draws its cards out of a `Record<GuideSection, Card>`, and each card names its group rather than a
+group listing its cards — so an id without a card, a card left off the page, or advice linking to
+one that does not exist, is a compile error. **Advice linked to a card has to agree with it**, and
+advice a study contradicts is rewritten rather than linked. The footer, `/help` and that advice are
+the ways in; the page ends with a lesson and a link back to `/help`.
 
 **`/help` is where every rule a mode does not state on screen is written out**, which is what
 lets a typing screen stay empty: `ModeHead` carries the only link to it and builds the target as
@@ -141,21 +140,19 @@ draws whatever list the page hands it — `sections` at the top of each language
 markup it describes, and only kept in step with it by hand: a section added to one and not the
 other is invisible in the rail.
 
-**The page is written once per language, not translated key by key** — `English/`, `Russian/`
-and `German/` beside the route module, which picks one by the url. Prose with links and figures
-inside its sentences reads translated when it is cut into keys, and each language says things the
-others need not: the russian and german pages put their own course first and give speed in
-characters a minute — *Anschläge pro Minute* in german, which is how a german school counts it. What they share is the ids, and `Bands`, `ModeMap` and the mode taglines, which are
-short strings under `help` in the message files. **A fact changed is a sentence to change in
-each.** It is also the one
-page written to be *read*: friendly rather than
-terse, and every number in it (five letters at level one, 28 levels (z at 22), mastery at 85, a hundred touches a letter, half a second a reach, the exam's 95%, 100–200
+**The page is written once per language, not translated key by key** — `English/`, `Russian/` and
+`German/` beside the route module, which picks one by the url. Prose with links and figures inside
+its sentences reads translated when it is cut into keys, and each language says things the others
+need not: the russian and german pages put their own course first and give speed in characters a
+minute — *Anschläge pro Minute* in german. What they share is the ids, and `Bands`, `ModeMap` and
+the mode taglines, which are short strings under `help` in the message files. **A fact changed is a
+sentence to change in each**, and every number in it (five letters at level one, 28 levels (z at
+22), mastery at 85, a hundred touches a letter, half a second a reach, the exam's 95%, 100–200
 characters a passage, 90% accuracy worth ~three quarters of the score) is the number
-`constants/learn.ts`,
-`constants/texts.ts` and `constants/metrics.ts` actually use, so a threshold changed there is a
-sentence to change here. `#numbers` is the one section that is neither a mode nor a page — it is
-where speed, accuracy, the score and practice's passage count are explained once for the two
-modes that read them out, and where the reason practice has no score is written down.
+`constants/learn.ts`, `constants/texts.ts` and `constants/metrics.ts` actually use. `#numbers` is
+the one section that is neither a mode nor a page: it is where speed, accuracy, the score and
+practice's passage count are explained once for the two modes that read them out, and where the
+reason practice has no score is written down.
 
 **`/privacy` is the second page written to be read, and it is a reading of the schema.** What an
 account carries is `server/schema.mts` and `server/authSchema.mts` said out loud, the three
@@ -171,13 +168,13 @@ two pages. The footer is the only link to it. **There is no *Terms* and no cooki
 both are decisions**: all three cookies are what makes the app work, and consent is for the ones
 that are not.
 
-**`/help` and `/privacy` carry the rail, and both are one screen wide.** `/privacy` had a 72ch measure and
-no contents until it had both: it is a list of answers, so the rail is also the list of
-questions, and somebody who came to check one thing reads it before anything else.
+**`/help` and `/privacy` carry the rail, and both are one screen wide.** `/privacy` is a list of
+answers, so the rail is also the list of questions, and somebody who came to check one thing reads
+it before anything else.
 
-That is also what `static/styles/components/_prose.scss` is for, and it now holds the frame as
-well as the type: `.prose` is the heading sizes and the hairline over each section, and
-`.prose-page` / `.prose-rail` are the two columns the contents ride in. The frame is there
-rather than in either route's module because the two have to agree — the rail's floor width is
-what keeps a narrow window squeezing the prose instead of losing the contents. What is left in
-`routes/help/help.module.scss` is the mode blocks and the specimens, which are that page's own.
+That is also what `static/styles/components/_prose.scss` is for: `.prose` is the heading sizes and
+the hairline over each section, and `.prose-page` / `.prose-rail` are the two columns the contents
+ride in. The frame is there rather than in either route's module because the two have to agree — the
+rail's floor width is what keeps a narrow window squeezing the prose instead of losing the contents.
+What is left in `routes/help/help.module.scss` is the mode blocks and the specimens, which are that
+page's own.

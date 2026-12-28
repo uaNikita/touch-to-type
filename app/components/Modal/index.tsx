@@ -52,10 +52,9 @@ const Modal = ({
 
   const content = useRef<HTMLDivElement>(null);
 
-  // the focus goes in and comes back out. without this it stays on whatever opened the modal,
-  // so Tab walks the page *behind* the overlay — every header link and both settings forms are
-  // still in the order — and a screen reader goes on describing the button the visitor pressed
-  // while a confirmation they cannot perceive is on screen
+  // the focus goes in and comes back out. without this it stays on whatever opened the modal, so
+  // Tab walks the page *behind* the overlay and a screen reader goes on describing the button that
+  // was pressed, while a confirmation nobody told them about is on screen
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
 
@@ -64,9 +63,8 @@ const Modal = ({
     return () => opener?.focus?.();
   }, []);
 
-  // Escape is the only way out a keyboard has that is not hunting for the X, and a modal
-  // confirming something irreversible is exactly where that matters. a click outside already
-  // closes it through the overlay, so this is the same offer by keyboard
+  // a click outside closes it through the overlay, and this is the same offer by keyboard: without
+  // it the only way out is hunting for the X
   useEffect(() => {
     if (nonCloseable || !onClose) {
       return undefined;
@@ -86,8 +84,8 @@ const Modal = ({
   return (
     <div className={classNames('modal', className)}>
       <div className="modal__overlay" {...props} />
-      {/* `aria-modal` is what tells a screen reader the rest of the document is not there for
-          now — the markup behind it stays in the dom, so nothing else says so */}
+      {/* `aria-modal` tells a screen reader the rest of the document is not there for now: the
+          markup behind it stays in the dom, so nothing else says so */}
       <div
         className="modal__content"
         ref={content}

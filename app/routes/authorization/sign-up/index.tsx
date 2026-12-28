@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useActions } from 'store/react';
+import { useFetchActions } from 'store/react';
 import { useLocale } from 'components/useLocale';
 import { localePath } from 'utils/locale';
 import { PASSWORD_MIN_LENGTH, validateEmail, validatePassword } from 'utils/validation';
@@ -26,8 +26,6 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, 'signUp');
 // see the same loader on sign-in: the button is drawn only where the provider exists
 export const loader = () => ({ google: googleEnabled });
 
-// the visitor picks their own password now. the old form asked for an address only, because
-// the server generated a password and mailed it in plain text
 interface SignUpValues {
   email: string;
   password: string;
@@ -38,13 +36,12 @@ const validate = (values: SignUpValues): ValidationErrors => ({
   ...validatePassword('password', values.password),
 });
 
-// what the account is for, in the order somebody meets it. each of the three is a mode that
-// exists — a line here that the app cannot back up is the first thing to make the rest of
-// the page look like advertising
+// what the account is for, in the order somebody meets it. each of the three is a mode that exists:
+// a line here the app cannot back up would make the rest of the page look like advertising
 const points = ['lessons', 'practice', 'races'] as const;
 
 const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
-  const { fetchJSON } = useActions();
+  const { fetchJSON } = useFetchActions();
   const locale = useLocale();
   const { t } = useTranslation();
 
@@ -70,9 +67,10 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
 
     setRefusal(undefined);
 
-    // better-auth requires a name. the form does not ask for one — the address's local part
-    // stands in until the visitor sets a real one on /settings/account
-    // nothing is read off a successful signup — a refusal is the only body that matters
+    // better-auth requires a name and the form does not ask for one, so the address's local part
+    // stands in until the visitor sets a real one on /settings/account.
+    //
+    // nothing is read off a successful signup: a refusal is the only body that matters
     return fetchJSON<Refusal>('/api/auth/sign-up/email', {
       body: { ...values, name: values.email.split('@')[0], callbackURL: localePath(locale, confirmationLanding) },
     })
@@ -146,8 +144,8 @@ const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
               label={t('form.password')}
             />
 
-            {/* the rule, where somebody meets it rather than after they have tripped over
-                it. the three parts are validatePassword's own — see utils/validation */}
+            {/* the rule, where somebody meets it rather than after they have tripped over it. the
+                three parts are validatePassword's own, see utils/validation */}
             <span className="auth-page__field-note">
               {t('form.passwordNote', { count: PASSWORD_MIN_LENGTH })}
             </span>

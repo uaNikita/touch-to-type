@@ -1,9 +1,6 @@
-// only the colours moved onto tokens here — the layout of a field is what react-hook-form and
-// components/Form/Field expect and is left alone. what had to change is every literal: a white
-// input on a #1a1918 ground is not a field, it is a hole
-// a label beside its control reads along the control's own line of text, so the two meet on
-// their baseline rather than at the top of the box — the label sat a few pixels high otherwise —
-// and a gap keeps them from touching where a page gives the label no width of its own
+// a label beside its control reads along the control's own line of text, so the two meet on their
+// baseline rather than at the top of the box, and a gap keeps them from touching where a page gives
+// the label no width of its own
 .field {
   display: flex;
   align-items: baseline;
@@ -30,8 +27,8 @@
             }
           }
         }
-        // gold rather than a second accent: it is the colour this design uses for "this is
-        // the state that matters"
+        // gold rather than a second accent: it is the colour this design uses for "this
+        // is the state that matters"
         &valid {
           .field__ {
             &control {
@@ -103,10 +100,8 @@
       transform: translateY(-50%);
       pointer-events: none;
     }
-    // `.icon-button` is the box and the hover. the offsets are 2px in from the 10px the 20px
-    // box used, so a box 4px larger keeps the same centre. the colour is repeated because a
-    // field in its error state sets --tt-error on the wrapper, and the eye is not part of
-    // what is wrong — it used to need an !important, which an inherited value never warranted
+    // `.icon-button` is the box and the hover. the colour is repeated because a field in its error
+    // state sets --tt-error on the wrapper, and the eye is not part of what is wrong
     &eye {
       position: absolute;
       top: 8px;

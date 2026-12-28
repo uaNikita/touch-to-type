@@ -1,5 +1,5 @@
-// both off the scales, multiplied: the status is the one figure on the page and is drawn well past
-// the largest step, but it should still grow with a visitor's own default size
+// both off the scales, multiplied: the status is drawn well past the largest step, but it should
+// still grow with a visitor's own default size
 .root {
   display: flex;
   margin: calc(var(--tt-space-6) * 4) 0;
@@ -25,8 +25,8 @@
   margin-bottom: 4px;
 }
 
-// a phone has no room for the two halves side by side: the status took half the width at a size
-// wider than that half, and ran under the heading beside it
+// a phone has no room for the two halves side by side: the status is wider than half of one, and
+// would run under the heading beside it
 @media (max-width: 47.99rem) {
   .root {
     flex-direction: column;

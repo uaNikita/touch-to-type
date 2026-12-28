@@ -1,11 +1,9 @@
-// the design's letter block: one keycap per letter of the curriculum, filled by how well it is
-// typed, sitting under the lesson's figures and above the line being typed. the accent is the
-// progress colour throughout — the caret, the caps and the metronome's slider are the same
-// colour, and it is the only one on the page.
+// the design's letter block: one keycap per letter of the curriculum, filled
+// by how well it is typed.
 //
-// the fill is each letter's rating rather than a verdict on it, so no cap is the error colour:
-// a low score is where a letter starts, not a mistake. what the score is, and what is holding
-// it, is on a card under every cap
+// the fill is each letter's rating rather than a verdict on it, so no cap is the error colour: a
+// low score is where a letter starts, not a mistake. what the score is, and what is holding it, is
+// on a card under every cap
 .letters {
   width: var(--tt-col-width);
   display: flex;
@@ -30,22 +28,20 @@
 }
 
 // as much accent as the score, which the component hands over as `--fill`. `color-mix` over
-// `transparent` rather than over the ground, so a cap sits on whatever is behind it and holds in
-// every palette without a second set of values. the cap keeps the quiet key outline, which is
-// what still draws it at the faint end of the scale.
+// `transparent` rather than over the ground, so a cap sits on whatever is behind it in every
+// palette. the quiet key outline is what still draws the cap at the faint end of the scale.
 //
-// this first rule is the fallback: the ink, on a third of the score at most, which is as far as
-// the ink reads at 4.5:1 in every palette
+// this first rule is the fallback: the ink, on a third of the score at most, which is as far as the
+// ink reads at 4.5:1 in every palette
 .letter.rated {
   background-color: color-mix(in srgb, var(--tt-accent) calc(var(--fill) * 0.35), transparent);
 }
 
 // with relative colours the cap takes the whole score, and its letter is black or white by how
-// bright the cap is. neither the ink nor the ground reads on every cap — half way to the accent
-// each falls to about 2.5:1 in some palette — and nothing reads better on a colour than one of
-// those two. the switch is at a luminance of 0.1791, where both read alike, at 4.58:1, so a
-// letter reads at that or better whatever the cap and the palette. it cannot be a token: a
-// custom property is worked out where it is declared, and the fill is each cap's own
+// bright the cap is: half way to the accent the ink and the ground each fall to about 2.5:1 in some
+// palette. the switch is at a luminance of 0.1791, where both read alike, at 4.58:1, so a letter
+// reads at that or better whatever the cap and the palette. it cannot be a token: a custom property
+// is worked out where it is declared, and the fill is each cap's own
 @supports (color: color(from red xyz-d65 x clamp(0, (0.1791 - y) * 100000, 1) z)) {
   .letter.rated {
     background-color: color-mix(in srgb, var(--tt-accent) var(--fill), transparent);
@@ -58,9 +54,9 @@
   }
 }
 
-// a letter still under the threshold: a dot, since 80 and 90 fill alike. it is a border in the
-// letter's own colour, which reads on any fill and stays when a forced-colours mode clears every
-// background — the fills included
+// a letter still under the threshold: a dot, since 80 and 90 fill alike. it is a border
+// in the letter's own colour, which reads on any fill and stays when a forced-colours
+// mode clears every background
 .letter.holding::after {
   content: '';
   position: absolute;
@@ -92,7 +88,7 @@
 }
 
 // drawn the way a drop-down is: the ground, a hairline and the shared shadow. it resets what the
-// cap sets on itself — the centring and the letter's colour worked out of the fill
+// cap sets on itself, the centring and the letter's colour worked out of the fill
 .letter:hover .card {
   top: calc(100% + 6px);
   left: 50%;
@@ -173,7 +169,7 @@
 }
 
 // a line to a fact rather than two shared columns: the longest label and the longest value are on
-// different lines, and as columns the two together made the card half as wide again
+// different lines, so columns would make the card half as wide again
 .facts {
   display: grid;
   gap: var(--tt-space-1);
@@ -202,8 +198,8 @@
   margin: var(--tt-space-2) 0 0;
 }
 
-// under the figures a note takes no width of its own, so it wraps to them rather than stretching
-// the card past them
+// under the figures a note takes no width of its own, so it wraps to them rather than
+// stretching the card past them
 .facts ~ .note {
   width: 0;
   min-width: 100%;

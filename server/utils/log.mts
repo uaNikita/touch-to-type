@@ -1,15 +1,9 @@
-// one json object per line, on stdout for info and stderr for error. that is the format every
-// host, container runtime and log shipper already knows how to read, so nothing here has to
-// know where it is deployed — and it is one module to swap for pino if structured levels,
-// sampling or child loggers are ever wanted.
+// one json object per line, which every host and log shipper already knows how to read. a terminal
+// gets the same fields as a coloured line instead: a rendering of the json, never a second thing to
+// keep in step.
 //
-// a terminal is the one reader that wants something else, so a tty gets a coloured line
-// instead. same fields either way: the pretty half is a rendering of the json, never a second
-// thing to keep in step.
-//
-// process.stdout.write rather than console: this is the only place the app is allowed to talk
-// to the terminal, and writing to the stream directly says so without needing an
-// eslint-disable for no-console at every call site.
+// process.stdout.write rather than console, so that `no-console` can stay on without an
+// eslint-disable at every call site
 
 import { styleText } from 'node:util';
 
@@ -17,10 +11,9 @@ type Fields = Record<string, unknown>;
 
 type Level = 'info' | 'warn' | 'error';
 
-// a redirected stream is a file, a pipe or a log shipper, and all three want the json. NO_COLOR
-// is the same request from someone who does have a terminal, and FORCE_COLOR the opposite one
-// from a pipe that ends at a person anyway — `| less -R`, a ci log viewer. both are the
-// conventional spellings: https://no-color.org, https://force-color.org
+// a redirected stream is a file or a log shipper, and wants the json. NO_COLOR asks for it from a
+// terminal, and FORCE_COLOR for the coloured line from a pipe: https://no-color.org,
+// https://force-color.org
 const isPretty = (stream: NodeJS.WriteStream) => {
   if (process.env.NO_COLOR) {
     return false;
@@ -37,9 +30,8 @@ const LEVEL_STYLE: Record<Level, Parameters<typeof styleText>[0]> = {
   error: ['red', 'bold'],
 };
 
-// the whole point of the start-up timings is spotting the slow one, so the number says so
-// itself rather than leaving it to be read off. the thresholds are what a cold start costs
-// here: ~4 s to listening, ~5 s to the first page — past 15 s something is wrong
+// so that a slow start-up shows at a glance. a cold start here is ~4 s to listening and ~5 s to the
+// first page, and past 15 s something is wrong
 const durationStyle = (ms: number): Parameters<typeof styleText>[0] => {
   if (ms >= 15_000) {
     return ['red'];
@@ -48,9 +40,7 @@ const durationStyle = (ms: number): Parameters<typeof styleText>[0] => {
   return ms >= 5_000 ? ['yellow'] : ['dim'];
 };
 
-// milliseconds are the right unit for the numbers these lines usually carry and the wrong one
-// the moment something goes wrong: the start-up this was written for took +262000ms, which is
-// four and a half minutes and reads as neither
+// milliseconds stop being readable the moment something goes wrong: +262000ms is over four minutes
 const formatDuration = (ms: number) => {
   if (ms < 10_000) {
     return `+${ms}ms`;
@@ -60,7 +50,7 @@ const formatDuration = (ms: number) => {
     return `+${(ms / 1000).toFixed(1)}s`;
   }
 
-  // rounded to whole seconds before it is split, or 119.6s came out as +1m60s
+  // rounded to whole seconds before it is split, or 119.6s comes out as +1m60s
   const seconds = Math.round(ms / 1000);
 
   return `+${Math.floor(seconds / 60)}m${String(seconds % 60).padStart(2, '0')}s`;
@@ -70,8 +60,7 @@ const formatValue = (value: unknown) => (
   typeof value === 'string' ? value : JSON.stringify(value)
 );
 
-// hh:mm:ss.mmm in the local zone. the json keeps the iso timestamp — this is for someone
-// watching the terminal, where the date is today and the offset is theirs by definition
+// the local time, for someone watching the terminal. the json keeps the iso timestamp
 const clock = (date: Date) => [
   String(date.getHours()).padStart(2, '0'),
   String(date.getMinutes()).padStart(2, '0'),
@@ -79,8 +68,8 @@ const clock = (date: Date) => [
 ].join(':') + `.${String(date.getMilliseconds()).padStart(3, '0')}`;
 
 const prettyLine = (date: Date, level: Level, message: string, fields: Fields) => {
-  // three fields are drawn rather than listed: `ms` as a duration, `from` as the tag that says
-  // whose line this is, and `error` as the stack under it, which is unreadable on one line
+  // three fields are drawn rather than listed: `ms` as a duration, `from` as a tag, and `error` as
+  // the stack under the line
   const { ms, from, error, ...rest } = fields;
 
   const parts = [
@@ -122,8 +111,7 @@ const write = (stream: NodeJS.WriteStream, level: Level, message: string, fields
     return;
   }
 
-  // the timestamp is here rather than left to the collector, because a queued line is written
-  // when it happened and shipped whenever
+  // the time it happened, which the collector may only see much later
   stream.write(`${JSON.stringify({
     level,
     time: date.toISOString(),
@@ -132,8 +120,8 @@ const write = (stream: NodeJS.WriteStream, level: Level, message: string, fields
   })}\n`);
 };
 
-// an Error does not survive JSON.stringify — it has no enumerable own properties, so it comes
-// out as {} and takes the stack with it. this is what every log of a caught error goes through
+// every caught error goes through this: an Error has no enumerable properties of its own, so
+// JSON.stringify makes it {} and the stack is lost
 export const errorFields = (error: unknown): Fields => (
   error instanceof Error
     ? { error: { name: error.name, message: error.message, stack: error.stack } }

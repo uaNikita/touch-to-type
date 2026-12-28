@@ -2,7 +2,7 @@ import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import * as _ from 'lodash-es';
 
-import { useActions, useSelector } from 'store/react';
+import { useFetchActions, useSelector, useUserActions } from 'store/react';
 
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
@@ -24,16 +24,13 @@ export interface AsyncFieldProps {
   className?: string;
 }
 
-// a profile field is a one-input form of its own: it saves on blur rather than through a
-// submit button, which is why each one reads the store and validates on its own.
-//
-// this was a factory that built a component and connected it on every call, so a render
-// of the page above handed React a component type it had not seen before and every field
-// remounted — losing whatever was half-typed in it
+// a profile field is a one-input form of its own: it saves on blur rather than through a submit
+// button, which is why each one reads the store and validates on its own
 const AsyncField = ({ name, ...rest }: AsyncFieldProps) => {
   const saved = useSelector(({ user }) => user[name]);
 
-  const { fetchJSON, setUserState } = useActions();
+  const { setUserState } = useUserActions();
+  const { fetchJSON } = useFetchActions();
   const { t } = useTranslation();
 
   // an account needs a name, and a bio is allowed to be emptied again
@@ -44,9 +41,8 @@ const AsyncField = ({ name, ...rest }: AsyncFieldProps) => {
 
   const { handleSubmit, setError } = methods;
 
-  // both columns sit on better-auth's own user row, so they are saved through its endpoint.
-  // they used to go to PATCH /api/user with the settings, which never read them: the field
-  // looked saved until the next page load
+  // both columns sit on better-auth's own user row, so they are saved through its endpoint: PATCH
+  // /api/user is the settings, and never reads them
   const submit = (values: AsyncFieldValues) => {
     const value = _.trim(values[name]);
 

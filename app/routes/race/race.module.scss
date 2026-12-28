@@ -1,6 +1,6 @@
-// the whole mode is one page and one stylesheet: asking for a race, waiting in it, running it
-// and reading what it came to are states rather than screens. the wait before all of them is
-// Pending's, since the layout draws it too.
+// one page and one stylesheet: asking for a race, waiting in it, running it and reading what
+// it came to are states rather than screens. the wait before all of them is Pending's, since
+// the layout draws it too.
 
 // the same column the mode's name stands in, so a message lines up under it
 .refused {
@@ -23,8 +23,7 @@
   font-size: var(--tt-text-sm);
 }
 
-// what the room is doing, on the right of the mode's name. the count used to be 160px of gold
-// across the middle of the screen, which meant the lanes it was counting down to were behind it
+// what the room is doing, on the right of the mode's name
 .state {
   flex: 0 0 auto;
   display: flex;

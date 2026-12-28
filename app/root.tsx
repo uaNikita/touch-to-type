@@ -6,9 +6,9 @@ import 'react-day-picker/style.css';
 
 import 'static/styles/main.scss';
 
-// both are read by the loader alone, which react-router strips out of the client build along
-// with whatever only it imported — this is the one route module allowed to reach the server
-import getConfig from '../server/config.mts';
+// both are read by the loader alone, which react-router strips out of the client build along with
+// whatever only it imported
+import config from '../server/config.mts';
 import { preloadedState } from '../server/loadContext.mts';
 
 import { createAppStore } from 'store';
@@ -23,32 +23,32 @@ import Footer from 'components/Footer';
 import type { ReactNode } from 'react';
 import type { Route } from './+types/root';
 
-// the whole store, built from the request. `preloadedState` is a thunk the express layer put in
-// the router context, because that is the only place the cookies and the session exist at once
+// the whole store, built from the request. `preloadedState` is a thunk the express layer put in the
+// router context, the only place the cookies and the session exist at once
 export const loader = async ({ context }: Route.LoaderArgs) => ({
   state: await context.get(preloadedState)(),
 
   // canonical and og:url are absolute, and constants/meta.ts builds them out of this
-  publicUrl: getConfig('publicUrl'),
+  publicUrl: config.publicUrl,
 
   // set on the live site alone, and /privacy says what it sends wherever it is
-  analyticsToken: getConfig('analyticsToken'),
+  analyticsToken: config.analyticsToken,
 });
 
-// the store is created once per page and seeded from this loader, so re-running it on a
-// navigation would hand the tree a second store — and a freshly generated lesson with it
+// the store is created once per page and seeded from this loader, so re-running it on a navigation
+// would build a second state, a freshly generated lesson with it, that nothing reads
 export const shouldRevalidate = () => false;
 
-// the theme is a stored preference, so the document can be painted with the right one from the
-// first byte — no flash and no blocking script in the head. it is read off the root loader
-// rather than out of the store because this component sits above StoreContext; the store is
-// what carries it afterwards, and ThemeSync below is the bridge.
+// the theme is a stored preference, so the document is painted with the right one from the
+// first byte, with no flash and no blocking script in the head. it is read off the root loader
+// rather than out of the store because this component sits above StoreContext; ThemeSync below
+// keeps it right afterwards.
 //
 // the two palettes ride beside it the same way: each names the colours one theme wears, and the
 // stylesheet picks whichever the theme in force asks for.
 //
-// the data may be absent: an error thrown before the loader ran still renders this shell, and
-// then follows the visitor's system in our own colours, like a first visit does
+// the data may be absent: an error thrown before the loader ran still renders this shell, which
+// then follows the visitor's system in our own colours, as a first visit does
 export const Layout = ({ children }: { children: ReactNode }) => {
   const data = useRouteLoaderData<typeof loader>('root');
   const locale = useLocale();
@@ -94,9 +94,8 @@ export const Layout = ({ children }: { children: ReactNode }) => {
   );
 };
 
-// <html> is above the tree react re-renders here, so switching the theme is a dom write rather
-// than a prop. the attributes the server wrote are already right on the first paint; this is
-// what keeps them right after the switch, or a palette picked on /settings/appearance
+// <html> is above the tree react re-renders here, so switching the theme or a palette is a dom
+// write rather than a prop. the attributes the server wrote are already right on the first paint
 const ThemeSync = () => {
   const { theme, lightPalette, darkPalette } = useSelector(({ user }) => ({
     theme: user.theme,
@@ -112,8 +111,8 @@ const ThemeSync = () => {
 };
 
 const Root = ({ loaderData }: Route.ComponentProps) => {
-  // one store for the life of the page. the server serialised it into the loader data, and now
-  // that the state is plain objects it survives the round trip as written
+  // one store for the life of the page, seeded with the state the server
+  // serialised into the loader data
   const [store] = useState(() => createAppStore(loaderData.state));
 
   // in an effect, after the page has hydrated: the scores change what the caps draw, and the

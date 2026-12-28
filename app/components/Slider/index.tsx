@@ -4,8 +4,8 @@ import classNames from 'classnames';
 import * as RadixSlider from '@radix-ui/react-slider';
 
 interface SliderProps {
-  // what the slider sets, for a screen reader: the title beside it is not a <label> and names
-  // nothing, so without this the thumb was announced as "slider, 600" and no more
+  // what the slider sets, for a screen reader: the title beside it is not a
+  // <label> and names nothing
   name: string;
   // the value as a phrase, units and all — "600 ms between beats" rather than the bare number
   valueText?: (value: number) => string;
@@ -23,9 +23,9 @@ interface SliderState {
   value: number;
 }
 
-// radix models a multi-thumb range, so the value crosses its boundary as an array.
-// the wrapper holds the value itself rather than passing defaultValue through,
-// because the marks need to know which of them the thumb has already passed
+// radix models a multi-thumb range, so the value crosses its boundary as an array. the wrapper
+// holds the value itself rather than passing defaultValue through, because the marks need to know
+// which of them the thumb has passed
 class Slider extends Component<SliderProps, SliderState> {
   constructor(props: SliderProps) {
     super(props);
@@ -49,8 +49,8 @@ class Slider extends Component<SliderProps, SliderState> {
     onChange(value);
   };
 
-  // radix has no notion of marks, so the labels are ours, placed by the same
-  // percentage it gives the thumb. one per step is all either call site asks for
+  // radix has no notion of marks, so the labels are ours, one per step, placed by the same
+  // percentage it gives the thumb
   renderMarks = (min: number, max: number, step: number, value: number) => (
     <span className="slider__marks">
       {_.range(min, max + step, step).map(mark => (

@@ -1,9 +1,7 @@
-// what the charts and the practice calendar are drawn from, and the arithmetic that gets there.
-// it is a module of its own rather than part of index.tsx because the two directions of the
-// query string have to agree with each other and with the comparisons
-// server/queries/statistic.mts makes, and because speed, accuracy, durability and the days are
-// derived here rather than answered by postgres. nothing
-// here touches react or the dom, which is what lets that agreement be a test rather than a claim.
+// what the charts and the practice calendar are drawn from, and the arithmetic that gets there. a
+// module of its own, with neither react nor the dom in it, so that a test can hold the two
+// directions of the query string to each other, and the speed, accuracy, durability and days
+// derived here to what postgres answers.
 
 import { addDays, differenceInCalendarMonths, format, startOfDay, startOfWeek, subWeeks } from 'date-fns';
 import type { Day } from 'date-fns';
@@ -27,8 +25,8 @@ export interface ConfusionRow {
 }
 
 // one character as the panel reads it: what it cost to type, and what turned up instead when it
-// went wrong. `msPerPress` is 0 for anything typed before the timing was recorded, which is why
-// the slow list drops those rather than ranking them as instant
+// went wrong. `msPerPress` is 0 for a character with no timing, which the slow list drops
+// rather than ranking as instant
 export interface KeyRow {
   character: string;
   presses: number;
@@ -39,22 +37,19 @@ export interface KeyRow {
 }
 
 // speed carries one key per mode rather than a single number, because the three modes are not
-// comparable: learn lessons are short words drawn from a handful of unlocked letters,
-// practice is real prose with punctuation and capitals, and a race is a shared text typed
-// against other people, under the pressure of that. One mixed series moves when the visitor
-// changes mode rather than when their typing improves — which is a chart that looks sensible
-// and lies.
+// comparable: learn lessons are short words drawn from a handful of unlocked letters, practice is
+// real prose with punctuation and capitals, and a race is a shared text typed against other people.
+// one mixed series would move when the visitor changes mode rather than when their typing improves.
 //
-// exactly one key is set per row, since a session has exactly one mode, and recharts leaves a
-// gap for a key a row does not carry rather than drawing a zero. that is what a mode nobody
-// typed in during that session should look like
+// exactly one key is set per row, since a session has exactly one mode, and recharts leaves a gap
+// for a key a row does not carry rather than drawing a zero
 type SpeedByMode = Partial<Record<`speed_${UserMode}`, number>>;
 
 // one row per session; the three charts that share the session axis all read it
 export type SessionRow = SpeedByMode & {
   date: string;
-  // a share rather than the two counts, which mostly said how long the session ran. absent for
-  // a session with no presses: a gap, where accuracyOf would answer 100 for nothing typed
+  // a share rather than the two counts, which mostly say how long the session ran. absent for a
+  // session with no presses: a gap, where accuracyOf would answer 100 for nothing typed
   accuracy?: number;
   durability: number;
 };
@@ -86,9 +81,8 @@ export interface Filter {
 // the mode, not its rank, so a filter that hides one must not repaint the others
 export const MODES: readonly UserMode[] = ['learn', 'practice', 'race'];
 
-// the filter lives in the page's own query string, which is what lets the loader answer from it:
-// the url is the request, so a filter change is a navigation and the rows come back with it. the
-// dates go as epoch milliseconds because the day the visitor picked is a day in their own
+// the filter lives in the page's own query string, which is what lets the loader answer from it.
+// the dates go as epoch milliseconds because the day the visitor picked is a day in their own
 // timezone, and a bare date would be read as utc
 export const searchFrom = (filter: Filter): URLSearchParams => {
   const params = new URLSearchParams();
@@ -124,8 +118,7 @@ const dateFrom = (raw: string | null) => {
   return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
-// the other direction, and the whole reason both live here: the loader reads what the page
-// wrote, and a test can hold the two to each other rather than trusting them to agree
+// the other direction: the loader reads what the page wrote, and a test holds the two to each other
 export const filterFrom = (params: URLSearchParams): Filter => ({
   mode: MODES.find(mode => mode === params.get('mode')),
   keyboard: params.get('keyboard') || undefined,
@@ -133,13 +126,12 @@ export const filterFrom = (params: URLSearchParams): Filter => ({
   to: dateFrom(params.get('to')),
 });
 
-// how much of the date a label has to spell out to stay unambiguous over the range on screen.
-// an open end of the filter is closed by the sessions themselves: spelling the year out on
-// every label just because nobody picked a range made them too long to sit side by side.
-// date-fns tokens: lowercase yyyy and dd
+// how much of the date a label has to spell out to stay unambiguous over the range on screen. an
+// open end of the filter is closed by the sessions themselves, or every label would spell the year
+// out just because nobody picked a range. date-fns tokens: lowercase yyyy and dd.
 //
 // the three spellings are per language, since the order is: english puts the month first and
-// russian the day, and only the order differs — the month's name comes from the locale
+// russian the day. the month's name comes from the locale
 const AXIS_FORMATS: Record<Locale, Record<'year' | 'day' | 'time', string>> = {
   en: { year: 'yyyy MMM dd, HH:mm', day: 'MMM dd, HH:mm', time: 'HH:mm' },
   ru: { year: 'd MMM yyyy, HH:mm', day: 'd MMM, HH:mm', time: 'HH:mm' },
@@ -164,8 +156,8 @@ export const dateFormatFor = ({ from, to }: Filter, starts: Date[], locale: Loca
   return formats.time;
 };
 
-// speed, accuracy and durability are arithmetic on the four fields above, which is why the
-// server answers those four and stops there
+// speed, accuracy and durability are arithmetic on the four fields above, which is why the server
+// answers those four and stops there
 export const toSessionRows = (
   totals: Totals[],
   dateFormat: string,
@@ -189,18 +181,16 @@ export const toSessionRows = (
   },
 );
 
-// how many presses a character needs before it is allowed onto either list. two hits and a miss
-// reads as 67% accurate and says nothing — the same reason `MASTERY_SAMPLES` exists in the learn
-// mode, at a lower bar because this is a report rather than a gate
+// how many presses a character needs before it is allowed onto either list: two hits and a miss
+// reads as 67% accurate and says nothing. a lower bar than the learn mode's `MASTERY_SAMPLES`,
+// because this is a report rather than a gate
 const MIN_PRESSES = 10;
 
-// how many of each list is worth showing. a list of everything is a chart in a worse form; the
-// point of this panel is what to work on next
+// a list of everything is a chart in a worse form: the point of this panel is what to work on next
 const KEYS_SHOWN = 5;
 
-// the two unused columns finally read: `total_ms` and the confusion pairs. everything here is
-// arithmetic over what postgres already summed, which is why it sits beside the chart maths and
-// is tested the same way
+// arithmetic over what postgres already summed, `total_ms` and the confusion pairs, beside the
+// chart maths and tested the same way
 export const keyRows = (characters: CharacterRow[], confusions: ConfusionRow[]): KeyRow[] => {
   // the rows arrive ordered by count, so the first pair for a character is its worst one
   const worst = new Map<string, ConfusionRow>();
@@ -232,8 +222,8 @@ export const keyRows = (characters: CharacterRow[], confusions: ConfusionRow[]):
     .filter(row => row.presses >= MIN_PRESSES);
 };
 
-// least accurate first, and a character that has never been missed is not on the list at all —
-// "100% accurate" is not something to drill
+// least accurate first, and a character that has never been missed is not on the list at all: "100%
+// accurate" is not something to drill
 export const missedKeys = (rows: KeyRow[]): KeyRow[] => rows
   .filter(row => row.typos > 0)
   .sort((a, b) => a.accuracy - b.accuracy || b.typos - a.typos)
@@ -246,9 +236,8 @@ export const slowestKeys = (rows: KeyRow[]): KeyRow[] => rows
   .sort((a, b) => b.msPerPress - a.msPerPress)
   .slice(0, KEYS_SHOWN);
 
-// what the loader answers: summed and filtered already, straight out of postgres. the two dates
-// are Dates, which is what react-router's serialisation preserves them as — the string form is
-// still accepted, since json is what a timestamp used to arrive as
+// what the loader answers: summed and filtered already, straight out of postgres. the dates are
+// Dates, which react-router's serialisation preserves, and a json string is accepted as well
 export interface ServerSession {
   startedAt: Date | string;
   endedAt: Date | string;
@@ -363,7 +352,7 @@ export interface CalendarColumn {
 
 // the weeks as they are drawn, with the months apart: every month moves its days one column
 // further, so a week with two months in it is two columns and each row has one empty cell between
-// them. a month is named over its first day, and the first column after its own month — unless the
+// them. a month is named over its first day, and the first column after its own month, unless the
 // next column has a name, which it would run into
 export const calendarColumns = (weeks: CalendarDay[][]): CalendarColumn[] => {
   const first = weeks[0][0].date;

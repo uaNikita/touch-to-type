@@ -42,18 +42,16 @@ const keys = (fingers: number[], row: 'top' | 'home') => fingers.map((finger, in
   />
 ));
 
-// the palettes one theme can wear, each drawn in itself. a swatch carries the same two
-// attributes <html> does, and the stylesheet answers them on any element — so everything in it
-// is the palette's real tokens rather than a copy of them here, and a dark palette can be seen
-// while the page is light.
+// the palettes one theme can wear, each drawn in itself. a swatch carries the same two attributes
+// <html> does, and the stylesheet answers them on any element, so everything in it is the palette's
+// real tokens, and a dark palette can be seen while the page is light.
 //
-// what it draws is the app in miniature, top to bottom as the page is: the header with its
-// section underlined and the theme switch, a run's readout with one figure up and one down, the
-// line with the caret in it, and two rows of the board with the next key lit and a typo. between
-// them that is every colour of a palette the page draws with.
+// what it draws is the app in miniature, top to bottom as the page is: the header with its section
+// underlined and the theme switch, a run's readout with one figure up and one down, the line with
+// the caret in it, and two rows of the board with the next key lit and a typo.
 //
-// it is Segmented's pattern — a radio group of buttons rather than of inputs — for the same
-// reason: a setting that applies as it is pressed, with nothing to submit
+// a radio group of buttons rather than of inputs, like Segmented and for the same reason: a setting
+// that applies as it is pressed, with nothing to submit
 const Palettes = <T extends string>({
   kind, options, value, onChange, name,
 }: PalettesProps<T>) => {

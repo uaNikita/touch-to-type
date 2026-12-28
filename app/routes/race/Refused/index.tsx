@@ -12,10 +12,9 @@ interface RefusedProps {
   onRetry: () => void;
 }
 
-// no race and a reason why: an empty catalogue, a database that is not answering, a connection
-// the server would not take. the button is the only one in the mode before the flag — with the
-// asking done on arrival, a refused visitor would otherwise be left on a page that has stopped
-// and offers nothing
+// no race and a reason why: an empty catalogue, a database that is not answering, a connection the
+// server would not take. the asking is done on arrival, so without the button a refused visitor
+// would be left on a page that has stopped and offers nothing
 const Refused = ({ refusal, onRetry }: RefusedProps) => {
   const { t } = useTranslation();
 

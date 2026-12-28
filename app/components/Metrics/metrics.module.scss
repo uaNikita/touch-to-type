@@ -1,6 +1,5 @@
-// sits where the race's hits/speed/typos readout does, at the left of the bar over the line.
-// the design's stat block: a small uppercase label over a large tabular figure, the label
-// first because it is what you are looking for
+// a small uppercase label over a large tabular figure, the label first because it is
+// what you are looking for
 .root {
   display: flex;
   align-items: flex-end;
@@ -19,9 +18,9 @@
   cursor: help;
 }
 
-// in the markup whether or not it is drawn, so a screen reader reads it with the figure. out of
-// sight it is clipped to nothing, as the letter card in routes/home/Progress is and for the same
-// reasons
+// in the markup whether or not it is drawn, so a screen reader reads it with the figure.
+// out of sight it is clipped to nothing, as the letter card in routes/home/Progress is
+// and for the same reasons
 .hint {
   position: absolute;
   width: 1px;
@@ -41,11 +40,12 @@
   }
 }
 
-// above the tile rather than below it: below is the line being typed, and a pointer left resting
-// on a figure would otherwise cover it. drawn the way the letter card is
-// a narrow window has no room to the right of the last tile for a long sum — the russian and
-// german captions run to nearly twice the english — so there every card hangs from the row's
-// left edge rather than from its own tile
+// above the tile rather than below it, where a pointer left resting on a figure would
+// cover the line being typed.
+//
+// a narrow window has no room to the right of the last tile for a long sum, since the russian and
+// german captions run to nearly twice the english, so there every card hangs from the row's left
+// edge rather than from its own tile
 @media (max-width: 64rem) {
   .root {
     position: relative;
@@ -60,7 +60,7 @@
   bottom: calc(100% + 6px);
   left: 0;
   z-index: 10;
-  // as wide as the sum, which the note then wraps under — see `.formula + .note`
+  // as wide as the sum, which the note then wraps under, see `.formula ~ .note`
   width: max-content;
   height: auto;
   overflow: visible;
@@ -76,8 +76,8 @@
   color: var(--tt-ink);
 }
 
-// the sum the tile's figure came from, each number over what it is — the same label-under-figure
-// reading as the tile itself, turned upside down so the numbers line up along the top
+// the sum the tile's figure came from, each number over what it is, so that the
+// numbers line up along the top
 .formula {
   display: flex;
   align-items: flex-start;
@@ -158,8 +158,8 @@
   font-feature-settings: 'tnum';
 }
 
-// the arrow carries the direction and the colour only agrees with it — which is what lets the
-// upward one stay the quiet chrome grey rather than adding a third accent to the page
+// the arrow carries the direction and the colour only agrees with it, so the upward one can stay
+// the quiet chrome grey rather than adding a third accent to the page
 .delta.up {
   color: var(--tt-chrome);
 }

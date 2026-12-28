@@ -1,8 +1,8 @@
 @use '../../../../static/styles/keyboardless' as *;
 
 // a toast at the bottom, in the middle: a card on the page's own ground, lifted off a page of the
-// same colour by the hairline and the shadow. it was an ink bar across the top, which sat over
-// the header for five seconds, while a lesson's note is read with the line already in front of you
+// same colour by the hairline and the shadow. at the top it would sit over the header, and a
+// lesson's note is read with the line already in front of you
 .root {
   position: fixed;
   left: 50%;
@@ -23,8 +23,7 @@
   pointer-events: none;
 }
 
-// what a page that needs typing says — a lesson's note, mostly — is about a page a phone is not
-// shown, so it would be a card about nothing over the notice that stands in for it
+// what a page that needs typing says, a lesson's note mostly, is about a page a phone is not shown
 @include keyboardless {
   :global(body:has(main.keyboard-only)) .root {
     display: none;
@@ -61,8 +60,7 @@
   }
 }
 
-// the countdown to its own dismissal. gold, like every other progress in this design, and it
-// is the one thing on the toast that is neither text nor a control
+// the countdown to its own dismissal, gold like every other progress in this design
 .progress {
   width: 0;
   height: 3px;

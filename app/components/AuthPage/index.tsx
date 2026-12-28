@@ -24,10 +24,10 @@ interface AuthNavProps {
   children: ReactNode;
 }
 
-// the counterpart link, and the note in front of it where the link alone would not say what
-// it is for. it lives beside the shell rather than in it because which screen is the way out
-// of this one is the page's own business. where signing in leads back to goes along, so a visitor
-// who crosses from one form to the other still ends up on the page they came from
+// the counterpart link, and the note in front of it where the link alone would not say what it is
+// for. which screen is the way out of this one is the page's own business, so the page passes it
+// in. where signing in leads back to goes along, so a visitor who crosses from one form to the
+// other still ends up on the page they came from
 export const AuthNav = ({ note, to, children }: AuthNavProps) => {
   const returnTo = useReturnTo();
 
@@ -45,10 +45,9 @@ export const AuthNav = ({ note, to, children }: AuthNavProps) => {
 // sign-in page reads that back along with whether the click signed the visitor in
 export const confirmationLanding = '/authorization/sign-in?confirmed';
 
-// the five pages outside the header — the four under /authorization and /verify — are one
-// screen with a different form in it: a welcome on the left, a hairline, and the form on the
-// right. the <main> is here rather than in the section's layout because /verify has no layout
-// of its own, and because the top row's link differs per page
+// the five pages outside the header, the four under /authorization and /verify, are one screen with
+// a different form in it: a welcome on the left, a hairline, and the form on the right. the <main>
+// is here rather than in the section's layout because /verify has no layout of its own
 const AuthPage = ({
   label, title, intro, aside, nav, children,
 }: AuthPageProps) => (

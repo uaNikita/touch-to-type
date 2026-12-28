@@ -1,7 +1,6 @@
-// the table of avatars and the folder of pictures, which have to say the same thing: an id with
-// no file is a broken image in the header of everybody wearing it, and nothing else would
-// notice. `npm run avatars` writes the folder from the table, so the two only part when one is
-// edited by hand.
+// the table of avatars and the folder of pictures have to say the same thing: an id with no file is
+// a broken image in the header of everybody wearing it. `npm run avatars` writes the folder from
+// the table, so the two only part when one is edited by hand
 
 import fs from 'node:fs';
 import path from 'node:path';

@@ -1,7 +1,7 @@
-// the learn mode's connected prose, in the order its marks open — english/learnTexts.ts says what a
-// passage is and what an exam has to carry. here the comma opens before the full stop, so the first
-// group may use both. no dash: russian sets one where english sets `is`, and neither layout has a
-// key for it, so these are worded to do without. ё is written wherever it belongs
+// the learn mode's connected prose, in the order its marks open: see english/learnTexts.ts. the
+// comma opens before the full stop, so the first group may use both. no dash: russian sets one
+// where english sets `is`, and no layout has a key for it, so these are worded to do without. ё is
+// written wherever it belongs
 export const passages = [
   'Чайник щёлкнул и затих. Ближайшие десять минут никому от вас ничего не нужно.',
   'Всю ночь шёл снег. К утру улица забыла все следы, все машины и даже вчерашнюю ссору.',

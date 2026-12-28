@@ -1,15 +1,9 @@
-// the race lifecycle, and the first test under the `server` project — which existed with
-// nothing in it, waiting for exactly this: a status machine node runs by itself, driven by
-// timers, where every failure is a race that hangs rather than a value that comes out wrong.
+// the race lifecycle: a status machine driven by timers, where a failure is a race that hangs
+// rather than a value that comes out wrong. what is pinned here is every way a race could never
+// end, or never be forgotten.
 //
-// what is pinned here is the set of ways a race used to never end. a racer who closed the tab
-// held the field forever, because the race only finished when every lane reached the flag. a
-// finished race was never forgotten, so the visitor who ran it was still "in" it for as long as
-// the process lived and could never start another. and a countdown that was still ticking when
-// the race ended walked the machine on past the finish.
-//
-// the namespace is stubbed because broadcasting is not what is under test — attaching a real
-// socket.io server would mean an http server, and none of these questions need one.
+// the namespace is stubbed because broadcasting is not what is under test, and a real socket.io
+// server would mean an http server
 
 import {
   afterEach, beforeEach, describe, expect, it, vi,
@@ -19,21 +13,18 @@ import { CAPACITY, RETURN_SECONDS } from '../../../../constants/race.ts';
 import Race from './Race.mts';
 import * as store from './store.mts';
 
-// erased at build, so the query module this names — and the connection pool behind it — never
-// enters the graph. that is the whole reason the results are handed to a callback rather than
-// written by `Race` itself
+// a type alone, so the query module and the connection pool behind it never enter the graph
 import type { RaceResult } from '../../../queries/race.mts';
 import type { RaceSocket } from './types.mts';
 
-// hoisted above the imports above it, which is what lets Race be imported normally
+// hoisted above the imports, which is what lets Race be imported normally
 vi.mock('./namespace.mts', () => ({
   default: { to: () => ({ emit: () => {} }) },
 }));
 
 const TEXT = 'the quick brown fox';
 
-// enough to walk the three-two-one the lobby hands over to — see finalCountdown. there used to
-// be a two-second stage in front of it and this was six seconds long
+// enough to walk the three-two-one the lobby hands over to, see finalCountdown
 const TO_THE_FLAG = 4100;
 
 const FINISH_GRACE = 1000 * 30;
@@ -53,8 +44,7 @@ const GRACE = 5000;
 // two racers arriving together: the short clock, then three-two-one
 const TO_THE_LINE = GRACE + TO_THE_FLAG;
 
-// what Racer.setSocket needs and nothing more: somewhere to register a handler, a room to
-// join, and a way for the test to fire one back
+// what Racer.setSocket needs and nothing more, and a way for the test to fire a handler back
 const fakeSocket = (participant: string, type: 'user' | 'anonymous' = 'anonymous') => {
   const handlers: Record<string, ((...args: unknown[]) => void)[]> = {};
 
@@ -116,9 +106,8 @@ describe('Race', () => {
     vi.useFakeTimers();
   });
 
-  // handing the clock back matters here rather than being tidiness: vitest's own teardown runs
-  // on timers, and a file that finishes with fake ones still installed has been seen to fail the
-  // run with four errors out of `listOnTimeout` while every test in it passed
+  // vitest's own teardown runs on timers, and a file that finishes with fake ones still installed
+  // has been seen to fail the run out of `listOnTimeout` while every test in it passed
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -134,14 +123,12 @@ describe('Race', () => {
 
     join(race, fakeSocket('alone'));
 
-    // joining is the whole of asking for a race: there is no Start to press, so the long clock
-    // is already running by the time this returns
+    // joining is the whole of asking for a race, so the long clock is already running by now
     expect(race.status).toBe('waiting for racers');
 
     vi.advanceTimersByTime(OPEN - 1000);
 
-    // still holding the door open, and this is what a lone visitor's race depends on — it is
-    // what the pacemakers used to be for
+    // still holding the door open, which is what a lone visitor's race depends on
     expect(race.status).toBe('waiting for racers');
 
     vi.advanceTimersByTime(1000 + TO_THE_FLAG);
@@ -162,8 +149,8 @@ describe('Race', () => {
 
     vi.advanceTimersByTime(1000 + TO_THE_FLAG);
 
-    // well inside the long clock: two people in a room are a race, and what is left to wait for
-    // is stragglers rather than company
+    // well inside the long clock: two people in a room are a race, and only stragglers are left to
+    // wait for
     expect(race.status).toBe('ongoing');
   });
 
@@ -174,9 +161,7 @@ describe('Race', () => {
 
     vi.advanceTimersByTime(OPEN - 2000);
 
-    // the short clock would ask for five more seconds, and it does not get them: `openAt` is
-    // set once and never moved, which is what makes a trickle of arrivals unable to hold the
-    // start line at all
+    // the short clock asks for five more seconds and does not get them: `openAt` never moves
     join(race, fakeSocket('two'));
 
     vi.advanceTimersByTime(2000 + TO_THE_FLAG);
@@ -195,8 +180,7 @@ describe('Race', () => {
 
     race.dropRacer(two);
 
-    // the short clock was waiting for stragglers to a race, and there is no race to straggle to
-    // any more — so the five seconds it had left do not fire
+    // the short clock was waiting for stragglers to a race, and there is no race any more
     vi.advanceTimersByTime(GRACE + TO_THE_FLAG);
 
     expect(race.status).toBe('waiting for racers');
@@ -225,9 +209,8 @@ describe('Race', () => {
 
     vi.advanceTimersByTime(GRACE);
 
-    // three-two-one is still a status nobody has raced in, so `isOpen` is true and a racer
-    // leaving now loses their lane — but handing a newcomer a text a second before the gun is
-    // the worst thing the mode can do to them, and that is the other predicate
+    // nobody has raced yet, so `isOpen` is still true and a racer leaving now loses their lane, but
+    // handing a newcomer a text a second before the gun is what `isJoinable` rules out
     expect(race.status).toBe('final countdown');
     expect(race.isOpen).toBe(true);
     expect(race.isJoinable).toBe(false);
@@ -251,8 +234,7 @@ describe('Race', () => {
 
     race.dropRacer(one);
 
-    // they never raced, so there is no lane of theirs to abandon on the track — and the animal
-    // goes back into circulation
+    // they never raced, so there is no lane to abandon, and the animal is free again
     expect(race.users).toHaveLength(1);
     expect(race.users[0].dropped).toBeFalsy();
   });
@@ -280,8 +262,7 @@ describe('Race', () => {
 
     const [field] = handed;
 
-    // one row, for the one racer with an account — and the field is what it says: two lanes,
-    // because that is what they raced
+    // one row, for the one racer with an account, and a field of the two lanes that raced
     expect(field.map(({ userId }) => userId)).toEqual(['account_1']);
     expect(field[0].fieldSize).toBe(2);
   });
@@ -309,8 +290,7 @@ describe('Race', () => {
 
     vi.advanceTimersByTime(1);
 
-    // the other racer never typed another character, and the race is over anyway. this is the
-    // one that used to hang: `end` only ran when every lane read 1
+    // the other racer never typed another character, and the race is over anyway
     expect(race.status).toBe('endend');
   });
 
@@ -323,9 +303,7 @@ describe('Race', () => {
 
     const [{ time }] = race.users;
 
-    // four seconds of typing, where ten had passed since the racer joined the lobby: the wire
-    // used to carry `start`, stamped on the way in, so both countdowns counted as time over
-    // the text and whoever waited longest looked slowest
+    // four seconds of typing, although ten had passed since the racer joined the lobby
     expect(time).toBeGreaterThanOrEqual(4000);
     expect(time).toBeLessThan(4200);
   });
@@ -371,8 +349,8 @@ describe('Race', () => {
     expect(race.status).toBe('endend');
   });
 
-  // alone there is nobody else to keep the race going, so a reload or a second without a network
-  // used to end it under the visitor
+  // alone there is nobody else to keep the race going, so a second without a network would end it
+  // under the visitor
   it('gives a racer whose connection blinked their race back', () => {
     const race = newRace();
     const before = fakeSocket('alone');
@@ -411,8 +389,8 @@ describe('Race', () => {
 
     race.dropRacer(two);
 
-    // the race is still readable for a minute after the flag, so a visitor who navigated out of
-    // one and came back to read it used to find their own lane labelled *left*
+    // the race is still readable for a minute after the flag, and a visitor who comes back to it
+    // should not find their own lane labelled *left*
     expect(race.users[1].dropped).toBe(false);
   });
 
@@ -441,8 +419,8 @@ describe('Race', () => {
 
     vi.advanceTimersByTime(TO_THE_LINE);
 
-    // the lobby's clock was mid-flight, and a countdown left running used to carry the machine
-    // through 'final countdown' and into 'ongoing' after the race had already been called
+    // the lobby's clock was mid-flight, and a countdown left running would carry the machine into
+    // 'ongoing' after the race had been called
     expect(race.status).toBe('endend');
   });
 
@@ -476,12 +454,12 @@ describe('Race', () => {
 
     const [field] = handed;
 
-    // the anonymous racer has no row — /race/laps is behind an account — and the racer who
-    // reached the flag is placed ahead of the one who did not
+    // the anonymous racer has no row, and the racer who reached the flag is ahead of the one who
+    // did not
     expect(field.map(({ userId, place }) => [userId, place]))
       .toEqual([['account_1', 1], ['account_2', 2]]);
 
-    // …but they were still on the track: the field is how many raced, not how many were kept
+    // but they were still on the track: the field is how many raced, not how many were kept
     expect(field[0].fieldSize).toBe(3);
   });
 
@@ -499,9 +477,7 @@ describe('the store', () => {
     vi.useFakeTimers();
   });
 
-  // handing the clock back matters here rather than being tidiness: vitest's own teardown runs
-  // on timers, and a file that finishes with fake ones still installed has been seen to fail the
-  // run with four errors out of `listOnTimeout` while every test in it passed
+  // as above: the fake clock may not outlive the file's own tests
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -517,12 +493,10 @@ describe('the store', () => {
 
     race.end();
 
-    // this is what locked a visitor out of the mode: the first race they ever ran answered
-    // here forever, so quick start refused them and the layout redirected them back into it
+    // or the first race they ever ran would lock a visitor out of the mode
     expect(store.findByParticipant('one')).toBeUndefined();
 
-    // and this is the other half of that — a race nobody is in is still a race somebody has
-    // just run, and it is the only way a reload finds its way back to the result
+    // but it is a race somebody has just run, and the only way a reload finds the result
     expect(store.findFinishedByParticipant('one')).toBe(race);
 
     store.remove(race);
@@ -578,9 +552,7 @@ describe('the store', () => {
   });
 });
 
-// the ack is the only channel a racer's own client has back, and it now promises an answer on
-// every path — the client marks a chunk sent when one arrives, so a path that says nothing
-// leaves that client unable to tell a chunk that landed from one still in flight
+// the ack is the only channel a racer's own client has back, so every path has to answer
 describe('Racer.type', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -610,8 +582,8 @@ describe('Racer.type', () => {
     expect(one.typed, 'a refused chunk is not half-applied').toBe('');
   });
 
-  // a client may emit without one, and calling an absent callback throws on the socket's own
-  // stack — which reaches the process rather than the racer who sent it
+  // calling an absent callback throws on the socket's own stack, which reaches the process rather
+  // than the racer who sent it
   it('survives an emit that carried no ack at all', () => {
     const { one } = ongoing();
 
@@ -627,9 +599,8 @@ describe('Racer.type', () => {
     expect(one.typed).toBe(TEXT.slice(0, 1));
   });
 
-  // a rematch runs over the socket the last race ran over. the racer of a finished race used to
-  // go on listening there, and refused the first characters of the next one before its own racer
-  // was asked
+  // a rematch runs over the socket the last race ran over, and the finished race's racer would
+  // refuse its first characters
   it('leaves the next race on the same socket to its own racer', () => {
     const socket = fakeSocket('one');
     const first = newRace();
@@ -650,8 +621,7 @@ describe('Racer.type', () => {
     expect(racer.typed).toBe(TEXT.slice(0, 3));
   });
 
-  // the count is reported rather than observed, so the most this can do is refuse a value that
-  // is not a count — a lane's Errors column has to hold something a browser can render
+  // the count is reported rather than observed, so this can only refuse one a lane could not show
   it('keeps the last plausible typo count and ignores the rest', () => {
     const { one } = ongoing();
 

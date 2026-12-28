@@ -1,6 +1,6 @@
 ---
 name: server
-description: How the server half works — the index.mts/app.mts split and the one module graph over a request, the middleware order and why better-auth must be first, the five security headers and the content security policy's nonce, the monitoring and the browser's error reports, the REST routers behind authenticate and rateLimit, the queries and the two schema files, APIError and the log module, nodemailer and the email templates, and the config package. Use whenever you touch anything under server/ — app.mts, index.mts, controllers/, queries/, schema.mts, authSchema.mts, auth.mts, errors.mts, reports.mts, email-templates/, config/, migrations/ — or app/entry.server.tsx, app/entry.client.tsx, a route loader that imports from server/, a script or a resource the policy refuses, or when a request 401s, 429s, 500s or stalls.
+description: How the server half works — the index.mts/app.mts split and the one module graph over a request, the middleware order and why better-auth must be first, the five security headers and the content security policy's nonce, the monitoring and the browser's error reports, the REST routers behind authenticate and rateLimit, the queries and the two schema files, APIError and the log module, nodemailer and the email templates, and server/config.mts. Use whenever you touch anything under server/ — app.mts, index.mts, controllers/, queries/, schema.mts, authSchema.mts, auth.mts, errors.mts, reports.mts, email-templates/, config.mts, migrations/ — or app/entry.server.tsx, app/entry.client.tsx, a route loader that imports from server/, a script or a resource the policy refuses, or when a request 401s, 429s, 500s or stalls.
 ---
 
 # Server
@@ -12,18 +12,16 @@ guessing — one of the two is stale.
 
 **Two files, and the split is the load-bearing part.**
 
-`server/index.mts` is the bootstrap, and the one file node still runs itself. It mounts the
-favicon and — under `SERVE_BUILD` — `express.static` over `build/client`, imports the race
-sockets, and then either creates vite in middleware mode or imports `build/server/index.js`. The
-http server itself (which the hmr websocket and socket.io both attach to) is one file further
-out, `server/server.mts`, which is nothing but the outer express app and the `http.createServer`
-under it. No app logic in either.
+`server/index.mts` is the bootstrap, and the one file node still runs itself. It mounts the favicon
+and — under `SERVE_BUILD` — `express.static` over `build/client`, imports the race sockets, and then
+either creates vite in middleware mode or imports `build/server/index.js`. The http server itself,
+which the hmr websocket and socket.io both attach to, is one file further out, in
+`server/server.mts`. No app logic in either.
 
-**`index.mts` also owns the process's lifecycle**, which is the other thing that cannot live on
-vite's side: signal handling, an ordered shutdown, and the two process handlers. The order that
-shutdown runs in, and the deliberate asymmetry between an **unhandled rejection** (logged, not
-fatal — the store's background saves are fire-and-forget) and an **uncaught exception** (exits),
-are commented in the file.
+**`index.mts` also owns the process's lifecycle**: signal handling, an ordered shutdown, and the two
+process handlers. The order that shutdown runs in, and the deliberate asymmetry between an
+**unhandled rejection** (logged, not fatal: one forgotten promise should not take the server down)
+and an **uncaught exception** (exits), are commented in the file.
 
 `server/app.mts` is the express app *and the entry of the ssr build*, so everything a request
 touches is on vite's side of the line: `trust proxy` → **`X-Request-Id`** →
@@ -35,24 +33,21 @@ the react-router request handler → `server/errors.mts`. Express 5 ships body-p
 
 **The request id is first of everything**, so that better-auth's own requests carry one too. An
 incoming `X-Request-Id` is honoured when it looks reasonable (`/^[\w.-]{1,128}$/`) and replaced
-otherwise — it goes straight back out in a response header, so it is not a value to echo
-unchecked. It lands on `res.locals.requestId`, and `errors.mts` puts it in the body of a 500 as
-well: the same id is in the header the visitor saw and in the log line, which is what makes a
-report of "it broke" findable.
+otherwise, since it goes straight back out in a response header. It lands on `res.locals.requestId`,
+and `errors.mts` puts it in the body of a 500 as well: the same id is in what the visitor saw and in
+the log line, which is what makes a report of "it broke" findable.
 
 **The two after it are the monitoring, and both say why in their headers.** `server/health.mts`
-answers 200 or 503 with the names of the failed checks — postgres within three seconds, a tenth
-of the disk free, and a dump in `monitoring.backupsDir` (`BACKUPS_DIR`, which `compose.yaml`
-mounts read-only) under 26 hours old — and sits ahead of better-auth and the body parsers, which
-a probe has no use for. `server/alerts.mts` mails `monitoring.alertTo` (`ALERT_EMAIL`) about any
-response that *finished* at 500 or more, with the path but never its query string. **Each
-problem is one mail a day, and each kind sends one mail an hour at most**: the first report after
-a quiet hour goes at once; whatever comes in during the hour after it goes in the next mail, on a
-timer, which carries the first five whole and names twenty more, in the order they came, and
-counts the rest. Only what went out whole counts as mailed, so a report that was only named goes
-whole the next time it comes. A 500 is one problem per path — a path that keeps failing is a mail
-a day, and `/health`'s own watcher is what says an outage is still on. Both are off while their
-variable is empty, which is the local state.
+answers 200 or 503 with the names of the failed checks — postgres within three seconds, a tenth of
+the disk free, and a dump in `monitoring.backupsDir` (`BACKUPS_DIR`, which `compose.yaml` mounts
+read-only) under 26 hours old — and sits ahead of better-auth and the body parsers, which a probe
+has no use for. `server/alerts.mts` mails `monitoring.alertTo` (`ALERT_EMAIL`) about any response
+that *finished* at 500 or more, with the path but never its query string. **Each problem is one mail
+a day, and each kind sends one mail an hour at most**: the first report after a quiet hour goes at
+once, and whatever comes in during the hour after it goes in the next mail, which carries the first
+five whole, names twenty more and counts the rest. Only what went out whole counts as mailed. A 500
+is one problem per path, and `/health`'s own watcher is what says an outage is still on. Both are
+off while their variable is empty, which is the local state.
 
 **`server/reports.mts` is the browser's half of the same mail**: `POST /api/client-error`, which
 `app/entry.client.tsx` sends when a script throws, a promise is dropped, an error boundary
@@ -65,26 +60,22 @@ whatever went wrong, so for them, and for anything without a stack, the page sta
 place. A component that threw reaches `onRecoverableError` wrapped in one of react's errors, and
 the thrown one is what is sent.
 
-**A hydration failure is usually an extension's, and is then logged and never mailed.** A
-password manager puts elements of its own into a form — Keeper's `<keeper-lock>` beside the
-email field, found on the sign-in page — and if it gets there before react, react meets markup
-it did not render and redraws the page. Nothing breaks for the visitor and nothing here can stop
-it, so the browser notes every element no part of this app renders (any custom element, and
-LastPass's container) from the moment the entry runs, with a `MutationObserver`, and a #418
-carries their names. Noted as they arrive rather than looked for afterwards, because the redraw
-takes them out again and the extension puts them back when it pleases.
+**A hydration failure is usually an extension's, and is then logged and never mailed.** A password
+manager puts elements of its own into a form (Keeper's `<keeper-lock>`), and if it gets there before
+react, react meets markup it did not render and redraws the page. Nothing breaks for the visitor and
+nothing here can stop it, so the browser notes every element no part of this app renders from the
+moment the entry runs, with a `MutationObserver`, and a #418 carries their names. Noted as they
+arrive rather than looked for afterwards, because the redraw takes them out again.
 
 They are ours and **not behind `authenticate`**, since a page breaks for an anonymous visitor as
-readily, so every field is anybody's: checked for its type, cut to a length, and every address
-in it — the stack's included, which names the page an inline script ran in — stripped of its
-query. React's error link is the one left whole: its `args[]` are all that tells one #418 from
-another. **One limiter stands in front, sixty a minute for the whole site**, which keeps the
-30 MB log a 500's mail points into from turning over in less than hours. It is deliberately not
-per sender: real reports are refused while somebody floods it either way, and a ceiling per
-address would only add working out an address a proxy lets the client write. Three kinds of
-noise stop before the server: a dropped connection (fetchJSON has said so on screen), a script
-from another origin, and the sixth report from one page; a policy report about an extension's
-own script stops at the server, under either way a browser spells it.
+readily, so every field is anybody's: checked for its type, cut to a length, and every address in it
+— the stack's included — stripped of its query. React's error link is the one left whole: its
+`args[]` are all that tells one #418 from another. **One limiter stands in front, sixty a minute for
+the whole site**, which keeps the 30 MB log from turning over in less than hours. It is deliberately
+not per sender: real reports are refused while somebody floods it either way, and an address is
+something a proxy lets the client write. Three kinds of noise stop before the server: a dropped
+connection, a script from another origin, and the sixth report from one page; a policy report about
+an extension's own script stops at the server.
 
 That is what keeps one module graph over the request, which is what lets a route loader
 `import` from `server/queries/` and reach the same connection pool the api routers use. The
@@ -100,10 +91,10 @@ ours and no html shell in a template literal.
 
 `/robots.txt` is a **resource route** — `app/routes/robots-txt.ts`, a loader and no component —
 driven by the `allowIndexing` config key. Its header says why it is a route rather than express
-middleware, and why closed is the default in both config files. Nothing in `public/` shadows it.
-`/sitemap.xml` is its sibling, `app/routes/sitemap-xml.ts`: six paths out of `PATHS` there,
-made absolute with `publicUrl` and a 404 without one. It is served open or closed, and
-`robots.txt` names it only once the site is open.
+middleware, and why closed is the default. Nothing in `public/` may shadow it. `/sitemap.xml` is its
+sibling, `app/routes/sitemap-xml.ts`: the paths out of `PATHS` there, made absolute with `publicUrl`
+and a 404 without one. It is served open or closed, and `robots.txt` names it only once the site is
+open.
 
 `X-Robots-Tag: noindex, nofollow` is set by one middleware in `app.mts`, whenever `allowIndexing`
 is off or the path matches the `neverIndexed` pattern there, which is the only place that list is
@@ -113,12 +104,10 @@ of the index when someone links to it from outside. A 404 adds nothing on top: a
 index an error response, and a route that also set the header would append a second copy of it.
 
 **Five security headers sit on the middleware above it**, hand-written rather than pulled in with
-`helmet`, because there are five and each is a decision: `nosniff`; `X-Frame-Options: DENY` with
-`frame-ancestors 'none'` beside it, since a typing surface in somebody else's frame is
-clickjacking with every keystroke going to a drill the visitor cannot see; a referrer policy,
-because `/verify` carries a token in its query; HSTS **only when `req.secure`** — set over
-plain http it is a promise the deployment may not be able to keep, which is a site nobody can
-reach; and the content security policy.
+`helmet`, because each is a decision: `nosniff`; `X-Frame-Options: DENY` with `frame-ancestors
+'none'` beside it, since a typing surface in somebody else's frame is clickjacking; a referrer
+policy, because `/verify` carries a token in its query; HSTS **only when `req.secure`**, since over
+plain http it is a promise the deployment may not be able to keep; and the content security policy.
 
 **The policy is built per response around a fresh nonce, and only in the built app** —
 development sends `frame-ancestors 'none'` alone, since vite writes inline scripts and styles of
@@ -155,21 +144,19 @@ development it sits behind vite's middleware, which passes it through — nothin
 `/api/auth` looks like a source file.
 
 Its instance is `server/auth.mts`, its four tables `server/authSchema.mts`, and it reads
-**`BETTER_AUTH_SECRET` from the environment** (deliberately not from `default.cjs`, which is
-committed). Two of its options carry their reasons beside themselves in that file:
+**`BETTER_AUTH_SECRET` from the environment** (deliberately not through `server/config.mts`,
+which is committed). Two of its options carry their reasons beside themselves in that file:
 `requireEmailVerification` and `databaseHooks.user.create.after`.
 
 **There is a second way in, and it is off until it is configured.** `socialProviders.google` is
 spread into the options only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are both set —
 `googleEnabled`, exported from the same file, is what says so, and `/authorization/sign-in` and
-`/authorization/sign-up` each read it through a loader of their own so that the button is drawn
-only where the endpoint would answer. With no provider `/api/auth/sign-in/social` refuses with
-`PROVIDER_NOT_FOUND`, and a button leading to that is worse than no button. Four things about it
-are decisions:
+`/authorization/sign-up` each read it through a loader of their own so that the button is drawn only
+where the endpoint would answer. What is decided about it, and about the account behind it:
 
 - **It is a *web* OAuth client and not the desktop one mail uses**, and it needs
   `<origin>/api/auth/callback/google` registered as a redirect uri for every origin the app is
-  served at. `GoogleAuthConfig` in `server/config.mts` says so beside the type; `.env.example`
+  served at. `googleAuth` in `server/config.mts` says so beside the values; `.env.example`
   says it again where somebody setting it up will be looking.
 - **`account.accountLinking` names google as a trusted provider**, so a google sign-in for an
   address that already has a password here is joined to that account. **Only once our own copy of
@@ -177,14 +164,13 @@ are decisions:
   anybody can sign up with somebody else's address, and joining it would let its owner into an
   account whose password a stranger knows. The refusal comes back to the sign-in page as
   `?error=account_not_linked`, which says what to do; any other `error` gets a general line.
-- **`hydrateStore` clears `tt_anonymous_id` whenever the request carries a session**, and that
-  is where it belongs rather than in a form: the email sign-in handler clears it itself through
-  `clearAppData`, and a social sign-in or a verification link never passes through any handler
-  of ours — it arrives as a fresh document request. Only when it is actually present, or every
-  page a signed-in visitor loads would carry a pointless `Set-Cookie`. **`tt_anonymous_state` is
-  not cleared there, only left out of the merge**: its levels are half of what the browser
-  carries into the account (`POST /api/user/carry`, below), and the browser clears it once the
-  account has answered.
+- **`hydrateStore` clears `tt_anonymous_id` whenever the request carries a session**, rather than a
+  form doing it: a social sign-in or a verification link never passes through any handler of ours —
+  it arrives as a fresh document request. Only when it is actually present, or every page a
+  signed-in visitor loads would carry a pointless `Set-Cookie`. **`tt_anonymous_state` is not
+  cleared there, only left out of the merge**: its levels are half of what the browser carries into
+  the account (`POST /api/user/carry`, below), and the browser clears it once the account has
+  answered.
 - **`/settings/account` asks whether there is a password before offering to change one.** An
   account made through google has a `google` row in `account` and no `credential` one, so the
   form would ask for an old password that never existed and better-auth would refuse in its own
@@ -195,12 +181,10 @@ are decisions:
   session opened within the last day instead, and refuses an older one with `SESSION_EXPIRED`.
 - **Every form reading a better-auth answer goes through `showRefusal`**
   (`components/Form/setServerErrors.ts`), because better-auth refuses with `{ code, message }`
-  rather than our `{ field: message }` map, and a form that looked only for `errors` stayed silent.
-  Its message is english and written for a developer, so **a refusal is worded by its `code`**
-  (`refusalOf`, over `refusals.*` in the message files), and a code not on that list gets the
-  generic line rather than better-auth's own.
-  **`PASSWORD_MIN_LENGTH` in `utils/validation.ts` is handed to better-auth too**, so the form's
-  rule and the server's are one number.
+  rather than our `{ field: message }` map. Its message is english and written for a developer, so
+  **a refusal is worded by its `code`** (`refusalOf`, over `refusals.*` in the message files), and a
+  code not on that list gets the generic line. **`PASSWORD_MIN_LENGTH` in `utils/validation.ts` is
+  handed to better-auth too**, so the form's rule and the server's are one number.
 
 **better-auth requires an `Origin` header** and answers `403 MISSING_OR_NULL_ORIGIN` without one
 — its CSRF protection. A browser always sends it on a non-GET; `curl` and bare `fetch` do not, so
@@ -220,39 +204,34 @@ REST routers, all under `/api` (`server/controllers/api/index.mts`):
 | `/api/learn` | `POST` one finished lesson's per-letter tally; answers with the recomputed progress. There is no `GET` — the progress rides down with the hydration payload |
 | `/api/statistic` | `POST` a session. No `GET` — the statistic page's loader reads the rows out of `queries/statistic.mts` directly |
 
-There is no `/api/text`: the practice catalogue is read through `queries/texts.mts` by a resource route, the way the statistic page's
-loader reads its rows.
+There is no `/api/text`: the practice catalogue is read through `queries/texts.mts` by a resource
+route.
 
 **Every one of ours sits behind `controllers/api/authenticate.mts`** — but for the two browser
-reports above, which are mounted in `app.mts` rather than here — which asks better-auth for
-the session behind the request and hangs the account on `req.authUser`. Sessions are rows in
-`session`, so authenticating is a lookup rather than a signature check and a logout is a delete.
-`fetchJSON` in `store/slices/fetch.ts` sends the cookie and clears all app data on a 401 —
-prefer it over raw `fetch`. There is nothing to retry: better-auth renews its own session.
-**`/api/auth/*` is exempt from that clearing, and has to be**: a 401 from better-auth's own
-routes is an answer rather than a lost session — it is what a password that did not match the
-address comes back as — so a visitor mistyping one on the sign-in form was signed out of the
-anonymous state they still had, and told so in a message about a session they never held. The
-sign-in and sign-up forms show that refusal themselves, over the submit rather than under
-either field, since which of the two was wrong is exactly what better-auth will not say.
+reports above, which are mounted in `app.mts` rather than here — which asks better-auth for the
+session behind the request and hangs the account on `req.authUser`. Sessions are rows in `session`,
+so a logout is a delete. `fetchJSON` in `store/slices/fetch.ts` sends the cookie and clears all app
+data on a 401 — prefer it over raw `fetch`. There is nothing to retry: better-auth renews its own
+session. **`/api/auth/*` is exempt from that clearing, and has to be**: a 401 from better-auth's own
+routes is an answer — it is what a password that did not match the address comes back as — and
+mistyping one would sign a visitor out of the anonymous state they still have. The sign-in and
+sign-up forms show that refusal themselves, over the submit rather than under either field, since
+which of the two was wrong is exactly what better-auth will not say.
 
 **And every one that writes sits behind `controllers/api/rateLimit.mts` as well** — 120 writes a
-minute per account, shared across the three of them, answered with a 429 and a `Retry-After`.
-The number is a ceiling on abuse rather than a budget anybody types against: a finished lesson
-or passage is one write a minute, and the settings save is throttled to one a second, so
-dragging the metronome slider for a solid minute is the busiest a real visitor gets and still
-leaves half of it unused.
+minute per account, shared across them, answered with a 429 and a `Retry-After`. The number is a
+ceiling on abuse rather than a budget anybody types against: dragging the metronome slider for a
+solid minute is the busiest a real visitor gets and leaves half of it unused.
 
-It is **`express-rate-limit` configured**, not a counter of ours, because the counting is the
-easy half. What the library is actually for is the store behind it, and an in-process counter is
-wrong the day there are two servers — which is then a `store:` option rather than a rewrite.
-Three of its settings are decisions: **`keyGenerator` returns the account id**, so which of the
-addresses in an `x-forwarded-for` belongs to the visitor stays a question for one place (see
-below) rather than two, and the two `validate` checks it turns off are the ones that only matter
-to a limiter that keys by address; **`standardHeaders: 'draft-7'`** rather than the newer
-draft-8, which puts a hash of the key in the header — a stable pseudonym per account on every
-response is a thing to have a reason for; and **`handler` hands the refusal to `next()` as an
-`APIError`**, so a 429 carries the request id and is logged beside every other refusal.
+It is **`express-rate-limit` configured**, not a counter of ours, for the store behind it: an
+in-process counter is wrong the day there are two servers, which is then a `store:` option rather
+than a rewrite. Three of its settings are decisions: **`keyGenerator` returns the account id**, so
+which of the addresses in an `x-forwarded-for` belongs to the visitor stays a question for one place
+(see below), and the two `validate` checks it turns off only matter to a limiter that keys by
+address; **`standardHeaders: 'draft-7'`** rather than draft-8, which puts a hash of the key in the
+header, a stable pseudonym per account on every response; and **`handler` hands the refusal to
+`next()` as an `APIError`**, so a 429 carries the request id and is logged beside every other
+refusal.
 
 **`/api/auth` is not in it, because better-auth rate-limits itself** — and by default, in
 production only. Its own rules are already the tight ones: three requests per ten seconds to
@@ -261,11 +240,11 @@ password-reset and verification-email paths, a hundred per ten seconds to everyt
 Don't add a second limiter in front of them, and don't loosen `rateLimit` in `auth.mts`.
 
 **What is worth checking there is the address rather than the numbers.** better-auth keys by IP,
-reads it from `x-forwarded-for`, and — with no `advanced.ipAddress.trustedProxies` set — refuses
-a header carrying *more than one* address, falling back to a single shared bucket for everybody
-it could not identify. That is three sign-ins per ten seconds across the whole site, and anyone
-can put themselves in it deliberately by sending an `x-forwarded-for` of their own for the proxy
-to append to. express's `trust proxy` does *not* cover it: better-auth reads its own options.
+reads it from `x-forwarded-for`, and — with no `advanced.ipAddress.trustedProxies` set — refuses a
+header carrying *more than one* address, falling back to a single shared bucket for everybody it
+could not identify. That is three sign-ins per ten seconds across the whole site, and anyone can put
+themselves in it by sending an `x-forwarded-for` of their own. express's `trust proxy` does *not*
+cover it: better-auth reads its own options.
 
 **Which of the two ways out to take is a deployment fact, so it is a config key rather than a
 literal**: `clientIp` — `CLIENT_IP_HEADER`, one header the platform sets *and overwrites*
@@ -278,22 +257,20 @@ somebody cares to invent. Unset is the honest fallback rather than a guess, and
 `server/index.mts` says so on start-up in production, where the limiter is on.
 
 **The request itself is `utils/api.ts` and the store holds only what a response *means*.**
-`requestJSON` builds the request, parses the answer and hands both back; `fetchJSON` is the
-seven lines around it that put a message on screen and clear the app on a 401. The split is the
-rule the store is being walked towards — what is not state does not live in a slice — and what
-it buys immediately is that anything may import the client without reaching for a store first.
-The api's own types (`FetchResponse`, `RequestParams`, `ResponseData`) live there too.
+`requestJSON` builds the request, parses the answer and hands both back; `fetchJSON` is the few
+lines around it that put a message on screen and clear the app on a 401. So anything may import the
+client without reaching for a store first. The api's own types (`FetchResponse`, `RequestParams`,
+`ResponseData`) live there too.
 
-The same module exports the two ways in: `getSessionUser(headers)` for express's node headers,
-and `getSessionUserFromRequest(request)` for a loader, which is handed a web `Request` and so
-already has them in the shape better-auth wants. Both go through one lookup.
+`controllers/api/authenticate.mts` also exports the two ways in: `getSessionUser(headers)` for
+express's node headers, and `getSessionUserFromRequest(request)` for a loader, which is handed a web
+`Request`. Both go through one lookup.
 
 The routers hold almost no logic. The queries live in `server/queries/` — `statistic.mts`,
-`texts.mts`, `settings.mts`, `learn.mts`, `race.mts` — and each was written and checked against real rows
-before anything routed to it. Two of them carry more than queries and say so in their own
-headers: **`learn.mts`** is the only place the shared arithmetic in `constants/learn.ts` is
-persisted, and **`settings.mts`** holds the two whitelists, which are the point of that module as
-much as its queries — without them a settings request could write fields no form owns.
+`texts.mts`, `settings.mts`, `learn.mts`, `race.mts`. Two of them carry more than queries and say so
+in their own headers: **`learn.mts`** is the only place the shared arithmetic in
+`constants/learn.ts` is persisted, and **`settings.mts`** holds the two whitelists — without them a
+settings request could write fields no form owns.
 
 **`user_settings` is flat and the store is not.** `user.line` and `user.keypad` are fifteen
 columns — `line_*` and `keypad_*` — for the same reason the metronome is two: a check
@@ -301,21 +278,17 @@ constraint can guard a column and cannot guard a key inside a json blob. The nes
 in `controllers/api/user.mts`, which is the only place that mapping is written down — `payload`
 one way, `patch` the other.
 
-**Every value those columns may hold is `SETTING_VALUES` in `constants/defaultState.ts`, and
-three things read that one table**: the union types below it, which are *derived* from it the
-way `LanguageName` is derived from `LANGUAGE_NAMES`; the `check` constraints in
-`server/schema.mts`, built through the `oneOf` helper there rather than written out again; and
-`PATCH /api/user`, which refuses anything outside the list with a **400**. That last one is the
-half that was missing: the whitelist in `queries/settings.mts` is over *keys*, so every value
-but `keyboard` went to postgres unchecked and a bad one came back as a 500 with the generic
-message — which is the wrong answer to a request that was simply wrong, and is the exact
-reasoning the `keyboard` check already carried. `METRONOME_MIN_MS`/`MAX_MS` and
-`VOLUME_MIN`/`MAX` are the same idea for the settings that are a range rather than a set: the
-slider, the controller (`RANGES`) and the column's own constraint are three readers of two numbers.
+**Every value those columns may hold is `SETTING_VALUES` in `constants/defaultState.ts`, and three
+things read that one table**: the union types below it, which are *derived* from it; the `check`
+constraints in `server/schema.mts`, built through the `oneOf` helper there; and `PATCH /api/user`,
+which refuses anything outside the list with a **400**. The whitelist in `queries/settings.mts` is
+over *keys*, so without that last one a bad value would go to postgres and come back as a 500.
+`METRONOME_MIN_MS`/`MAX_MS` and `VOLUME_MIN`/`MAX` are the same idea for the settings that are a
+range rather than a set: the slider, the controller (`RANGES`) and the column's own constraint are
+three readers of two numbers.
 
 Errors: throw `APIError` (`server/utils/APIError.mts`); `server/errors.mts` normalizes those into
-JSON. There is no framework validation error to normalize — the controllers validate what they
-accept and postgres refuses the rest with a constraint.
+JSON. The controllers validate what they accept and postgres refuses the rest with a constraint.
 `readme.md` documents the intended status-code semantics.
 
 **The two branches of that handler are not symmetric, and that is the point** — an `APIError` is
@@ -324,10 +297,9 @@ unexpected, and answered with the **generic** status message plus the request id
 query cannot answer the browser in postgres's own wording. `server/errors.mts` comments both
 branches, the range of statuses it will honour, and the `headersSent` bail-out.
 
-**`server/utils/log.mts` is the only sanctioned way to say anything**, and one module to swap for
-pino later. Its header explains the line format, why it writes to `process.stdout` rather than
-`console` (that is what lets the tree ban `no-console` without an `eslint-disable` per call
-site), and why a caught error has to go through `errorFields`.
+**`server/utils/log.mts` is the only sanctioned way to say anything.** Its header explains the line
+format, why it writes to `process.stdout` rather than `console` (that is what lets the tree ban
+`no-console`), and why a caught error has to go through `errorFields`.
 
 Schema: two files, and the split is deliberate. `server/authSchema.mts` holds better-auth's four
 tables (`user`, `session`, `account`, `verification`) — its contract, regenerated when the
@@ -338,18 +310,15 @@ library or its plugins change, so nothing of ours belongs in it. `server/schema.
 except `texts`, which is shipped content and hangs off nobody.
 
 Three of those columns exist for the statistic rather than for the app — `presses.character`,
-`press_confusions` and `presses.total_ms` — and `server/schema.mts` says beside each what it is
-for and what it would cost to record the obvious thing instead. All three are read by the two key
-lists at the top of `/statistic` and by nothing else — see [Statistic page](../../../CLAUDE.md#statistic-page).
+`press_confusions` and `presses.total_ms` — and `server/schema.mts` says beside each what it is for.
+All three are read by the two key lists at the top of `/statistic` and by nothing else — see
+[Statistic page](../../../CLAUDE.md#statistic-page).
 
-**`typing_sessions.mode` is not a preference.** It is which mode a *saved* session was typed in,
-and it has to be stored because the row outlives its page and the statistic filter has no other
-way to know. Per-character rows merge across modes safely (a weak key is a fact about the finger);
-per-session speed does not — learn lessons are short words over a handful of letters, practice is
-real prose with punctuation and capitals, and a race is a shared text typed against other people.
-A speed chart that mixes
-them moves when the mode changes rather than when the typing improves, which the page's mode
-filter defaulting to *all* modes currently does.
+**`typing_sessions.mode` is not a preference.** It is which mode a *saved* session was typed in, and
+it has to be stored because the row outlives its page and the statistic filter has no other way to
+know. Per-character rows merge across modes safely, since a weak key is a fact about the finger;
+per-session speed does not, since learn lessons are short words over a handful of letters, practice
+is real prose with punctuation and capitals, and a race is typed against other people.
 
 Both are registered on the drizzle instance in `server/database.mts`, which is where the adapter
 looks its tables up — and **the adapter finds a column by the javascript property, not the SQL
@@ -363,15 +332,13 @@ path to use (`better-auth/adapters/drizzle`).
 
 Mail: nodemailer over Gmail OAuth2, templates in `server/email-templates/`. Send through
 `server/utils/sendMail.mts`, never `transporter.sendMail(opts, cb)` — the callback runs on
-nodemailer's own stack, so an `APIError` thrown inside it misses the promise chain and reaches
-`process` as an uncaught exception. That is not hypothetical: signing up used to kill the server
-rather than answer 503. The three OAuth values come from `MAIL_CLIENT_ID` / `MAIL_CLIENT_SECRET`
-/ `MAIL_REFRESH_TOKEN` in the environment (see `.env.example`), and unset is the normal local
-state — sign-up then answers as usual and delivers nothing. **`npm run mail-token`
-(`scripts/mail-token.mts`) is what mints the third of them**, and it is a script rather than a
-note because the token is not a one-off: google expires the refresh tokens of an app it still
-lists as *Testing* after seven days, so publishing the consent screen is part of wiring mail up
-rather than a later tidy.
+nodemailer's own stack, so an `APIError` thrown inside it misses the promise chain and kills the
+server as an uncaught exception. The three OAuth values come from `MAIL_CLIENT_ID` /
+`MAIL_CLIENT_SECRET` / `MAIL_REFRESH_TOKEN` in the environment (see `.env.example`), and unset is
+the normal local state — sign-up then answers as usual and delivers nothing. **`npm run mail-token`
+(`scripts/mail-token.mts`) is what mints the third of them.** Google expires the refresh tokens of
+an app it still lists as *Testing* after seven days, so publishing the consent screen is part of
+wiring mail up.
 
 Two messages, `emailVerification` and `passwordReset`, compiled **synchronously** at import
 and both taking better-auth's `url` verbatim. Nothing mails a password.
@@ -385,43 +352,33 @@ templates are markup with holes in it. A form that asks for a mail without a `ca
 gets english.
 
 **The body is two files and the chrome is two more, and both axes are deliberate.**
-`layout.{html,txt}` is the chrome — the mark, the hairline, the footer and the dark-theme
-block — so that what is the same in every message is written once; `message.{html,txt}` is
-what sits inside it, the same for both messages but for the verification's closing note. And
-every message exists in **both** html and plain text, sent
-together as `EmailContent`, because html alone is one more reason for a spam filter to hold
-a transactional mail. The two halves are written rather than generated from one another, and
-both read their sentences out of `words.mts`, so the wording cannot drift between them.
+`layout.{html,txt}` is the chrome — the mark, the hairline, the footer and the dark-theme block;
+`message.{html,txt}` is what sits inside it, the same for both messages but for the verification's
+closing note. And every message exists in **both** html and plain text, sent together as
+`EmailContent`, because html alone is one more reason for a spam filter to hold a transactional
+mail. Both halves read their sentences out of `words.mts`, so the wording cannot drift between them.
 
-**`server/email-templates/theme.mts` is the one place in the tree allowed to hold a colour
-outside `_tokens.scss`**, and the templates hold none: a mail client resolves no custom
-property and sees no stylesheet of ours, so the tokens are copied out there as literals —
-`light`, `dark` and the `font` stack — and handed to every template as data. **Don't put a hex in
-a template**: that was forty-one of them and seven copies of the font stack across three files,
-under a comment telling the next person to grep for them. Light is inline on the
-elements, because a client that drops `<style>` still has to draw the mail; dark is a
-`prefers-color-scheme` block that only Apple Mail and Outlook honour, and it is not a second
-design but what stops a client inverting the message on its own guess.
+**`server/email-templates/theme.mts` is the one place in the tree allowed to hold a colour outside
+`_tokens.scss`**, and the templates hold none: a mail client resolves no custom property and sees no
+stylesheet of ours, so the tokens are copied out there as literals — `light`, `dark` and the `font`
+stack — and handed to every template as data. **Don't put a hex in a template.** Light is inline on
+the elements, because a client that drops `<style>` still has to draw the mail; dark is a
+`prefers-color-scheme` block that only Apple Mail and Outlook honour, and it is what stops a client
+inverting the message on its own guess.
 
-`button.html` is the third thing written once: the one call to action a message has, which the
-two of them had a copy of each. It reaches a body template as a **function** rather than as
-markup — `<%= button({ label: '…' }) %>` — because only the caller knows the label while the
-link is already in hand in `index.mts`. It is a `<td>` carrying the border and the padding
+`button.html` is the one call to action a message has. It reaches a body template as a **function**
+rather than as markup — `<%= button({ label: '…' }) %>` — because only the caller knows the label
+while the link is already in hand in `index.mts`. It is a `<td>` carrying the border and the padding
 rather than an `<a>` carrying them, because Outlook draws mail with Word's engine and ignores
 padding on an inline element.
 
-Config: the `config` package, reached only through `server/config.mts` — which forces
-`NODE_CONFIG_DIR` to `server/config`, declares `AppConfig`, and exports the typed `get` every
-call site uses. `default.cjs` holds dev values; `production.cjs` reads `env.dbhost`,
-`env.dbport`, `env.dbuser`, `env.dbpassword`, `env.PORT`, `env.ALLOW_INDEXING`,
-`env.PUBLIC_URL`, `env.CLOUDFLARE_ANALYTICS_TOKEN` (the beacon `app/root.tsx` renders, which
-stays off in development on purpose) and the `clientIp` pair (`env.CLIENT_IP_HEADER`, `env.TRUSTED_PROXIES`). Both are CommonJS because the `config` package `require`s them by name, and
-both ports go through `Number()` there since `AppConfig` declares them as numbers. **`AppConfig`
-declares no secret at all** — `database`, `mail`, `googleAuth`, `port`, `allowIndexing`,
-`publicUrl`, `analyticsToken`, `controller`, `clientIp` and nothing else, with `mail`'s OAuth trio, `googleAuth`'s
-pair and `controller`'s (`CONTROLLER_NAME`, `CONTROLLER_ADDRESS` — who `/privacy` names as
-responsible for the data) read out of the environment inside `default.cjs` the way the database
-credentials are;
-the two real secrets (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never enter the config
-layer at all. What deploys it is `compose.yaml` on one server, which sets every one of
-those names but the secrets — CLAUDE.md's `## Deployment` says why it is one server.
+Config: **`server/config.mts` is one plain object, and each value in it is an environment variable
+or the default a local server runs on.** Nothing else in `server/**` reads a deployment fact off
+`process.env`, and its types are inferred, so a new setting is one line there and one in
+`.env.example`. Two things to keep true of it. **A secret is never a default**, since the file is
+committed; the two real ones (`PGPASSWORD`, `BETTER_AUTH_SECRET`) never enter it at all. And **a
+default is what suits a local server and is safe on a forgetful one**: `allowIndexing` closed, no
+analytics token, and an empty `publicUrl` in production — the one value that asks for `NODE_ENV` —
+so that `canonical` is left out rather than naming localhost. What deploys it is `compose.yaml` on
+one server, which passes the server's `.env` through and sets the database, `PUBLIC_URL`,
+`TRUSTED_PROXIES` and `BACKUPS_DIR` itself — CLAUDE.md's `## Deployment` says why it is one server.

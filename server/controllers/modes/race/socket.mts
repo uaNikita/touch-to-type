@@ -19,26 +19,18 @@ import {
 import type { RaceResult } from '../../../queries/race.mts';
 import type { RaceSocket, RacerData } from './types.mts';
 
-// the flag is not held up by a write, so this is not awaited and a failure only gets logged —
-// the race is over either way, and every racer already has the result on their screen
+// not awaited: the flag is not held up by a write, and every racer already has the result on screen
 const keepResults = (results: RaceResult[]) => {
   saveRaceResults(results)
     .catch(error => log.error('race results not saved', errorFields(error)));
 };
 
-// a race takes its text from the catalogue, the same rows /practice draws on: the check
-// constraint keeps a text between 100 and 200 characters, every language has rows, and a race
-// and a practice run are comparable pieces of work rather than two different sizes of thing
 racesNamespace
   .on('connect', async baseSocket => {
-    // the handshake below hangs the participant id and the kind of visitor it belongs
-    // to onto the socket, which is what RaceSocket names — socket.io has no channel
-    // of its own for either
+    // the handshake below hangs the participant id and the kind of visitor onto the socket, which
+    // is what RaceSocket names: socket.io has no channel of its own for either
     const socket = baseSocket as RaceSocket;
 
-    // the session is looked up rather than a signature verified: this used to decode a
-    // tt_access jwt with the shared secret and tell an expired one apart by its error name.
-    // a session either exists or it does not, so there is one failure to report
     let authUser;
 
     try {
@@ -66,7 +58,7 @@ racesNamespace
     else {
       const anonymousToken = parseCookie(socket.request.headers.cookie || '')[ANONYMOUS_ID];
 
-      // not a credential, just a handle for someone watching without an account
+      // not a credential, just a handle for someone without an account
       if (!anonymousToken) {
         socket.emit('error', 'Session expired');
 
@@ -83,11 +75,9 @@ racesNamespace
     }
 
     socket
-      // which race this browser is on — one still being typed, or one that has just reached the
-      // flag. both are named here because a finished race is still the race the mode is showing
-      // until **Race again** replaces it, and it is the only way back to a result: reload the
-      // page and the id in the store is gone, so without this the mode saw a visitor with no
-      // race and asked for a new one over the top of what they were reading
+      // which race this browser is on: one still being typed, or one that has just reached the
+      // flag. a reload loses the id the store held, and without the second it would ask for a new
+      // race over the top of the result being read
       .on('get active race', (ack?: (raceId: string | null) => void) => {
         const fn = ackOf(ack);
         const race = findByParticipant(socket.participant);
@@ -95,8 +85,8 @@ racesNamespace
         if (race) {
           const racer = race.getRacer(socket);
 
-          // the same visitor on a new socket: a reload, or a reconnect. the racer is still on
-          // the track, so it is the socket under them that is replaced rather than the racer
+          // the same visitor on a new socket, after a reload or a reconnect. the racer is still on
+          // the track, so it is the socket under them that is replaced
           if (racer && racer.socket !== socket) {
             racer.setSocket(socket);
           }
@@ -106,21 +96,15 @@ racesNamespace
           return;
         }
 
-        // a finished race is deliberately *not* put back under a new socket: `setSocket` joins
-        // the broadcast room and binds `type` and a `disconnect` that drops a racer, and a race
-        // that is over has no use for any of the three — it is read once, by id, through
-        // `get race`.
+        // a finished race is deliberately *not* put back under a new socket: it is read once,
+        // through `get race`, and has no use for the room or the handlers `setSocket` binds.
         //
-        // null rather than no argument at all: the client tells "no race" from "not asked yet"
-        // by this value, and an ack called with nothing hands it `undefined`, which is the
-        // second of those — so the whole section sat on its loader for ever
+        // null rather than no argument at all: the client reads `undefined` as "not asked yet", and
+        // would sit on its loader for ever
         fn(findFinishedByParticipant(socket.participant)?.id ?? null);
       })
-      // reading the race the visitor is already in, and nothing else. it used to `addRacer`
-      // anybody it did not recognise, which the legitimate path never reached — `quick start`
-      // has already added them by the time the id comes back — so the only thing that branch
-      // ever did was let a shared url put a stranger into a race, at any status: three quarters
-      // through it, or after the flag. putting somebody in a race is `quick start`'s job alone
+      // reads the race the visitor is already in, and nothing else: adding whoever asks would let a
+      // shared id put a stranger into a race at any status. that is `quick start`'s job alone
       .on('get race', (id: string, ack?: (data: RacerData | RaceRefusal) => void) => {
         const fn = ackOf(ack);
         const race = findById(id);
@@ -134,16 +118,15 @@ racesNamespace
 
         fn(race.getRacerData(racer));
       })
-      // the language is `RACE_LANGUAGE` and the client does not say which it is — see the
-      // constant for why one room beats two
+      // the client does not choose the language: `RACE_LANGUAGE` says why one room beats two
       .on('quick start', async (ack?: (data: string) => void) => {
         const fn = ackOf(ack);
 
         // the answer is a race id or one of these, and the type only checks the second
         const refuse: (refusal: RaceRefusal) => void = fn;
 
-        // the handshake may be hours old, and the account signed out since — in another tab, or
-        // from another device. racing on would file the results under it
+        // the handshake may be hours old, and the account signed out since, in another tab or from
+        // another device. racing on would file the results under it
         try {
           if (socket.type === 'user' && !await getSessionUser(socket.request.headers)) {
             refuse('signedOut');
@@ -173,6 +156,7 @@ racesNamespace
           let text;
 
           try {
+            // the same rows /practice draws on, so a race and a practice run are comparable
             text = await pickText({ language: RACE_LANGUAGE });
           }
           catch (error) {
@@ -183,15 +167,14 @@ racesNamespace
             return;
           }
 
-          // a race with no text is one nobody can finish — the callback already carries the
-          // other refusals
+          // a race with no text is one nobody can finish
           if (!text) {
             refuse('noTexts');
 
             return;
           }
 
-          // the same visitor's second press — another tab, a double click — got past the check
+          // a second press from the same visitor, another tab or a double click, got past the check
           // above while the first was waiting on the text, and would race against themselves
           if (findByParticipant(socket.participant)) {
             refuse('alreadyRacing');
@@ -199,8 +182,8 @@ racesNamespace
             return;
           }
 
-          // and again on this side of the await: two visitors pressing Start at the same
-          // moment both find nothing above, and without this they end up in a room each
+          // again on this side of the await: two visitors arriving at the same moment both find
+          // nothing above, and would end up in a room each
           race = findOpen('quick', RACE_LANGUAGE);
 
           if (!race) {
@@ -219,7 +202,7 @@ racesNamespace
           }
         }
 
-        // gone while this was waiting on postgres, and its `disconnect` with it: the lane would
+        // gone while this was waiting on postgres, and its `disconnect` with it, so the lane would
         // never be dropped
         if (!socket.connected) {
           return;

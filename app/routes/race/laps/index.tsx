@@ -15,18 +15,15 @@ import type { Route } from './+types/index';
 
 import styles from './laps.module.scss';
 
-// its own, where it used to inherit the race section's: the page sits outside that layout now,
-// and "your races" is a different thing from the mode they were run in
+// its own rather than the race section's: the page sits outside that layout, and "your races" is a
+// different thing from the mode they were run in
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'laps');
 
-// how many races back the page goes. it is a page about how you have been doing lately rather
-// than an archive, and there is no paging behind it yet
+// how many races back the page goes: it is about how you have been doing lately, and there
+// is no paging behind it yet
 const LAPS = 30;
 
-// your own races, most recent first. this tab was placeholder markup with a hardcoded list of
-// "available races" — a menu of rooms to join, from when a race was something you picked off a
-// list rather than something the server matches you into. what it is for now is the one thing a
-// race leaves behind, and the only reason a result is written down at all.
+// your own races, most recent first.
 //
 // null means there is no account, on the same terms as /statistic: a result belongs to whoever
 // raced it, and an anonymous racer's is on the screen at the flag and nowhere else
@@ -40,8 +37,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   return { laps: await getLaps(authUser.id, LAPS) };
 };
 
-// mm:ss — a lap is read down a column beside the others, so the tenths the result screen shows
-// would be three digits nobody is comparing
+// mm:ss, since a lap is read down a column beside the others
 const clock = (ms: number) => {
   const seconds = Math.round(ms / 1000);
 
@@ -74,9 +70,8 @@ const Laps = ({ loaderData }: Route.ComponentProps) => {
   const { t } = useTranslation();
   const locale = useLocale();
 
-  // the page's name, over whichever of the three things below it has to draw. it is the same
-  // heading in all three because they are the same page: your races, or the reason there are
-  // none to show yet
+  // the page's name, over whichever of the three things below it has to draw: your races, or the
+  // reason there are none to show yet
   const title = <h1 className={styles.title}>{t('race.laps.title')}</h1>;
 
   if (!loaderData) {
@@ -103,9 +98,9 @@ const Laps = ({ loaderData }: Route.ComponentProps) => {
               <span className={styles.field}>{t('race.laps.of', { size: fieldSize })}</span>
             </span>
 
-            {/* the animal is on the row because it differs from race to race — it is drawn at
-                random from whatever that race had free — so "which one was I" is a real
-                question. the drawing rather than the word: it is the thing that was on the lane */}
+            {/* the animal is on the row because it is drawn at random for each race, so "which one
+                was I" is a real question. the drawing rather than the word: it is what was on the
+                lane */}
             <Animal name={animal} className={styles.animal} />
 
             <span className={styles.when}>
@@ -118,8 +113,7 @@ const Laps = ({ loaderData }: Route.ComponentProps) => {
                 : clock(timeMs)}
             </span>
 
-            {/* what was being typed. a retired text leaves the row without one, and the row is
-                still a race that happened */}
+            {/* what was being typed. a retired text leaves the row without one */}
             {text && <span className={styles.text}>{text}</span>}
           </li>
         ))}

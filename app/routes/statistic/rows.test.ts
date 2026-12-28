@@ -105,9 +105,8 @@ describe('dateFormatFor', () => {
 });
 
 describe('serverRows', () => {
-  // the characters come through as postgres grouped them; only the sessions are derived, and
-  // a timestamp is accepted either as the Date react-router hands over or as the json string
-  // it used to arrive as
+  // the characters come through as postgres grouped them and only the sessions are derived. a
+  // timestamp is accepted either as the Date react-router hands over or as a json string
   it('turns what the loader answered into the rows the charts read', () => {
     const answered = serverRows({
       characters: [{ character: 'a', hits: 15, typos: 0, totalMs: 3000 }],
@@ -168,9 +167,9 @@ describe('toSessionRows', () => {
     expect(row.durability).toBe(30000);
   });
 
-  // the speed chart draws a series per mode, so a row carries the key of its own mode and none
-  // of the others — an absent key leaves a gap where a zero would claim the visitor typed that
-  // mode and scored nothing
+  // the speed chart draws a series per mode, so a row carries the key of its own mode and
+  // none of the others: an absent key leaves a gap where a zero would claim the visitor typed
+  // that mode and scored nothing
   it('puts speed under the key of the mode that produced it, and no other', () => {
     const rows = toSessionRows(
       [
@@ -214,8 +213,8 @@ describe('toSessionRows', () => {
   });
 });
 
-// the panel's own arithmetic. the two lists are the only readers of `total_ms` and of the
-// confusion pairs, so what they leave out matters as much as what they rank
+// the two lists are the only readers of `total_ms` and of the confusion pairs, so what they leave
+// out matters as much as what they rank
 describe('keyRows', () => {
   const characters = [
     { character: 'a', hits: 20, typos: 0, totalMs: 4000 },

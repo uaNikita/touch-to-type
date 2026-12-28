@@ -11,12 +11,13 @@ import Email from '../Email';
 
 import styles from './footer.module.scss';
 
-// the same page in the other language — and with more than two, in every other one. the name is
-// written in that language and marked as such, for somebody who can only read that one, and the
-// link is react-router's own: ours would keep the visitor in the locale they are leaving. each
-// brings its own dot, since a locale not offered yet draws nothing at all. it reloads the
-// document rather than navigating inside it, so the server builds the page over again in the
-// new language — including the layout a visitor who has not chosen one is handed
+// the same page in every other language on offer. the name is written in that language and
+// marked as such, for somebody who can only read that one, and the link is react-router's own:
+// ours would keep the visitor in the locale they are leaving. it reloads the document, so the
+// server builds the page over again in the new language, including the layout a visitor who has
+// not chosen one is handed.
+//
+// each brings its own dot, since a locale not offered yet draws nothing at all
 const LocaleSwitch = () => {
   const { pathname, search, hash } = useLocation();
   const current = localeOf(pathname);
@@ -38,12 +39,9 @@ const LocaleSwitch = () => {
   ));
 };
 
-// six things separated by dots, centred, with no rule above them. it had a hairline and a
-// left-to-right row before this, and before that three centred lines led by the copyright —
-// a footer that announced itself before it offered anything.
-//
-// the dots are spans rather than a `gap` with pseudo-elements because they are content: read
-// aloud, "email · year · how to learn · help · privacy · русский" is the list it looks like
+// one centred line with dots between, and no rule above it. the dots are spans rather than a `gap`
+// with pseudo-elements because they are content: read aloud, "email · year · how to learn · help ·
+// privacy · русский" is the list it looks like
 const Footer = () => {
   const { t } = useTranslation();
 
@@ -65,8 +63,8 @@ const Footer = () => {
 
       <span>·</span>
 
-      {/* the footer is where somebody goes looking for this one, and the only place it is
-          linked from — a link to it in the header would be the loudest thing about it */}
+      {/* the only link to it: the footer is where somebody goes looking for this one, and in the
+          header it would be the loudest thing there */}
       <Link className={styles.link} to="/privacy">{t('footer.privacy')}</Link>
 
       <LocaleSwitch />

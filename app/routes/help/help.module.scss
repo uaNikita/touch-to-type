@@ -1,10 +1,7 @@
-// the longest page in the app. the two-column frame it is laid out in is `.prose-page` and
-// `.prose-rail`, shared with /privacy, and the prose itself is `.prose` — all three in
-// static/styles/components/_prose.scss. what is left here is this page's own.
-//
-// nothing here is a new idea either: the heading sizes are the type scale's, the air is the
-// space scale's, and the mode blocks below repeat ModeHead's own name-over-tagline shape on
-// purpose, so a mode's section here looks like the screen it explains
+// the longest page in the app. its two-column frame and its prose are shared with /privacy, in
+// static/styles/components/_prose.scss, and what is left here is this page's own. the mode blocks
+// below repeat ModeHead's own name-over-tagline shape on purpose, so a mode's section here looks
+// like the screen it explains
 .help {
   padding-bottom: var(--tt-space-6);
 }
@@ -23,8 +20,7 @@
   }
 }
 
-// the mode's tagline under its name, which is ModeHead's `.sub` in every particular — same
-// size, same colour, same 2px. a visitor arriving from a mode should recognise the shape
+// the mode's tagline under its name, which is ModeHead's `.sub` in every particular
 .tag {
   display: block;
   margin-top: 2px;
@@ -32,9 +28,8 @@
   color: var(--tt-chrome);
 }
 
-// what the section has to admit rather than explain — english only, or a mode still being
-// built. a card and a gold rule down its edge: gold is a line here, never a fill, and the
-// point of the block is that the eye stops at it instead of reading past
+// what the section has to admit rather than explain, as that the race is english only. a gold rule
+// down its edge, so that the eye stops at it instead of reading past
 .aside {
   margin-top: var(--tt-space-4);
   padding: var(--tt-space-3) var(--tt-space-4);
@@ -58,9 +53,8 @@
   color: var(--tt-muted);
 }
 
-// a piece of the app standing in for a paragraph about it. the caption is what a figure like
-// this needs and a picture would not: it says the thing above is the reader's own, drawn from
-// their own settings, rather than a screenshot of somebody else's
+// a piece of the app standing in for a paragraph about it. the caption says it is the reader's own,
+// drawn from their own settings, rather than a screenshot of somebody else's
 .figure {
   margin: var(--tt-space-5) 0;
   // the board is a drawing 840px wide and keeps its size — it is not text, to reflow. a phone's
@@ -76,9 +70,8 @@
 }
 
 // the three faces the line can be set in, each setting the same words. `data-line-font` is the
-// attribute TypingText puts on its own column and the rules behind it are in _tokens.scss, so
-// these are the real faces at the real correction — mono's 0.92 factor included — rather than a
-// second copy of any of that
+// attribute TypingText puts on its own column and the rules behind it are in _tokens.scss, so these
+// are the real faces at the real correction, mono's 0.92 included
 .fonts {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -92,8 +85,8 @@
   color: var(--tt-chrome);
 }
 
-// the size is the specimen's own rather than the line's 34px — this is three faces to compare,
-// not a line to type — but the tracking is the line's, since that is part of how a face reads
+// the size is the specimen's own rather than the line's, since this is three faces to compare. the
+// tracking is the line's, since that is part of how a face reads
 .specimen {
   font-family: var(--tt-font-line);
   font-size: calc(28px * var(--tt-line-scale));

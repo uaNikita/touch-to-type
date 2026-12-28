@@ -1,12 +1,10 @@
 // what a visitor's browser reports back when a page breaks in it: a script that threw
-// (app/entry.client.tsx sends those) and anything the content security policy in app.mts
-// refused (the browser sends those itself, to the policy's report-uri). both are logged and
-// mailed through server/alerts.mts, the way a 500 is.
+// (app/entry.client.tsx sends those) and anything the content security policy in app.mts refused
+// (the browser sends those itself). both are logged and mailed, the way a 500 is.
 //
-// the two routes are ours and sit outside `authenticate`, since a page breaks for an anonymous
-// visitor as readily as for anybody. what they take in is anybody's to send, so every field is
-// checked for its type and cut to a length, and every address in it — the stack's included — is
-// stripped of its query, which can carry a token
+// outside `authenticate`, since a page breaks for an anonymous visitor as readily. so what comes in
+// is anybody's to send: every field is checked for its type and cut to a length, and every address
+// in it, the stack's included, is stripped of its query, which can carry a token
 
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -17,9 +15,8 @@ import log from './utils/log.mts';
 // 'hydration' is react redrawing a page whose server markup it could not take over
 const KINDS = ['error', 'rejection', 'render', 'hydration'];
 
-// a policy report about an extension's own script or a page it injected into is the
-// extension's business, and browsers report plenty of them. CSP level 3 reports any address
-// that is not http(s) as its bare scheme, so the colon is optional
+// an extension's own script, or a page it injected into, is the extension's business. CSP level 3
+// reports any address that is not http(s) as its bare scheme, so the colon is optional
 const EXTENSION = /^(?:chrome|moz|safari(?:-web)?|ms-browser)-extension(?::|$)|^webkit-masked-url:/;
 
 // an element name the browser saw in the page that no part of this app renders, as
@@ -30,24 +27,22 @@ const text = (value: unknown, max: number) => (
   typeof value === 'string' && value ? value.slice(0, max) : undefined
 );
 
-// every address in a piece of text, without what follows its path. a stack names the page an
-// inline script ran in, `/verify?token=…:1:200`, and a message may quote `location.href`. react's
-// own link is kept whole: in a production build the arguments in its query are all that tells
-// one error of a number from another
+// every address in a piece of text, without what follows its path: a stack names the page an inline
+// script ran in, `/verify?token=…:1:200`. react's own link is kept whole, since the arguments in
+// its query are all that tells one error of a number from another
 const scrub = (value?: string) => value?.replace(
   /(\w+:\/\/[^\s?#)'"]*)[?#][^\s)'"]*/g,
   (whole, address: string) => (address.startsWith('https://react.dev/errors/') ? whole : address),
 );
 
-// react's production errors, which are a number and a link and say nothing of where they happened
+// react's production errors: a number and a link, which say nothing of where they happened
 const REACT = /^\w*Error: Minified React error #\d+/;
 
 // the first place in a stack with a line and a column: where an error was thrown
 const FRAME = /\w+:\/\/[^\s()]+:\d+:\d+/;
 
-// one address, cut by hand rather than through URL: an extension's address has no origin and
-// would come back as `null/…`. `inline`, `eval` and the like are not addresses and come back as
-// they are
+// cut by hand rather than through URL: an extension's address has no origin and would come back as
+// `null/…`, and `inline`, `eval` and the like are not addresses at all
 const bare = (value: unknown) => text(value, 500)?.split(/[?#]/)[0].slice(0, 300);
 
 const pathOf = (value: unknown) => {
@@ -73,8 +68,8 @@ export const browserError = (body: unknown, userAgent?: string) => {
     return undefined;
   }
 
-  // `error` rather than `message`, which is the log line's own field and would be written over.
-  // the stack is kept short: each report is a log line, and the log is 30 MB in all
+  // `error` rather than `message`, which is the log line's own field and would be written over. the
+  // stack is kept short, since the log is 30 MB in all
   return {
     kind,
     error: scrub(text(message, 500))!,
@@ -109,10 +104,9 @@ export const policyViolation = (body: unknown, userAgent?: string) => {
   };
 };
 
-// one ceiling for the whole site rather than one per sender: a page sends five at most, and sixty
-// lines a minute take hours to turn over the log a 500's mail points into. what it costs is real
-// reports refused while somebody floods it, which a ceiling per address would not stop either —
-// it would only take working out an address that a proxy lets a client write
+// one ceiling for the whole site: sixty lines a minute take hours to turn over the log a 500's mail
+// points into. a flood costs real reports, but a ceiling per address would not stop that either,
+// and would take working out an address that a proxy lets a client write
 const limited = rateLimit({
   windowMs: 60_000,
   limit: 60,
@@ -142,12 +136,11 @@ reports.post('/api/client-error', limited, (req, res) => {
 
   log.warn('browser error', report);
 
-  // a password manager or a grammar checker puts elements of its own into a form, and a redrawn
-  // page is the price react pays for them rather than a bug of ours: written down, never mailed
+  // a password manager or a grammar checker puts elements of its own into a form, and react redraws
+  // the page. not a bug of ours: written down, never mailed
   if (!report.foreign.length) {
-    // a problem is its message and where it was thrown, so two bugs that share a message are two
-    // and one bug on every page is one. a react error is thrown inside react whatever went wrong,
-    // and without a stack there is no place: the page stands in for both
+    // a problem is its message and where it was thrown. a react error is thrown inside react
+    // whatever went wrong, and without a stack there is no place: the page stands in for both
     const where = REACT.test(report.error) ? undefined : report.stack?.match(FRAME)?.[0];
 
     mailBrowserReport({

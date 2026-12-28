@@ -12,7 +12,7 @@ import type { Section } from 'components/Contents';
 
 import styles from '../help.module.scss';
 
-// the same ids as the english page, in the same order: ModeHead links to them in either language
+// the same ids as the english page, in the same order: ModeHead links to them in every language
 export const sections: Section[] = [
   { id: 'top', label: 'Как это устроено' },
   { id: 'basics', label: 'Основы' },
@@ -27,10 +27,10 @@ export const sections: Section[] = [
   { id: 'contact', label: 'Ошибки и идеи' },
 ];
 
-// written rather than translated, for a reader on a russian layout: the russian course comes
-// first and the english one second, speed is in characters a minute (CHARS_PER_WORD times the
-// words the english page counts in), and the race says up front that it is english only. every
-// number is the one the code uses, exactly as on the english page — change both together
+// written rather than translated, for a reader on a russian layout: the russian course comes first
+// and the english one second, speed is in characters a minute (CHARS_PER_WORD times the words the
+// english page counts in), and the race says up front that it is english only. every number is the
+// one the code uses, exactly as on the english page: change them together
 const Russian = () => {
   const { t } = useTranslation();
 

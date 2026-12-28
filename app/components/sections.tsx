@@ -18,6 +18,5 @@ export const sections: Section[] = [
   { to: '/statistic', name: 'stats', Icon: ChartNoAxesColumn },
 ];
 
-// not one of them: the settings are chrome, which is what a gear says and a labelled tab
-// would not
+// not one of them: the settings are chrome, which a gear says and a labelled tab would not
 export const settings: Section = { to: '/settings', name: 'settings', Icon: Settings };

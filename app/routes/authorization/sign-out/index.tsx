@@ -2,19 +2,18 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
-import { useActions, useSelector } from 'store/react';
+import { useFetchActions, useSelector } from 'store/react';
 import Button from 'components/Button';
 import AuthPage, { AuthNav } from 'components/AuthPage';
 
-// what the header's menu sends along with the link, and the only thing that signs out on arrival.
-// reaching the url used to be the confirmation by itself, so a link anybody posted anywhere
-// signed out whoever followed it
+// what the header's menu sends along with the link, and the only thing that signs out on arrival:
+// otherwise a link anybody posted anywhere would sign out whoever followed it
 interface SignOutState {
   signOut: true;
 }
 
 const SignOut = () => {
-  const { logOut } = useActions();
+  const { logOut } = useFetchActions();
   const { t } = useTranslation();
 
   const signedIn = useSelector(({ user }) => Boolean(user.email));

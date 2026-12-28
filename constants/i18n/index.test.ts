@@ -5,14 +5,13 @@ import { DEFAULT_LOCALE, LOCALES } from 'utils/locale';
 import { i18nFor, resources } from '.';
 
 // what a translation can get wrong without anything else noticing: a string never translated,
-// which i18next quietly shows in english; a plural missing a form the language needs, so
-// "5 урок" rather than "5 уроков"; a {{value}} or a <tag> renamed, so the number or the link
-// silently drops out of the sentence; and a key left over after the english one went
+// which i18next quietly shows in english; a plural missing a form the language needs; a {{value}}
+// or a <tag> renamed, so the number or the link drops out of the sentence; and a key left over
+// after the english one went
 
-// the suffixes i18next reads off a key: a plural form, an ordinal one (1st, 2nd — `_ordinal_one`),
-// and a context, which is how a language with gender agrees an adjective with its noun
-// (`swift_female`). a context form is a language's own business — english has none to require —
-// so a locale may add one wherever english has the plain string, and is never asked for one
+// the suffixes i18next reads off a key: a plural form, an ordinal one (1st, 2nd: `_ordinal_one`),
+// and a context, which is how an adjective agrees with its noun (`swift_female`). english has no
+// context forms to require, so a locale may add one and is never asked for it
 const SUFFIX = /_(?:((?:ordinal_)?(?:zero|one|two|few|many|other))|(male|female|neuter))$/;
 
 const leaves = (node: object, prefix = ''): [string, string][] => Object.entries(node).flatMap(
@@ -47,14 +46,14 @@ describe.each(LOCALES.filter(locale => locale !== DEFAULT_LOCALE))('%s', locale 
   const ordinal = new Intl.PluralRules(locale, { type: 'ordinal' }).resolvedOptions()
     .pluralCategories.map(form => `ordinal_${form}`);
 
-  // a plural form may leave the number out ("One letter") only where it can stand for nothing
-  // but one. russian's `one` is 21 and 31 as well, so "одна буква" there would be wrong at 21
+  // a plural form may leave the number out ("One letter") only where it can stand for nothing but
+  // one: russian's `one` is 21 and 31 as well
   const rules = new Intl.PluralRules(locale);
   const oneIsOnlyOne = [...Array(1000).keys()].every(n => n === 1 || rules.select(n) !== 'one');
   const mayDrop = (value: string, form: string) => value === 'count' && form === 'one' && oneIsOnlyOne;
 
-  // what a key has to have in this language: its plain string, or every plural form the language
-  // names — cardinal or ordinal, whichever the english is
+  // its plain string, or every plural form the language names, cardinal or ordinal,
+  // whichever the english is
   const formsFor = (english: Map<string, string>) => {
     if (english.has('')) {
       return [''];

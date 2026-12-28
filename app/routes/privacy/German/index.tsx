@@ -19,9 +19,9 @@ export const sections: Section[] = [
   { id: 'terms', label: 'Nutzung der Seite' },
 ];
 
-// the english page in german, claim for claim — see the comment there for the rule that every
-// sentence is checkable against the schema. the gdpr's own german words are used where it has
-// them: DSGVO, Verantwortlicher, Aufsichtsbehörde
+// the english page in german, claim for claim, see the comment there for the rule that every
+// sentence is checkable against the schema. the gdpr's own german words are used where it has them:
+// DSGVO, Verantwortlicher, Aufsichtsbehörde
 const German = ({ controller, analytics, changed }: PrivacyProps) => (
   <section className={`prose ${styles.page}`}>
     <h1 id="top">Was diese App über dich weiß</h1>

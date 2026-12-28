@@ -1,10 +1,9 @@
-// the learn mode's words with a mark inside them, which learnWords.json leaves out because it is
-// letters only. the apostrophe and the hyphen live inside a word rather than after it, so they
-// cannot be added to a word the way a full stop or a capital is — these are where those two are
-// practised, and they turn up only once the level has opened every unit they are spelled with.
+// the words with a mark inside them, which learnWords.json leaves out because it is letters only.
+// an apostrophe or a hyphen cannot be put on a word the way a full stop or a capital is, so this is
+// where those two are practised.
 //
-// common contractions, and compounds people actually hyphenate. `I` is a capital, so the four
-// that carry it wait for capitals as well
+// common contractions, and compounds people actually hyphenate. `I` is a capital, so the four that
+// carry it wait for capitals as well
 export default [
   'don\'t', 'can\'t', 'won\'t', 'isn\'t', 'aren\'t', 'wasn\'t', 'weren\'t', 'hasn\'t',
   'haven\'t', 'hadn\'t', 'doesn\'t', 'didn\'t', 'couldn\'t', 'wouldn\'t', 'shouldn\'t',

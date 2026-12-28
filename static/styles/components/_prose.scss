@@ -1,18 +1,14 @@
-// a page that is read rather than typed at: /help and /privacy, and /guide borrows the lead. it
-// was written inside `.help` while there was only one, and the second is what made it a rule
-// rather than that page's own taste.
-//
-// nothing here is a new idea: the heading sizes are the type scale's and the air is the space
-// scale's. what the class carries is the measure of a paragraph, not the shape of a page —
-// anything specific to one of the two stays in its own module
+// a page that is read rather than typed at: /help and /privacy, and /guide borrows the lead. the
+// class carries the measure of a paragraph, not the shape of a page: anything specific to one of
+// them stays in its own module
 .prose {
   h1 {
     margin-bottom: var(--tt-space-4);
     font-size: var(--tt-text-xl);
     font-weight: normal;
   }
-  // a rule above each section rather than more air: both pages are a list of answers, and the
-  // hairline is what lets somebody scrolling for one of them see where it starts
+  // both pages are a list of answers, and the hairline is what lets somebody scrolling for one of
+  // them see where it starts
   h2 {
     margin-top: var(--tt-space-6);
     margin-bottom: var(--tt-space-3);
@@ -21,7 +17,7 @@
     font-size: var(--tt-text-lg);
     font-weight: normal;
     // every mode's heading links to an id on /help, and a target flush against the top of the
-    // window reads as the top of the page rather than as a place you were taken to
+    // window reads as the top of the page
     scroll-margin-top: var(--tt-space-4);
   }
   p {
@@ -39,42 +35,39 @@
   li + li {
     margin-top: var(--tt-space-3);
   }
-  // 600 rather than the browser's bold: the interface is Inter at 400 and 500 everywhere else,
-  // and 700 in the middle of a paragraph shouts
+  // 600 rather than the browser's bold: the interface is Inter at 400 and 500 everywhere else, and
+  // 700 in the middle of a paragraph shouts
   b, strong {
     font-weight: 600;
     color: var(--tt-ink);
   }
 }
 
-// the opening line. one step up the scale is enough to say "start here" — a page that greets
-// you at 30px is a landing page, and this is somebody answering a question
+// one step up the scale is enough to say "start here": a page that greets you at 30px is a landing
+// page, and this is somebody answering a question
 .prose-lead {
   font-size: var(--tt-text-lg);
   line-height: 1.55;
 }
 
-// the frame both of these pages are laid out in: the prose takes whatever width the layout
-// gives it, and `components/Contents` rides down the right of it. it is here rather than in
-// either route's module because the two have to agree — the rail's floor is what keeps a
-// narrow window squeezing the prose instead of losing the contents, and one page's copy of
-// that number would drift.
+// the frame both of these pages are laid out in: the prose takes whatever width the layout gives
+// it, and `components/Contents` rides down the right of it. here rather than in either route's
+// module, because the two have to agree.
 //
-// on a computer the layout is 770px at its narrowest, which the two columns still fit in. a phone
-// has no such floor and these pages are read on one (see _keyboardless.scss), so a window too
-// narrow for both is the prose alone: a rail of contents at the end of a long page is no use,
-// and at the top of it, a screenful to scroll past before the first answer
+// on a computer the layout is 770px at its narrowest, which both columns fit in. a phone has no
+// such floor, so a window too narrow for both is the prose alone: at the end of a long page a rail
+// of contents is no use, and at the top it is a screenful to scroll past
 .prose-page {
   display: grid;
   grid-template-columns: 1fr minmax(9rem, 13rem);
   gap: var(--tt-space-6);
-  // the rail is only as tall as its own links, which is what it needs to be to stick. a
-  // stretched grid item is as tall as the prose beside it and so has nowhere to move to
+  // to stick, the rail has to be as tall as its own links: a stretched grid item is as tall as the
+  // prose beside it and has nowhere to move to
   align-items: start;
 }
 
-// the reader's place in the page follows them down it. the offset is the air a heading would
-// have had above it anyway, so the rail lines up with the prose rather than with the window
+// the offset is the air a heading has above it anyway, so the rail lines up with the prose
+// rather than with the window
 .prose-rail {
   position: sticky;
   top: var(--tt-space-5);

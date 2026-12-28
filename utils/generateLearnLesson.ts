@@ -8,52 +8,47 @@ import type { LetterMastery } from 'constants/learn';
 import type { LessonKind } from 'constants/lessonKinds';
 import type { Key, LanguageName } from 'constants/languages/types';
 
-// the learn mode's lessons, one generator per kind in constants/lessonKinds.ts. a lesson of words
-// is real words, filtered to what the visitor has unlocked; one of combinations is the joins
-// between letters the language actually leans on; and one of prose is whole sentences, once enough
-// is open to spell them.
+// the learn mode's lessons, one generator per kind in constants/lessonKinds.ts. words are real
+// words, combinations are the joins between letters the language leans on, and prose is whole
+// sentences.
 //
 // what makes them adaptive is the focus letters, the ones still under the threshold: each gets as
 // much of a lesson as all the learnt ones together, so one gets half and two a third each. a fixed
-// share, because drawing q's seventeen words five times as often as the rest still left about
-// three of them a lesson. and an even one, whatever holds each score down: the lowest had it all
-// once, and a j typed clean but short of its hundred touches turned up once a lesson beside an x
-// that was missed and got twenty-six.
+// share, because weighting q's seventeen words would still leave about three of them a lesson. and
+// an even one, whatever holds each score down: given to the lowest alone, a j typed clean but short
+// of its hundred touches would turn up once a lesson beside an x that is being missed.
 //
-// nothing here decides what is unlocked or what a score means. that is constants/learn.ts, and
-// it is shared with the server so the two cannot disagree.
+// nothing here decides what is unlocked or what a score means: that is constants/learn.ts
 
 interface LessonOptions {
   kind?: LessonKind;
   language: LanguageName;
-  // the layout being typed on, which is what says which letters share a finger
+  // the layout being typed on, which says which letters share a finger
   keys: Key[];
   // what the level has unlocked. no lesson may contain anything else
   letters: string[];
   mastery: LetterMastery[];
   // the letters that have just opened. a combinations lesson is then built around them alone
   opened?: string[];
-  // what the lesson before this one was, so that its texts do not come round twice running
+  // the lesson before this one, so that its texts do not come round twice running
   previous?: string;
   maxChars?: number;
 }
 
 type Generator = (options: Required<Omit<LessonOptions, 'kind'>>) => string;
 
-// a lesson is measured in lines of the typing line, and a line is taken to hold 63 characters:
-// what it holds in the mono face at a desktop window. a fixed number rather than one measured off
-// the page, so a lesson is the same size at every width — at another one, or in a narrower face,
-// two lines of this are anything from one and a half to two and a half.
+// what a line holds in the mono face at a desktop window. a fixed number rather than one measured
+// off the page, so a lesson is the same size at every width: elsewhere two lines of this are
+// anything from one and a half to two and a half.
 //
 // an early level has fewer words than that many characters, so the pool below refills and words
-// repeat — which is the drilling, not a flaw in it
+// repeat, which is the drilling
 export const LINE_CHARS = 63;
 
 // how many lines a lesson fills: two at first, one more for each third of the alphabet, and five
-// once the marks open — about two minutes at the pace a visitor has by then. a lesson that stayed
-// two lines got shorter as the typing got faster, which is the wrong way round: practice runs
-// should lengthen from about half a minute to two or three, or the stamina a real page asks for is
-// never built (L. J. West, Implications of Research for Teaching Typewriting, 1974)
+// once the marks open, about two minutes at the pace a visitor has by then. at a fixed two, lessons
+// would get shorter as the typing got faster, and the stamina a real page asks for is built by runs
+// that lengthen (L. J. West, Implications of Research for Teaching Typewriting, 1974)
 export const FIRST_LINES = 2;
 export const LAST_LINES = 5;
 
@@ -64,38 +59,33 @@ export const linesFor = (level: number, language: LanguageName): number => Math.
   ),
 );
 
-// what the first lessons hold, and what every lesson's score is reckoned over — see
-// `lessonMetrics` in store/slices/modes/learn.ts. 126 is inside the practice catalogue's 100–200
+// what the first lessons hold, and what every lesson's score is reckoned over: see `lessonMetrics`
+// in store/slices/modes/learn.ts
 export const FIRST_CHARS = LINE_CHARS * FIRST_LINES;
 
 // how many times running a combination is typed. once is a fragment of a word; the drill is the
 // same join made again before the fingers have forgotten it.
 //
-// short runs that come back beat one long one: of one, three and six shots running from a spot,
-// three and then round again taught basketball players most (Landin & Hebert, 1997), and typists
-// learn more from lines that vary than from a line repeated (West, 1974). nobody has compared
-// three with four, or tried either on key pairs. it is four because three felt too few here, when
-// a join was typed three times and did not come back; it was ten after that
+// short runs that come back beat one long one: three shots from a spot and then round again taught
+// basketball players more than one or six (Landin & Hebert, 1997), and typists learn more from
+// lines that vary than from a line repeated (West, 1974). nobody has compared three with four, or
+// tried either on key pairs: three felt too few here
 export const COMBINATION_REPEATS = 4;
 
-// how many runs of every join a lesson has room for at the least, which is what decides how many
-// joins it takes: two runs of four is about the practice one run of ten was, over more joins
+// how many runs of every join a lesson has room for at the least, which
+// decides how many joins it takes
 export const COMBINATION_ROUNDS = 2;
 
 // the most joins a letter brings with it, to the lesson after it opens and to one it is the focus
-// of. a few is all there is — d turns up in five of the frequency list's hundred — and a lesson of
-// two lines has room for the four or five commonest
+// of. a few is all there is: d turns up in five of the frequency list's hundred
 const OPENING_JOINS = 6;
 
 // how often a word is dressed in a mark that sits on a word rather than inside it, while nothing
-// pulls on that mark: a capital to start a sentence and the odd one besides, a full stop or a comma
-// every eight to ten words, a question much less often. a focus mark goes on as
-// many words as a focus letter would be in. the apostrophe and the hyphen are not here: they live
-// inside words, and are drawn with them (learnMarkedWords.ts).
+// pulls on that mark. a focus mark goes on as many words as a focus letter would be in. the
+// apostrophe and the hyphen live inside words, and are drawn with them (learnMarkedWords.ts).
 //
-// russian sets a comma before nearly every clause, so it gets twice the commas for the same full
-// stops — in the practice catalogue's passages, one comma in eight words against one full stop in
-// sixteen, where english sets about as many of each
+// russian sets a comma before nearly every clause: in the practice catalogue, one in eight words
+// against one full stop in sixteen, where english sets about as many of each
 const DRESSING: Record<LanguageName, Record<string, number>> = {
   english: {
     [CAPITALS]: 0.08, '.': 0.12, ',': 0.1, '?': 0.04,
@@ -106,16 +96,15 @@ const DRESSING: Record<LanguageName, Record<string, number>> = {
   // german sets more commas than full stops too: 1.2 for every one over ten articles of the german
   // wikipedia, 3.3 in Kafka's Die Verwandlung. half as many again is between the two.
   //
-  // no rate for capitals: inside a german sentence a capital says the word is a noun, so one put
-  // on any other word would drill a misspelling. a capital starts a sentence and nothing more, and
-  // the nouns, which bring their own, take the focus's half of the words as a letter's words would
+  // no rate for capitals: inside a german sentence a capital says the word is a noun, so one put on
+  // any other word would drill a misspelling. the nouns bring their own, and take the focus's half
+  // of the words as a letter's words would
   german: {
     '.': 0.1, ',': 0.15, '?': 0.04,
   },
 };
 
-// the units a piece exercises — see `unitsOf`. kept, since every lesson asks it of the whole word
-// list again, and the pieces are the words and joins the language ships, which do not change
+// kept, since every lesson asks it of the whole word list again
 const unitsCache = new Map<string, Set<string>>();
 
 const unitsIn = (piece: string) => {
@@ -136,14 +125,14 @@ const linesIn = (maxChars: number) => {
   return { lineChars, lines: Math.ceil(maxChars / lineChars) };
 };
 
-// where the text has got to on the page: which line, and how much of it is taken
+// which line the text has got to, and how much of it is taken
 interface Layout {
   line: number;
   used: number;
 }
 
-// the layout after `piece`, wrapped the way the typing line wraps it — at a space, with the space
-// kept at the end of the line it closes — or null if it would spill past the last line
+// wrapped the way the typing line wraps, at a space, with the space kept at the end of the line it
+// closes. null if the piece would spill past the last line
 const place = (layout: Layout, piece: string, lineChars: number, lines: number): Layout | null => {
   let { line, used } = layout;
 
@@ -166,26 +155,21 @@ const place = (layout: Layout, piece: string, lineChars: number, lines: number):
 };
 
 // pieces drawn at random until no more fit on the lines. a piece is not drawn twice while anything
-// else in its pool is left, which is what keeps a level with fifteen words in it from reading as
-// the same three over and over. an early level runs the pool dry inside one lesson and starts it
-// over, so the repeats are spread rather than clumped.
+// else in its pool is left, or a level with fifteen words in it would read as the same three over
+// and over. an early level runs the pool dry inside one lesson and starts it over.
 //
-// a piece that no longer fits is set aside rather than ending the lesson, so a shorter one can
-// take the room left on the last line: the room only ever shrinks, so it will not fit later
-// either. a piece is never cut — a lesson cut mid-word asks for something that is not a word.
-//
-// nor does a piece follow itself, unless it is the only one there is: a pool started over could
-// open on the one it had just ended on, and the last line could have room for nothing else.
+// a piece that no longer fits is set aside, so that a shorter one can take the room left on the
+// last line. a piece is never cut: a lesson cut mid-word asks for something that is not a word. nor
+// does a piece follow itself, unless it is the only one there is.
 //
 // each `focus` letter's pieces are a pool, the ones that carry none are another, and a draw is as
 // likely from any of them. each starts over on its own when drawn dry, so a rare letter's few words
-// come round again inside one lesson while the rest are still unread — the repeats there are the
-// practice.
+// come round again inside one lesson while the rest are still unread.
 //
-// `decorate` dresses a piece before it is placed, knowing the one placed before it — which is how
-// a capital knows a sentence has just ended. it answers with the forms the piece may take, most
-// dressed first, and the first that fits is placed: a word with no room for its full stop still
-// has room without it. the last form is the barest, so it is the one that decides "too long"
+// `decorate` dresses a piece before it is placed, knowing the one placed before it, which is how a
+// capital knows a sentence has just ended. it answers with the forms the piece may take, most
+// dressed first, and the first that fits is placed. the last form is the barest, so it is the one
+// that decides "too long".
 //
 // `once` is for pieces that are read rather than drilled: a lesson that ran out of them ends short
 // instead of starting over
@@ -231,7 +215,7 @@ const fill = (
 
     const isReady = (index: number) => unused.has(index) && mayFollow(index);
 
-    // the last piece starts over with the rest: it may not come next, but it is in the next round
+    // the last piece may not come next, but it is in the next round
     if (!stratum.some(isReady)) {
       stratum.forEach(index => unused.add(index));
     }
@@ -251,10 +235,9 @@ const fill = (
       }
     }
 
-    // a word with no room says the same of every word at least as long, since the room only
-    // shrinks — so they go aside together. one at a time, each retry walked the whole list again,
-    // and a late level of russian's fifteen hundred words took sixty milliseconds a lesson. a
-    // piece of several words wraps between them, so length alone says nothing about it
+    // a word with no room says the same of every word at least as long, so they go aside together:
+    // one at a time, each retry would walk the whole list again, sixty milliseconds a lesson late
+    // in russian. a piece of several words wraps between them, so its length alone says nothing
     if (piece === undefined || !next) {
       const barest = pool[index];
 
@@ -299,9 +282,8 @@ const spelledWith = (letters: string[], pieces: string[]) => {
   return pieces.filter(piece => [...unitsIn(piece)].every(unit => allowed.has(unit)));
 };
 
-// the words this language ships for the mode, kept whole per language so the filter below is
-// the only pass that runs per lesson. the marked ones go through the same filter, so a contraction
-// turns up once the apostrophe is open and not before
+// once per language, so that the filter below is the only pass that runs per lesson. the marked
+// ones go through it too, so a contraction turns up once the apostrophe is open
 const wordsFor = _.memoize((language: LanguageName) => {
   const corpus = corpusOf(language);
 
@@ -312,10 +294,9 @@ export const wordsForLetters = (language: LanguageName, letters: string[]): stri
   spelledWith(letters, wordsFor(language))
 );
 
-// the pairs one finger has to make twice running — ed, un, ce on qwerty — most common first.
-// worked out from the layout rather than written down, so a layout fingered differently gets its
-// own; and only the pairs real words contain, since fv is a finger's move too and nobody will
-// ever type it. once per layout: the words do not change under it
+// the pairs one finger has to make twice running, most common first: ed, un, ce on qwerty. worked
+// out from the layout, so one fingered differently gets its own, and only the pairs real words
+// contain: fv is a finger's move too, and nobody will ever type it
 const sameFingerCache = new WeakMap<Key[], string[]>();
 
 const sameFingerJoins = (keys: Key[], words: string[]): string[] => {
@@ -341,8 +322,7 @@ const sameFingerJoins = (keys: Key[], words: string[]): string[] => {
   return joins;
 };
 
-// every two- and three-letter run in the word list, each once, most common first. once per list:
-// the words do not change, and every combinations lesson with a focus asks for its joins again
+// every two- and three-letter run in the word list, each once, most common first
 const runsCache = new WeakMap<string[], string[]>();
 
 const runsIn = (words: string[]): string[] => {
@@ -360,9 +340,8 @@ const runsIn = (words: string[]): string[] => {
   return runs;
 };
 
-// two- and three-letter runs out of the word list that carry one of `letters` and nothing still
-// locked, most common first. what the lesson after a letter opens falls back on when the
-// frequency list has little for it: x is in none of its hundred
+// the runs that carry one of `letters` and nothing still locked. what the lesson after a letter
+// opens falls back on when the frequency list has little for it: x is in none of its hundred
 const joinsInWords = (words: string[], allowed: Set<string>, letters: string[]): string[] => (
   runsIn(words).filter(run => {
     const units = unitsIn(run);
@@ -371,13 +350,11 @@ const joinsInWords = (words: string[], allowed: Set<string>, letters: string[]):
   })
 );
 
-// how many joins of each size a language without a counted list falls back on — the fifty and
-// fifty english's list holds
+// the fifty and fifty english's list holds
 const JOINS_PER_SIZE = 50;
 
-// the joins a language leans on hardest. english's are counted over running text; a language with
-// no such count falls back on the letter runs its word list carries most often. that counts across
-// words rather than through text, so a rare word weighs as much as a common one — the weaker
+// english's are counted over running text; a language with no such count takes the runs its
+// word list carries most often. there a rare word weighs as much as a common one: the weaker
 // measure, and the one to hand
 const commonJoins = (language: LanguageName, words: string[]): string[] => {
   const counted = _.find(languages, { name: language })?.learnCombinations;
@@ -391,9 +368,8 @@ const commonJoins = (language: LanguageName, words: string[]): string[] => {
   return [2, 3].flatMap(size => runs.filter(run => run.length === size).slice(0, JOINS_PER_SIZE));
 };
 
-// what a combinations lesson is drawn from: the language's commonest joins and the layout's
-// one-finger pairs, cut to what the level has unlocked. with letters just opened, only the joins
-// that carry them — the common ones first, then the word list's
+// the language's commonest joins and the layout's one-finger pairs, cut to what the level has
+// unlocked. with letters just opened, only the joins that carry them, the common ones first
 export const combinationsForLetters = (
   language: LanguageName,
   keys: Key[],
@@ -418,10 +394,9 @@ export const combinationsForLetters = (
   ]).slice(0, OPENING_JOINS);
 };
 
-// puts the open marks of DRESSING on a word as it is placed: a capital at the start of a sentence —
-// the lesson's first word, or the one after a full stop or a question mark — and, where the
-// language has a rate for it, now and then anywhere else; and after the word a full stop, a
-// question mark or a comma, at most one
+// puts the open marks of DRESSING on a word as it is placed: a capital at the start of a sentence
+// and, where the language has a rate for it, now and then anywhere else; and after the word at most
+// one of a full stop, a question mark and a comma
 const dresser = (
   rates: Record<string, number>,
   letters: string[],
@@ -436,7 +411,7 @@ const dresser = (
   };
 
   // a language with no rate for capitals puts one at a sentence's start and nowhere else, even
-  // while Shift is the focus — see german's
+  // while Shift is the focus
   const capitals = CAPITALS in rates ? rateOf(CAPITALS) : 0;
 
   // the end marks are one draw, so their rates may not add up past 1. they come nearest with two
@@ -483,7 +458,7 @@ const wordsLesson: Generator = ({
 
 const runOf = (join: string) => _.times(COMBINATION_REPEATS, () => join).join(' ');
 
-// the joins one lesson goes over, taken from each list in turn by `pick` — and only as many as the
+// the joins one lesson goes over, taken from each list in turn by `pick`, and only as many as the
 // lines hold COMBINATION_ROUNDS runs of. one too long for the room left gives way to a shorter one
 const pickJoins = (
   lists: string[][],
@@ -516,11 +491,11 @@ const pickJoins = (
   }
 };
 
-// the joins a run each, round after round and every round in a new order, until the lines are full.
-// in rounds rather than drawn one by one, which gave one join six runs and another a single one.
+// a run of each join, round after round and every round in a new order, until the lines are full.
+// drawn one by one, one join would get six runs and another a single one.
 //
-// a join does not follow itself, or its two runs would be one long one. and the end of the last
-// line, where no run fits whole, takes a shorter one of whichever join fills it best
+// a join does not follow itself, or its two runs would be one long one. the end of the last line,
+// where no run fits whole, takes a shorter one of whichever join fills it best
 const inRounds = (joins: string[], maxChars: number): string => {
   const { lineChars, lines } = linesIn(maxChars);
   const typed: string[] = [];
@@ -567,16 +542,15 @@ const inRounds = (joins: string[], maxChars: number): string => {
   return typed.join(' ');
 };
 
-// each join typed COMBINATION_REPEATS times running — `ed ed ed ed de de de de` — and then again
+// each join typed COMBINATION_REPEATS times running, `ed ed ed ed de de de de`, and then again
 // later on. each focus letter's joins and the rest take turns, so the shares are those of a lesson
-// of words: the frequency list has nothing for x or q, so their joins are taken from the words as
-// well. a lesson for letters just opened is made of their joins alone, the commonest of them,
-// shared out between the letters if there are two.
+// of words: the frequency list has nothing for x or q, so its joins are taken from the words as
+// well. a lesson for letters just opened is made of their joins alone, shared out between the
+// letters if there are two.
 //
-// a full stop, a comma or a question mark is in no join, nor is a capital until the words that are
+// a full stop, a comma or a question mark is in no join, nor is a capital until the words
 // spelled with one are open. beside a focus letter that has joins, one of those waits for the next
-// lesson of words. with nothing else in focus the lesson comes back empty and is dealt as words,
-// rather than as joins that drill nothing the visitor is short of
+// lesson of words. with nothing else in focus the lesson comes back empty and is dealt as words
 const combinationsLesson: Generator = ({
   language, keys, letters, mastery, opened, maxChars,
 }) => {
@@ -604,9 +578,9 @@ const combinationsLesson: Generator = ({
   return inRounds(pickJoins(lists, list => _.sample(list)!, maxChars), maxChars);
 };
 
-// a few passages of the language's prose, drawn by the focus letters in them the way words are. a
-// mark turns up in a passage as often as it does in print, so this drills it less than words do —
-// and is the nearest a lesson comes to what the typing is for
+// a few passages, drawn by the focus letters in them the way words are. a mark turns up in one as
+// often as it does in print, so this drills it less than words do, and is the nearest a lesson
+// comes to what the typing is for
 const proseLesson: Generator = ({
   language, letters, mastery, previous, maxChars,
 }) => {
@@ -620,14 +594,14 @@ const proseLesson: Generator = ({
   return fill(pool, maxChars, { once: true, focus: weakOf(letters, mastery) });
 };
 
-// one text out of the language's own, whole: each is written to carry everything the course
-// teaches, which no draw of words can promise
+// whole: each text is written to carry everything the course teaches, which no
+// draw of words can promise
 const examLesson: Generator = ({ language, previous }) => (
   _.sample(_.without(corpusOf(language)?.learnExams, previous)) ?? ''
 );
 
-// typed over every kind, so a kind added to constants/lessonKinds.ts without a generator here is
-// a compile error rather than a lesson that comes back empty
+// typed over every kind, so a kind added to constants/lessonKinds.ts without a
+// generator here is a compile error
 const GENERATORS: Record<LessonKind, Generator> = {
   words: wordsLesson,
   combinations: combinationsLesson,

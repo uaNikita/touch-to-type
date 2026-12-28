@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { useActions, useSelector } from 'store/react';
+import { useSelector, useUserActions } from 'store/react';
 import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
 import { useFigures } from 'components/Metrics/hints';
@@ -13,11 +13,9 @@ import Palettes from './Palettes';
 import styles from './appearance.module.scss';
 
 // what the whole page looks like: which theme is on, what each of the two is painted in, and the
-// unit a speed is read out in, which every page with a figure on it follows. the
-// theme is the header's switch again, written out in words — it belongs here as much as there,
-// since a palette means nothing without knowing when it shows. there is no preview under the
-// group as the other two tabs have, because the page itself is one, and each swatch is drawn in
-// the palette it offers
+// unit a speed is read out in. the theme is the header's switch again, written out in words, since
+// a palette means nothing without knowing when it shows. no preview under the group as the other
+// two tabs have: the page itself is one, and each swatch is drawn in the palette it offers
 const AppearanceOptions = () => {
   const { t } = useTranslation();
 
@@ -27,7 +25,7 @@ const AppearanceOptions = () => {
     darkPalette: user.darkPalette,
   }));
 
-  const { processSetUserSettings } = useActions();
+  const { processSetUserSettings } = useUserActions();
 
   // the unit in force rather than the stored value, which until somebody presses one of the two
   // is neither of them

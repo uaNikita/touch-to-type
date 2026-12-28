@@ -1,8 +1,8 @@
 // the three modes drawn as what they are: a progression from letters to sentences, and then the
-// same sentences with other people in the room. hairlines and type, no picture — see index.tsx.
+// same sentences with other people in the room.
 //
-// it is one grid: a column per mode with the chevron in a column of its own, and a bracket under
-// the last two, which is the connector for a pair that is not a next step
+// one grid: a column per mode with the chevron in a column of its own, and a bracket under the last
+// two, which is the connector for a pair that is not a next step
 .map {
   display: grid;
   grid-template-columns: 1fr auto 1fr 1fr;
@@ -11,9 +11,8 @@
   margin: var(--tt-space-4) 0;
 }
 
-// name over tagline, which is ModeHead's shape and the mode headings' on this page — somebody
-// arriving from a mode should recognise it. the whole cell is the link, so the tagline is part
-// of what you press rather than text beside it
+// name over tagline, as ModeHead and the mode headings on this page have it: somebody arriving from
+// a mode should recognise it. the whole cell is the link, so the tagline is part of what you press
 .mode {
   color: var(--tt-ink);
   text-decoration: none;
@@ -34,25 +33,24 @@
   color: var(--tt-chrome);
 }
 
-// a caption in a narrow column breaks after its comma before anywhere else: «один текст на всех,
-// наперегонки» broke after «на». each phrase is a box of its own, which still wraps inside, into
+// a caption in a narrow column would break anywhere before it broke after its comma: «один текст на
+// всех, наперегонки» after «на». so each phrase is a box of its own, which still wraps inside, into
 // even lines, when the column is narrower than the phrase
 .phrase {
   display: inline-block;
   text-wrap: balance;
 }
 
-// between Learn and Practice and nowhere else: one of those builds on the other, where Practice
-// and Race are the same work with company — which is what the bracket below says instead. the
-// nudge is what puts it on the name's line rather than on the top of the cell
+// between Learn and Practice and nowhere else: one of those builds on the other, where Practice and
+// Race are the same work with company, which is what the bracket below says. the nudge puts it on
+// the name's line rather than on the top of the cell
 .arrow {
   margin-top: 0.3em;
   color: var(--tt-chrome);
 }
 
-// the bracket under the last two columns, ticks pointing up at the pair it ties. a hairline at
-// the weight every other rule on this page is drawn at: gold is spoken for by the caret, and a
-// diagram is not the place to spend it
+// the bracket under the last two columns, ticks pointing up at the pair it ties. a hairline like
+// every other rule on this page, since gold is spoken for by the caret
 .shared {
   grid-column: 3 / 5;
   font-size: var(--tt-text-sm);

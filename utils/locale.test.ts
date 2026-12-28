@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import { barePath, localeOf, localePath } from './locale';
 
-// a link is put in a locale in the browser and a redirect on the server, out of the same three
-// functions — and a path that lost its prefix on either side is a visitor dropped into english
+// a link is put in a locale in the browser and a redirect on the server, by the same functions, and
+// a path that lost its prefix on either side is a visitor dropped into english
 describe('locale paths', () => {
   it('reads the locale off the first segment and nothing else', () => {
     expect(localeOf('/')).toBe('en');

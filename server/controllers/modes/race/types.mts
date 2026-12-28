@@ -1,5 +1,4 @@
-// the race mode's own vocabulary. types only, so the file emits nothing and the
-// cycle it closes with Race never exists at runtime
+// types only, so the cycle this closes with Race never exists at runtime
 
 import type { Socket } from 'socket.io';
 
@@ -8,16 +7,12 @@ import type { Adjective } from '../../../../constants/race.ts';
 import type { RaceResult } from '../../../queries/race.mts';
 import type Race from './Race.mts';
 
-// the handshake parser hangs the participant id and what kind of visitor it belongs
-// to straight off the socket, and everything downstream reads them from there
+// the handshake hangs both straight off the socket, and everything downstream reads them from there
 export interface RaceSocket extends Socket {
   participant: string;
   type: 'user' | 'anonymous';
 }
 
-// and what a racer can be, which is what the handshake decided. it had a third value, 'bot',
-// for a racer with no handshake at all — the pacemakers that filled an empty lobby, and what
-// kept them out of `race_results` without a check of their own. a lobby counts itself down now
 type ParticipantType = RaceSocket['type'];
 
 // 'endend' is a typo, and load-bearing: it is the value every client compares against
@@ -29,29 +24,21 @@ export interface RaceOptions {
   type: string;
   language: LanguageName;
   text: string;
-  // which catalogue row the text came from, so a finished race can be saved as a session the
-  // way a practice run is. the race takes its text from `texts` rather than a corpus of its
-  // own, which is what makes a race and a practice run comparable pieces of work
+  // which catalogue row the text came from, so a finished race can be saved as a session the way a
+  // practice run is
   textId: number;
-  // how the store is told to forget a finished race. a callback rather than an import, so
-  // `Race` knows nothing about where races are kept — see store.mts
+  // how the store is told to forget a finished race, so that `Race` does not know where races are
+  // kept
   onEnd?: (race: Race) => void;
-  // and what the race came to, handed over at the flag on the same terms and for one more
-  // reason: a query import here would put a connection pool in the module graph of every test
-  // that constructs a race
+  // what the race came to, handed over at the flag. see `Race.results` for why it is no import
   onResults?: (results: RaceResult[]) => void;
 }
 
 export interface RacerOptions {
   participant: string;
-  // what kind of thing the participant id belongs to. it is not called `type`, though the socket
-  // it comes from calls it that: `Racer` has a `type()` method, and an option of that name is
-  // silently dropped by the `_.defaults` the constructor is — which is fine for an option nobody
-  // reads and a bug the moment one does. a saved result depends on this being right: only a
-  // 'user' gets a row
+  // only a 'user' gets a saved result. the socket calls it `type`, which on a `Racer` is the method
+  // that types
   participantType: ParticipantType;
-  // every racer is somebody. it was optional while a pacemaker was a `Racer` with nothing
-  // behind it, which is the one thing that could be constructed without one
   socket: RaceSocket;
   text: string;
   race: Race;
@@ -61,32 +48,25 @@ export interface RacerOptions {
 
 // one row of the leaderboard the client draws
 export interface RacerView {
-  // opaque, and scoped to this race. never the account id or the anonymous cookie token: this
-  // goes out to every other racer in the room
+  // opaque, and scoped to this race. never the account id or the anonymous cookie token: this goes
+  // out to every other racer in the room
   id: string;
-  // the first word of their name. the server sends it as an id and each reader puts the name
-  // together in their own language — see useRacerName
+  // the first word of their name, as an id: each reader puts the name together in their own
+  // language, see useRacerName
   adjective: Adjective;
-  // which of the forty drawings is theirs, and the second word of their name — so the picture
-  // and the name cannot say different animals. it was one of thirty transport icons,
-  // handed out at random and unrelated to anything about the racer
+  // which drawing is theirs, and the second word of their name, so the picture and the name cannot
+  // say different animals
   animal: string;
-  // milliseconds from the starting gun, and there only once they crossed the line — which is
-  // also the only thing that tells a finisher from a racer still going. it used to be `start`
-  // and `end`, two epoch timestamps: `start` was when the racer joined the *lobby*, so anybody
-  // who sat waiting for the countdown appeared to have taken that long over the text
+  // milliseconds from the starting gun, and there only once they crossed the line, which is also
+  // the only thing that tells a finisher from a racer still going
   time?: number;
   progress: number;
-  // how many keystrokes they got wrong, as the client counted them. the server sees only the
-  // characters that were right — a typo never leaves the browser as text — so this number is
-  // reported rather than observed. that is what it is for: a figure on a lane, beside the speed
-  // it explains. nothing is decided by it, and a session is still written by the client that
-  // counted the keystrokes
+  // how many keystrokes they got wrong, as the client counted them: a typo never leaves the browser
+  // as text, so this is reported rather than observed. nothing is decided by it
   errors: number;
-  // the socket went away mid-race. they keep their lane and their progress, since that is a
-  // fact about the race, but nobody waits for them for long — and one who comes back takes the
-  // lane up again. before the gun there is no such thing: a racer who leaves a lobby is removed
-  // from it, lane and all
+  // the socket went away mid-race: they keep their lane and their progress, but nobody waits for
+  // them for long, and one who comes back takes the lane up again. a racer who leaves a lobby is
+  // removed from it instead
   dropped?: boolean;
 }
 
@@ -101,17 +81,14 @@ export interface RacerData extends MovePayload {
   status: RaceStatus;
   typed: string;
   rest: string;
-  // which catalogue row the text came from, so the client can file the run as a typing session
-  // the way a practice run is. it goes down here rather than on a `move` because it is a fact
-  // about the race and cannot change, and it goes down at all because the session has to be
-  // written from the client: the server only ever saw the characters that were right
+  // here so that the client can file the run as a typing session: only it saw the typos, so only it
+  // can write one
   textId: number;
   users: RacerView[];
   // which of `users` is the one asking — the client cannot see its own account id there
   you: string;
   // milliseconds since the gun, and there only once it has gone off. an age rather than a
-  // timestamp on purpose: the client anchors its own clock to it, so a browser whose clock is
-  // ten minutes out still reads every lane's speed right. it is the whole of how a racer who
-  // reloaded mid-race knows what the field is running at
+  // timestamp: the client anchors its own clock to it, so a browser ten minutes out still reads
+  // every lane's speed right, and a racer who reloaded mid-race gets the anchor back
   elapsed?: number;
 }

@@ -1,50 +1,40 @@
-// better-auth's own four tables, kept apart from server/schema.mts because their shape is
-// its contract rather than ours: adding a plugin or upgrading the library changes what it
-// expects here, and none of it should be tangled up with the tables we design.
+// better-auth's own four tables, apart from server/schema.mts because their shape is its contract
+// rather than ours: a plugin or an upgrade changes what it expects here. re-derive the fields from
+// the library rather than from a doc page:
 //
-// the field list is not guessed — it comes from `getAuthTables()` in better-auth/db, which
-// is what the library itself reads. re-derive it from there rather than from a doc page if
-// you ever need to check:
+// node -e "import('better-auth/db').then(m => console.log(m.getAuthTables({})))"
 //
-//   node -e "import('better-auth/db').then(m => console.log(m.getAuthTables({})))"
-//
-// the adapter looks columns up by the *javascript property* on these tables, not by the sql
-// column name, which is why the properties stay camelCase while the columns are snake_case
-// like everything else in the database.
+// the adapter looks a column up by the *javascript property*, which is why the properties stay
+// camelCase while the columns are snake_case
 
 import { boolean, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
-// ids are strings, not uuids: better-auth generates them itself, so there is no database
-// default here and every reference to a user elsewhere is `text`
+// strings, not uuids: better-auth generates them itself, so every reference to a user is `text`
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
 
-  // better-auth declares this required, and its signUpEmail takes it as a parameter — the
-  // signup form only collects an address today, so whatever mounts the route has to supply
-  // something for it
+  // better-auth requires it. the sign-up form sends the part of the address before the @
   name: text('name').notNull(),
 
   email: text('email').notNull().unique(),
 
-  // what our `users.active` was
   emailVerified: boolean('email_verified').notNull().default(false),
 
   image: text('image'),
 
-  // ours, declared to better-auth through `additionalFields` so it accepts and returns it
+  // ours, declared to better-auth through `additionalFields` so that it accepts and returns it
   bio: text('bio'),
 
-  // ours the same way: one of the ids in constants/avatars.ts, or null for the first letter of
-  // the name. no check constraint, because the list grows with a line in that table and a
-  // constraint would make every new picture a migration — auth.mts refuses what is not on it
+  // ours the same way: an id in constants/avatars.ts, or null for the first letter of the name. no
+  // check constraint, which would make every new picture a migration: auth.mts refuses what is not
+  // on the list
   avatar: text('avatar'),
 
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-// what our `refresh_tokens` was, and the whole of session-based auth: the cookie carries a
-// reference to a row here rather than a self-contained jwt, so a logout is a delete
+// the cookie carries a reference to a row here rather than a jwt, so a logout is a delete
 export const session = pgTable('session', {
   id: text('id').primaryKey(),
 
@@ -61,8 +51,7 @@ export const session = pgTable('session', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-// credentials, one row per provider. the email/password hash lives in `password` here
-// rather than on the user — which is why our `users.password_hash` has no counterpart above
+// credentials, one row per provider. the password hash lives here rather than on the user
 export const account = pgTable('account', {
   id: text('id').primaryKey(),
 
@@ -84,8 +73,8 @@ export const account = pgTable('account', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-// what our `verifications` was, generic rather than typed: `identifier` says what is being
-// verified and `value` carries the token, so email confirmation and password reset share it
+// `identifier` says what is being verified and `value` carries the token, so confirming an address
+// and resetting a password share it
 export const verification = pgTable('verification', {
   id: text('id').primaryKey(),
 

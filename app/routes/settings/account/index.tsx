@@ -22,10 +22,9 @@ export const meta = (args: Route.MetaArgs) => pageMeta(args, 'account');
 // the tab is in everybody's menu, and what an account would keep is worth saying where the
 // settings are.
 //
-// with one, it is whether there is a password to change at all. an account made through *Continue
-// with Google* has a `google` row in `account` and no `credential` one, and the form below asks
-// for an old password that has never existed — better-auth refuses, in its own wording, and the
-// visitor is left guessing which password it meant
+// with one, it is whether there is a password to change at all: an account made through
+// *Continue with Google* has a `google` row in `account` and no `credential` one, and the form
+// below would ask for an old password that never existed
 export const loader = async ({ request }: Route.LoaderArgs) => {
   if (!await getSessionUserFromRequest(request)) {
     return null;

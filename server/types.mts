@@ -1,14 +1,7 @@
-// the vocabulary server/** shares. types only — the file emits nothing, so importing
-// it for a value would give back an empty module and nobody does
+// the vocabulary server/** shares. types only, so there is no value to import from here
 
 import type { NextFunction, Request, Response } from 'express';
 
-// every route below /api sits behind a better-auth session, so `authUser` is an account by
-// the time a handler runs. it stays optional because express declares `user` that way and this
-// follows suit — a handler demanding it would not be assignable to RequestHandler — and
-// controllers/api/authenticate.mts is what actually guarantees it.
-//
-// `authUser` rather than `user`: express declares `user` itself, and this one is ours
 export interface SessionUser {
   id: string;
   email: string;
@@ -17,6 +10,9 @@ export interface SessionUser {
   avatar?: string | null;
 }
 
+// `authUser` rather than `user`, which express declares itself. optional, because a handler
+// demanding it would not be assignable to RequestHandler: controllers/api/authenticate.mts
+// guarantees it
 export interface SessionRequest extends Request {
   authUser?: SessionUser;
 }
@@ -29,29 +25,23 @@ export type SessionHandler = (
 
 export type FieldErrors = Record<string, string>;
 
-// what one message is: the same words twice, because a transactional mail sent as html
-// alone is a mail a spam filter has one more reason to hold — and nodemailer wants the
-// subject and both halves under exactly these names, so a call site can spread this
-// straight into it
+// the same words twice, since mail sent as html alone gives a spam filter one more reason to hold
+// it. the names are nodemailer's, so a call site can spread this straight into it
 interface EmailContent {
   subject: string;
   html: string;
   text: string;
 }
 
-// lodash templates, compiled once from server/email-templates/*.{html,txt}. `url` is the link
-// better-auth hands its callbacks, and the language is read off it
+// `url` is the link better-auth hands its callbacks, and the language is read off it
 export type EmailTemplate = (data: { url: string }) => EmailContent;
 
-// not optional: email-templates/index.mts compiles the templates synchronously at import, so
-// there is no window in which one is missing
 export interface EmailTemplates {
   emailVerification: EmailTemplate;
   passwordReset: EmailTemplate;
 }
 
-// a field-level failure carries `errors` and no message; everything else carries a
-// message and no `errors`. neither is required, and the client tolerates either
+// a field-level failure carries `errors` and no message; everything else is the other way round
 export interface APIErrorOptions {
   message?: string;
   status?: number;

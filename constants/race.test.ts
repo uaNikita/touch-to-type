@@ -1,8 +1,6 @@
-// the identity a racer is handed, and the one thing about it that is load-bearing rather than
-// cosmetic: no two racers on one track can be the same animal, which is what keeps two lanes
-// from carrying the same drawing. the draw itself is random and lasts one race. plus the
-// ranking, which is what the screen after the flag is drawn from and what a saved result will
-// have to agree with.
+// the identity a racer is handed: no two on one track can be the same animal, or two lanes
+// would carry the same drawing. plus the ranking, which the result screen and a saved
+// result have to agree about
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +14,7 @@ import {
 } from './race';
 
 describe('racerIdentity', () => {
-  // a name is two ids, and each reader puts it together from the message file — so a word missing
+  // a name is two ids, and each reader puts it together from the message file, so a word missing
   // there is a lane whose name reads as its key
   it('draws both words of a name from what the message file can say', () => {
     const { animal, adjective } = racerIdentity();
@@ -33,9 +31,8 @@ describe('racerIdentity', () => {
       Array.from({ length: 400 }, () => racerIdentity().animal),
     );
 
-    // four hundred draws over forty animals miss one only about once in a hundred thousand
-    // runs, and this is a test that runs on every push — what is worth holding is that the
-    // draw is spread rather than piling onto one or two
+    // four hundred draws over forty animals miss one only about once in a hundred thousand runs,
+    // but this runs on every push: what is worth holding is that the draw is spread
     expect(seen.size).toBeGreaterThan(ANIMALS.length / 2);
   });
 
@@ -54,9 +51,8 @@ describe('racerIdentity', () => {
   });
 });
 
-// the drawings and the names are two halves of one contract, and nothing else holds them
-// together: a name with no drawing is an empty lane, and one missing a state is an animal that
-// stops moving halfway through a race. neither a build nor a typecheck can see it
+// a name with no drawing is an empty lane, and one missing a state is an animal that stops moving
+// halfway through a race. neither a build nor a typecheck can see it
 describe('public/animals', () => {
   const DIR = path.join(process.cwd(), 'public', 'animals');
 
@@ -113,13 +109,13 @@ describe('rank', () => {
 
     rank(racers);
 
-    // the lanes are drawn in join order and the result screen in finish order, off the same
-    // array — so ranking may not be the thing that reorders the track
+    // the lanes are drawn in join order and the result screen in finish order, off the same array,
+    // so ranking may not reorder it
     expect(racers[0].name).toBe('later');
   });
 });
 
-// a place is spelled by the message file's ordinal forms, which english picks by Intl's rules
+// spelled by the message file's ordinal forms, which english picks by Intl's rules
 describe('a place', () => {
   const place = (count: number) => i18nFor('en').t('race.place', { count, ordinal: true });
 

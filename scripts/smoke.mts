@@ -1,12 +1,12 @@
-// `npm run smoke` — the built app in a real browser, typed into: a lesson, a passage, two races.
-// it wants a `react-router build` and a database with the texts in it, and takes about a minute.
+// `npm run smoke`: the built app in a real browser, typed into: a lesson, a passage, two races. it
+// wants a `react-router build` and a database with the texts in it, and takes about a minute.
 //
 // the tests render nothing, so what lives between the page, the socket and the focus is checked
 // only here. each step is something that broke once without a test noticing. it types as a visitor
 // with no account, so nothing is written to the database.
 //
-// BROWSER names any chromium, as it does for screenshot.mts; without it this takes the edge
-// windows comes with, or an installed chrome
+// BROWSER names any chromium; without it this takes the edge windows comes
+// with, or an installed chrome
 
 import { spawn } from 'node:child_process';
 
@@ -163,7 +163,8 @@ const server = spawn(process.execPath, ['server/index.mts'], {
   env: {
     ...process.env,
     SERVE_BUILD: '1',
-    NODE_CONFIG: JSON.stringify({ port: PORT, publicUrl: ORIGIN }),
+    PORT: String(PORT),
+    PUBLIC_URL: ORIGIN,
   },
   stdio: ['ignore', 'ignore', 'inherit'],
 });

@@ -1,10 +1,9 @@
-// the hands are in the board's own pixels, like the board: they rest on its keys, and a font
-// setting that moved a fingertip off its key would be drawing the wrong thing.
+// in the board's own pixels, like the board: a font setting that moved a fingertip off its key
+// would be drawing the wrong thing.
 //
-// one element is the whole of it. the svg's box is the board, and the hands run on past its
-// bottom as overflow, where the wrists fade out, so they come from somewhere. clipped to the
-// hands' path, the box is the glass: the backdrop-filter blurs the keys inside it and stops at the
-// board's edge, where there is nothing left to blur anyway
+// one element is the whole of it. the svg's box is the board, and the wrists run past its bottom as
+// overflow and fade out. clipped to the hands' path, the box is the glass: the backdrop-filter
+// blurs the keys inside it and stops at the board's edge
 .hands {
   // frosted glass: a breath of ink over the ground, so it reads on both themes
   --glass: color-mix(in srgb, color-mix(in srgb, var(--tt-ink) 10%, var(--tt-bg)) 40%, transparent);
@@ -16,8 +15,8 @@
   overflow: visible;
   pointer-events: none;
   backdrop-filter: blur(3px) saturate(.7);
-  // its own opacity, not an ancestor's: one below full is where a backdrop-filter stops looking,
-  // so fading a wrapper would leave the glass blurring nothing until the fade was over
+  // its own opacity, not an ancestor's: under an ancestor below full opacity a backdrop-filter
+  // blurs nothing until the fade is over
   animation: arrive .35s cubic-bezier(.2, .8, .2, 1);
 }
 
@@ -30,9 +29,8 @@
   fill: var(--glass);
 }
 
-// the element's clip takes the outer half of a stroke on the outline, which leaves the inner
-// half: for the rim that is the light catching the edge of the glass, and the contour is drawn at
-// twice the width it shows at
+// the element's clip takes the outer half of a stroke on the outline. for the rim the inner half is
+// the light catching the edge of the glass; the contour is drawn at twice the width it shows at
 
 .rim {
   fill: none;

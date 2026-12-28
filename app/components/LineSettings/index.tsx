@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import { useActions, useSelector } from 'store/react';
+import { useSelector, useUserActions } from 'store/react';
 import Segmented from 'components/Segmented';
 import Setting from 'components/Setting';
 import Grid from 'components/Setting/Grid';
@@ -16,14 +16,14 @@ import type { LineSettings as Line, Metronome } from 'constants/defaultState';
 
 import styles from './line-settings.module.scss';
 
-// the three-way control the design draws, folded back into the two values the store keeps:
-// whether marks are shown, and which mark. turning them off leaves whitespaceMark alone, so
-// switching back on restores the mark that was chosen rather than a default bullet
+// one three-way control over the two values the store keeps: whether marks are shown, and which
+// mark. turning them off leaves whitespaceMark alone, so switching back on restores the mark that
+// was chosen rather than a default bullet
 type Whitespace = 'none' | Line['whitespaceMark'];
 
-// how the typing line is drawn, and the same group wherever it is opened from — the options
-// page and the panel beside the line itself both render this. it is not a form: every control
-// applies as it is pressed, so there is nothing to submit and nothing to hold valid
+// how the typing line is drawn, and the same group wherever it is opened from: the settings page
+// and the panel beside the line itself both render this. not a form: every control applies as it is
+// pressed, so there is nothing to submit
 const LineSettings = () => {
   const { t } = useTranslation();
 
@@ -32,7 +32,7 @@ const LineSettings = () => {
     metronome: user.metronome,
   }));
 
-  const { processSetUserSettings } = useActions();
+  const { processSetUserSettings } = useUserActions();
 
   const set = (settings: Partial<Line>) => processSetUserSettings({ line: settings });
 
@@ -165,9 +165,8 @@ const LineSettings = () => {
             ]}
           />
 
-          {/* the beat runs from `user.metronome` wherever this panel is, so the slider can be
-              dragged mid-lesson and the next interval is the new one — see the metronome in
-              components/TypingActions, which is what actually keeps time */}
+          {/* the metronome in components/TypingActions keeps time from `user.metronome`, so the
+              slider can be dragged mid-lesson and the next interval is the new one */}
           <Slider
             name={t('options.metronome.interval')}
             valueText={ms => t('options.metronome.value', { ms })}

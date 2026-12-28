@@ -1,11 +1,9 @@
-// the icon sits outside the column, level with the top of what it changes, and is nearly
-// invisible until it is looked for: it shares the screen with the line the visitor is reading
-// and must not compete with it. the parent is what it is positioned against — both callers
-// give it a relative box — and `--gear-at` is for the one whose box is wider than what the icon
-// belongs to
+// the icon sits outside the column, level with the top of what it changes, and is nearly invisible
+// until it is looked for: it shares the screen with the line being read. the parent gives it a
+// relative box, and `--gear-at` is for the one whose box is wider than what the icon belongs to
 //
-// this is the one icon button that deliberately does not take `.icon-button`: the shared class
-// draws a control that says it is one, and the whole argument above is that this one may not
+// deliberately not `.icon-button`: that class draws a control that says it is
+// one, and this one may not
 .gear {
   position: absolute;
   left: var(--gear-at, 100%);
@@ -23,16 +21,14 @@
   cursor: pointer;
   opacity: 0.28;
   transition: opacity 140ms ease, color 140ms ease;
-  // the icons are sized in em everywhere else, which follows the text they sit in. this one
-  // sits in nothing, so it says its own size — see the `.lucide` rule in _base.scss
+  // a size of its own: icons are sized in em, after the text they sit in, and this one sits in none
   svg {
     width: 30px;
     height: 30px;
   }
 }
 
-// no box on hover: the icon itself comes up, and the colour is carried by the stroke it is
-// already drawn with
+// no box on hover: the icon itself comes up
 .gear:hover, .gear:focus-visible {
   opacity: 1;
   color: var(--tt-ink);
@@ -43,8 +39,8 @@
   color: var(--tt-accent);
 }
 
-// no border and no card. the panel is part of the page it opened on, and a surface behind it
-// would put the settings in front of the drill rather than beside it
+// no border and no card: the panel is part of the page it opened on, and a surface behind it would
+// put the settings in front of the drill rather than beside it
 .block {
   padding: 6px 0 var(--tt-space-4);
   display: flex;

@@ -20,9 +20,9 @@ import type { CalendarColumn, CalendarDay, CalendarLevel, PracticeSlot } from '.
 
 import styles from './calendar.module.scss';
 
-// a day is the visitor's own, and only the browser knows where their midnight is — so the server
+// a day is the visitor's own, and only the browser knows where their midnight is, so the server
 // draws the grid empty and the browser fills it in. the same grid either way, which keeps the
-// page below it from jumping when it does
+// page below it from jumping
 const subscribe = () => () => {};
 const useInBrowser = () => useSyncExternalStore(subscribe, () => true, () => false);
 

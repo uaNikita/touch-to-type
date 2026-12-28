@@ -1,11 +1,8 @@
-// the learn mode's progress, and the server's whole share of the mode: it reads what an
-// account has earned, folds a finished lesson into it, and answers with the result. it does
-// not generate lessons — the browser does that, out of the letters and scores it is given
-// here, because a lesson is a rendering decision and needs no round trip.
+// the learn mode's progress: reads what an account has earned, folds a finished lesson into it and
+// answers with the result. the lessons themselves are generated in the browser.
 //
-// the arithmetic is constants/learn.ts, imported rather than reimplemented. that module is the
-// contract between the two halves: the browser applies it optimistically so the bar moves with
-// the keystroke that finished the lesson, and what this stores is what the browser then shows.
+// the arithmetic is constants/learn.ts, which the browser applies as well, so what this stores is
+// what the page already shows
 
 import { and, eq, sql } from 'drizzle-orm';
 import * as _ from 'lodash-es';
@@ -37,13 +34,12 @@ const courseRow = {
   finished: learnProgress.finished,
 };
 
-// either the pool or a transaction on it. `saveLearnLesson` has to read through its own
-// transaction — a read on `db` runs on a different connection and so outside it
+// the pool or a transaction on it: inside a transaction, a read on `db` runs on a different
+// connection and so outside it
 type Queryable = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-// an account with no row anywhere is at level 1 with nothing typed, which is exactly what the
-// defaults describe — so nothing is inserted until there is something to record, and a course
-// never opened has no rows at all
+// a course with no row is at level 1 with nothing typed, so nothing is inserted until there is
+// something to record
 const courseFrom = (
   courses: { language: LanguageName; level: number; finished: boolean }[],
   letters: (LetterMastery & { language: LanguageName })[],
@@ -61,8 +57,7 @@ const courseFrom = (
   }, language);
 };
 
-// every course, which is what the hydration payload carries: the layout can change on any page,
-// and the course it switches to has to be in hand already
+// every course, since the layout, and the course with it, can change on any page
 export const getLearnProgress = async (
   userId: string,
 ): Promise<ProgressByLanguage> => {
@@ -101,23 +96,15 @@ const getCourseProgress = async (
   return courseFrom(courses, letters, language);
 };
 
-// one lesson's touches, folded in and written back. the whole letter set is upserted rather
-// than only the letters the lesson touched, which costs a handful of rows and buys the one
-// thing worth having here: what is stored is exactly what applyLesson answered, so the
-// browser's optimistic copy and this table can never drift apart by a rounding step.
+// one lesson's touches, folded in and written back. the whole letter set is upserted rather than
+// only the letters touched, so that what is stored is exactly what applyLesson answered. a
+// transaction, so that a level unlocking is never visible before the scores that unlocked it.
 //
-// not a transaction of the two writes' own accord: a lesson is a few dozen keystrokes and the
-// worst a half-applied one can do is lose them. it is one so that a level unlocking is never
-// visible before the scores that unlocked it.
+// **the read is inside it, behind a row lock.** `applyLesson` folds onto what is already stored, so
+// two lessons landing together (two tabs, or a retried POST) would otherwise both fold onto the
+// same state, and the second write would replace the first.
 //
-// **the read is inside it, behind a row lock, and that is the whole of what makes the promise
-// above true.** `applyLesson` folds onto what is already stored, so this is a read-modify-write
-// — and read outside the transaction, two lessons landing together (two tabs, or a retried
-// POST) both folded onto the same state and the second write replaced the first. one lesson's
-// keystrokes were dropped, and a level the first unlocked could be rolled back.
-//
-// the row is inserted before it is locked because `for update` locks nothing when there is no
-// row, and an account is at level 1 with no row at all until its first lesson
+// the row is inserted before it is locked because `for update` locks nothing when there is no row
 export const saveLearnLesson = async (
   userId: string,
   language: LanguageName,
@@ -164,14 +151,12 @@ export const saveLearnLesson = async (
   return next;
 });
 
-// a course started over, at the visitor's own asking: level 1, no letter scores, the exam not
-// passed. the one way a level goes down, and the one way `finished` is taken back.
+// a course started over, at the visitor's own asking: the one way a level goes down.
 //
-// the course row stays, at level 1, rather than going with the letters. a course with no row is
-// one the account has not made its own, and `carryLearnProgress` would then fill it from the next
-// browser that signs in still holding an old copy — the progress the visitor just threw away.
-// the upsert also takes the row's lock, so a lesson saving in another tab lands wholly before
-// the reset or wholly after it
+// the course row stays, at level 1. a course with no row is one the account has not made its own,
+// and `carryLearnProgress` would fill it from the next browser still holding an old copy. the
+// upsert also takes the row's lock, so a lesson saving in another tab lands wholly before the reset
+// or wholly after it
 export const resetLearnCourse = async (
   userId: string,
   language: LanguageName,
@@ -192,12 +177,11 @@ export const resetLearnCourse = async (
 });
 
 // the courses a browser kept before its visitor had an account, each taken only where the account
-// has no row of its own for that language. a course with a row is left exactly as it is: it was
-// typed on the account, and a browser the account signs into does not get to replace it.
+// has no row for that language: what was typed on the account is never replaced.
 //
 // the insert is the check. `on conflict do nothing` answers with a row only where it wrote one, so
-// two tabs carrying at once, or a lesson saved a moment earlier, cannot both claim one course —
-// and the letters go in only behind a row this call made. answers with the languages it took
+// two tabs carrying at once, or a lesson saved a moment earlier, cannot both claim one course.
+// answers with the languages it took
 export const carryLearnProgress = async (
   userId: string,
   courses: Partial<ProgressByLanguage>,

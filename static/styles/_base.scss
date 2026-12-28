@@ -1,26 +1,18 @@
-// the ground and the two colours on it. everything here reads a token from _tokens.scss;
-// a literal colour in this file could only ever be right in one of the two themes
 html {
   background-color: var(--tt-bg);
-  // which of its two built-in palettes the browser draws with. a light scrollbar on a dark
-  // page is what it was reached for, and it takes the native form controls and the text caret
-  // with it — worth more than the bar. nothing below can be relied on and this can, so it is
-  // also the floor: whatever else is unsupported, the bar is at least the right colour
+  // which of its two built-in palettes the browser draws its own parts with: the scrollbars,
+  // the native form controls and the text caret. whatever below is unsupported, the bar is
+  // at least the right colour
   color-scheme: var(--tt-color-scheme);
 }
 
-// the scrollbars, drawn twice — and the two blocks are exclusive rather than layered, which is
-// the whole reason the @supports is here. **where a browser has both, the standard pair wins
-// and the `::-webkit-scrollbar` pseudo-elements are ignored outright**: the CSSWG resolved it
-// that way and chrome has shipped it since 121, so an unguarded `scrollbar-width` on `html`
-// silently switches the block beneath it off — including the hover, which is the only thing
-// that block is here for.
+// the scrollbars, drawn twice, and the @supports makes the two blocks exclusive. **where a browser
+// has both, the standard pair wins and the `::-webkit-scrollbar` pseudo-elements are ignored
+// outright** (chrome since 121), so an unguarded `scrollbar-width` on `html` silently switches off
+// the block beneath it, and the hover with it.
 //
-// so: firefox, and anything else without the pseudo-elements, gets this. both properties
-// inherit, so one rule reaches every scrolling box — but neither can answer the pointer.
-// `scrollbar-color` has no selector for the thumb alone (`html:hover` is the whole page under
-// the pointer, not the bar) and `scrollbar-width` has three keywords and no length, so there
-// is no hover state to be had here and this is the resting one
+// so firefox gets this one, at rest whatever the pointer does: `scrollbar-color` has no
+// selector for the thumb alone
 @supports not selector(::-webkit-scrollbar) {
   html {
     scrollbar-width: thin;
@@ -28,22 +20,20 @@ html {
   }
 }
 
-// and chrome and safari get the same bar drawn by hand, which is the only way it answers the
-// pointer at all. keep the two looking alike. it costs an always-visible classic bar on a mac
-// rather than the overlay one — the price of a hover state, and worth knowing about.
+// chrome and safari get the same bar drawn by hand, the only way it answers the pointer
+// at all. keep the two looking alike. it costs an always-visible classic bar on a mac
+// rather than the overlay one.
 //
-// the gutter is fixed and the *thumb* grows inside it: a transparent border with the background
-// clipped to the padding box, 4px at rest and 2px under the pointer, so hovering changes a
-// border width rather than a width the page would reflow around.
+// the gutter is fixed and the *thumb* grows inside it: a transparent border with the
+// background clipped to the padding box, 4px at rest and 2px under the pointer, so hovering
+// does not reflow the page.
 //
-// **it snaps rather than eases, and there is no transition here because one would be a lie** —
-// nothing animates on a scrollbar pseudo-element in any webkit-derived engine (bug 104412, open
-// since 2012). the one way round it is to paint the thumb in `currentColor` and transition the
-// *scroller's* `color`, which is a real colour on a real element — and it would mean putting a
-// colour on `html` that every box not covered by `body`'s own would inherit. not for this.
+// **no transition, because nothing animates on a scrollbar pseudo-element** in any
+// webkit-derived engine (bug 104412). the one way round it, `currentColor` on the thumb and a
+// transition on the scroller's `color`, would put a colour on `html` that anything outside
+// `body`'s own would inherit.
 //
-// the track is transparent because a scrolling box here sits inside the page rather than beside
-// it, and a groove would draw a border the layout does not have
+// the track is transparent: a groove would draw a border the layout does not have
 ::-webkit-scrollbar {
   width: 14px;
   height: 14px;
@@ -82,8 +72,8 @@ body {
   outline-offset: 2px;
 }
 
-// a link is gold at text size and underlined, not a second blue. the underline is what
-// carries it — colour alone would leave it indistinguishable to a protanope from the ink
+// the underline is what carries a link: colour alone would leave it indistinguishable to
+// a protanope from the ink
 a, .link {
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -109,17 +99,13 @@ button {
   transition: color 0.15s linear;
 }
 
-// every icon in the app is lucide's, and this is where the design's own hand is put on them:
-// 1.6 of hairline rather than lucide's default 2, which is what lets one drawing read in both
-// themes and take the gold on hover without a second file.
+// every icon in the app is lucide's, and this is the one place they are styled. the stroke is a
+// hairline, 1.6 rather than lucide's 2, which reads in both themes and takes the gold on hover.
+// **the size is in em**, so that an icon follows the `font-size` around it. the nudge is because an
+// svg's box sits *on* the baseline where a glyph sits a little below it.
 //
-// **sized in em**, because these replaced a webfont and a dozen stylesheets set their size
-// through `font-size`. an svg sized in em obeys the same rules, so nothing had to move out of
-// the stylesheet and into a prop — and the nudge is because an svg's box sits *on* the baseline
-// where a glyph sat a little below it.
-//
-// the class is lucide's own, so nothing has to be passed at the call site. anything wanting a
-// fixed size says so beside itself — see the header and the home page
+// the class is lucide's own, so nothing has to be passed at the call site. anything wanting a fixed
+// size says so beside itself, as the header does
 .lucide {
   width: 1em;
   height: 1em;

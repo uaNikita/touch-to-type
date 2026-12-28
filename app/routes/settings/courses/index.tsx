@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useActions, useLearnActions, useSelector } from 'store/react';
+import { useLearnActions, useMainActions, useSelector } from 'store/react';
 import Button from 'components/Button';
 import Modal from 'components/Modal';
 
@@ -28,7 +28,7 @@ interface ResetProps {
 const Reset = ({ language, onClose }: ResetProps) => {
   const { t } = useTranslation();
   const { processResetCourse } = useLearnActions();
-  const { setGlobalMessage } = useActions();
+  const { setGlobalMessage } = useMainActions();
   // only an account keeps a statistic, so only an account is told it stays
   const signedIn = useSelector(({ user }) => Boolean(user.email));
   const [busy, setBusy] = useState(false);
@@ -71,9 +71,8 @@ const Reset = ({ language, onClose }: ResetProps) => {
   );
 };
 
-// every course there is, how far along each one is, and the way to start one over. a course
-// is the visitor's to throw away and nobody else's, which is why this is the one place a level
-// goes down — and why it is a tab of its own rather than a link beside the lesson, where a
+// every course there is, how far along each one is, and the way to start one over. this is the one
+// place a level goes down, and a tab of its own rather than a link beside the lesson, where a
 // stray click would cost weeks
 const CourseOptions = () => {
   const { t } = useTranslation();

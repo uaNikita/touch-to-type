@@ -6,9 +6,8 @@ import type { Animal } from 'constants/race';
 
 import type { RaceUser } from './types';
 
-// a racer's name in the reader's language. the server sends its two words as ids rather than as
-// a name, since everybody on the track reads it in their own — and in russian the adjective takes
-// the animal's gender, which a name put together once on the server could not do for everybody
+// a racer's name in the reader's language. the server sends its two words as ids, since everybody
+// on the track reads it in their own, and in russian the adjective takes the animal's gender
 const useRacerName = () => {
   const { t } = useTranslation();
   const locale = useLocale();

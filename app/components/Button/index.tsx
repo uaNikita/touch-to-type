@@ -8,15 +8,13 @@ import Arc from './Arc';
 import styles from './button.module.scss';
 
 interface Extras {
-  // the spinner in place of the label, and — on a <button> — the press taken away with it.
-  // the two always meant the same thing and were passed separately, so three call sites
-  // showed a spinner on a control that could still be pressed again underneath it
+  // the spinner in place of the label, and on a <button> the press taken away with it: a spinner
+  // over a control that can still be pressed invites a second submit
   isLoader?: boolean;
 }
 
-// `to` is the whole discriminant: a button that navigates is drawn exactly like one that
-// acts, so it belongs to this component rather than to a hand-applied `.button` class on a
-// <Link> — which is what _button.scss's opening comment was apologising for
+// `to` is the whole discriminant: a button that navigates is drawn exactly like one that acts, so
+// it is this component too rather than a `.button` class on a <Link>
 type PlainButton = Extras & ComponentPropsWithoutRef<'button'> & { to?: never };
 type LinkButton = Extras & LinkProps;
 
@@ -27,8 +25,7 @@ const classesOf = ({ className, isLoader }: Extras & { className?: string }) => 
   { [styles.loading]: isLoader },
 );
 
-// the label and the spinner that stands in for it. written once, because the two elements
-// below are the same drawing and differ only in which one they are
+// the label and the spinner that stands in for it, the same in both of the elements below
 const Inner = ({ children }: { children?: ReactNode }) => (
   <>
     <span className={styles.content}>

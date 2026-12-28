@@ -1,6 +1,5 @@
-// the labels share one column as wide as the longest of them in the visitor's language: a fixed
-// 50px broke «О себе» over two lines. each field is a form of its own, so the column reaches the
-// label inside it through subgrid
+// the labels share one column as wide as the longest of them in the visitor's language. each field
+// is a form of its own, so the column reaches the label inside it through subgrid
 .profile {
   display: grid;
   grid-template-columns: max-content 1fr;

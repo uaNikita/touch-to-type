@@ -15,39 +15,38 @@ import type { Locale } from 'utils/locale';
 import type { Route } from './+types/index';
 import type { PrivacyProps } from './types';
 
-import getConfig from '../../../server/config.mts';
+import config from '../../../server/config.mts';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'privacy');
 
 // what is kept about a person has to be readable on whatever they read it on
 export const handle = readable;
 
-// who answers for the data is a deployment fact rather than copy: it comes out of
-// CONTROLLER_NAME and CONTROLLER_ADDRESS, so somebody's postal address never lands in a
-// committed file, and whoever deploys the site names themselves. both or nothing — a name
-// without an address is not what GDPR asks for
+// who answers for the data is a deployment fact rather than copy: it comes out of CONTROLLER_NAME
+// and CONTROLLER_ADDRESS, so somebody's postal address never lands in a committed file. both or
+// nothing: a name without an address is not what GDPR asks for.
 //
-// the analytics paragraph is the same kind of fact: it is true only where app/root.tsx renders
-// the beacon, so it is drawn on the same condition
+// the analytics paragraph is the same kind of fact: it is true only where app/root.tsx renders the
+// beacon, so it is drawn on the same condition
 export const loader = () => {
-  const { name, address } = getConfig('controller');
+  const { name, address } = config.controller;
 
   return {
     controller: name && address ? { name, address } : null,
-    analytics: Boolean(getConfig('analyticsToken')),
+    analytics: Boolean(config.analyticsToken),
   };
 };
 
-// the date is the honest half of a changelog nobody keeps. move it whenever a paragraph stops
-// being true, in either language — it is written once so the two cannot disagree about it
+// move it whenever a paragraph stops being true, in any language: it is written once so that no two
+// of them can disagree about it
 const CHANGED = new Date(2026, 11, 28);
 
-// written once per language, like /help, and for the same reason: it is prose that has to read
-// as an answer. what the two share is the ids, the loader's facts and the date
+// written once per language, like /help. what the pages share is the ids, the
+// loader's facts and the date.
 //
-// the rail's lists are built here rather than per render, so their identity is stable —
-// `components/Contents` re-reads the page whenever it changes. a deployment that names nobody
-// has no 'who' section to point at
+// the rail's lists are built here rather than per render, so their identity is stable:
+// `components/Contents` re-reads the page whenever it changes. a deployment that names nobody has
+// no 'who' section to point at
 interface Page {
   Body: ComponentType<PrivacyProps>;
   sections: Section[];

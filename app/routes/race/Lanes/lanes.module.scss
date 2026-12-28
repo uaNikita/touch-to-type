@@ -1,6 +1,6 @@
-// the lanes, in the three states a race has. nothing in them moves between the states: the same
-// lanes wait, run and report. no rules and no header — the road is the only line a lane has,
-// so nothing runs parallel to it and turns the field into a ladder.
+// the lanes, in the three states a race has. nothing in them moves between the states. no rules
+// and no header: the road is the only line a lane has, so nothing runs parallel to it and turns
+// the field into a ladder.
 
 // the same column the name above and the line below stand in, so the road starts where the
 // first character of the text does
@@ -11,10 +11,9 @@
   color: var(--tt-chrome);
 }
 
-// the room above the road is the animal's, so the caption of the lane above sits a whole
-// drawing away from this road and close to its own — which road a caption belongs to is then
-// never a question. a running animal reaches 20 of the drawing's 24 units over the road, and the
-// margin above is part of that room, so the padding is only the rest of it
+// the room above the road is the animal's, so the caption of the lane above sits a whole drawing
+// away from this road and close to its own. a running animal reaches 20 of the drawing's 24 units
+// over the road, and the margin above is part of that room, so the padding is only the rest of it
 .lane {
   padding-top: calc(var(--mark) * 5 / 6 - var(--tt-space-3));
   margin-bottom: var(--tt-space-3);
@@ -34,8 +33,8 @@
   --mark: 56px;
 }
 
-// a band rather than a hairline: with no other line in the field it is the one thing a lane is
-// drawn with, and the fill reads inside it as progress does everywhere else
+// a band rather than a hairline: with no other line in the field it is the one
+// thing a lane is drawn with
 .track {
   height: var(--road);
   position: relative;
@@ -46,9 +45,8 @@
   container-type: inline-size;
 }
 
-// the road behind the animal, in the animal's own colour. mixed into the band rather than drawn
-// at full strength: the drawing is what the eye is meant to find, and a fill as loud as it would
-// make every lane two things to look at. the colour itself is the lane's, from _tokens.scss
+// the road behind the animal, in the animal's own colour, mixed into the band rather than drawn at
+// full strength: the drawing is what the eye is meant to find
 .fill {
   height: 100%;
   position: absolute;
@@ -83,8 +81,7 @@
   height: 1.2em;
 }
 
-// three metals, and the cup is the only coloured thing in a caption: the place beside it has
-// already said who came in where, so nothing else is laid over it
+// three metals, and the cup is the only coloured thing in a caption
 .gold {
   color: var(--tt-medal-gold);
 }
@@ -139,18 +136,15 @@
   color: var(--tt-muted);
 }
 
-// a lane's own colour, and the whole lane reads it out of one custom property: the animal takes
-// it at full strength and the road under it mixed back. the index is a `data-` attribute rather
-// than a class for the reason the keypad's finger is one — it is data the row already carries,
-// and it keeps these four lines readable next to the state that outranks them
+// a lane's own colour, which the whole lane reads out of one custom property: the animal takes it
+// at full strength and the road under it mixed back
 .lane[data-lane='0'] { --lane: var(--tt-racer-1); }
 .lane[data-lane='1'] { --lane: var(--tt-racer-2); }
 .lane[data-lane='2'] { --lane: var(--tt-racer-3); }
 .lane[data-lane='3'] { --lane: var(--tt-racer-4); }
 
-// and yours is gold, whichever lane it is — so this comes after the four above, which it ties
-// with on specificity. it is the one thing on a track that has to be findable without reading
-// anything, and the ink in the caption says the same thing a second way
+// and yours is gold, whichever lane it is, so this comes after the four above, which it ties with
+// on specificity. it is the one thing on a track that has to be findable without reading anything
 .lane.you {
   --lane: var(--tt-accent);
   color: var(--tt-ink);

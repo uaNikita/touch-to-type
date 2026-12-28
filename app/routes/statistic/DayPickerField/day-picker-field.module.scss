@@ -2,7 +2,7 @@
   position: relative;
 }
 
-// carried over from DayPickerInput-Overlay, which v10 removed with the component
+// react-day-picker ships the calendar and no popup
 .popup {
   position: absolute;
   left: 0;

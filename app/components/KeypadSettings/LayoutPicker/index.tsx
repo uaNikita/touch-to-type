@@ -15,11 +15,10 @@ interface LayoutPickerProps {
   onChange: (keyboard: KeyboardName) => void;
 }
 
-// the language and its layouts on one track, the language first as what the layouts belong
-// to. the language is a select because there will be more of them than a row of buttons holds;
-// the layouts stay buttons, since a language has two or three. what is stored is still the
-// layout alone: the language is read off it, and choosing another language picks its first
-// layout, the one most people on it type with
+// the language and its layouts on one track. the language is a select because there will be more of
+// them than a row of buttons holds; a language has two or three layouts. what is stored is the
+// layout alone: the language is read off it, and choosing another language picks its first layout,
+// the one most people on it type with
 const LayoutPicker = ({ value, onChange }: LayoutPickerProps) => {
   const { t } = useTranslation();
 

@@ -30,8 +30,7 @@ RUN yarn workspaces focus --all --production
 FROM node:24-slim
 WORKDIR /app
 
-# NODE_ENV picks server/config/production.cjs, which reads PORT like every other deployment
-# fact, and implies SERVE_BUILD
+# NODE_ENV=production implies SERVE_BUILD. everything else the app is told comes from compose.yaml
 ENV NODE_ENV=production
 ENV PORT=5550
 

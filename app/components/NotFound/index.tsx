@@ -3,9 +3,8 @@ import { Trans, useTranslation } from 'react-i18next';
 import Link from '../Link';
 import styles from './not-found.module.scss';
 
-// the page itself, drawn by two things: the /404 and catch-all routes, and `boundary.tsx`
-// beside it, which is what a route throws a 404 into. the status and the metadata belong to
-// whichever of those is rendering it, so neither is here
+// the page itself, drawn by the /404 and catch-all routes and by `boundary.tsx` beside it. the
+// status and the metadata belong to whichever of those is rendering it, so neither is here
 const NotFound = () => {
   const { t } = useTranslation();
 

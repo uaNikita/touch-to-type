@@ -16,20 +16,19 @@
   flex: 0 0 auto;
 }
 
-// the tracking is the design's, set when the mark was one lowercase word. it is three words
-// now and the value still holds — -0.02em is mild enough not to close the spaces up
+// mild enough not to close up the spaces between the three words
 .word {
   font-family: var(--tt-font-display);
   font-weight: 600;
   font-size: var(--tt-text-lg);
   letter-spacing: -0.02em;
-  // the name is one thing: squeezed, it broke into three words on three lines
+  // the name is one thing: squeezed, it would break into three words on three lines
   white-space: nowrap;
 }
 
 // in the header of a window this narrow the mark stands for the name, which stays for a screen
 // reader. the row is never narrower than the 770px components/_layout.scss holds the page to, and
-// in russian it needs about 785px with the word in it (see components/Header)
+// in russian it needs about 785px with the word in it
 @media (max-width: 49.99rem) {
   .shrinks .word {
     position: absolute;

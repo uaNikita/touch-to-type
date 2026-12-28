@@ -7,8 +7,11 @@ import type { TFunction } from 'i18next';
 import Link from 'components/Link';
 import { keyboards } from 'constants/languages';
 import { RACE_LANGUAGE, RETURN_SECONDS } from 'constants/race';
-import { useActions, useRaceActions, useSelector } from 'store/react';
-import type { StoreActions } from 'store/types';
+import {
+  useMainActions, useRaceActions, useSelector, useUserActions,
+} from 'store/react';
+import type { MainActions } from 'store/slices/main';
+import type { UserActions } from 'store/slices/user';
 
 import Button from 'components/Button';
 
@@ -34,22 +37,20 @@ import styles from './race.module.scss';
 interface TrackProps {
   raceId: string;
   socket: Socket;
-  typeChar: StoreActions['typeChar'];
-  setCharToType: StoreActions['setCharToType'];
-  addTouch: StoreActions['addTouch'];
+  typeChar: MainActions['typeChar'];
+  setCharToType: MainActions['setCharToType'];
+  addTouch: MainActions['addTouch'];
 
-  // this racer's own typo count, live, and the only way the rest of the field can be shown an
-  // Errors column at all: a typo never leaves the browser as text, so nothing on the other side
-  // of the wire can observe one — see `sendTyped`
+  // this racer's own typo count, live, and the only way the rest of the field can be shown their
+  // errors: a typo never leaves the browser as text, so nothing on the other side of the wire can
+  // observe one, see `sendTyped`
   typos: number;
 
-  // a finished run, filed as a typing session. it is written from here for the reason the
-  // server cannot write it: the client filters a typo out before it emits, so the race only
-  // ever saw the characters that were right and cannot answer for accuracy
-  processAddStatistic: StoreActions['processAddStatistic'];
-  // a rematch, and why it is handed in rather than asked for here: `useQuickStart` is a hook
-  // and this is a class. the button sits at the top of the screen after the flag, where the
-  // count was, so both of them are handled where the race's state is
+  // a finished run, filed as a typing session. from here because the server cannot: the client
+  // filters a typo out before it emits, so the race only ever saw the characters that were right
+  // and cannot answer for accuracy
+  processAddStatistic: UserActions['processAddStatistic'];
+  // a rematch, handed in because `useQuickStart` is a hook and this is a class
   startAgain: () => void;
   startError: string | null;
   // the race is not there any more, and there is no result of it to read
@@ -58,9 +59,8 @@ interface TrackProps {
   t: TFunction;
 }
 
-// null until the socket answers, and everything below reads it after that. `users` and
-// `counter` are optional because a `move` brings only what its step changed, and
-// setState leaves the rest of the race where it stands
+// null until the socket answers, and everything below reads it after that. `users` and `counter`
+// are optional because a `move` brings only what its step changed
 interface TrackState {
   status: RaceStatus | null;
   error: string | null;
@@ -75,18 +75,18 @@ interface TrackState {
   textId: number | null;
   users?: RaceUser[] | null;
   counter?: number | null;
-  // how long the race has been running, as of the last thing the server said. it is kept in
-  // state rather than read off the clock while rendering, so a lane's speed is exactly as old
-  // as the broadcast that moved it — and nothing here has to hold a timer of its own
+  // how long the race has been running, as of the last thing the server said. in state rather than
+  // read off the clock while rendering, so a lane's speed is exactly as old as the broadcast that
+  // moved it, and nothing here has to hold a timer of its own
   elapsed: number | null;
 }
 
-// every race is typed in one language, so a visitor on another layout has to switch — the
-// setting here, and their system layout with it, which is the half no app can do for them. the
-// mode says so rather than handing them a text their keys cannot type.
+// every race is typed in one language, so a visitor on another layout has to switch: the setting
+// here, and their system layout with it, which is the half no app can do for them. the mode says so
+// rather than handing them a text their keys cannot type.
 //
-// it reads the store itself instead of arriving as a prop: `Track` is a class, and this is the
-// one thing on the screen that is about the visitor rather than about the race
+// it reads the store itself: this is the one thing on the screen that is about the visitor
+// rather than about the race
 const LanguageNote = () => {
   const { t } = useTranslation();
   const keyboard = useSelector(({ user }) => user.keyboard);
@@ -109,9 +109,9 @@ const LanguageNote = () => {
   );
 };
 
-// the race below is driven by the socket rather than by the store — status, text and the
-// other racers all arrive on a `move` event, and the handlers have to read the text as it
-// stands at the keystroke — so it stays a class. `Track` renders it
+// the race below is driven by the socket rather than by the store: status, text and the other
+// racers all arrive on a `move` event, and the handlers have to read the text as it stands at the
+// keystroke. so it is a class, and `Race` at the bottom renders it
 class Track extends Component<TrackProps, TrackState> {
   // what the server has confirmed it holds, which is what the next chunk is measured from
   sentText = '';
@@ -126,16 +126,14 @@ class Track extends Component<TrackProps, TrackState> {
 
   awaitingAck = false;
 
-  // whether this run has been filed. there are two moments it can be — this racer's own last
-  // character, and the flag for one who never got there — and the first of them to arrive is
-  // the honest one, since `processAddStatistic` stamps the end as it is called: a racer who
-  // finished and then watched the field come in for half a minute did not spend that half
-  // minute typing
+  // whether this run has been filed. there are two moments it can be, this racer's own
+  // last character and the flag for one who never got there, and the first of them to
+  // arrive is the one that counts
   saved = false;
 
-  // when the gun went off, on this browser's own clock. it is anchored from the age the server
-  // reports rather than from a timestamp it sends, so a visitor whose clock is ten minutes out
-  // still reads the field's speeds right
+  // when the gun went off, on this browser's own clock. anchored from the age the server
+  // reports rather than from a timestamp, so a visitor whose clock is ten minutes out still
+  // reads the field's speeds right
   gunAt: number | null = null;
 
   sendTyped = _.throttle(() => {
@@ -150,42 +148,39 @@ class Track extends Component<TrackProps, TrackState> {
     } = this;
 
     // the flag takes the typing surface away and the typo count with it, which reads below as a
-    // count that changed — and the refusal of it used to be drawn over the result
+    // count that changed
     if (status === 'endend') {
       return;
     }
 
     const typos = this.typosBefore + this.props.typos;
 
-    // one chunk on the wire at a time. `sentText` only moves once the server has taken one,
-    // so a second emit before that ack would offer the same characters again — and the server
-    // matches a chunk against the text it has *left*, so the repeat would be refused
+    // one chunk on the wire at a time: the server matches a chunk against the text it has *left*,
+    // so offering the same characters again before the ack would be refused
     if (this.awaitingAck) {
       return;
     }
 
     const chunk = typed!.slice(this.sentText.length);
 
-    // nothing the field has not been told: no characters since the last chunk, and no typo
-    // since either. a typo alone is worth an emit — it moves nobody's lane but it is the
-    // Errors column, and a burst of them used to go nowhere because there were no characters
-    // to carry it. the count has to be part of the test as well, or the call the ack makes
-    // below would keep the wire busy with empty chunks for the whole race
+    // nothing the field has not been told: no characters since the last chunk, and no typo since
+    // either. a typo alone is worth an emit, though it moves nobody's lane. and an empty chunk
+    // is accepted, so without this test the call the ack makes below would keep the wire busy
+    // with them for the whole race
     if (!chunk && typos === this.sentTypos) {
       return;
     }
 
     this.awaitingAck = true;
 
-    // the typo count rides along with the characters, and it is the only way the rest of the
-    // field can be told: a typo never leaves here as text, so what the race sees is by
-    // construction everything that was right. this is what fills the Errors column
+    // the typo count rides along with the characters: it is the only way the rest
+    // of the field can be told
     socket.emit('type', chunk, typos, (error?: string) => {
       this.awaitingAck = false;
 
-      // both only move on the ack rather than on the emit. `sentText` used to move first, so a
-      // chunk the server refused was never offered again: the racer typed to the end while the
-      // server still held them mid-text, and nothing finished them but the 30 s deadline
+      // both move on the ack rather than on the emit: a refused chunk has to be offered again, or
+      // the racer types to the end while the server still holds them mid-text, and nothing finishes
+      // them but the 30 s deadline
       if (error) {
         // a chunk that crossed the flag on its way up is refused, and there is nothing in that
         // for somebody already reading the result
@@ -217,9 +212,9 @@ class Track extends Component<TrackProps, TrackState> {
     elapsed: null,
   };
 
-  // the ack arrives after a round trip, so this may already have unmounted by the time it
-  // does — and everything it sets up would then outlive the component, on a socket that
-  // hands the same listener a dead `this` on every broadcast
+  // an ack arrives after a round trip, so this may already have unmounted by the time it
+  // does, and everything it sets up would then outlive the component, on a socket that hands
+  // a dead `this` every broadcast
   mounted = false;
 
   componentDidMount() {
@@ -232,8 +227,8 @@ class Track extends Component<TrackProps, TrackState> {
   }
 
   // where the race stands, by the server's word: on the way in, and again after the connection
-  // dropped. a chunk that was on the wire then is never answered, so nothing more goes out until
-  // the server has said how far it got — waiting on that ack used to freeze the lane for good
+  // dropped. the ack of a chunk that was on the wire then never comes, so waiting on it would
+  // freeze the lane for good: the server says how far it got instead
   sync = () => {
     const {
       props: {
@@ -293,8 +288,7 @@ class Track extends Component<TrackProps, TrackState> {
         }
 
         // a race already running tells us how long ago it started, which is what puts this
-        // browser's clock back on the race's after a reload. before the gun there is nothing
-        // to anchor and every figure on the track is a dash
+        // browser's clock back on the race's after a reload
         if (res.elapsed) {
           this.gunAt = Date.now() - res.elapsed;
         }
@@ -360,9 +354,9 @@ class Track extends Component<TrackProps, TrackState> {
       setCharToType(rest![0]);
     }
 
-    // the gun, and this is where the clock is anchored for everyone who saw it go off. a
-    // `move` is sent every half second while the field is moving, so re-reading the age here
-    // is what keeps the speeds on the lanes current without a timer of our own
+    // the gun, and where the clock is anchored for everyone who saw it go off. a `move` is sent
+    // every half second while the field is moving, so re-reading the age here keeps the speeds on
+    // the lanes current without a timer of our own
     if (obj.status === 'start') {
       this.gunAt = Date.now();
     }
@@ -386,12 +380,10 @@ class Track extends Component<TrackProps, TrackState> {
   };
 
   // one session per race, the way practice writes one per text and learn one per lesson. nobody
-  // awaits it, and a visitor without an account writes nothing — `processAddStatistic` is the one
-  // persisted thing whose client half is a no-op, since /statistic is behind an account.
+  // awaits it, and a visitor without an account writes nothing.
   //
-  // it files the run against the catalogue row, which has a consequence worth knowing: a text
-  // raced is a text `pickText` will not hand this account in practice until the round comes
-  // round again. that is the rule it already has — you have typed it — rather than a new one
+  // it files the run against the catalogue row, so a text raced is one `pickText` will not hand
+  // this account in practice until the round comes round again
   save = () => {
     const {
       props: {
@@ -427,10 +419,8 @@ class Track extends Component<TrackProps, TrackState> {
     // past the last character the line asks for nothing, so there is nothing to miss
     let wrong = !!rest!.length;
 
-    // what the text asked for and what arrived, in that order — the typo is charged to the key
-    // nobody could type rather than to whichever neighbour turned up instead. this mode was the
-    // one that never did it, so a race counted no keystrokes at all: its accuracy at the flag
-    // was always missing and the session it filed was empty
+    // what the text asked for and what arrived, in that order: the typo is charged to the key
+    // nobody could type rather than to whichever neighbour turned up instead
     if (rest![0]) {
       addTouch(rest![0], char);
     }
@@ -456,14 +446,14 @@ class Track extends Component<TrackProps, TrackState> {
       this.sendTyped();
 
       // the last character of the text: this racer has stopped typing, whatever the rest of
-      // the field is still doing, so this is the moment their run is worth
+      // the field is still doing
       if (rest!.length === 1) {
         this.save();
       }
     }
-    // a typo advances nobody, so nothing about the race changed — but it is a number the rest
-    // of the field is shown, and this is what carries it up. not once the text is done: this
-    // racer has finished, and `Racer.type` refuses anything more from them
+    // a typo advances nobody, but it is a number the rest of the field is shown, and this is
+    // what carries it up. not once the text is done: this racer has finished, and `Racer.type`
+    // refuses anything more from them
     else if (rest!.length) {
       this.sendTyped();
     }
@@ -480,36 +470,30 @@ class Track extends Component<TrackProps, TrackState> {
   end = () => {
     this.setState({ typing: false });
 
-    // a racer who never reached the last character stopped typing here rather than there, and
-    // what they did type is still their typing. `save` writes once, so a finisher's run keeps
-    // the end it already has
+    // for a racer who never reached the last character, whose typing is still theirs. `save` writes
+    // once, so a finisher's run keeps the end it already has
     this.save();
 
-    // and the store keeps saying this is the visitor's race, finished or not. it used to be
-    // cleared here, because the mode's layout redirected anyone with a race back into it — with
-    // the race no longer a url of its own there is nothing to redirect, and clearing it would
+    // and the store keeps saying this is the visitor's race, finished or not: clearing it would
     // send the page straight off to ask for another one, over the top of the result.
     //
-    // the server holds the same position for `RESULTS_GRACE`, which is what a reload comes back
-    // to: the store is gone by then, and `get active race` names the finished race instead
+    // the server holds the same position for `RESULTS_GRACE`, which is what a reload comes back to:
+    // the store is gone by then, and `get active race` names the finished race instead
   };
 
-  // what the room is doing, in the words each state earns. one mechanism for all of them — a
-  // sentence, and the count beside it where there is one to show. it lives level with the mode's
-  // name rather than down by the lanes: a count is about what happens next, and among the lanes
-  // it reads as part of what is happening now
+  // what the room is doing, in the words each state earns, and the count beside it where there is
+  // one. level with the mode's name rather than down by the lanes: a count is about what happens
+  // next, and among the lanes it reads as part of what is happening now
   waiting() {
     const { props: { t }, state: { status, counter, users } } = this;
 
     switch (status) {
-      // the lobby's clock, and it counts to the gun rather than to the end of its own stage —
-      // so the number runs straight on into the three-two-one below without resetting. the words
-      // are the only thing that changes when somebody arrives, and the number dropping with them
-      // is the good news
-      // every word of this changes on a socket event rather than on anything the visitor did,
-      // so without a live region a screen reader sits through the whole lobby in silence and
-      // is never told the gun has gone off — the one moment in this app where timing is the
-      // point. `polite` here and `assertive` on the three-two-one below, which cannot wait
+      // the lobby's clock, counting to the gun rather than to the end of its own stage, so the
+      // number runs straight on into the three-two-one below without resetting.
+      //
+      // every word of this changes on a socket event rather than on anything the visitor did, so
+      // without a live region a screen reader is never told the gun has gone off. `polite` here and
+      // `assertive` on the three-two-one below, which cannot wait
       case 'created':
       case 'waiting for racers':
         return (
@@ -519,8 +503,7 @@ class Track extends Component<TrackProps, TrackState> {
           </span>
         );
 
-      // the same clock, and the words are what changed: this one is counting the race in rather
-      // than counting anybody else in
+      // the same clock, now counting the race in rather than counting anybody else in
       case 'final countdown':
         return (
           <span className={styles.what} role="alert">
@@ -530,8 +513,7 @@ class Track extends Component<TrackProps, TrackState> {
           </span>
         );
 
-      // the lanes are the screen once the text is live, and after the flag they are the record.
-      // neither has anything for this row to add
+      // once the text is live the lanes are the screen, and after the flag they are the record
       default:
         return null;
     }
@@ -556,9 +538,8 @@ class Track extends Component<TrackProps, TrackState> {
       },
     } = this;
 
-    // the socket knows of no such race — the id in the store outlived the process that had it,
-    // which a restart does. there is nowhere to go back to now that the mode is one url, so
-    // what is offered is the only thing that helps: another race
+    // the socket knows of no such race: the id in the store outlived the process that had it, as a
+    // restart does. what is offered is the only thing that helps, another race
     if (error) {
       return (
         <div className={styles.refused}>
@@ -585,8 +566,7 @@ class Track extends Component<TrackProps, TrackState> {
     const mine = _.find(users, { id: you! });
     const stopped = finished && mine?.dropped && !mine.time;
 
-    // the text every racer was handed. the client knows it without being told, because it is
-    // the text in front of it whichever side of the caret each character has reached
+    // the text every racer was handed, whichever side of the caret each character has reached
     const textLength = (typed?.length ?? 0) + (rest?.length ?? 0);
 
     return (
@@ -597,8 +577,7 @@ class Track extends Component<TrackProps, TrackState> {
             <div className={styles.state}>
               {this.waiting()}
 
-              {/* where the count was, because it answers the same question: what happens next.
-                  it asks for a race the same way the mode's own page does — see useQuickStart */}
+              {/* where the count was, because it answers the same question: what happens next */}
               {finished && (
                 <Button onClick={startAgain}>
                   {t('race.again')}
@@ -615,9 +594,8 @@ class Track extends Component<TrackProps, TrackState> {
 
         <LanguageNote />
 
-        {/* the lanes are the screen: waiting, racing and finished are what happens in them
-            rather than three screens of their own, which is why nothing about the table moves
-            at the gun or at the flag */}
+        {/* waiting, racing and finished are what happens in the lanes, which is why nothing about
+            them moves at the gun or at the flag */}
         <Lanes
           users={users!}
           you={you!}
@@ -648,8 +626,8 @@ class Track extends Component<TrackProps, TrackState> {
                 <Keypad hideable />
               </div>
 
-              {/* the readout is the lanes here, so of the bar the other modes carry only the
-                  beat is wanted — the gear beside the line offers it in a race too */}
+              {/* the readout is the lanes here, so of the bar the other modes carry only the beat
+                  is wanted */}
               <Metronome />
             </>
           )}
@@ -661,10 +639,9 @@ class Track extends Component<TrackProps, TrackState> {
 // the mode, and the whole of it: one url, and asking for a race, waiting in it, running it and
 // reading what it came to are states rather than pages.
 //
-// the race id is not a url segment. it would buy nothing the store does not have — a reload
-// finds the visitor's race through `get active race` — and a shared link must not join a
-// stranger to a race already three quarters run.
-// there is no Start button either: choosing Race is the whole of asking for one
+// the race id is not a url segment: a reload finds the visitor's race through `get active race`,
+// and a shared link must not join a stranger to a race already three quarters run. there is no
+// Start button either: choosing Race is the whole of asking for one
 const Race = () => {
   const { t } = useTranslation();
   const { socket, activeRace, typos } = useSelector(({ race, main: { sessionStatistic } }) => ({
@@ -676,19 +653,18 @@ const Race = () => {
     typos: _.sumBy(sessionStatistic.presses, 'typos') || 0,
   }));
 
-  const {
-    typeChar, setCharToType, addTouch, processAddStatistic,
-  } = useActions();
+  const { processAddStatistic } = useUserActions();
+  const { typeChar, setCharToType, addTouch } = useMainActions();
 
   const { setRace } = useRaceActions();
 
   const { start, error } = useQuickStart();
 
-  // asked once per visit, and only when the visitor has no race to be shown — which the layout
-  // has resolved before this renders, and which includes a race they have just finished: for a
-  // minute after the flag the server still answers with it, so a reload lands back on the result
-  // instead of being put straight into another race. `start` is a fresh function every render,
-  // so the effect re-runs and this is what keeps it from asking for a second race each time
+  // asked once per visit, and only when the visitor has no race to be shown, which the layout has
+  // resolved before this renders. that includes a race they have just finished: for a minute
+  // after the flag the server still answers with it, so a reload lands back on the result.
+  // `start` is a fresh function every render, so the effect re-runs and this is what keeps it
+  // from asking for a second race each time
   const asked = useRef(false);
 
   //
@@ -715,10 +691,10 @@ const Race = () => {
   if (activeRace) {
     return (
       <Track
-        // a rematch is a new race on the same page, so react would otherwise keep this instance
-        // and never ask the socket about the one the visitor was just put in. the key is also
-        // what unmounts the typing surface, which is what zeroes the session statistic between
-        // one race and the next
+        // a rematch is a new race on the same page, so without a key react would keep this
+        // instance and never ask the socket about the one the visitor was just put in. the
+        // key is also what unmounts the typing surface, which zeroes the session statistic
+        // between one race and the next
         key={activeRace}
         raceId={activeRace}
         // the layout sets the socket before it renders anything under it

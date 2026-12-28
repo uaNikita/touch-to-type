@@ -1,14 +1,11 @@
-// outline, never fill. gold is a line and a text colour in this design, and a button filled
-// with it would be the largest patch of colour on any page it appeared on — so the button is
-// drawn in ink and the accent stays available for the things that mean something
+// outline, never fill: gold is a line and a text colour in this design, and a button filled with it
+// would be the largest patch of colour on the page. so the button is drawn in ink
 .button {
-  // components/Button renders an <a> as readily as a <button> — /verify and the sign-out page
-  // both offer their way on as a link — so the two things an anchor would otherwise bring
-  // with it are undone here. nothing applies this class by hand
+  // components/Button renders an <a> as readily as a <button>, so what an anchor brings with it is
+  // undone here. nothing applies this class by hand
   display: inline-block;
-  // the line is an inset shadow rather than a border, the way Segmented draws its chosen
-  // option: it sits inside the box and takes no room, so the padding carries the pixel a
-  // border would have, and a consumer recolours the line by changing one shadow
+  // the line is an inset shadow rather than a border: it takes no room, so a state recolours
+  // it without moving anything
   padding: 13px 18px;
   text-decoration: none;
   border: 0;
@@ -27,9 +24,9 @@
     background-color: var(--tt-surface);
     color: var(--tt-ink);
   }
-  // dashed rather than faded: half-opacity ink over the ground is a colour no token names,
-  // and it reads as "loading" as readily as "not yet". a shadow cannot be dashed, so this one
-  // state goes back to a real border, and to the padding that leaves the same size
+  // dashed rather than faded: half-opacity ink is a colour no token names, and it reads as
+  // "loading" as readily as "not yet". a shadow cannot be dashed, so this one state has a real
+  // border, and the padding that leaves the same size
   &[disabled] {
     padding: 12px 17px;
     border: 1px dashed var(--tt-rule);

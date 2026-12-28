@@ -4,12 +4,9 @@ import { createContext } from 'react-router';
 
 import type { PreloadedState } from 'store/types';
 
-// root.tsx is the only route that reads it.
-//
-// it is a thunk rather than the state itself because getLoadContext runs for every request,
-// including the data requests a client-side navigation makes, while only the root loader
-// wants this — and building it means a session lookup, the settings and progress of the account
-// behind it, and a generated lesson. too much to pay for a navigation that never asks.
+// a thunk, because getLoadContext runs for every request, the data requests of a client-side
+// navigation included, while only the root loader wants this, and building it costs a session
+// lookup, the account's rows and a generated lesson
 export const preloadedState = createContext<() => Promise<PreloadedState>>();
 
 // the nonce the content security policy in app.mts allows inline scripts by, which

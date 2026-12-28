@@ -3,24 +3,21 @@ import type { ReactNode } from 'react';
 
 import styles from './metrics.module.scss';
 
-// the design's stat block, and what the modes that measure a *run* read out instead of the
-// hits/speed/typos trio: a small uppercase label over a large tabular figure, with an arrow for
-// which way it has been going lately (`trendOf`). Learn reports a lesson and Practice a passage,
-// which is why the tiles are the caller's and only the drawing is here.
+// the stat block over the line, for the modes that measure a *run*: a small uppercase label over a
+// large tabular figure, with an arrow for which way it has been going lately (`trendOf`). the tiles
+// are the caller's, and only the drawing is here.
 //
-// these are the last *finished* run's figures rather than a live reading, and that is the point
-// of them: a run is the unit of work, so it is the unit worth comparing. a live score would
-// climb through the run and its delta would mean nothing until the end anyway.
+// these are the last *finished* run's figures rather than a live reading: a run is the unit of
+// work, so it is the unit worth comparing
 export interface MetricTile {
   label: string;
   // null until there has been a run to report, which the tile draws as a dash
   value: number | null;
-  // how far the latest runs moved this figure against the ones before them, or nothing — too few
+  // how far the latest runs moved this figure against the ones before them, or nothing: too few
   // runs yet, or a figure like a count of passages, which only goes one way
   trend?: number | null;
   format: (value: number) => string;
-  // how the figure is worked out, on a card over the tile while the pointer is on it — see
-  // ./hints.tsx
+  // how the figure is worked out, on a card over the tile, see ./hints.tsx
   hint?: ReactNode;
 }
 
@@ -33,8 +30,8 @@ interface MetricsProps {
 const Delta = ({ value, format }: { value: number; format: (value: number) => string }) => {
   const rounded = format(Math.abs(value));
 
-  // a change too small to show at the tile's own precision is not a change worth an arrow
-  // — read as its digits alone, since the decimal mark is the locale's
+  // a change too small to show at the tile's own precision is not worth an arrow. read as its
+  // digits alone, since the decimal mark is the locale's
   if (Number(rounded.replace(/\D/g, '')) === 0) {
     return null;
   }

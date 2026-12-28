@@ -46,15 +46,14 @@ export const handle = readable;
 // keyboard first, then how to practise, how often, and what happens over the weeks
 const GROUPS = ['type', 'practise', 'often', 'time'] as const;
 
-// how to practise, rather than how the app works — that is /help, and the two link to each other.
-// a card per piece of advice: the advice and why it works better than the other way, in two to
-// four lines, under an icon that says which part of the craft it is about. short on purpose, and
-// grouped rather than railed — eleven cards fit on a screen or two, so a contents list down the
-// side would be longer than what it points at. a card names its group rather than a group listing
-// its cards, so a card can't be left out of the page while the advice still links to it.
+// how to practise, where /help is how the app works. a card per piece of advice: the advice and why
+// it works better than the other way, in two to four lines. short on purpose, and grouped rather
+// than railed: a contents list down the side would be longer than what it points at. a card names
+// its group rather than a group listing its cards, so a card can't be left out of the page while
+// the advice still links to it.
 //
-// the words are under `guide` in the message files rather than in a page per language, as /help
-// is: a card is two to four plain lines with nothing inside them, which is a short string
+// the words are under `guide` in the message files rather than in a page per language, as /help's
+// are: a card is plain lines with nothing inside them, which is a short string
 interface Card {
   group: typeof GROUPS[number];
   icon: LucideIcon;

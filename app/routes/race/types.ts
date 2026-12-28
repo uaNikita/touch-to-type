@@ -1,6 +1,6 @@
-// the race protocol as the client sees it, and the server's own types.mts is the other half of
-// it. they are here rather than in the route module because the result screen beside it reads
-// the same payload, and a component may not import a route module — see CLAUDE.md.
+// the race protocol as the client sees it; the server's own types.mts is the other half of it. here
+// rather than in the route module because the result screen reads the same payload, and a component
+// may not import a route module.
 
 import type { Adjective } from 'constants/race';
 
@@ -23,9 +23,8 @@ export interface RaceUser {
   // name, so the picture and the label cannot disagree
   animal: string;
   progress: number;
-  // how many keystrokes they got wrong. every client counts its own and sends the total up, so
-  // this is what the lane says rather than something the race worked out — the server only ever
-  // saw the characters that were right
+  // how many keystrokes they got wrong. every client counts its own and sends the total up: the
+  // server only ever sees the characters that were right
   errors: number;
   // milliseconds from the starting gun, and there only once they crossed the line — so it is
   // also how a finisher is told from a racer still going
@@ -52,12 +51,11 @@ export interface RacerData {
   // the catalogue row the text came from, which is what a saved session is filed against
   textId: number;
   users: RaceUser[];
-  // which of `users` is this racer. the server says so rather than leaving it to be worked
-  // out, now that a racer's id on the wire is not anything the client knew beforehand
+  // which of `users` is this racer: an id on the wire is not anything the client knew beforehand
   you: string;
   counter?: number;
-  // how long ago the gun went off. it is an age rather than a timestamp so that the client can
-  // anchor its own clock to it — which is what lets a racer who reloaded mid-race read the
-  // field's speeds, and what keeps a browser whose clock is wrong from showing nonsense
+  // how long ago the gun went off. an age rather than a timestamp, so that the client can anchor
+  // its own clock to it: a racer who reloaded mid-race still reads the field's speeds, and so does
+  // a browser whose clock is wrong
   elapsed?: number;
 }

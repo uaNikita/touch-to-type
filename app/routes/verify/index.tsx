@@ -3,7 +3,7 @@ import { useLocation } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useActions } from 'store/react';
+import { useFetchActions } from 'store/react';
 import { PASSWORD_MIN_LENGTH, validatePassword } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
@@ -19,13 +19,12 @@ import type { Route } from './+types/index';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'verify');
 
-// this page used to spend a token for both kinds of verification at once, posting it to
-// /auth/verify-token and reading a token pair and a `type` back. better-auth confirms an
-// address on its own endpoint and redirects, so only the password reset still needs a page:
-// its link lands here with ?token=, and the new password is chosen in the form below.
+// where the link in a password-reset mail lands, with ?token=: the new password is chosen
+// in the form below. better-auth confirms an address on its own endpoint and redirects, so
+// that needs no page here.
 //
-// it is the last step of the flow /authorization/restore-access starts, so it is drawn on the
-// same screen — components/AuthPage — even though it sits outside that section's layout
+// it is the last step of the flow /authorization/restore-access starts, so it is drawn on the same
+// screen, components/AuthPage, even though it sits outside that section's layout
 interface ResetValues {
   password: string;
 }
@@ -35,7 +34,7 @@ const validate = (values: ResetValues): ValidationErrors => ({
 });
 
 const VerifyPage = () => {
-  const { fetchJSON } = useActions();
+  const { fetchJSON } = useFetchActions();
   const { t } = useTranslation();
 
   const { search } = useLocation();
