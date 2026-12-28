@@ -278,6 +278,20 @@
       "questionMark": "The end of a sentence, now and then"
     }
   },
+  "tour": {
+    "label": "How this page works",
+    "count": "{{step}} of {{total}}",
+    "next": "Next",
+    "skip": "Skip",
+    "type": "Start typing",
+    "stops": {
+      "line": "This is the line you type. Miss a letter and it waits until you land it, so there is never anything to go back and fix.",
+      "board": "A key’s colour is the finger that presses it. Rest your index fingers on {{left}} and {{right}}, the two keys with small bumps, and look here rather than down at your hands.",
+      "figures": "This is how your last lesson went. Each figure has a card behind it, under the pointer, that shows how it was worked out.",
+      "letters": "The fuller a letter, the better you know it. A dot means its score is still under {{threshold}}. Once no more than one dot is left, the next letter opens.",
+      "gear": "How the text looks is changed here: its size, its font, the caret. The keyboard has a button like this of its own."
+    }
+  },
   "race": {
     "tagline": "The faster you type, the faster your animal runs",
     "startsIn": "Starts in",

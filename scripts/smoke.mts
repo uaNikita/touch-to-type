@@ -50,6 +50,14 @@ const passage = (page: Page) => page.waitForFunction(() => (
 
 const learn = async (page: Page) => {
   await page.goto(ORIGIN);
+
+  // the hints a first visit opens on: Enter walks them, and the line has the focus after the last
+  const hint = page.getByRole('dialog', { name: 'How this page works' });
+
+  await hint.waitFor();
+  await page.keyboard.press('Enter');
+  await hint.getByText('2 of 2').waitFor();
+  await page.keyboard.press('Enter');
   await ready(page);
 
   // listening before the first press, or the press can win
@@ -78,6 +86,14 @@ const learn = async (page: Page) => {
   // here is a typo. a line of its own, since each letter's card has a "recent accuracy"
   await page.keyboard.type(lesson, { delay: 10 });
   await shows(page, /^accuracy\s+100/im);
+
+  // the rest of the hints wait for that lesson. a letter leaves them up, and Escape ends them
+  await hint.getByText('1 of 3').waitFor();
+  await page.keyboard.press('e');
+  check(await hint.isVisible(), 'a letter closed the hints after the first lesson');
+  await page.keyboard.press('Escape');
+  await ready(page);
+  check(!await hint.isVisible(), 'Escape left the hints up');
 };
 
 const practice = async (page: Page) => {

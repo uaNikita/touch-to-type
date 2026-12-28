@@ -32,7 +32,7 @@ import {
 import { createPracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
 import {
-  LESSON_LETTERS, createLearnActions, lessonFor, lessonMetrics, tipFor,
+  LESSON_LETTERS, createLearnActions, isNewcomer, lessonFor, lessonMetrics, tipFor,
 } from './slices/modes/learn';
 import type { AppStore, Store } from './types';
 import type { LearnProgress, LetterMastery } from 'constants/learn';
@@ -642,6 +642,35 @@ describe('the learn mode', () => {
     learnActions(later).setProgress(store.getState().learn.progress);
 
     expect(tipFor(later.getState().learn), 'the misses are not lessons').toBe(2);
+  });
+
+  it('takes a visitor for new until their first lesson ends, and never again', () => {
+    const store = makeStore();
+    const isNew = (of: AppStore) => isNewcomer(of.getState().learn);
+
+    init(store);
+
+    expect(isNew(store)).toBe(true);
+
+    learnActions(store).processFinishLesson([
+      { character: unlockedAt(1)[0], typed: 5, mistakes: 0 },
+    ]);
+
+    expect(isNew(store)).toBe(false);
+
+    // an account keeps no count of lessons, so its scores speak for it
+    const account = makeStore();
+
+    learnActions(account).setProgress(store.getState().learn.progress);
+
+    expect(isNew(account)).toBe(false);
+
+    // and its history once the course has been started over
+    const again = makeStore();
+
+    learnActions(again).setHistory([{ typed: 50, mistakes: 0, ms: 60_000 }]);
+
+    expect(isNew(again)).toBe(false);
   });
 
   it('leans the next lesson towards the letter that is going badly', () => {

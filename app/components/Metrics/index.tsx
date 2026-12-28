@@ -51,7 +51,7 @@ const Delta = ({ value, format }: { value: number; format: (value: number) => st
 };
 
 const Metrics = ({ tiles }: MetricsProps) => (
-  <dl className={styles.root}>
+  <dl className={styles.root} data-tour="figures">
     {tiles.map(({
       label, value, trend, format, hint,
     }) => (

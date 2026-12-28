@@ -228,7 +228,7 @@ const Progress = ({ language, level, letters }: ProgressProps) => {
     );
   });
 
-  return <ul className={styles.letters}>{letterNodes}</ul>;
+  return <ul className={styles.letters} data-tour="letters">{letterNodes}</ul>;
 };
 
 export default Progress;

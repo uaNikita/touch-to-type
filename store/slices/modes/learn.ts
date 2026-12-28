@@ -125,6 +125,13 @@ export const tipFor = ({ tip, progress }: LearnState): number => tip ?? Math.flo
   ) / LESSON_LETTERS,
 );
 
+// whether no lesson has been finished yet, in any course. the scores alone cannot say: a signed-in
+// visitor who starts their one course over has none left, and an anonymous one's are not in the
+// store until the page has hydrated. the history answers for the first and the count for the second
+export const isNewcomer = ({ tip, history, progress }: LearnState) => tip === null
+  && !history.length
+  && Object.values(progress).every(({ letters }) => !letters.length);
+
 // how long this keystroke took to reach its letter, or null when it cannot speak for that. only a
 // letter landed at the first try, after another letter of the same word, with no pause between,
 // times the reach alone: a word's first letter times reading the word as well (what Logan & Crump

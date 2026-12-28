@@ -236,7 +236,7 @@ const TypingText = ({
   return (
     // the font and the size sit on the column rather than on the line, since the line is a
     // component now and both are custom properties: they cascade either way
-    <div className={styles.wrap} data-line-font={font} data-line-size={size}>
+    <div className={styles.wrap} data-tour="line" data-line-font={font} data-line-size={size}>
       {settings && (
         <ContextualSettings title={t('surface.lineSettings')} typingChrome>
           <LineSettings />

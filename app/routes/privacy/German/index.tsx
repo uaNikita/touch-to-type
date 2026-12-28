@@ -203,7 +203,9 @@ const German = ({ controller, analytics, changed }: PrivacyProps) => (
       überhaupt funktionieren lässt, und deshalb gibt es auf dieser Website keinen Cookie-Banner:
       Einwilligung braucht es für die Cookies, die das nicht tun. Die Punkte der Buchstaben im
       lokalen Speicher sind dieselbe Art von Sache — sie bleiben in diesem Browser, und nichts
-      außer der Seite liest sie.
+      außer der Seite liest sie. Daneben liegt, mit Konto oder ohne, <code>tt_tour</code>: eine
+      Zahl, die sagt, welche der ersten Hinweise beim Lernen du schon gesehen hast, damit sie
+      nicht wiederkommen.
     </p>
 
     <h2 id="deleting">Eine Kopie bekommen oder alles loswerden</h2>

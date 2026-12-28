@@ -26,6 +26,8 @@ interface KeypadProps {
   // whether the visitor may have put the board away here. Practice and Race say so; Learn does
   // not, since the board is where a new letter is shown
   hideable?: boolean;
+  // the hands on the home row though the line is not veiled, for Learn's hint about the fingers
+  hands?: boolean;
 }
 
 // the four treatments, and the reason each is a class rather than a value read in javascript:
@@ -46,7 +48,9 @@ const designs: Record<Keypad['design'], string> = {
 // a keyboard chart in view for too long were found worse for it (L. J. West, 1974)
 const HINT_DELAY_MS = 2 * REACH_TARGET_MS;
 
-const KeyPad = ({ settings = true, blank = false, hideable = false }: KeypadProps) => {
+const KeyPad = ({
+  settings = true, blank = false, hideable = false, hands: shown = false,
+}: KeypadProps) => {
   const { t } = useTranslation();
 
   const {
@@ -106,7 +110,7 @@ const KeyPad = ({ settings = true, blank = false, hideable = false }: KeypadProp
   // opening the board's own settings veils the line too, and the hands would then sit over the
   // very keys being restyled
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const hands = veiled && !settingsOpen;
+  const hands = shown || (veiled && !settingsOpen);
   // the gear stays when the board goes: it is the way back, and the panel that put the board
   // away would otherwise close under the hand that pressed it
   const hidden = hideable && keypad.board === 'learn';
@@ -157,7 +161,7 @@ const KeyPad = ({ settings = true, blank = false, hideable = false }: KeypadProp
   });
 
   const board = (
-    <div className={styles.column}>
+    <div className={styles.column} data-tour="board">
       {!hidden && (
         <div
           className={classNames(styles.root, designs[keypad.design], {

@@ -278,6 +278,20 @@
       "questionMark": "Das Ende eines Satzes, ab und zu"
     }
   },
+  "tour": {
+    "label": "Wie diese Seite funktioniert",
+    "count": "{{step}} von {{total}}",
+    "next": "Weiter",
+    "skip": "Überspringen",
+    "type": "Jetzt tippen",
+    "stops": {
+      "line": "Das ist die Zeile, die du tippst. Geht ein Buchstabe daneben, wartet sie auf die richtige Taste — zurückgehen und verbessern musst du nie.",
+      "board": "Die Farbe einer Taste ist der Finger, der sie drückt. Leg die Zeigefinger auf {{left}} und {{right}}, die beiden Tasten mit den kleinen Erhebungen, und schau hierher statt auf deine Hände.",
+      "figures": "So lief deine letzte Lektion. Zu jeder Zahl gibt es eine Karte: Sie erscheint unter dem Mauszeiger und zeigt, wie die Zahl berechnet ist.",
+      "letters": "Je voller ein Buchstabe, desto besser kannst du ihn. Ein Punkt heißt, dass er noch unter {{threshold}} liegt. Ist höchstens ein Punkt übrig, kommt der nächste Buchstabe.",
+      "gear": "Hier änderst du, wie der Text aussieht: Größe, Schrift, Cursor. Die Tastatur hat einen eigenen Knopf dafür."
+    }
+  },
   "race": {
     "tagline": "Je schneller du tippst, desto schneller läuft dein Tier",
     "startsIn": "Start in",

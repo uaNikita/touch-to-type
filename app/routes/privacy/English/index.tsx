@@ -30,9 +30,9 @@ export const sections: Section[] = [
 // **every claim here is checkable against the schema**, and that is the rule for editing it:
 // the list of what an account carries is server/schema.mts and server/authSchema.mts read out
 // loud, the cookies are constants/cookies.ts and local storage is `LETTERS` in
-// utils/anonymousState.ts, and the race paragraph is what RacerView actually carries. add a
-// column that holds something about a person and this page is part of the change — in every
-// language it is written in
+// utils/anonymousState.ts and `TOUR` in routes/home/Tour/seen.ts, and the race paragraph is
+// what RacerView actually carries. add a column that holds something about a person and this
+// page is part of the change — in every language it is written in
 const English = ({ controller, analytics, changed }: PrivacyProps) => (
   <section className={`prose ${styles.page}`}>
     <h1 id="top">What this app knows about you</h1>
@@ -202,7 +202,9 @@ const English = ({ controller, analytics, changed }: PrivacyProps) => (
       you carry the two named above. All three are what makes the app work at all, which is why
       there is no cookie banner on this site: consent is for the cookies that are not. The letter
       scores in local storage are the same kind of thing — they stay in this browser, and nothing
-      reads them but the page.
+      reads them but the page. So is <code>tt_tour</code> beside them, with an account or without: a
+      number that says which of Learn’s first hints you have been shown, so that they don’t come
+      back.
     </p>
 
     <h2 id="deleting">Getting a copy, or getting rid of it</h2>

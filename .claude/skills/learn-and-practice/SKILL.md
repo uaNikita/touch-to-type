@@ -141,6 +141,18 @@ next browser still holding an old copy. Unlike a lesson it is not applied ahead 
 since a reset the server refused would leave the page and the account disagreeing until a reload.
 If the course is the active one, the lesson in hand is dealt again.
 
+**A first visit is shown round, in two parts** — `routes/home/Tour`: the page dims, one thing stays
+lit, and the light slides to the next. Two hints come before the first keystroke (the line, and
+the fingers over the board) and three when the first lesson ends (the figures, the letters, the
+gear), since until then the figures are dashes and the caps empty. `isNewcomer` in
+`store/slices/modes/learn.ts` says who is new, out of what the store already holds, and `tt_tour` in
+local storage counts the parts gone through, so there is no column behind it. **Skip and Escape
+end both parts; a character typed ends the first and is typed into the lesson**, which works
+because the card is marked `data-typing-chrome` like the line's own settings. The second part takes
+no character: it comes up under hands still typing. While a hint is up no toast is said, and what
+each one points at is a `data-tour` on the element — a new hint is an entry in `PARTS`, a target
+and its words in every locale.
+
 **A piece of advice sits level with the mode's name**, a different one every lesson, as
 `ModeHead`'s `aside` (`routes/home/Advice`). **It is out of the flow, and that is the point of
 it** — the advice runs from two lines to four, and in the flow every extra line pushed the line

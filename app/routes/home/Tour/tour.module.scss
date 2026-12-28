@@ -1,0 +1,77 @@
+// over everything the page draws, its hover cards and the header's menu included
+.root {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 20;
+}
+
+.page {
+  position: fixed;
+  inset: 0;
+}
+
+// the dimming is the light's own shadow, thrown far enough to cover the page from any corner, so
+// there is one box to move and nothing to cut a hole in
+.light {
+  position: absolute;
+  border-radius: var(--tt-radius);
+  box-shadow: 0 0 0 300vmax var(--tt-scrim);
+  pointer-events: none;
+  animation: come 200ms ease;
+  transition: top 320ms ease, left 320ms ease, width 320ms ease, height 320ms ease;
+}
+
+// starts level with the light, and stays in the window when the light is at its right edge
+.card {
+  --width: 23rem;
+  position: absolute;
+  left: clamp(var(--tt-space-4), var(--left), calc(100% - var(--width) - var(--tt-space-4)));
+  width: var(--width);
+  padding: var(--tt-space-4);
+  background-color: var(--tt-bg);
+  border: 1px solid var(--tt-rule);
+  border-radius: var(--tt-radius);
+  box-shadow: var(--tt-shadow);
+  animation: come 200ms ease;
+  transition: top 320ms ease, left 320ms ease, transform 320ms ease;
+}
+
+.above {
+  transform: translateY(-100%);
+}
+
+.text {
+  margin: 0;
+  font-size: var(--tt-text-sm);
+  line-height: 1.55;
+  color: var(--tt-ink);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tt-space-4);
+  margin-top: var(--tt-space-4);
+  font-size: var(--tt-text-sm);
+}
+
+.count {
+  margin-right: auto;
+  font-size: var(--tt-text-xs);
+  color: var(--tt-muted);
+}
+
+@keyframes come {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .light, .card {
+    animation: none;
+    transition: none;
+  }
+}

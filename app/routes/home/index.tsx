@@ -17,6 +17,8 @@ import Exam from './Exam';
 import Metrics from './Metrics';
 import NewLetter from './NewLetter';
 import Progress from './Progress';
+import Tour from './Tour';
+import useTour from './Tour/useTour';
 
 import type { Route } from './+types/index';
 
@@ -47,12 +49,13 @@ const Learn = () => {
   const { setGlobalMessage } = useActions();
   const { t } = useTranslation();
   const locale = useLocale();
+  const tour = useTour();
 
   // a lesson that is not words says so as it opens, in the toast that takes itself away — so a
   // line of `ed ed ed` is never a surprise. said here rather than when the lesson is built,
   // because every page's render builds one and only this page should speak for it — and not from
-  // under the card that says how an exam went
-  const fresh = typed === '' && !exam;
+  // under the card that says how an exam went, or under a hint of the tour
+  const fresh = typed === '' && !exam && tour.closed;
 
   // the first thing a combinations lesson asks for is what its toast draws
   const join = fresh && kind === 'combinations' ? rest.split(' ')[0] : undefined;
@@ -111,15 +114,30 @@ const Learn = () => {
       <TypingText
         typed={typed}
         rest={rest}
-        onType={typeCharacter}
+        onType={character => {
+          tour.typed();
+          typeCharacter(character);
+        }}
+        enabled={!tour.holdsLine}
         onAway={discountAway}
         veilNote={t('surface.quote', quoteAt(locale, tip))}
       />
 
-      <Keypad blank={kind === 'exam'} />
+      <Keypad blank={kind === 'exam'} hands={tour.stop === 'board'} />
 
       <NewLetter />
       <Exam />
+
+      {tour.stop && (
+        <Tour
+          stop={tour.stop}
+          step={tour.step}
+          total={tour.total}
+          last={tour.last}
+          onNext={tour.next}
+          onSkip={tour.skip}
+        />
+      )}
     </>
   );
 };
