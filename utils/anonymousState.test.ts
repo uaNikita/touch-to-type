@@ -1,9 +1,8 @@
 // reading the cookie an anonymous visitor carries their settings and their levels in.
 //
-// it is the one value in the app that arrives from outside and is written by nobody in
-// particular: a visitor can edit it, another app on the domain can truncate it, and an old
-// version of this app could have written it. both halves read it — the browser before every
-// save, the server before every render — so what a bad one means has to be one answer.
+// a visitor can edit it, another app on the domain can truncate it, and an old version of this app
+// could have written it. the browser reads it before every save and the server before every render,
+// so what a bad one means has to be one answer
 
 import { describe, expect, it } from 'vitest';
 
@@ -34,9 +33,9 @@ describe('decode', () => {
     expect(decode(written({ user: { theme: 'dark' } }))).toEqual({ user: { theme: 'dark' } });
   });
 
-  // LZString answers null for a string it did not compress, and `JSON.parse(null)` is `null`
-  // rather than a throw — which is the quiet failure this is really about: `_.set(null, …)`
-  // does nothing, so the visitor stops keeping anything and is never told
+  // LZString answers null for a string it did not compress, and `JSON.parse(null)` is
+  // `null` rather than a throw. `_.set(null, …)` then does nothing, and the visitor is
+  // never told that nothing is kept
   it('refuses a cookie it did not write', () => {
     expect(decode('not something LZString produced')).toBeNull();
   });
@@ -57,8 +56,8 @@ describe('decode', () => {
     expect(decode(LZString.compressToEncodedURIComponent('{ half a'))).toBeNull();
   });
 
-  // the top level being an object is not enough: each of these was merged over defaults as it
-  // stood, and the render reading a field of it took every page down
+  // the top level being an object is not enough: merged over defaults as it stands, each of
+  // these takes every page down
   it('drops a branch of the wrong shape and keeps the rest', () => {
     const letter = {
       character: 'e', typed: 3, mistakes: 0, accuracy: 1, mastery: 3,
@@ -86,8 +85,8 @@ describe('decode', () => {
     expect(decode(written({ learn: { progress: { english: null } } })))
       .toEqual({ learn: { progress: {} } });
 
-    // the reach came later, so a letter without it is an old one rather than a bad one — but
-    // a reach that is not a number would score every letter NaN
+    // a letter without a reach is an old one rather than a bad one, but a reach that is not a
+    // number would score every letter NaN
     expect(course([{ ...letter, timed: 1, ms: 'slow' }]))
       .toEqual({ learn: { progress: { english: {} } } });
 
@@ -97,8 +96,7 @@ describe('decode', () => {
       .toEqual({ learn: { progress: { english: {} } } });
   });
 
-  // the browser keeps a score as it was worked out, and the rules can change under it: 40
-  // clean touches were a full score when 20 were enough
+  // 40 clean touches were a full score when 20 were enough
   it('works a saved score out again under the rules in force', () => {
     const letter = {
       character: 'о', typed: 40, mistakes: 0, accuracy: 1, mastery: 100,
@@ -112,8 +110,8 @@ describe('decode', () => {
       .toEqual({ learn: { progress: { russian: { level: 4, letters: [rescored] } } } });
   });
 
-  // the cookie rides on every request and has 4 kB, and the scores grow with every course while
-  // the render can do without them — so they are local storage's, and `get` puts them back
+  // the cookie has 4 kB and the scores grow with every course, so they are local storage's,
+  // and `get` puts them back
   it('keeps the letters in local storage and the rest in the cookie', () => {
     const letter = {
       character: 'e', typed: 120, mistakes: 6, accuracy: 0.95, timed: 90, ms: 400, mastery: 95,
@@ -158,9 +156,9 @@ describe('decode', () => {
     anonymousState.clear();
   });
 
-  // letters a cookie carries are from before the split and are not read: on the server, which has
-  // no storage, they would be scores the browser does not have. and a course the cookie does not
-  // hold has no level for the letters storage keeps
+  // letters a cookie carries are not read: the server has no storage, so they would be
+  // scores the browser does not have. and a course the cookie does not hold has no level for
+  // the letters storage keeps
   it('takes the letters from local storage alone, and none for a course the cookie does not hold', () => {
     const inCookie = { character: 'e', typed: 120, mistakes: 6, accuracy: 0.95, timed: 90, ms: 400 };
     const stored = { ...inCookie, typed: 60 };
@@ -179,7 +177,7 @@ describe('decode', () => {
     anonymousState.clear();
   });
 
-  // local storage is the visitor's to edit as much as the cookie is, and read by the same checks
+  // local storage is the visitor's to edit as much as the cookie is
   it('drops stored letters of the wrong shape, as it would the cookie’s', () => {
     document.cookie = `${ANONYMOUS_STATE}=${written({ learn: { progress: { english: { level: 3 } } } })}`;
     window.localStorage.setItem(LETTERS, JSON.stringify({ english: [{ character: 'e', typed: 'x' }] }));

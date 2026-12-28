@@ -1,7 +1,7 @@
-// every validator answers with a flat { field: rule } map, empty when the value is good, so a
-// form composes the ones it needs with object spread. a rule is the name of what was broken
-// rather than a sentence: app/components/Form/useAppForm words it in the visitor's language,
-// which keeps this module free of i18n — server/auth.mts imports it for the length
+// every validator answers with a flat { field: rule } map, empty when the value is good, so a form
+// composes the ones it needs with object spread. a rule is a name rather than a sentence:
+// app/components/Form/useAppForm words it in the visitor's language, which keeps this module free
+// of i18n, since server/auth.mts imports it for the length
 export type ValidationMessage =
   | 'required'
   | 'email'
@@ -16,8 +16,8 @@ export type ValidationErrors = Record<string, ValidationMessage>;
 // eslint-disable-next-line no-useless-escape
 const emailPattern = /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
 
-// server/auth.mts hands the same number to better-auth. the form asked for 5 while the server
-// asked for its default of 8, so a 5–7 character password passed one and failed the other
+// server/auth.mts hands the same number to better-auth, or a password could pass the
+// form and fail the server
 export const PASSWORD_MIN_LENGTH = 8;
 
 const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/;

@@ -10,10 +10,9 @@ export const playBeat = (volume: number) => {
   audio.volume = gainOf(volume);
   audio.currentTime = 0;
 
-  // `play()` answers a promise, and it rejects rather than throwing: a browser that has not
-  // counted the interaction yet refuses, and `stopBeat` rejects whatever was in flight. neither
-  // is worth a word — the beat is a convenience — but an unhandled rejection every 300 ms is
-  // noise nobody can turn off
+  // `play()` rejects when the browser has not counted an interaction yet, and
+  // `stopBeat` rejects whatever was in flight. neither is worth a word, and an
+  // unhandled rejection every 300 ms is noise
   audio.play().catch(() => {});
 };
 
