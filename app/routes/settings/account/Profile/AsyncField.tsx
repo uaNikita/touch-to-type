@@ -2,7 +2,7 @@ import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import * as _ from 'lodash-es';
 
-import { useActions, useSelector } from 'store/react';
+import { useActions, useFetchActions, useSelector } from 'store/react';
 
 import Field from 'components/Form/Field';
 import useAppForm from 'components/Form/useAppForm';
@@ -33,7 +33,8 @@ export interface AsyncFieldProps {
 const AsyncField = ({ name, ...rest }: AsyncFieldProps) => {
   const saved = useSelector(({ user }) => user[name]);
 
-  const { fetchJSON, setUserState } = useActions();
+  const { setUserState } = useActions();
+  const { fetchJSON } = useFetchActions();
   const { t } = useTranslation();
 
   // an account needs a name, and a bio is allowed to be emptied again

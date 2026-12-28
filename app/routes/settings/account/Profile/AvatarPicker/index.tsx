@@ -6,7 +6,9 @@ import classNames from 'classnames';
 import Avatar from 'components/Avatar';
 import { AVATAR_THEMES, AVATARS, avatarUrl } from 'constants/avatars';
 import type { AvatarName } from 'constants/avatars';
-import { useActions, useSelector } from 'store/react';
+import { useActions, useFetchActions, useSelector } from 'store/react';
+import type { FetchActions } from 'store/slices/fetch';
+import type { UserActions } from 'store/slices/user';
 
 import styles from './avatar-picker.module.scss';
 
@@ -14,7 +16,7 @@ import styles from './avatar-picker.module.scss';
 // few dozen milliseconds, and better-auth allows a hundred requests in ten seconds
 const SAVE_GAP_MS = 400;
 
-type Actions = Pick<ReturnType<typeof useActions>, 'fetchJSON' | 'setUserState'>;
+type Actions = Pick<FetchActions, 'fetchJSON'> & Pick<UserActions, 'setUserState'>;
 
 // the store shows a choice the moment it is pressed, and the account takes it a moment later.
 //
@@ -81,15 +83,16 @@ const AvatarPicker = () => {
     nickname: user.name || user.email || '',
   }));
 
-  const actions = useActions();
+  const { fetchJSON } = useFetchActions();
+  const { setUserState } = useActions();
   const { t } = useTranslation();
 
   // one per visit to the page, so what it is sending and what it last saved stay its own
-  const [save] = useState(() => saverFor(actions, avatar));
+  const [save] = useState(() => saverFor({ fetchJSON, setUserState }, avatar));
   const [open, setOpen] = useState(false);
 
   const choose = (next: AvatarName | null) => {
-    actions.setUserState({ avatar: next });
+    setUserState({ avatar: next });
     save(next);
   };
 

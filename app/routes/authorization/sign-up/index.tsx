@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useActions } from 'store/react';
+import { useFetchActions } from 'store/react';
 import { useLocale } from 'components/useLocale';
 import { localePath } from 'utils/locale';
 import { PASSWORD_MIN_LENGTH, validateEmail, validatePassword } from 'utils/validation';
@@ -44,7 +44,7 @@ const validate = (values: SignUpValues): ValidationErrors => ({
 const points = ['lessons', 'practice', 'races'] as const;
 
 const SignUp = ({ loaderData: { google } }: Route.ComponentProps) => {
-  const { fetchJSON } = useActions();
+  const { fetchJSON } = useFetchActions();
   const locale = useLocale();
   const { t } = useTranslation();
 

@@ -8,6 +8,7 @@ import type { KeyboardName, LanguageName } from 'constants/languages/types';
 import type { ProgressByLanguage } from 'constants/learn';
 
 import { actionsFor } from './actions';
+import { createFetchActions } from './slices/fetch';
 import { createMainActions } from './slices/main';
 import { createLearnActions } from './slices/modes/learn';
 import { createPracticeActions } from './slices/modes/practice';
@@ -38,7 +39,7 @@ export const setData = (store: StoreApi<Store>, { user, learn, history }: UserRe
 // the browser's own hydration, on a reload after signing in. the server does not come through
 // here: hydrateStore reads the session and the rows directly rather than making an http
 // request to itself
-export const getData = (store: StoreApi<Store>) => store.getState()
+export const getData = (store: StoreApi<Store>) => actionsFor(store, createFetchActions)
   .fetchJSON<UserResponse>('/api/user', { method: 'GET' })
   .then(res => {
     if (res.ok) {
@@ -104,7 +105,7 @@ export const carryOver = (store: StoreApi<Store>): Promise<boolean> => {
     ...(kept.user as object | undefined),
   };
 
-  return store.getState()
+  return actionsFor(store, createFetchActions)
     .fetchJSON<{ carried: boolean }>('/api/user/carry', { body: { ...kept, user } })
     .then(res => {
       if (res.ok || res.status === 400) {
@@ -164,11 +165,10 @@ export const restoreLetters = (store: StoreApi<Store>) => {
 export const clearAppData = (store: StoreApi<Store>) => {
   anonymousState.clear();
 
-  const {
-    clearFetchState, clearUserState, setFetchState, setUserState,
-  } = store.getState();
+  const { clearUserState, setUserState } = store.getState();
+  const { clearState, setFetchState } = actionsFor(store, createFetchActions);
 
-  clearFetchState();
+  clearState();
   actionsFor(store, createMainActions).clearState();
   clearUserState();
 

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
-import { useActions, useSelector } from 'store/react';
+import { useFetchActions, useSelector } from 'store/react';
 import Button from 'components/Button';
 import AuthPage, { AuthNav } from 'components/AuthPage';
 
@@ -14,7 +14,7 @@ interface SignOutState {
 }
 
 const SignOut = () => {
-  const { logOut } = useActions();
+  const { logOut } = useFetchActions();
   const { t } = useTranslation();
 
   const signedIn = useSelector(({ user }) => Boolean(user.email));

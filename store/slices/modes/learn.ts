@@ -32,6 +32,7 @@ import type { KeyboardName, LanguageName } from 'constants/languages/types';
 import { keyboards, languageOf } from 'constants/languages';
 
 import { actionsFor, sliceWriter } from '../../actions';
+import { createFetchActions } from '../fetch';
 import { MAX_PRESS_MS, createMainActions } from '../main';
 import type { Slice, Store } from '../../types';
 
@@ -238,6 +239,8 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
     addTouch, clearSessionStatistic, processAction, setCharToType, typeChar,
   } = actionsFor(store, createMainActions);
 
+  const { fetchJSON } = actionsFor(store, createFetchActions);
+
   const { patch, reset } = sliceWriter(store, 'learn');
 
   const setProgress: LearnActions['setProgress'] = progress => patch({ progress });
@@ -335,7 +338,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
 
     const saved = processAction(
       () => anonymousState.path('learn', _.pick(getState().learn, ['progress', 'tip'])),
-      () => getState().fetchJSON('/api/learn', { body: { language, letters: tally, exam } })
+      () => fetchJSON('/api/learn', { body: { language, letters: tally, exam } })
         .then(response => {
           // ok says the status was a 2xx, not that a body came back in the shape this reads.
           // the optimistic apply above already stands, so an answer that is not progress is
@@ -385,7 +388,7 @@ export const createLearnActions = (store: StoreApi<Store>): LearnActions => {
         anonymousState.path('learn', _.pick(getState().learn, ['progress', 'tip']));
         reset = true;
       },
-      () => getState().fetchJSON(`/api/learn/${language}`, { method: 'DELETE' })
+      () => fetchJSON(`/api/learn/${language}`, { method: 'DELETE' })
         .then(response => {
           if (response.ok && _.isArray(response.data?.letters)) {
             start(response.data);

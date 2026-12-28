@@ -3,7 +3,9 @@
 // processAction, which only calls the server for a signed-in visitor, and these stores
 // have no email
 import * as _ from 'lodash-es';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from 'vitest';
 
 import { defaults } from 'constants/defaultState';
 import {
@@ -30,6 +32,7 @@ import {
   carryOver, changeKeyboard, clearAppData, init, restoreLetters,
 } from './bootstrap';
 import { createMainActions } from './slices/main';
+import { createFetchActions } from './slices/fetch';
 import { createPracticeActions } from './slices/modes/practice';
 import { createRaceActions } from './slices/modes/race';
 import {
@@ -37,7 +40,6 @@ import {
 } from './slices/modes/learn';
 import type { AppStore, Store } from './types';
 import type { LearnProgress, LetterMastery } from 'constants/learn';
-import type { RequestParams } from 'utils/api';
 
 // the same seed a first-time visitor gets
 const makeStore = (): AppStore => createAppStore(mergeState({}, defaults));
@@ -45,6 +47,7 @@ const makeStore = (): AppStore => createAppStore(mergeState({}, defaults));
 // the practice mode's actions are built over the store rather than kept in it, and actionsFor
 // hands back the same bag every time — exactly what usePracticeActions gets in a component
 const mainActions = (store: AppStore) => actionsFor(store, createMainActions);
+const fetchActions = (store: AppStore) => actionsFor(store, createFetchActions);
 const practiceActions = (store: AppStore) => actionsFor(store, createPracticeActions);
 const learnActions = (store: AppStore) => actionsFor(store, createLearnActions);
 
@@ -72,22 +75,20 @@ const dealWords = (store: AppStore) => {
   });
 };
 
-// collects what the store would have sent. the action is swapped out in place rather than
-// `fetch` being stubbed, because every action reaches the others through `get()`, which reads
-// the live state — and the request shape is fetch.ts's business rather than a caller's
-const postedBodies = (store: AppStore): unknown[] => {
+// collects what the store sends, for a visitor with an account, and answers that it was taken
+const postedBodies = (): unknown[] => {
   const bodies: unknown[] = [];
 
-  store.setState({
-    fetchJSON: <T>(url: string, params?: RequestParams) => {
-      bodies.push(params?.body);
+  vi.stubGlobal('fetch', (_url: string, { body }: RequestInit) => {
+    bodies.push(JSON.parse(body as string));
 
-      return Promise.resolve({ data: undefined as T, ok: true, status: 200 });
-    },
+    return Promise.resolve(new Response(null, { status: 200 }));
   });
 
   return bodies;
 };
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('store construction', () => {
   it('gives every slice its data', () => {
@@ -1109,7 +1110,7 @@ describe('the learn mode’s kinds of lesson', () => {
 
     try {
       const store = makeStore();
-      const bodies = postedBodies(store);
+      const bodies = postedBodies();
 
       store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
       init(store);
@@ -1186,7 +1187,7 @@ describe('the exam', () => {
 
   it('is the next lesson once every letter is learnt, and ends the course when it is passed', () => {
     const store = atTheExam();
-    const bodies = postedBodies(store);
+    const bodies = postedBodies();
 
     store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
 
@@ -1258,20 +1259,17 @@ describe('starting a course over', () => {
 
   it('asks the server for an account, and changes nothing when it refuses', async () => {
     const store = finishedStore();
-    const asked: [string, RequestParams | undefined][] = [];
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 500 })));
 
-    store.setState({
-      user: { ...store.getState().user, email: 'a@b.c' },
-      fetchJSON: <T>(url: string, params?: RequestParams) => {
-        asked.push([url, params]);
-
-        return Promise.resolve({ data: undefined as T, ok: false, status: 500 });
-      },
-    });
+    vi.stubGlobal('fetch', fetchMock);
+    store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
 
     expect(await learnActions(store).processResetCourse('english')).toBe(false);
 
-    expect(asked).toStrictEqual([['/api/learn/english', { method: 'DELETE' }]]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/learn/english', expect.objectContaining({ method: 'DELETE' }),
+    );
     expect(englishOf(store).level, 'not applied ahead of the answer').toBe(EN.maxLevel);
     expect(englishOf(store).finished).toBe(true);
   });
@@ -1279,12 +1277,11 @@ describe('starting a course over', () => {
   it('takes the server’s answer as the course when it agrees', async () => {
     const store = finishedStore();
 
-    store.setState({
-      user: { ...store.getState().user, email: 'a@b.c' },
-      fetchJSON: <T>() => Promise.resolve({
-        data: { level: 1, letters: [], finished: false } as T, ok: true, status: 200,
-      }),
-    });
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(
+      JSON.stringify({ level: 1, letters: [], finished: false }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    )));
+    store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
 
     expect(await learnActions(store).processResetCourse('english')).toBe(true);
     expect(englishOf(store)).toStrictEqual({ level: 1, letters: [], finished: false });
@@ -1559,7 +1556,7 @@ describe('the session clock', () => {
   // moved key, carrying the first lesson's presses over again
   it('gives each finished lesson its own row rather than a moved key', () => {
     const store = makeStore();
-    const bodies = postedBodies(store);
+    const bodies = postedBodies();
 
     store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
     init(store);
@@ -1583,7 +1580,7 @@ describe('what a filed run spans', () => {
   // on a passage of a hundred-odd characters nearly halved the speed the row was worth
   it('ends at the last keystroke rather than at the moment it was filed', () => {
     const store = makeStore();
-    const bodies = postedBodies(store);
+    const bodies = postedBodies();
 
     store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
 
@@ -1609,7 +1606,7 @@ describe('what a filed run spans', () => {
 
   it('is not filed at all when nothing was typed into it', () => {
     const store = makeStore();
-    const bodies = postedBodies(store);
+    const bodies = postedBodies();
 
     store.setState({ user: { ...store.getState().user, email: 'a@b.c' } });
 
@@ -1716,7 +1713,7 @@ describe('the practice mode', () => {
   // to be anything to watch — an anonymous visitor's run is counted and then dropped
   it('writes the session when the run ends and not before', () => {
     const store = makeStore();
-    const posted = postedBodies(store);
+    const posted = postedBodies();
 
     init(store);
     practiceActions(store).startPassage({ id: 7, content: 'hi' });
@@ -1949,11 +1946,7 @@ describe('subscriptions', () => {
 // first assertion is what pins that: it fails, rather than silently passing, if this file is
 // ever moved back to an ssr transform.
 describe('persisting an anonymous visitor', () => {
-  beforeEach(() => {
-    anonymousState.clear();
-
-    vi.unstubAllGlobals();
-  });
+  beforeEach(() => anonymousState.clear());
 
   it('runs the client half of processAction at all', () => {
     expect(import.meta.env.SSR, 'these tests need a browser transform').toBe(false);
@@ -1973,7 +1966,7 @@ describe('persisting an anonymous visitor', () => {
   // would be collecting typing nobody is ever going to be shown
   it('keeps a typed session nowhere at all', () => {
     const store = makeStore();
-    const posted = postedBodies(store);
+    const posted = postedBodies();
 
     mainActions(store).addTouch('a', 'a');
 
@@ -2179,7 +2172,7 @@ describe('persisting an anonymous visitor', () => {
     init(store);
     store.getState().setUserState({ email: 'someone@example.com' });
 
-    await store.getState().fetchJSON('/api/learn');
+    await fetchActions(store).fetchJSON('/api/learn');
 
     const state = store.getState();
 

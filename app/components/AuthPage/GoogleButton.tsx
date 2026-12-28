@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useActions } from 'store/react';
+import { useFetchActions } from 'store/react';
 import Button from 'components/Button';
 import { useLocale } from 'components/useLocale';
 import { localePath } from 'utils/locale';
@@ -34,7 +34,7 @@ const Mark = () => (
 );
 
 const GoogleButton = () => {
-  const { fetchJSON } = useActions();
+  const { fetchJSON } = useFetchActions();
   const locale = useLocale();
   const { t } = useTranslation();
 

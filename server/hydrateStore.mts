@@ -5,7 +5,9 @@ import {
 } from 'constants/cookies';
 import { defaults } from 'constants/defaultState';
 import { createAppStore, serialize } from 'store';
+import { actionsFor } from 'store/actions';
 import { init, setData } from 'store/bootstrap';
+import { createFetchActions } from 'store/slices/fetch';
 import { mergeState } from 'utils';
 import { decode } from 'utils/anonymousState';
 import { DEFAULT_KEYBOARD, localeOf } from 'utils/locale';
@@ -56,8 +58,6 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
   // root.tsx builds the store the tree actually uses out of what comes back from here
   const store = createAppStore(mergeState(...objectsToMerge));
 
-  const { setFetchState } = store.getState();
-
   if (authUser) {
     // an anonymous identity means nothing once the request carries a session. the email sign-in
     // form clears it itself, through clearAppData; a *Continue with Google* sign-in, or the
@@ -96,7 +96,7 @@ const hydrateStore = async (req: Request, res: Response): Promise<PreloadedState
       });
     }
 
-    setFetchState({ anonymousToken: token });
+    actionsFor(store, createFetchActions).setFetchState({ anonymousToken: token });
   }
 
   init(store);

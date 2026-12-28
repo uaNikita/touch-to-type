@@ -1,5 +1,6 @@
 import * as _ from 'lodash-es';
 import Cookies from 'js-cookie';
+import type { StoreApi } from 'zustand/vanilla';
 
 import { ANONYMOUS_ID, browserAttributes } from 'constants/cookies';
 import { i18nFor } from 'constants/i18n';
@@ -9,10 +10,10 @@ import { requestJSON } from 'utils/api';
 import { localeOf } from 'utils/locale';
 import type { FetchResponse, RequestParams, ResponseData } from 'utils/api';
 
-import { actionsFor } from '../actions';
+import { actionsFor, sliceWriter } from '../actions';
 import { clearAppData, init } from '../bootstrap';
 import { createMainActions } from './main';
-import type { Slice, SliceApi } from '../types';
+import type { Slice, Store } from '../types';
 
 const initialState = (): FetchState => ({ ...defaults.fetch });
 
@@ -24,7 +25,7 @@ const say = (key: 'messages.failed' | 'messages.signedOut') => (
 
 export interface FetchActions {
   setFetchState: (state: Partial<FetchState>) => void;
-  clearFetchState: () => void;
+  clearState: () => void;
   // sends the session cookie and clears everything on a 401, so prefer it over reaching for
   // fetch directly. there is nothing to retry: better-auth renews its own session
   fetchJSON: <T = ResponseData>(
@@ -34,37 +35,22 @@ export interface FetchActions {
   logOut: () => Promise<void>;
 }
 
-export default (
-  { patch, reset, get, store }: SliceApi<'fetch'>,
-): Slice<'fetch', FetchActions> => ({
-  fetch: initialState(),
+export default (): Slice<'fetch'> => ({ fetch: initialState() });
 
-  // the only token left, and it is not a credential: races identify an anonymous
-  // spectator by it, and the socket reads it from this cookie during the handshake
-  setFetchState: state => {
-    if (state.anonymousToken) {
-      // the attributes matter even though the server is what normally mints this: written
-      // bare it would be a session cookie, silently replacing the year-long one
-      Cookies.set(ANONYMOUS_ID, state.anonymousToken, browserAttributes());
-    }
-    else if (_.isNull(state.anonymousToken)) {
-      Cookies.remove(ANONYMOUS_ID);
-    }
+export const createFetchActions = (store: StoreApi<Store>): FetchActions => {
+  const { patch, reset } = sliceWriter(store, 'fetch');
 
-    patch(state);
-  },
-
-  clearFetchState: () => reset(initialState()),
+  const { setGlobalMessage } = actionsFor(store, createMainActions);
 
   // the request itself is utils/api's; what is left here is the two things a response means
   // for the store. better-auth renews its own session cookie, so a 401 here means the session
   // is genuinely gone
-  fetchJSON: <T = ResponseData>(
+  const fetchJSON: FetchActions['fetchJSON'] = <T = ResponseData>(
     url: string,
     params?: RequestParams,
   ): Promise<FetchResponse<T>> => requestJSON<T>(url, params)
     .catch(error => {
-      actionsFor(store, createMainActions).setGlobalMessage(say('messages.failed'));
+      setGlobalMessage(say('messages.failed'));
 
       throw error;
     })
@@ -81,18 +67,39 @@ export default (
         init(store);
 
         // last, since the clearing takes a message with everything else
-        actionsFor(store, createMainActions).setGlobalMessage(say('messages.signedOut'));
+        setGlobalMessage(say('messages.signedOut'));
       }
 
       return response;
+    });
+
+  return ({
+    // the only token left, and it is not a credential: races identify an anonymous
+    // spectator by it, and the socket reads it from this cookie during the handshake
+    setFetchState: state => {
+      if (state.anonymousToken) {
+        // the attributes matter even though the server is what normally mints this: written
+        // bare it would be a session cookie, silently replacing the year-long one
+        Cookies.set(ANONYMOUS_ID, state.anonymousToken, browserAttributes());
+      }
+      else if (_.isNull(state.anonymousToken)) {
+        Cookies.remove(ANONYMOUS_ID);
+      }
+
+      patch(state);
+    },
+
+    clearState: () => reset(initialState()),
+
+    fetchJSON,
+
+    // the local half runs whatever the server answers: a refusal here means the session was
+    // already gone, which is the one case where holding on to the signed-in state is worse
+    // than the request having failed
+    logOut: () => fetchJSON('/api/auth/sign-out').then(() => {
+      clearAppData(store);
+
+      init(store);
     }),
-
-  // the local half runs whatever the server answers: a refusal here means the session was
-  // already gone, which is the one case where holding on to the signed-in state is worse
-  // than the request having failed
-  logOut: () => get().fetchJSON('/api/auth/sign-out').then(() => {
-    clearAppData(store);
-
-    init(store);
-  }),
-});
+  });
+};

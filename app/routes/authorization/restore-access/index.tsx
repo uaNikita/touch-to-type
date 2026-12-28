@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useActions } from 'store/react';
+import { useFetchActions } from 'store/react';
 import { useLocale } from 'components/useLocale';
 import { localePath } from 'utils/locale';
 import { validateEmail } from 'utils/validation';
@@ -29,7 +29,7 @@ const validate = (values: RestoreAccessValues): ValidationErrors => ({
 });
 
 const RestoreAccess = () => {
-  const { fetchJSON } = useActions();
+  const { fetchJSON } = useFetchActions();
   const locale = useLocale();
   const { t } = useTranslation();
 

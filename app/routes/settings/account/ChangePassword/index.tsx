@@ -1,7 +1,7 @@
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useActions, useMainActions } from 'store/react';
+import { useFetchActions, useMainActions } from 'store/react';
 import { validateField, validatePassword } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
@@ -38,7 +38,7 @@ const validate = (values: ChangePasswordValues): ValidationErrors => {
 };
 
 const ChangePassword = () => {
-  const { fetchJSON } = useActions();
+  const { fetchJSON } = useFetchActions();
   const { setGlobalMessage } = useMainActions();
   const { t } = useTranslation();
 

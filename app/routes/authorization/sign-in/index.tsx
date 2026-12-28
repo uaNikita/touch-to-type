@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import Link from 'components/Link';
 import { useLocale, useLocaleNavigate } from 'components/useLocale';
 import { localePath } from 'utils/locale';
-import { useActions, useAppActions } from 'store/react';
+import { useAppActions, useFetchActions } from 'store/react';
 import { validateEmail, validateField } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
@@ -82,7 +82,7 @@ const validate = (values: SignInValues): ValidationErrors => ({
 });
 
 const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.ComponentProps) => {
-  const { setFetchState, fetchJSON } = useActions();
+  const { setFetchState, fetchJSON } = useFetchActions();
 
   const {
     init, carryOver, clearAppData, getData,

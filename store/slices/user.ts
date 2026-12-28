@@ -6,6 +6,7 @@ import { anonymousState, mergeState } from 'utils';
 import { sessionFrom } from 'utils/session';
 
 import { actionsFor } from '../actions';
+import { createFetchActions } from './fetch';
 import { createMainActions } from './main';
 import type { DeepPartial, SessionRun, Slice, SliceApi } from '../types';
 
@@ -21,6 +22,7 @@ export interface UserActions {
 
 export default ({ patch, reset, get, store }: SliceApi<'user'>): Slice<'user', UserActions> => {
   const { processAction } = actionsFor(store, createMainActions);
+  const { fetchJSON } = actionsFor(store, createFetchActions);
 
   // each change carries only what it touched, so what is sent is everything piled up since the
   // last request. lodash hands a trailing call its newest arguments alone, and three settings
@@ -32,7 +34,7 @@ export default ({ patch, reset, get, store }: SliceApi<'user'>): Slice<'user', U
 
     pending = {};
 
-    return get().fetchJSON('/api/user', { method: 'PATCH', body });
+    return fetchJSON('/api/user', { method: 'PATCH', body });
   }, 1000);
 
   const saveSettings = (settings: DeepPartial<UserState>) => {
@@ -86,7 +88,7 @@ export default ({ patch, reset, get, store }: SliceApi<'user'>): Slice<'user', U
 
       return processAction(
         () => {},
-        () => get().fetchJSON('/api/statistic', { body }),
+        () => fetchJSON('/api/statistic', { body }),
       );
     },
   };

@@ -8,6 +8,8 @@ import type { ActionsFactory } from './actions';
 import {
   carryOver, changeKeyboard, clearAppData, getData, init, setData,
 } from './bootstrap';
+import { createFetchActions } from './slices/fetch';
+import type { FetchActions } from './slices/fetch';
 import { createMainActions } from './slices/main';
 import type { MainActions } from './slices/main';
 import { createLearnActions } from './slices/modes/learn';
@@ -56,6 +58,8 @@ export const useActions = (): StoreActions => useStore().actions;
 const useDomainActions = <T,>(create: ActionsFactory<T>): T => actionsFor(useStore(), create);
 
 export const useMainActions = (): MainActions => useDomainActions(createMainActions);
+
+export const useFetchActions = (): FetchActions => useDomainActions(createFetchActions);
 
 export const useRaceActions = (): RaceActions => useDomainActions(createRaceActions);
 

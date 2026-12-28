@@ -2,7 +2,7 @@ import { useState } from 'react';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 
-import { useActions, useAppActions, useMainActions } from 'store/react';
+import { useAppActions, useFetchActions, useMainActions } from 'store/react';
 import Button from 'components/Button';
 
 import styles from '../account.module.scss';
@@ -11,7 +11,7 @@ import styles from '../account.module.scss';
 // rows, and the next thing each of those browsers asks for is refused
 const OtherDevices = () => {
   const { t } = useTranslation();
-  const { fetchJSON } = useActions();
+  const { fetchJSON } = useFetchActions();
   const { setGlobalMessage } = useMainActions();
   const { getData } = useAppActions();
   const [busy, setBusy] = useState(false);

@@ -3,7 +3,7 @@ import { useLocation } from 'react-router';
 import { FormProvider } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
-import { useActions } from 'store/react';
+import { useFetchActions } from 'store/react';
 import { PASSWORD_MIN_LENGTH, validatePassword } from 'utils/validation';
 import type { ValidationErrors } from 'utils/validation';
 import Field from 'components/Form/Field';
@@ -35,7 +35,7 @@ const validate = (values: ResetValues): ValidationErrors => ({
 });
 
 const VerifyPage = () => {
-  const { fetchJSON } = useActions();
+  const { fetchJSON } = useFetchActions();
   const { t } = useTranslation();
 
   const { search } = useLocation();
