@@ -1,18 +1,12 @@
-# The checks that used to run only inside a deploy: `npm run build` chains lint, typecheck and
-# test, and until now the first thing to run that chain was the host's build step — so a broken
-# branch was something the deploy told you about. This runs them per push and per pull request
-# instead, and it is deliberately host-agnostic: no deploy step, no credentials, nothing that
-# knows where the app ends up.
+# The checks, per push to master and per pull request. Host-agnostic on purpose: no deploy step, no
+# credentials, nothing that knows where the app ends up.
 #
-# One thing it hands on: on master, once the checks pass, the `image` job builds the production
-# image and publishes it to ghcr.io, which is where compose.yaml takes it from. The server only
-# pulls — building needs ~0.8 GB on top of the running site, more than a 1 GB box has to spare —
-# and an image only exists for a commit the checks passed on.
+# On master, once they pass, the `image` job builds the production image and publishes it to ghcr.io,
+# which is where compose.yaml takes it from. The server only pulls: building needs ~0.8 GB on top of
+# the running site, and an image only exists for a commit the checks passed on.
 #
-# The database is the last step's alone. Both test projects are pure — the store's actions and the
-# chart arithmetic — and neither the typecheck nor either vite build evaluates a module that
-# connects to postgres. The browser check does: it is the built app, and /practice and /race have
-# nothing to type without the texts.
+# The database is the last step's alone: /practice and /race have nothing to type without the texts.
+# Neither the tests, the typecheck nor the build connects to one.
 
 name: CI
 
