@@ -27,8 +27,8 @@ type FilterValues = {
 // onChange a value of unknown while the page's handler declares the string it really is,
 // and a property would compare the two contravariantly and reject it
 interface FiltersProps {
-  // the filter is in the page's query string now, so a shared or reloaded url arrives with one
-  // and the four fields have to show it rather than start empty
+  // the filter is the page's query string, so a shared or reloaded url arrives with one and the
+  // four fields have to show it
   defaultValues: FilterValues;
   onChangeMode(event: unknown, value: unknown): void;
   onChangeKeyboard(event: unknown, value: unknown): void;
@@ -41,9 +41,9 @@ const validate = (values: FilterValues) => ({
   ...validateDate('to', values.to),
 });
 
-// the filters are their own form and only report the four values upwards; the page writes them
-// into the url and the charts re-derive from it. nothing here is submitted — validateDate runs
-// so a half-typed date shows its format hint
+// the filters are their own form and only report the four values upwards: the page writes
+// them into the url. nothing here is submitted, and validateDate runs so that a half-typed
+// date shows its format hint
 const Filters = (props: FiltersProps) => {
   const {
     defaultValues,
@@ -62,17 +62,16 @@ const Filters = (props: FiltersProps) => {
     ...options,
   ];
 
-  // the list the loader filters by, rather than a copy of it — this one still said `text` for
-  // the mode that has been called `practice` since the catalogue arrived, so it offered a value
-  // no session has ever carried and hid one that every practice run does
+  // the list the loader filters by, rather than a copy of it that could offer a mode no
+  // session has ever carried
   const modesOptions = withAll(MODES.map(name => (
     <option key={name} value={name}>
       {t(`nav.${name}`)}
     </option>
   )));
 
-  // the layout's own name says nothing of its language — QWERTY and ЙЦУКЕН are names, not
-  // languages — so a list holding both says both
+  // the layout's own name says nothing of its language, QWERTY and ЙЦУКЕН least of all, so a list
+  // holding every language's says both
   const keyboardsOptions = withAll(keyboards.map(({ name, language }) => (
     <option key={name} value={name}>
       {`${t(`options.language.${language}`)} · ${t(`options.layout.${name}`)}`}

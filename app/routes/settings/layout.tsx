@@ -13,9 +13,9 @@ import type { Route } from './+types/layout';
 const base = '/settings';
 
 // the three things there are to set: the keyboard, the line, and the colours of the whole page.
-// the layout is part of the keyboard tab — which keys exist and how they are drawn are both
-// about the board under the visitor's hands. the fourth tab sets nothing: it is the courses,
-// and the one way to start one over
+// the layout is part of the keyboard tab, since which keys exist and how they are drawn are both
+// about the board under the visitor's hands. the fourth sets nothing: it is the courses, and the
+// one way to start one over
 const tabs = ['keypad', 'text', 'appearance', 'courses'] as const;
 
 // react-router's own NavLink takes a className that is handed the active state
@@ -41,8 +41,8 @@ const SettingsLayout = () => {
   return (
     <div className="sub-layout">
       <nav className="sub-layout__menu">
-        {/* the section's name, and the page's only heading: the tabs below say which part of it
-            you are on, and none of the pages under them has a title of its own */}
+        {/* the section's name, and the page's only heading: none of the pages under the tabs has a
+            title of its own */}
         <h1 className="sub-layout__title">{t('nav.settings')}</h1>
 
         {tabs.map(name => tab(`${base}/${name}`, t(`settings.tabs.${name}`)))}

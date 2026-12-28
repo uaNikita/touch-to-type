@@ -1,5 +1,3 @@
-// your own races, one row each
-
 // the page's name, over the rows or over the reason there are none
 .title {
   margin: var(--tt-space-5) 0 var(--tt-space-4);
@@ -14,8 +12,8 @@
 .lap {
   padding: var(--tt-space-3) 0;
   display: grid;
-  // place · when · animal · time, and then the text across the whole width beneath them: it is
-  // the longest thing on the row and the least of what is being compared down the column
+  // place · when · animal · time, and then the text across the whole width beneath them: the
+  // longest thing on the row and the least of what is being compared down the column
   grid-template-columns: 5em 22px 1fr auto;
   gap: var(--tt-space-1) var(--tt-space-3);
   align-items: baseline;

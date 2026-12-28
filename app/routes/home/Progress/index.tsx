@@ -20,14 +20,12 @@ interface ProgressProps {
 }
 
 // a cap carries as much of the accent as its score, so each letter reads as a rating of its own
-// rather than as one of a few verdicts
 const fillOf = (mastery: number) => ({ '--fill': `${Math.round(mastery)}%` }) as CSSProperties;
 
-// only what the bar cannot show: that something other than accuracy is keeping the score under
-// the threshold — the mileage while it is short, and after that the time, but only once the
-// accuracy would pass by itself. a letter missed too often is held by that first, and blaming
-// the time would have the visitor slow down for misses. how far it is from the threshold is the
-// bar's own job
+// only what the bar cannot show: what other than accuracy is keeping the score under the threshold.
+// that is the mileage while it is short, and after that the time, but only once the accuracy would
+// pass by itself: a letter missed too often is held by that first, and blaming the time would have
+// the visitor slow down for misses
 const noteFor = (t: TFunction, {
   mastery, typed, accuracy, timed, ms,
 }: LetterMastery) => {
@@ -46,9 +44,9 @@ const noteFor = (t: TFunction, {
   return null;
 };
 
-// what the cap itself says. a letter is read out as it is, by its capital — written rather than
-// left to `text-transform`, which makes ß an SS; a mark's glyph would be read as a glyph — `⇧` as
-// an arrow — so it is hidden from a screen reader, and the card under it names the mark
+// what the cap itself says. a letter is read out as it is, by its capital, written rather than left
+// to `text-transform`, which makes ß an SS. a mark's glyph would be read as a glyph, `⇧` as an
+// arrow, so it is hidden from a screen reader, and the card under it names the mark
 const face = (character: string) => (
   MARK_IDS[character] ? <span aria-hidden="true">{character}</span> : capitalOf(character)
 );
@@ -82,8 +80,8 @@ const Card = ({
     <div className={styles.card}>
       <div className={styles.head}>
         {/* the cap has already said a letter, so the card's copy of it is not read again. a mark's
-          name is, since the cap leaves it out, and `⇧` alone could be the key rather than the
-          capitals it stands for */}
+            name is, since the cap leaves it out, and `⇧` alone could be the key rather than the
+            capitals */}
         <span>
           <span aria-hidden="true">{capitalOf(character)}</span>
           {mark && <span className={styles.label}>{` ${t(`marks.${mark}`)}`}</span>}
@@ -125,12 +123,12 @@ const Card = ({
   );
 };
 
-// the curriculum as a row of keycaps, filled by how well each letter is typed. at a glance the row
-// says three things: how far along you are is how much of it is filled, which level you are on is
-// how many caps are not dashed, and what is still under the threshold is the dots.
+// the curriculum as a row of keycaps, filled by how well each letter is typed. how far along you
+// are is how much of the row is filled, which level you are on is how many caps are not dashed, and
+// what is still under the threshold is the dots.
 //
-// the locked letters stay, dashed and in order, because seeing what is coming is half of what
-// makes a progression feel like one. the numbers behind a cap are on a card under the pointer
+// the locked letters stay, dashed and in order, because seeing what is coming is half of what makes
+// a progression feel like one
 const Progress = ({ language, level, letters }: ProgressProps) => {
   const { t } = useTranslation();
   const keys = useSelector(({ main }) => main.keys);
@@ -139,9 +137,9 @@ const Progress = ({ language, level, letters }: ProgressProps) => {
   const next = nextLetter(level, language);
 
   // the letters under the threshold are what the next one waits for, until no more than
-  // WEAK_ALLOWED of them are left, and what the lessons lean on.
-  // the fill cannot say which letters those are — 80 and 90 look alike — so each carries a dot.
-  // once everything is open nothing waits any more, and the lessons still lean on them
+  // WEAK_ALLOWED of them are left, and what the lessons lean on. the fill cannot say which those
+  // are, since 80 and 90 look alike, so each carries a dot. once everything is open nothing waits
+  // any more, and the lessons still lean on them
   const holding = (mastery: number) => mastery < MASTERY_THRESHOLD;
 
   const waitingOn = (mastery: number) => {
@@ -177,11 +175,8 @@ const Progress = ({ language, level, letters }: ProgressProps) => {
 
     const record = letters.find(letter => letter.character === character);
 
-    // a letter not typed yet is drawn at a score of nothing, where every letter starts. a low
-    // score is not a weakness, and it is the one nothing can fall below, so whatever its first
-    // lesson earns, the cap only ever fills. it was drawn at the row's average once, and the first
-    // lesson then took it down: `MASTERY_SAMPLES` touches are what a full score needs, and that
-    // lesson gives it far fewer
+    // a letter not typed yet is drawn at a score of nothing, where every letter starts: whatever
+    // its first lesson earns, the cap only ever fills
     if (!record?.typed) {
       return (
         <li

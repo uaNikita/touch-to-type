@@ -24,11 +24,10 @@ import styles from './practice.module.scss';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'practice');
 
-// the mode asks a resource route for every text it types, including the first, so the one thing
-// that can fail here is that request — and without a boundary of its own it fails as far up as
-// the root, which takes the header and the whole page with it. the mode is what broke, so the
-// mode is what says so, and reloading is honestly the whole of the recovery: the run in the
-// store is a run in progress and there is nothing of it worth keeping
+// every text comes from a resource route, the first included, so the one thing that can fail
+// here is that request. without a boundary of its own it would fail as far up as the root and
+// take the header with it. reloading is the whole of the recovery: there is nothing in the run
+// in progress worth keeping
 export const ErrorBoundary = () => {
   const { t } = useTranslation();
 
@@ -63,22 +62,21 @@ const Practice = () => {
 
   const fetcher = useFetcher<PracticeText | null>();
 
-  // the keyboard's language rather than its name: russian's two layouts type the same russian
+  // the keyboard's language rather than its name: russian's layouts all type the same russian
   const language = useMemo(
     () => _.find(keyboards, { name: keyboard })?.language,
     [keyboard],
   );
 
-  // which run the next text has already been asked for, so the effect below fires once per
+  // which run the next text has already been asked for, so the effect below asks once per
   // finished run rather than on every render it happens to find idle. the layout is half of the
   // answer: changing it clears the run, and before the first one is finished `id` is null on
-  // both sides of that — so by the id alone the new layout never got a text
+  // both sides of the change
   const asked = useRef<string | null>(null);
 
-  // nothing is being typed: either the page has just opened, or a run has just ended. the
-  // request carries the finished id so the server can exclude it without waiting for the
-  // session to be saved — that save is in flight at this very moment, which is the whole reason
-  // `exclude` is a parameter rather than something the query works out for itself
+  // nothing is being typed: either the page has just opened, or a run has just ended. the request
+  // carries the finished id so the server can exclude it: that run's save is in flight at this very
+  // moment, so the query cannot work it out for itself
   useEffect(() => {
     const run = `${keyboard}:${id}`;
 
@@ -98,9 +96,8 @@ const Practice = () => {
   }, [rest, id, keyboard, language, fetcher]);
 
   // the answer the run in progress was started from. fetcher.data stays as it is until the next
-  // request answers, so this is compared by the answer rather than by id: after a layout change
-  // clears the run, the old passage's id no longer matched, and it was started again on the new
-  // board — for good, when the new language had nothing in the catalogue to replace it
+  // request answers, and it is compared by the answer rather than by id: a layout change clears the
+  // run, so by the id alone the old passage would be started again on the new board
   const started = useRef<PracticeText | null>(null);
 
   useEffect(() => {

@@ -20,12 +20,11 @@ type Actions = Pick<FetchActions, 'fetchJSON'> & Pick<UserActions, 'setUserState
 
 // the store shows a choice the moment it is pressed, and the account takes it a moment later.
 //
-// one request is out at a time. a press while it is out, or in the gap after its answer,
-// waits, and only the newest of those goes next — so walking the sheet with the arrows sends a
-// few requests rather than one per picture passed, and the answers come back in the order the
-// presses were made. `saved` is what the account holds, so a save that does not land puts back
-// what the header wore before — unless something newer was pressed meanwhile, whose own answer
-// decides
+// one request is out at a time. a press while it is out, or in the gap after its answer, waits,
+// and only the newest of those goes next, so walking the sheet with the arrows sends a few
+// requests rather than one per picture passed. `saved` is what the account holds, so a save that
+// does not land puts back what the header wore before, unless something newer was pressed
+// meanwhile, whose own answer decides
 const saverFor = ({ fetchJSON, setUserState }: Actions, initial: AvatarName | null) => {
   let saved = initial;
   let wanted = initial;
@@ -66,16 +65,16 @@ const saverFor = ({ fetchJSON, setUserState }: Actions, initial: AvatarName | nu
   };
 };
 
-// every picture in constants/avatars.ts, by theme, and the letter ahead of them. a choice
-// applies as it is pressed, like a setting, and the header changes with it.
+// every picture in constants/avatars.ts, by theme, and the letter ahead of them. a choice applies
+// as it is pressed, like a setting, and the header changes with it.
 //
-// the sheet is shut until asked for, so the page opens on the one picture worn rather than on
-// all of them, and loads none of the others. it stays open through a choice: the arrows choose
-// as they walk, and shutting it on a change would end the walk at its first step.
+// the sheet is shut until asked for, so the page loads none of the pictures but the one worn. it
+// stays open through a choice: the arrows choose as they walk, and shutting it on a change would
+// end the walk at its first step.
 //
-// the options are native radios sharing one name, which is what makes the whole sheet one
-// stop for Tab and lets the arrows walk it with no script of ours. the input lies over its
-// picture unseen, so a press anywhere on the circle is a press on the radio
+// the options are native radios sharing one name, which is what makes the whole sheet one stop for
+// Tab and lets the arrows walk it with no script of ours. the input lies over its picture unseen,
+// so a press anywhere on the circle is a press on the radio
 const AvatarPicker = () => {
   const { avatar, nickname } = useSelector(({ user }) => ({
     avatar: user.avatar,

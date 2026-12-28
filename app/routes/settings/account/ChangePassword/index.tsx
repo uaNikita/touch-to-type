@@ -62,7 +62,7 @@ const ChangePassword = () => {
       newPassword: values.new_password,
     };
 
-    // nothing is read off a successful change — a refusal is the only body that matters
+    // nothing is read off a successful change: a refusal is the only body that matters
     return fetchJSON<Refusal>('/api/auth/change-password', { body })
       .then(res => {
         if (res.ok) {

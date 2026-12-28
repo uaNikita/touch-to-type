@@ -63,18 +63,16 @@ const DeleteAccountModal = ({ hasPassword }: { hasPassword: boolean }) => {
 
   const submit = (values: DeleteAccountValues) => {
     // the typed-out confirmation phrase is the form's own guard and never leaves the browser;
-    // better-auth wants the account password under `password`, and the cascades in the schema
-    // take the settings, sessions, keystrokes and race results with the row.
+    // better-auth wants the account password under `password`, and the cascades in the schema take
+    // the settings, sessions, keystrokes and race results with the row.
     //
-    // the field is `password` rather than the `confirmNewPassword` it was named after: there is
-    // no new password here, and /settings/account already has a field of that name in the form
-    // behind this modal — two controls with one `field-` id, so the label in front reached the
-    // input behind
+    // a field's name is a document-wide id, so none here may be one the form
+    // behind this modal already has
     const body = hasPassword ? { password: values.password } : {};
 
-    // nothing is read off a successful delete — a refusal is the only body that matters. an
-    // account with no password that asks from a session over a day old is refused with
-    // SESSION_EXPIRED, which refusalOf words as signing in again rather than naming a session
+    // nothing is read off a successful delete: a refusal is the only body that matters. an account
+    // with no password that asks from a session over a day old is refused with SESSION_EXPIRED,
+    // which refusalOf words as signing in again rather than naming a session
     return fetchJSON<Refusal>('/api/auth/delete-user', { body })
       .then(res => {
         if (!res.ok) {

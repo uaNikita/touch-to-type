@@ -18,13 +18,12 @@ import styles from './account.module.scss';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'account');
 
-// the one tab of the section that needs a session, so the guard is here rather than on the
-// layout, which would close the keyboard and the line to a visitor without an account.
+// the one tab of the section that needs a session, so the guard is here rather than on the layout,
+// which would close the keyboard and the line to a visitor without an account.
 //
-// what it answers with is whether there is a password to change at all. an account made through
+// what it answers with is whether there is a password to change at all: an account made through
 // *Continue with Google* has a `google` row in `account` and no `credential` one, and the form
-// below asks for an old password that has never existed — better-auth refuses, in its own
-// wording, and the visitor is left guessing which password it meant
+// below would ask for an old password that never existed
 export const loader = async ({ request }: Route.LoaderArgs) => {
   if (!await getSessionUserFromRequest(request)) {
     throw localeRedirect(request, '/authorization/sign-in');

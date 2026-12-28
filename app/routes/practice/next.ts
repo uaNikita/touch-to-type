@@ -1,13 +1,13 @@
-// a resource route — a loader and no component, like robots-txt.ts — answering one text to
-// practise on.
+// a resource route, a loader and no component like robots-txt.ts, answering
+// one text to practise on.
 //
-// it is a route of its own rather than the page's loader because the end of a run is not a
-// navigation: the page asks here for the next text through useFetcher and the url stays put.
-// that is also why the *first* text comes from here, so there is one code path for "give me
-// something to type" instead of a loader for the first and a fetcher for the rest.
+// a route of its own rather than the page's loader because the end of a run is not a navigation:
+// the page asks here for the next text through useFetcher and the url stays put. the *first* text
+// comes from here too, so there is one code path for "give me something to type".
 //
-// `language` arrives in the query string rather than being read off the session: an anonymous
-// visitor's keyboard lives in their browser and the server has no way to know it.
+// `exclude` is the text just finished, whose session may not be saved yet. `language` arrives in
+// the query string rather than being read off the session: an anonymous visitor's keyboard lives in
+// their browser and the server has no way to know it.
 
 import { getSessionUserFromRequest } from '../../../server/controllers/api/authenticate.mts';
 import { pickText } from '../../../server/queries/texts.mts';
@@ -21,8 +21,8 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   const asked = params.get('language');
   const exclude = params.get('exclude');
 
-  // an unknown language is not worth a 400: it can only come from a keyboard this build does
-  // not have, and english is the default everywhere else too
+  // an unknown language is not worth a 400: it can only come from a keyboard
+  // this build does not have
   const language = LANGUAGE_NAMES.find(name => name === asked) ?? 'english';
 
   const authUser = await getSessionUserFromRequest(request);

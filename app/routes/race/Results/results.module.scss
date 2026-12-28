@@ -1,5 +1,5 @@
-// after the flag, and under the lanes rather than over them: the table has already said who
-// came in where and how fast, so what is here is only what it could not say.
+// after the flag, and under the lanes rather than over them: they have already said who
+// came in where and how fast
 
 .results {
   width: var(--tt-col-width);
@@ -7,8 +7,8 @@
   text-align: center;
 }
 
-// the gap to the lane next to yours — the smallest one there is, and the one worth another go
-// at. it is the biggest line here because it is the only one that is about what to do next
+// the gap to the lane next to yours. the biggest line here, because it is the only one that
+// is about what to do next
 .gap {
   font-size: var(--tt-text-lg);
   color: var(--tt-ink);

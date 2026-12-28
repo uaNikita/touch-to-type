@@ -6,9 +6,8 @@ import type { PrivacyProps } from '../types';
 
 import styles from '../privacy.module.scss';
 
-// the rail's map of this page, at module level so its identity is stable — see the same list
-// on /help. this page is a list of answers, so the rail is also the list of questions: an
-// entry here is what somebody arriving with one thing to check reads before anything else
+// the rail's map of this page, at module level so its identity is stable, see the same list on
+// /help. this page is a list of answers, so the rail is also the list of questions
 export const sections: Section[] = [
   { id: 'top', label: 'What this knows' },
   { id: 'without', label: 'Without an account' },
@@ -22,17 +21,15 @@ export const sections: Section[] = [
   { id: 'terms', label: 'Using the site' },
 ];
 
-// what is kept, by whom, and how to be rid of it. it is written in /help's voice rather than a
-// lawyer's for the same reason that page is: somebody reading this wants an answer, and a page
-// that hides one behind six paragraphs of "including but not limited to" is what makes people
-// assume the worst.
+// what is kept, by whom, and how to be rid of it, in /help's voice rather than a lawyer's: a page
+// that hides the answer behind six paragraphs of "including but not limited to" is what makes
+// people assume the worst.
 //
-// **every claim here is checkable against the schema**, and that is the rule for editing it:
-// the list of what an account carries is server/schema.mts and server/authSchema.mts read out
-// loud, the cookies are constants/cookies.ts and local storage is `LETTERS` in
-// utils/anonymousState.ts, and the race paragraph is what RacerView actually carries. add a
-// column that holds something about a person and this page is part of the change — in every
-// language it is written in
+// **every claim here is checkable against the schema**, and that is the rule for editing it: the
+// list of what an account carries is server/schema.mts and server/authSchema.mts read out loud, the
+// cookies are constants/cookies.ts and local storage is `LETTERS` in utils/anonymousState.ts, and
+// the race paragraph is what RacerView actually carries. add a column that holds something about a
+// person and this page is part of the change, in every language it is written in
 const English = ({ controller, analytics, changed }: PrivacyProps) => (
   <section className={`prose ${styles.page}`}>
     <h1 id="top">What this app knows about you</h1>

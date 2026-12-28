@@ -1,9 +1,9 @@
 // a grid of swatches, each the app in miniature in its own palette. the frame round a swatch and
-// the name under it are the page's — they sit outside the element carrying the palette's
-// attributes, which is what lets the chosen one be ringed in the page's own accent rather than
-// in the swatch's
-// the whole width, said outright: the group is laid out as a shrink-to-fit child, and a grid
-// sized by its content counts its columns off the widest line in it
+// the name under it are the page's: they sit outside the element carrying the palette's attributes,
+// so the chosen one is ringed in the page's own accent rather than in the swatch's.
+//
+// the whole width, said outright: the group is laid out as a shrink-to-fit child, and a grid sized
+// by its content counts its columns off the widest line in it
 .root {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
@@ -51,10 +51,9 @@
   }
 }
 
-// everything from here in is the palette's: the swatch carries its attributes, so every token
-// below resolves to its value rather than the page's. the words in it are sized from the type
-// scale like any text; the drawn parts — the logo, the switch, the keys — are px, as the
-// keyboard itself is
+// everything from here in is the palette's: the swatch carries its attributes, so every token below
+// resolves to its value rather than the page's. the words are sized from the type scale like any
+// text; the drawn parts, the logo, the switch and the keys, are px, as the keyboard itself is
 .swatch {
   display: flex;
   flex-direction: column;

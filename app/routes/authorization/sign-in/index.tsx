@@ -26,9 +26,9 @@ import type { Route } from './+types/index';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'signIn');
 
-// how a visitor arriving from the link in a confirmation email got here. the click that
-// confirms also signs them in; a second click on the same link does not, and a link past its
-// hour or cut short comes back with better-auth's error code instead
+// how a visitor arriving from the link in a confirmation email got here. the click that confirms
+// also signs them in; a second click on the same link does not, and a link past its hour or cut
+// short comes back with better-auth's error code instead.
 //
 // google sends a visitor back here too, and only when it did not sign them in: 'unlinked' is an
 // address that has a password here and was never confirmed, 'google' is everything else, a changed
@@ -52,17 +52,13 @@ const arrivalOf = async (request: Request): Promise<{ arrival?: Arrival; email?:
   return user ? { arrival: 'signed-in', email: user.email } : { arrival: 'confirmed' };
 };
 
-// whether there is a second way in. it is a deployment fact rather than state, so it comes
-// down with the page — react-router strips this out of the client build along with the server
-// modules it reached for. the session is only asked about on the way in from the email
+// whether there is a second way in is a deployment fact rather than state, so it comes down with
+// the page. the session is only asked about on the way in from the email
 export const loader = async ({ request }: Route.LoaderArgs) => ({
   google: googleEnabled,
   ...await arrivalOf(request),
 });
 
-// the form lives here rather than in components/, like sign-up and restore-access beside it.
-// it was a component for as long as the header rendered it in a drop-down as well; the header
-// links here now, so this page is the only place it is drawn
 interface SignInValues {
   email: string;
   password: string;
@@ -95,9 +91,9 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
   const [accountIsNotActive, setAccountIsNotActive] = useState(false);
   const [submittedVerifyLink, setSubmittedVerifyLink] = useState(false);
   const [sendingVerifyLink, setSendingVerifyLink] = useState(false);
-  // a refusal that belongs to neither field — a password that did not match the address.
-  // better-auth words it, and it is shown over the submit rather than under one of the two
-  // fields, since which of them was wrong is exactly what it will not say
+  // a refusal that belongs to neither field: a password that did not match the address. it is shown
+  // over the submit rather than under one of the two, since which of them was wrong is exactly what
+  // better-auth will not say
   const [refusal, setRefusal] = useState<string>();
 
   // the address last submitted: the verify link is sent for it, and the two states below
@@ -129,9 +125,8 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
           // that comes back below already holds it
           await carryOver();
 
-          // clearAppData wipes the anonymous visitor's local state, and the account's own
-          // comes back from the server — which is a request now rather than part of the
-          // sign-in response, since better-auth answers with the account and nothing else
+          // clearAppData wipes the anonymous visitor's local state, and the account's own has to be
+          // asked for: better-auth answers with the account and nothing else
           clearAppData();
 
           setFetchState({ anonymousToken: null });
@@ -143,7 +138,6 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
           navigate('/', { replace: true });
         }
         else {
-          // 403 EMAIL_NOT_VERIFIED is what the old 403 on an inactive account was
           if (res.data?.code === 'EMAIL_NOT_VERIFIED') {
             setAccountIsNotActive(true);
           }
@@ -161,9 +155,9 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
     setSendingVerifyLink(true);
     setRefusal(undefined);
 
-    // fetchJSON only speaks up when the request never arrived. a refusal — the rate limit, most
-    // likely — comes back as an answer, and "check your inbox" over it was a promise of a mail
-    // that was never sent
+    // fetchJSON only speaks up when the request never arrived. a refusal, the rate limit
+    // most likely, comes back as an answer, and "check your inbox" over it would promise a
+    // mail that was never sent
     return fetchJSON<Refusal>('/api/auth/send-verification-email', {
       body: {
         email,
@@ -238,9 +232,8 @@ const SignIn = ({ loaderData: { google, arrival, email: arrivedAs } }: Route.Com
     </FormProvider>
   );
 
-  // the click that confirmed the address signed the visitor in too, and the document request
-  // that brought them here hydrated the store with the account — so there is nothing to submit
-  // and the only thing left to offer is the way into a lesson
+  // the click that confirmed the address signed the visitor in too, and the document request that
+  // brought them here hydrated the store with the account, so there is nothing to submit
   if (arrival === 'signed-in') {
     title = t('auth.signIn.signedIn.title');
     intro = t('auth.signIn.signedIn.intro');

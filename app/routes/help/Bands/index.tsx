@@ -2,10 +2,9 @@ import { useTranslation } from 'react-i18next';
 
 import styles from './bands.module.scss';
 
-// a figure's rough scale as a track rather than a sentence, so it can be taken in at a glance.
-// the cut-offs are typists' common rules of thumb rather than anything the app grades by —
-// nothing on a typing screen colours a figure by them. the values arrive formatted, since a
-// thousand is written differently in each language
+// a figure's rough scale as a track rather than a sentence, so it can be taken in at a glance. the
+// cut-offs are typists' common rules of thumb rather than anything the app grades by. the values
+// arrive formatted, since a thousand is written differently in each language
 interface BandsProps {
   low: string;
   high: string;

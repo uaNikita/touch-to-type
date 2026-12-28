@@ -17,18 +17,18 @@ import { useLocale } from 'components/useLocale';
 
 import styles from './new-letter.module.scss';
 
-// the three rows a touch typist reaches — each the stretch of the layout between the two keys
-// either side of it — and how far each sits to the right of the one above it on a real board, in
-// keys, which is what makes the drawing read as a keyboard at a glance
+// the three rows a touch typist reaches, each the stretch of the layout between the two keys either
+// side of it, and how far each sits to the right of the one above it on a real board, in keys: that
+// is what makes the drawing read as a keyboard at a glance
 const ROWS: [Row, string, string, number][] = [
   ['top', 'Tab', 'Caps', 0],
   ['middle', 'Caps', 'Enter', 0.25],
   ['bottom', 'Left Shift', 'Right Shift', 0.75],
 ];
 
-// a row's keys from its first to its last letter. a key that types something else keeps its
-// place as an empty cap: dvorak opens its top row with three marks and its bottom row with one,
-// and counting letters alone from the left drew p where q is
+// a row's keys from its first to its last letter. a key that types something else keeps its place
+// as an empty cap: dvorak opens its top row with three marks and its bottom row with one, and
+// counting letters alone would draw p where q is
 const rowOf = (keys: Key[], from: string, to: string) => {
   const start = keys.findIndex(({ id }) => id === from);
   const end = keys.findIndex(({ id }) => id === to);
@@ -140,7 +140,7 @@ const Card = ({
   const where = one ? whereOf(t, opened[0]) : undefined;
 
   // the two cards with something to say beyond the letter. the rule that opened it is /help's to
-  // explain — said on every card it was the same sentence twenty-one times
+  // explain: here it would be the same sentence on every card
   let text = null;
 
   if (level >= maxLevel) {
@@ -157,12 +157,12 @@ const Card = ({
   }));
 
   // the board is the three rows a touch typist reaches, so a card for a mark has nothing on it to
-  // light up — and nor does one for a letter outside them, like ё on the number row
+  // light up, and nor does one for a letter outside them, like ё on the number row
   const drawsBoard = board.some(({ keys: rowKeys }) => (
     rowKeys.some(({ key, type }) => type === 'letter' && opened.includes(key))
   ));
 
-  // the card's own button is focused by nothing — the modal takes the focus itself — so Enter is
+  // nothing focuses the card's own button, since the modal takes the focus itself, so Enter is
   // offered here too: somebody who has just finished a lesson has their hands on the keys
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -258,14 +258,13 @@ const Card = ({
   );
 };
 
-// a card for the letter a lesson has just opened. the level is watched rather than announced by
-// the action that raised it, and that is safe because of where a level can change on this page:
-// only a finished lesson raises it. signing in or out happens on pages of their own, and this
-// mounts afresh at whatever level it finds, so a rise seen here is the lesson that just ended —
-// and a fall (a 401 wiping the store) is nothing to send a card about.
+// a card for the letter a lesson has just opened. the level is watched rather than announced by the
+// action that raised it, which is safe because only a finished lesson raises it while this page is
+// up: signing in or out happens on pages of their own, and this mounts afresh at whatever level it
+// finds. a fall, as when a 401 wipes the store, is nothing to send a card about.
 //
-// the level watched is the active course's, and the layout can change on this page: its gear is
-// beside the board. a switch is another course's level rather than a rise, so it opens nothing
+// the level watched is the active course's, and the layout can change on this page. a switch is
+// another course's level rather than a rise, so it opens nothing
 const NewLetter = () => {
   const { language, level, keys } = useSelector(({ learn, main, user }) => ({
     language: languageOf(user.keyboard),

@@ -1,9 +1,8 @@
-// eleven cards under four kickers, rather than the prose and contents rail /help and /privacy
-// are laid out in: each piece of advice is two to four lines, and a page of short answers reads
-// better as a set of them than as a column. it borrows `.prose-lead` and nothing else.
+// cards under four kickers, rather than the prose and contents rail /help and /privacy are laid out
+// in: a page of short answers reads better as a set of them than as a column.
 //
-// capped rather than the whole layout column, so that a card's text keeps to a readable
-// measure — two to four lines at the widest window, not one long one
+// capped rather than the whole layout column, so that a card's text keeps to a readable measure:
+// two to four lines at the widest window, not one long one
 .guide {
   max-width: 64rem;
   padding-bottom: var(--tt-space-6);

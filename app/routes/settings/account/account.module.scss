@@ -1,13 +1,12 @@
-// the same margin the change-password form has below it, so every part of the page is as far from
-// the next
+// the same margin the change-password form has below it, so every part of the
+// page is as far from the next
 .section {
   margin-bottom: 45px;
 }
 
 // a part that says something rather than asking for it: the other devices, and what stands where
-// the change-password form would be for an account that has no password. that one matches the form
-// on purpose — same margin below, same heading — so the page has the same shape whichever door the
-// visitor came in through
+// the change-password form would be for an account that has no password. it matches that form's
+// margin and heading, so the page has the same shape whichever door the visitor came in through
 .text {
   max-width: 60ch;
   p {

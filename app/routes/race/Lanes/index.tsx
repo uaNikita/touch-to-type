@@ -16,15 +16,14 @@ import styles from './lanes.module.scss';
 interface LanesProps {
   users: RaceUser[];
   you: string;
-  // the text every racer was handed, which is what turns a progress into a speed. the client
-  // knows it because it is the text in front of it — nothing has to be sent for this
+  // the text every racer was handed, which is what turns a progress into a speed
   textLength: number;
-  // how long the race has been running, as of the last thing the server said, or null before
-  // the gun. it arrives rather than being read off the clock here, so a lane's speed is as old
-  // as the broadcast that moved it and no older
+  // how long the race has been running, as of the last thing the server said, or null before the
+  // gun. it arrives rather than being read off the clock here, so a lane's speed is exactly as old
+  // as the broadcast that moved it
   elapsed: number | null;
-  // whether the gun has gone. before it a lane is a name and a road: a speed is something a
-  // race produces, and nothing has happened yet
+  // whether the gun has gone. before it a lane is a name and a road, since a speed is
+  // something a race produces
   started: boolean;
   finished: boolean;
 }
@@ -32,15 +31,14 @@ interface LanesProps {
 // the three metals, as strokes. the cup is the only coloured thing in a caption
 const METALS = [styles.gold, styles.silver, styles.bronze];
 
-// the lanes, and they are the screen: waiting, racing and finished are what happens in them
-// rather than three screens of their own. each lane is a road across the whole column with the
-// animal on it and a caption under it — no header and no rules, since the unit sits beside its
-// figure and the road is the only line a lane needs. the longer the road, the smaller a gap
-// between two racers the eye can still see.
+// the lanes are the screen: waiting, racing and finished are what happens in them rather
+// than three screens of their own. each lane is a road across the whole column with the
+// animal on it and a caption under it: the longer the road, the smaller a gap between two
+// racers the eye can still see.
 //
 // mid-race a lane says as little as it can: the visitor is reading the text, and a glance at the
-// lanes is asking one thing, which the animals already answer. so a place and somebody else's
-// errors wait for that racer's finish, and the flag brings back whatever is still held.
+// lanes asks who is ahead, which the animals already answer. so a place and somebody else's errors
+// wait for that racer's finish, and the flag brings back whatever is still held.
 const Lanes = ({
   users, you, textLength, elapsed, started, finished,
 }: LanesProps) => {
@@ -52,9 +50,9 @@ const Lanes = ({
 
   const ranked = rank(users);
 
-  // a lane's place is its place in the ranking, wherever the row itself sits. the rows are left
-  // in the order the server sent them while the race is on — lanes swapping under you mid-word
-  // are one more thing to follow — and sorted once at the flag, when it is a result
+  // a lane's place is its place in the ranking, wherever the row itself sits. the rows keep the
+  // server's order while the race is on, since lanes swapping under you mid-word are one more thing
+  // to follow, and are sorted once at the flag
   const place = (id: string) => ranked.findIndex(racer => racer.id === id) + 1;
 
   const speed = ({ time, progress }: RaceUser) => {
@@ -62,9 +60,9 @@ const Lanes = ({
       return perMinute(textLength, time);
     }
 
-    // they are still going, so it is the race's clock against what they have typed of the text.
-    // not past the flag: whoever is still short of it then stopped somewhere, and dividing what
-    // they typed by a clock that ran on without them is a speed nobody ran at
+    // they are still going, so it is the race's clock against what they have typed of the
+    // text. not past the flag: whoever is still short of it then stopped somewhere, and the
+    // clock ran on without them
     if (!finished && elapsed && elapsed > 0 && progress > 0) {
       return perMinute(progress * textLength, elapsed);
     }
@@ -74,18 +72,17 @@ const Lanes = ({
 
   const rows = finished ? ranked : users;
 
-  // which of the four racer colours a lane wears. it is the position the server sent them in —
-  // join order — rather than the row's position on screen, because the rows are re-sorted at
-  // the flag and a lane changing colour there would be a different racer as far as the eye is
-  // concerned. yours is gold, so you are left out of the count: counted in, five racers wrapped
-  // round four colours and two of the others came out the same
+  // which of the four racer colours a lane wears. it is the position the server sent them in
+  // rather than the row's position on screen, because the rows are re-sorted at the flag and a
+  // lane changing colour there would read as a different racer. yours is gold, so you are left
+  // out of the count: counted in, five racers would wrap round four colours and two of the
+  // others would come out the same
   const others = users.filter(racer => racer.id !== you);
   const lane = (id: string) => others.findIndex(racer => racer.id === id) % 4;
 
-  // one empty lane beside you reads as room for somebody; two read as nobody came. so the field
-  // is drawn at `LANES` and grows from there — which means the seat is only waiting in advance
-  // for the second racer, and a third makes the field jump. that is the right way round: the
-  // jump is rare and it is good news
+  // one empty lane beside you reads as room for somebody; two read as nobody came. so the
+  // field is drawn at `LANES` and grows from there, which makes it jump for a third
+  // racer: rare, and good news
   const open = started ? 0 : Math.max(0, LANES - users.length);
 
   return (
@@ -108,9 +105,8 @@ const Lanes = ({
             <span className={styles.track}>
               <span className={styles.fill} style={{ width: `${progress * 100}%` }} />
 
-              {/* the drawing is inline, so it takes the lane's own colour — ink for the field
-                  and gold for yours, both from the rule beside .you. a background-image is a
-                  separate document and can be handed no colour at all */}
+              {/* the drawing is inline, so it takes the lane's own colour, which a background-image
+                  could not: that is a separate document */}
               <span
                 className={styles.mark}
                 // inside the track rather than centred on the point — the stylesheet says why
@@ -122,12 +118,10 @@ const Lanes = ({
 
             <div className={styles.caption}>
               <span className={styles.pos}>
-                {/* the cup goes up with the racer's own finish rather than with the flag: their
-                    place is final the moment they cross the line, since anybody still typing can
-                    only finish later, and `rank` puts a later time behind an earlier one.
-
-                    no cup in a race of one though — a gold trophy for beating nobody is the kind
-                    of flattery that makes a visitor trust the rest of the screen less */}
+                {/* the cup goes up with the racer's own finish rather than with the flag: anybody
+                    still typing can only finish later, so their place is final. no cup in a race of
+                    one: a gold trophy for beating nobody makes a visitor trust the rest of the
+                    screen less */}
                 {done && at < 4 && users.length > 1 && (
                   <Trophy className={classnames(styles.cup, METALS[at - 1])} />
                 )}
@@ -136,13 +130,13 @@ const Lanes = ({
 
               <span className={styles.name}>
                 {nameOf(racer)}
-                {/* they went away mid-race. the lane and what they had typed of it stay, since
-                    that is a fact about the race — this is why it stopped moving */}
+                {/* they went away mid-race. the lane and what they had typed of it stay, and this
+                    is why it stopped moving */}
                 {dropped && <span className={styles.note}>{t('race.lanes.left')}</span>}
               </span>
 
-              {/* a racer who stopped somewhere along the text has no speed to give, and how far
-                  they got is the whole of what there is to say, as a per cent with no unit */}
+              {/* a racer who stopped somewhere along the text has no speed to give, so how far they
+                  got stands in for it, as a per cent with no unit */}
               <span className={styles.figure}>
                 {perMinuteValue !== null && (
                   <>
@@ -169,8 +163,7 @@ const Lanes = ({
         );
       })}
 
-      {/* an empty seat. it is a lane rather than a gap because the field is what the screen is,
-          and an empty road says what is being waited for */}
+      {/* an empty seat, drawn as a lane: an empty road says what is being waited for */}
       {Array.from({ length: open }, (item, index) => (
         <div key={`open-${index}`} className={classnames(styles.lane, styles.open)}>
           <span className={styles.track} />

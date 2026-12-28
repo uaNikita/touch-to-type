@@ -20,8 +20,8 @@ export const sections: Section[] = [
   { id: 'terms', label: 'Пользование сайтом' },
 ];
 
-// the english page said again, claim for claim — every one is the schema read out loud, so a
-// column added is a paragraph to change in both. the labels it names are the russian screen's
+// the english page said again, claim for claim, and a column added is a paragraph to change in
+// every language. the labels it names are the russian screen's
 const Russian = ({ controller, analytics, changed }: PrivacyProps) => (
   <section className={`prose ${styles.page}`}>
     <h1 id="top">Что это приложение знает о вас</h1>

@@ -55,13 +55,11 @@ import styles from './statistic.module.scss';
 
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'statistic');
 
-// the sums, straight out of postgres. a loader rather than a fetch in an effect, which would
-// have to guard against a slow answer being drawn against a newer axis: the rows arrive with the
+// the sums, straight out of postgres. a loader rather than a fetch in an effect, which would have
+// to guard against a slow answer being drawn against a newer axis: the rows arrive with the
 // navigation that asked for them.
 //
-// null means there is no account, and the page says so rather than drawing anything. a session
-// belongs to whoever typed it, and until there is somebody to file it under there is nothing to
-// sum
+// null means there is no account, and the page says so rather than drawing anything
 export const loader = async ({ request }: Route.LoaderArgs) => {
   const authUser = await getSessionUserFromRequest(request);
 
@@ -72,7 +70,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   const filter = filterFrom(new URL(request.url).searchParams);
 
   // the calendar is the one part the filter leaves alone: it is the last twelve weeks of
-  // everything, which is why it is drawn above the filter rather than under it
+  // everything, which is why it is drawn above the filter
   const [sessions, characters, confusions, practice] = await Promise.all([
     getSessionRows(authUser.id, filter),
     getCharacterRows(authUser.id, filter),
@@ -83,23 +81,22 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
   return { sessions, characters, confusions, practice };
 };
 
-// the speed chart's three series, one per mode, in a fixed order — a colour follows the mode
-// and not its rank, so filtering one out must not repaint the rest. the fills themselves are
-// tokens in _tokens.scss, where both themes' values and the colour-vision check behind them are
-// written down; the learn slot is the same one the durability chart uses, and the two never
-// share a legend, so it cannot be read as one meaning
+// the speed chart's three series, one per mode, in a fixed order: a colour follows the mode and not
+// its rank, so filtering one out must not repaint the rest. the fills are tokens in _tokens.scss,
+// with the colour-vision check behind them. the learn slot is the same one the durability chart
+// uses, and the two never share a legend
 const MODE_SERIES: Record<UserMode, keyof ChartColours> = {
   learn: 'learn',
   practice: 'practice',
   race: 'race',
 };
 
-// thin and square, the way chartist drew them — a wide block of the same fill reads much
-// louder. a cap rather than a fixed width, so a crowded axis can still narrow them
+// thin and square: a wide block of the same fill reads much louder. a cap rather than a fixed
+// width, so a crowded axis can still narrow them
 const BAR_WIDTH = 10;
 
-// a duration in ms, as minutes and seconds. not date-fns' `format`, which reads its argument as
-// a moment in the local zone: that put half an hour on every bar in India and wrapped at the hour
+// a duration in ms, as minutes and seconds. not date-fns' `format`, which reads its argument as a
+// moment in the local zone: that puts half an hour on every bar in India and wraps at the hour
 const formatDuration = (value: number) => {
   const seconds = Math.round(value / 1000);
 
@@ -108,13 +105,13 @@ const formatDuration = (value: number) => {
 
 const formatAccuracy = (value: number) => `${Math.round(value)}%`;
 
-// accuracy lives in the nineties, and an axis from zero draws every session as the same flat
-// line along the top — so it starts at the ten below the worst session
+// accuracy lives in the nineties, and an axis from zero draws every session as the same flat line
+// along the top, so it starts at the ten below the worst session
 const accuracyFloor = (lowest: number) => Math.max(0, Math.floor(lowest / 10) * 10);
 
-// the lines over sessions, drawn the way chartist drew them: smoothed, with a dot on every
-// session. a row carries the speed of its own mode only, so connectNulls is what joins one
-// mode's sessions across the others' — and the dot is all a mode typed once gets
+// the lines over sessions, smoothed, with a dot on every session. a row carries the speed of its
+// own mode only, so connectNulls is what joins one mode's sessions across the others', and the dot
+// is all a mode typed once gets
 const lineOf = (stroke: string) => ({
   type: 'monotone' as const,
   stroke,
@@ -146,13 +143,11 @@ const labelOf = (t: TFunction) => (character: string) => {
   return character;
 };
 
-// the two columns `presses.total_ms` and `press_confusions` were recorded for and nothing drew
-// until now. neither is a chart: the question they answer is "what should I work on next", and
-// the answer is five characters and a number each rather than a shape over time.
+// the two key lists. neither is a chart: the question they answer is "what should I work on next",
+// and the answer is five characters and a number each rather than a shape over time.
 //
-// two orderings rather than one composite score, because a single "weakness" number would have
-// to weigh a typo against a hesitation, and nothing here knows that exchange rate. a key missed
-// often and a key reached for slowly are two different problems
+// two orderings rather than one composite score, because a single "weakness" number would have to
+// weigh a typo against a hesitation, and nothing here knows that exchange rate
 const Keys = ({ title, empty, rows, children }: {
   title: string;
   empty: string;
@@ -190,8 +185,8 @@ const Chart = ({ children }: { children: ReactElement }) => (
   </div>
 );
 
-// what a visitor without an account gets instead of the charts. the alternative was an empty
-// axis and a "No data" that reads as a bug rather than as an invitation
+// what a visitor without an account gets instead of the charts: an empty axis and a "No data" would
+// read as a bug rather than as an invitation
 const SignInRequired = () => {
   const { t } = useTranslation();
 
@@ -239,8 +234,8 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
 
   const filter = useMemo(() => filterFrom(searchParams), [searchParams]);
 
-  // already here: the rows arrive with the navigation that asked for them, so there is
-  // nothing to wait on and no loader to draw
+  // the rows arrive with the navigation that asked for them, so there is nothing to wait
+  // on and no loader to draw
   const rows = useMemo(() => serverRows(
     data,
     dateFormatFor(filter, data.sessions.map(session => new Date(session.startedAt)), locale),
@@ -249,9 +244,9 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
 
   const keys = useMemo(() => keyRows(data.characters, data.confusions), [data]);
 
-  // the filter is the url, so changing one is a navigation — which is what re-runs the loader.
-  // it replaces the entry rather than adding one: a date typed by hand was a step back per
-  // character, and Back moved the charts under four fields that kept what they said
+  // the filter is the url, so changing one is a navigation, which is what re-runs the loader. it
+  // replaces the entry rather than adding one: a date typed by hand would be a step back per
+  // character, and Back would move the charts under four fields that keep what they say
   const set = (key: keyof Filter) => (value?: string | Date) => setSearchParams(
     searchFrom({ ...filter, [key]: value || undefined } as Filter),
     { replace: true },
@@ -270,8 +265,7 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
 
   return (
     <>
-      {/* the same name the signed-out half of this page carries. it is the page's only <h1>,
-          and without it the charts below were a run of <h3>s under no heading at all */}
+      {/* the same name the signed-out half of this page carries, and the page's only <h1> */}
       <h1 className={styles.pageTitle}>{t('statistic.title')}</h1>
 
       <Calendar slots={data.practice} />
@@ -292,8 +286,8 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
       {empty && <p className={styles.noData}>{t('statistic.noData')}</p>}
 
       <div className={chartsClassName}>
-        {/* first of what the filter shapes, because it is the one thing here that says what to
-            do next rather than how it has been going */}
+        {/* first of what the filter shapes, because it is the one thing here that says what to do
+            next rather than how it has been going */}
         <section className={styles.panel}>
           <Keys
             title={t('statistic.missed.title')}
@@ -333,8 +327,8 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
           </Keys>
         </section>
 
-        {/* stacked, so a bar is every press of the character and its red top is the share
-            missed — side by side, the most-typed letter looked like the worst one */}
+        {/* stacked, so a bar is every press of the character and its red top is the share missed:
+            side by side, the most-typed letter would look like the worst one */}
         <h3 className={styles.title}>{t('statistic.characters.title')}</h3>
         <Chart>
           <BarChart data={rows.characters} maxBarSize={BAR_WIDTH}>
@@ -380,8 +374,7 @@ const Charts = ({ data }: { data: NonNullable<Route.ComponentProps['loaderData']
           </LineChart>
         </Chart>
 
-        {/* one series per mode, so a legend: three lines cannot tell themselves apart, and the
-            heading can no longer name the series the way a single-series chart's does */}
+        {/* one series per mode, so a legend: three lines cannot tell themselves apart */}
         <h3 className={styles.title}>{t(`statistic.speed.title.${unit}`)}</h3>
         <Chart>
           <LineChart data={rows.sessions}>

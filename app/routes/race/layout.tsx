@@ -12,8 +12,8 @@ import Refused from './Refused';
 
 import type { Route } from './+types/layout';
 
-// the whole mode sits under this — the socket has to be open before anything below it can
-// render, and whether the visitor is already in a race is the first thing it asks
+// the socket has to be open before anything in the mode can render, and whether the visitor is
+// already in a race is the first thing it asks
 export const meta = (args: Route.MetaArgs) => pageMeta(args, 'race');
 
 const RaceLayout = () => {
@@ -31,36 +31,32 @@ const RaceLayout = () => {
     setAttempt(attempt + 1);
   };
 
-  // the connection lives exactly as long as the mode is on screen, and closing it is the
-  // point: a socket kept open after the visitor navigated away leaves the server holding
-  // them as a racer in a lobby they have left, so the room starts without them and the whole
-  // field waits out the finish deadline for somebody who is reading /practice. `disconnect`
-  // is what makes `dropRacer` fire, and clearing the slice puts `active` back to undefined —
-  // "not asked yet" — which is what the next mount has to see
+  // the connection lives exactly as long as the mode is on screen: a socket kept open after the
+  // visitor navigated away leaves the server holding them as a racer in a lobby they have left, and
+  // the whole field waits out the finish deadline for somebody who is reading /practice.
+  // `disconnect` is what makes `dropRacer` fire, and clearing the slice puts `active` back to
+  // undefined, "not asked yet", which is what the next mount has to see
   useEffect(() => {
-    // the ack carries the race id, or null when the server knows of none — and the race it
-    // names may be one that has already finished, which is how a reload finds its way back to a
-    // result. what to do with either is the page's, and both are the same thing to draw: the
-    // race, in whatever state `get race` reports it.
+    // the ack carries the race id, or null when the server knows of none. the race it names may
+    // have already finished, which is how a reload finds its way back to a result.
     //
-    // `?? null` because an ack is only as good as the server that sent it, and the difference
-    // between null and undefined is the difference between "no race" and the loader below
+    // `?? null` because an ack is only as good as the server that sent it, and undefined is the
+    // loader below where null is "no race"
     const registered = (target: Socket) => {
       setSocket(target);
 
       target.emit('get active race', (id?: string | null) => setRace(id ?? null));
     };
 
-    // the handshake reads better-auth's session cookie, or the anonymous id beside it, and
-    // refuses a visitor carrying neither. reconnecting is the whole of the recovery — the
-    // session may have been renewed since — and the refused socket has to be closed rather than
-    // dropped on the floor, or each failure leaves a live one behind with its own handler still
-    // able to open the next.
+    // the handshake reads better-auth's session cookie, or the anonymous id beside it, and refuses
+    // a visitor carrying neither. reconnecting is the whole of the recovery, since the session may
+    // have been renewed, and the refused socket has to be closed, or each failure leaves a live one
+    // behind with its own handler still able to open the next.
     //
-    // **and it is tried once.** a browser that stores no cookie at all is refused every time,
-    // and a handler that answered by opening another socket was a loop with nothing between its
-    // turns: it reconnected as fast as the server could say no. past that the visitor is told,
-    // since a refused connection says nothing more and the loader would stand there for good
+    // **and it is tried once.** a browser that stores no cookie at all is refused every time, and a
+    // handler that answered by opening another socket would reconnect as fast as the server could
+    // say no. past that the visitor is told, since a refused connection says nothing more and the
+    // loader would stand there for good
     let socket = io('/races');
     let retried = false;
 
@@ -91,13 +87,12 @@ const RaceLayout = () => {
     return <Refused refusal={refusal} onRetry={retry} />;
   }
 
-  // undefined is "not asked yet", where null is "no race" — the page below has to tell them
-  // apart, since one of them means ask for one
+  // undefined is "not asked yet", where null is "no race" and means ask for one
   if (_.isUndefined(activeRace)) {
     return <Pending />;
   }
 
-  // no redirect: the race has no url of its own, and /race renders whichever race they are in
+  // no redirect: /race renders whichever race they are in
   return <Outlet />;
 };
 

@@ -12,9 +12,9 @@ import type { Section } from 'components/Contents';
 
 import styles from '../help.module.scss';
 
-// the rail's map of this page, at module level so its identity is stable — `components/Contents`
-// measures against it on every scroll and re-reads the page when it changes. every id below is
-// a heading or a mode block in the markup, and the two are only kept in step by hand
+// the rail's map of this page, at module level so its identity is stable: `components/Contents`
+// measures against it on every scroll and re-reads the page when it changes. every id below is a
+// heading or a mode block in the markup, and the two are only kept in step by hand
 export const sections: Section[] = [
   { id: 'top', label: 'How this works' },
   { id: 'basics', label: 'The basics' },
@@ -29,14 +29,11 @@ export const sections: Section[] = [
   { id: 'contact', label: 'Bugs and ideas' },
 ];
 
-// the long version of everything the modes only hint at, and the one screen in the app that is
-// read rather than typed at — so it is written the way you would explain it to somebody sitting
-// beside you, and every number in it is the number the code actually uses.
+// the long version of everything the modes only hint at, written the way you would explain it to
+// somebody sitting beside you, and every number in it is the number the code actually uses.
 //
-// the ids below are link targets rather than decoration: `#modes` is what every ModeHead has
-// always pointed at, and `#learn` / `#practice` / `#race` are what it points at now, one per
-// mode. ModeHead builds them out of the mode's id, so an id changed on one side only lands the
-// visitor at the top of this page instead — keep the two in step
+// the ids below are link targets: ModeHead builds `#learn`, `#practice` and `#race` out of the
+// mode's id, so an id changed on one side only lands the visitor at the top of this page
 const English = () => {
   const { t } = useTranslation();
 

@@ -52,17 +52,16 @@ const RestoreAccess = () => {
   const send = (values: RestoreAccessValues) => {
     setEmail(values.email);
 
-    // redirectTo is where better-auth sends the visitor after the emailed link is spent —
-    // /verify is the form that asks for the new password. the old route generated one on the
-    // server and mailed it instead
+    // redirectTo is where better-auth sends the visitor after the emailed link is spent: /verify is
+    // the form that asks for the new password
     return fetchJSON<Refusal>('/api/auth/request-password-reset', {
       body: { ...values, redirectTo: localePath(locale, '/verify') },
     })
       .then(res => {
         setSubmitted(res.ok);
 
-        // back to the form for a refusal, since that is where the address can be fixed — and
-        // "send it again" lands here too
+        // back to the form for a refusal, since that is where the address can be fixed. "send
+        // it again" lands here too
         if (!res.ok) {
           showRefusal(setError, t, res.data, 'email');
         }
@@ -90,8 +89,8 @@ const RestoreAccess = () => {
         <hr className="auth-page__hr" />
 
         <div className="auth-page__actions">
-          {/* the same request over again, for a link that never turned up. going back to
-              the form is the other way out, and it is the one that takes a typo with it */}
+          {/* the same request over again, for a link that never turned up. going back to the form
+              is the other way out, for an address with a typo in it */}
           <Button onClick={onSubmit} isLoader={isSubmitting}>
             {t('auth.restore.sendAgain')}
           </Button>

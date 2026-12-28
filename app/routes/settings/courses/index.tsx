@@ -71,9 +71,8 @@ const Reset = ({ language, onClose }: ResetProps) => {
   );
 };
 
-// every course there is, how far along each one is, and the way to start one over. a course
-// is the visitor's to throw away and nobody else's, which is why this is the one place a level
-// goes down — and why it is a tab of its own rather than a link beside the lesson, where a
+// every course there is, how far along each one is, and the way to start one over. this is the one
+// place a level goes down, and a tab of its own rather than a link beside the lesson, where a
 // stray click would cost weeks
 const CourseOptions = () => {
   const { t } = useTranslation();

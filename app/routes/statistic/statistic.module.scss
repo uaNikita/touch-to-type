@@ -18,8 +18,7 @@
   font-weight: normal;
 }
 
-// the page's own name, over the filters. the charts each carry an <h3> and there was nothing
-// above them, so the page began at the third level of a heading tree that had no first
+// the page's own name, over the filters: the charts each carry an <h3>
 .pageTitle {
   margin: var(--tt-space-5) 0 var(--tt-space-4);
   font-size: var(--tt-text-2xl);
@@ -34,8 +33,7 @@
   text-align: center;
 }
 
-// ResponsiveContainer measures its parent, so the height has to come from here.
-// the series colours moved into the component — recharts takes them as props
+// ResponsiveContainer measures its parent, so the height has to come from here
 .chart {
   height: 500px;
 }
@@ -70,7 +68,7 @@
   list-style: none;
 }
 
-// a row is read left to right as "this key, this figure, and why" — the rule between rows is
+// a row is read left to right as "this key, this figure, and why", and the rule between rows is
 // what keeps five of them from reading as a paragraph
 .key {
   display: flex;
@@ -83,9 +81,9 @@
   }
 }
 
-// the character itself, drawn as the thing on the keyboard rather than as a word in a sentence.
-// a fixed min-width is what keeps the figures beside it in a column — the label is one glyph
-// for most keys and five for Space
+// the character itself, drawn as the thing on the keyboard rather than as a word in a
+// sentence. the min-width keeps the figures beside it in a column: the label is one glyph for
+// most keys and five for Space
 .cap {
   min-width: 4.5ch;
   font-family: var(--tt-font-line);

@@ -5,15 +5,13 @@ import { ChevronRight } from 'lucide-react';
 import Link from 'components/Link';
 import styles from './mode-map.module.scss';
 
-// the three modes as a shape rather than a sentence: what each one is, that the first two build
-// on each other in that order, and that the last two are handed the same passages — which is
-// the one thing about them a visitor cannot see from either mode's own screen.
+// the three modes as a shape rather than a sentence: the first two build on each other in
+// that order, and the last two are handed the same passages, which a visitor cannot see from
+// either mode's own screen.
 //
-// the taglines are the mode headings' own — both read `help.modes` — and the names link down to
-// them, so the diagram doubles as this section's contents.
-//
-// it is markup rather than a picture on purpose: real text follows the type scale, both themes
-// and every language for free, and there is no asset to keep in step with the modes it describes
+// the taglines are the mode headings' own, and the names link down to them, so the diagram doubles
+// as this section's contents. markup rather than a picture: real text follows the type scale, both
+// themes and every language for free
 const MODES = ['learn', 'practice', 'race'] as const;
 
 const ModeMap = () => {
@@ -23,8 +21,8 @@ const ModeMap = () => {
     <figure className={styles.map}>
       {MODES.map((id, index) => (
         <Fragment key={id}>
-          {/* between Learn and Practice alone — see the stylesheet for why the other pair is
-              tied by the bracket instead */}
+          {/* between Learn and Practice alone: the stylesheet says why the other pair is tied by
+              the bracket instead */}
           {index === 1 && <ChevronRight className={styles.arrow} aria-hidden="true" />}
 
           <Link to={`#${id}`} className={styles.mode}>

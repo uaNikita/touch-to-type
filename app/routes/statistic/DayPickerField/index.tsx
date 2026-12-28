@@ -13,11 +13,8 @@ import type { Locale } from 'utils/locale';
 
 import styles from './day-picker-field.module.scss';
 
-// setValue and onChange are methods rather than properties so their parameters compare
-// bivariantly: react-hook-form types setValue's first argument as the form's own field
-// paths, which a plain `string` here would otherwise be rejected against
-// day-picker's own locales rather than date-fns' bare ones: they carry the calendar's labels for
-// a screen reader too, and the first day of the week
+// day-picker's own locales rather than date-fns' bare ones: they carry the calendar's labels for a
+// screen reader too, and the first day of the week
 const PICKER_LOCALES = { en: enUS, ru, de };
 
 interface DayPickerFieldProps {
@@ -28,6 +25,10 @@ interface DayPickerFieldProps {
   placeholder: string;
 
   locale: Locale;
+
+  // methods rather than properties so their parameters compare bivariantly: react-hook-form types
+  // setValue's first argument as the form's own field paths, which a plain `string` here would
+  // otherwise be rejected against
   setValue(name: string, value: string): void;
   onChange(day?: Date): void;
 }
@@ -104,10 +105,9 @@ class DayPickerField extends Component<DayPickerFieldProps, DayPickerFieldState>
       },
     } = this;
 
-    // the field is normalized as it is typed, so it spends most of its life as a partial date —
-    // which `new Date` was happy to read as one anyway ("2026" is january the first). and a
-    // whole one it read as utc midnight, a day early west of greenwich, while a picked day is
-    // local. so only the full pattern, parsed in the visitor's own zone
+    // only the full pattern, parsed in the visitor's own zone. the field spends most of its life as
+    // a partial date, which `new Date` is happy to read ("2026" is january the first), and a whole
+    // one it reads as utc midnight, a day early west of greenwich
     const typed = String(value ?? '');
     const parsed = parse(typed, 'yyyy-MM-dd', new Date());
     const day = /^\d{4}-\d{2}-\d{2}$/.test(typed) && isValid(parsed) ? parsed : undefined;
@@ -117,8 +117,8 @@ class DayPickerField extends Component<DayPickerFieldProps, DayPickerFieldState>
     this.setState({ day });
   };
 
-  // RenderField calls this from componentDidUpdate, so setting state unconditionally
-  // would re-render it and be called straight back, so the write has to be guarded
+  // RenderField calls this from componentDidUpdate, so setting state unconditionally would
+  // re-render it and be called straight back
   handleUpdate = (input: FieldInput, meta: FieldMeta) => {
     const error = Boolean(meta.submitFailed || (meta.error && input.value && meta.touched));
 
