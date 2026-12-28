@@ -7,12 +7,8 @@ import { barePath } from 'utils/locale';
 
 import styles from './logo.module.scss';
 
-// the design's mark, drawn rather than fetched: a gold keycap with the caret standing in it.
-// inline because it is two shapes and both take their colour from the theme — the packaged
-// svg ships as two files, one per theme, and a component needs neither.
-//
-// this was the fontawesome keyboard glyph. the wordmark beside it is what says the name now,
-// so the mark no longer has to read as "typing" on its own
+// the design's mark: a gold keycap with the caret standing in it. inline, because it is two shapes
+// and both take their colour from the theme
 const Mark = () => (
   <svg
     className={styles.mark}
@@ -32,9 +28,7 @@ interface LogoProps {
   shrinks?: boolean;
 }
 
-// the home page's own logo is not a link to the home page — it was a span there before and
-// still is. what changed is that the wordmark makes it read as a title rather than as a
-// dead icon
+// the home page's own logo is not a link to the home page
 const Logo = ({ shrinks = false }: LogoProps) => {
   const { pathname } = useLocation();
   const className = classNames(styles.logo, { [styles.shrinks]: shrinks });

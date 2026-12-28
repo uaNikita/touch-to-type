@@ -7,15 +7,14 @@ import { site } from 'constants/site';
 
 import styles from './keyboard-needed.module.scss';
 
-// what a phone is shown in place of a page that needs typing. it is always in the markup under
-// such a page and the stylesheet decides which of the two is drawn — see `.layout > main` in
-// _layout.scss — because a server cannot tell a phone from a computer and the first paint has to
-// be right. so its heading is an <h1> beside the page's own, and only one is ever drawn: the
-// other is display: none, which takes it out of what a screen reader reads as well.
+// what a phone is shown in place of a page that needs typing. it is always in the markup under such
+// a page and the stylesheet decides which of the two is drawn, see `.layout > main` in
+// _layout.scss, because a server cannot tell a phone from a computer and the first paint has to be
+// right. so its heading is an <h1> beside the page's own, and only one is ever drawn: `display:
+// none` takes the other out of what a screen reader reads as well.
 //
-// what it offers is the link, sent on: a phone's share sheet where there is one, so the visitor
-// can mail or message it to the computer they will open it on, and the clipboard where there is
-// not. then the two pages that read well here
+// what it offers is the link, sent on to the computer it will be opened on: a phone's share sheet
+// where there is one, the clipboard where there is not. then the two pages that read well here
 const KeyboardNeeded = () => {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);

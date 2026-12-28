@@ -8,10 +8,8 @@ import { sections, settings } from '../sections';
 
 import styles from './header.module.scss';
 
-// which section you are in is NavLink's own business: it renders a span rather than an anchor
-// for the current one, and the gold underline is what marks it. there was a second highlight
-// here, on the home page only, marking the mode the visitor was last in — it was the only
-// thing that ever read a stored `user.mode`, and it went when the column did
+// which section you are in is NavLink's own business: it renders a span rather than an anchor for
+// the current one, and the gold underline is what marks it
 const Header = () => {
   const { t } = useTranslation();
 
@@ -43,7 +41,7 @@ const Header = () => {
         <ThemeSwitch />
       </div>
 
-      {/* the gear carries no label in the row — its name is there for a screen reader alone */}
+      {/* no label in the row: the gear's name is there for a screen reader alone */}
       <NavLink
         className={`icon-button icon-button_boxed ${styles.gear}`}
         activeClassName={styles.selected}

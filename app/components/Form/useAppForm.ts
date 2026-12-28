@@ -21,9 +21,8 @@ const wordsFor = (t: TFunction, message: ValidationMessage) => (
     : t(`validation.${message}`)
 );
 
-// every validator in utils/validation returns a flat { field: rule } map, and the forms
-// compose them with object spread. that shape is worth keeping, so it is adapted here
-// rather than rewritten into per-field rules
+// every validator in utils/validation returns a flat { field: rule } map, and the forms compose
+// them with object spread, so that shape is adapted here rather than rewritten into per-field rules
 const toResolver = <T extends FieldValues>(
   t: TFunction,
   validate?: Validate<T>,
@@ -44,9 +43,9 @@ const toResolver = <T extends FieldValues>(
   return { values, errors } as ResolverResult<T>;
 };
 
-// mode: 'onChange' because the forms disable their submit button through isValid, which
-// otherwise would not be computed until a submit had already been attempted. the resolver is
-// built every render, which react-hook-form picks up, so it always words in the page's language
+// `onChange` because the forms disable their submit button through isValid, which otherwise would
+// not be computed until a submit had been attempted. the resolver is built every render, which
+// react-hook-form picks up, so it always words in the page's language
 export default <T extends FieldValues>(
   validate?: Validate<T>,
   options?: UseFormProps<T>,

@@ -1,8 +1,8 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 import type { TFunction } from 'i18next';
 
-// what the api answers a bad request with: a flat { field: message } map, already worded (see
-// server/errors.mts)
+// what the api answers a bad request with: a flat { field: message } map, already
+// worded (see server/errors.mts)
 export type FieldErrors = Record<string, string>;
 
 // react-hook-form has no channel for a whole map, so the errors are pushed in one by one
@@ -47,9 +47,8 @@ export const refusalOf = (t: TFunction, data?: Refusal) => {
   return code ? t(`refusals.${code}`) : t('refusals.generic');
 };
 
-// better-auth refuses with `{ code, message }` rather than our field map, and a form that only
-// looked for `errors` stayed silent on every one of those. so the caller names the field a
-// refusal without a field of its own is shown under
+// better-auth refuses with `{ code, message }` rather than our field map, so the caller names the
+// field a refusal without a field of its own is shown under
 export const showRefusal = <T extends FieldValues>(
   setError: UseFormSetError<T>,
   t: TFunction,

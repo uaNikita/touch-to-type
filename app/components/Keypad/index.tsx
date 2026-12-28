@@ -17,21 +17,18 @@ import styles from './keypad.module.scss';
 import type { KeypadSettings as Keypad } from 'constants/defaultState';
 
 interface KeypadProps {
-  // the gear beside the board. the options page's own preview is the one place it is not
-  // wanted: the settings it opens are the ones that page is already showing
+  // the gear beside the board. the settings page's own preview goes without: the settings it opens
+  // are the ones that page is already showing
   settings?: boolean;
-  // no labels and no next key, whatever the visitor has set: the board then says only what was
-  // pressed. it is what Learn's exam is typed over
+  // no labels and no next key, whatever the visitor has set: the board Learn's exam is typed over
   blank?: boolean;
-  // whether the visitor may have put the board away here. Practice and Race say so; Learn does
-  // not, since the board is where a new letter is shown
+  // whether the visitor may have put the board away here. not in Learn, where the board
+  // is what shows a new letter
   hideable?: boolean;
 }
 
-// the four treatments, and the reason each is a class rather than a value read in javascript:
-// what a key looks like is the stylesheet's business. the keys here are the stored values rather
-// than what the settings page calls them — `wash` is *Flat keys* and the one a visitor starts on,
-// `classic` is *Keycaps*, `plain` is *Underlines* — see constants/defaultState for why they differ
+// the four treatments, by the stored values rather than by what the settings page calls them;
+// constants/defaultState says why the two differ
 const designs: Record<Keypad['design'], string> = {
   classic: styles.classic,
   plain: styles.plain,
@@ -39,11 +36,11 @@ const designs: Record<Keypad['design'], string> = {
   temperature: styles.temperature,
 };
 
-// how long a key the visitor already knows waits before it is lit: twice the reach a known key
-// counts in full at, so a finger that knows the way is there long before, and one that has gone
-// looking is shown. a hint that is always on is one the eyes never stop leaning on — guidance has
-// to fade for what it taught to hold (Salmoni, Schmidt & Walter, 1984), and those who learned with
-// a keyboard chart in view for too long were found worse for it (L. J. West, 1974)
+// how long a key the visitor already knows waits before it is lit: twice the reach it counts in
+// full at, so a finger that knows the way is there long before, and one that has gone looking is
+// shown. a hint that is always on is one the eyes never stop leaning on: guidance has to fade for
+// what it taught to hold (Salmoni, Schmidt & Walter, 1984), and those who learned with a keyboard
+// chart in view for too long were found worse for it (L. J. West, 1974)
 const HINT_DELAY_MS = 2 * REACH_TARGET_MS;
 
 const KeyPad = ({ settings = true, blank = false, hideable = false }: KeypadProps) => {
@@ -71,16 +68,13 @@ const KeyPad = ({ settings = true, blank = false, hideable = false }: KeypadProp
     keypad: user.keypad,
   }));
 
-  // a key the visitor already knows is lit only once they have paused on it, in every mode: what
-  // a key is known by is Learn's score, which is about the fingers rather than the mode. the
-  // pause is counted from the last keystroke, a miss included — every mode stamps `lastAt` on
-  // each one — or from the character arriving, whichever is later. a new moment starts unlit and
-  // stays so until its own delay runs out, and the first render, the server's, draws no hint for
-  // a known key either.
+  // a key the visitor already knows is lit only once they have paused on it, in every mode. the
+  // pause is counted from the last keystroke, a miss included, or from the character arriving,
+  // whichever is later. the first render, the server's, draws no hint for a known key either.
   //
   // the reset happens while rendering, on the change itself, rather than by remembering which
   // moment the delay last ran out for: a run starts with no last keystroke, so two lessons opening
-  // on the same character are the same moment, and the second found its delay already run
+  // on the same character are the same moment, and the second would find its delay already run
   const moment = `${lastAt}:${charToType}`;
   const known = charToType !== null && isKnown(letters, charToType);
   const [waited, setWaited] = useState(false);
@@ -129,13 +123,13 @@ const KeyPad = ({ settings = true, blank = false, hideable = false }: KeypadProp
     const keyProps = {
       className,
       'data-key': obj.id,
-      // the finger is what every treatment paints by, so it stays on the element and the
-      // stylesheet is what stops reading it when the colours are switched off
+      // every treatment paints by the finger, so it stays on the element and the stylesheet stops
+      // reading it when the colours are switched off
       'data-finger': finger,
-      // Space has no hand — either thumb reaches it — and the temperature treatment leaves it
-      // on the ground for exactly that reason
+      // Space has no hand, since either thumb reaches it, and the temperature
+      // treatment leaves it on the ground
       'data-hand': obj.hand,
-      // the keys under the fingertips, whose labels show through the hands — see ./Hands
+      // the keys under the fingertips, whose labels show through the hands, see ./Hands
       'data-home': home.includes(obj.id) || undefined,
     };
 
@@ -167,8 +161,8 @@ const KeyPad = ({ settings = true, blank = false, hideable = false }: KeypadProp
       {!hidden && (
         <div
           className={classNames(styles.root, designs[keypad.design], {
-            // the labels are hidden rather than dropped: a key with no text in it is a key of
-            // a different width, and the whole board would reflow when the setting changed
+            // hidden rather than dropped: a key with no text in it is a key of a different width,
+            // and the whole board would move when the setting changed
             [styles.unlabelled]: !keypad.labels || blank,
             [styles.noFingers]: !keypad.fingerColours,
             [styles.handsOn]: hands,

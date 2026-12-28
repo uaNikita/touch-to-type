@@ -1,6 +1,6 @@
-// the track of `components/Segmented`, with the language standing at its head as a select. the
-// two halves share the surface and a hairline between them, so they read as one control: the
-// language, and which of its layouts. the layouts are Segmented's options exactly
+// the track of `components/Segmented`, with the language standing at its head as a select
+// and a hairline between the two, so they read as one control. the layouts are
+// Segmented's options exactly
 .root {
   display: inline-flex;
   flex-wrap: wrap;
@@ -27,9 +27,9 @@
   }
 }
 
-// the browser's own control with its own chrome taken off, so it opens the list a visitor's
-// system draws — a keyboard, a screen reader and a phone all know what to do with it — while
-// looking like the labels beside it. in ink, because the language is always a chosen thing
+// the browser's own control with its chrome taken off: it opens the list a visitor's system draws,
+// which a keyboard, a screen reader and a phone all know what to do with, while looking like the
+// labels beside it. in ink, because the language is always a chosen thing
 .select {
   appearance: none;
   font-family: var(--tt-font-text);
@@ -85,8 +85,8 @@
   }
 }
 
-// Segmented's chosen option: lifted by contrast with the track, with a hairline rather than a
-// shadow
+// Segmented's chosen option: lifted by contrast with the track, with a
+// hairline rather than a shadow
 .option[aria-checked='true'] {
   color: var(--tt-ink);
   background: var(--tt-raise);

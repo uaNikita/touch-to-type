@@ -10,29 +10,26 @@ import type { Notice } from 'components/useTypingLoop';
 import styles from './typing-surface.module.scss';
 
 interface TypingSurfaceProps {
-  // what a keystroke means in this mode. giving it is what makes the box a typing surface at
-  // all: without one it is a drawing of one — the line on the options page's preview
+  // what a keystroke means in this mode. giving it is what makes the box a typing surface at all:
+  // without one it is a drawing of one, as on the settings page's preview
   onType?: (character: string) => void;
   // whether it takes keystrokes yet. a race is on screen for the whole countdown with nothing
   // to type into it
   enabled?: boolean;
   // what a screen reader calls the box
   label?: string;
-  // something to read on the veil above how to come back. a visitor who has stepped away from
-  // the line is the one with time to read it
+  // read on the veil above how to come back: a visitor who has stepped away from the line is
+  // the one with time for it
   veilNote?: ReactNode;
   className?: string;
   children: ReactNode;
 }
 
-// the box a mode is typed into, and the one place the focus rule is drawn: keystrokes are
-// typing only while this holds focus, and while it does not it says so over whatever it
-// contains. `components/TypingText` is the only box wearing it now that the flying-words game
-// is gone — its play area was the other, and was the reason this is a component rather than
-// markup inside the line.
+// the box a mode is typed into, and the one place the focus rule is drawn: keystrokes are typing
+// only while this holds focus, and while it does not it says so over whatever it contains.
 //
-// the click that focuses it is the browser's own: a `tabIndex` element takes focus on
-// mousedown, so there is nothing here to keep in step with the Enter the loop listens for
+// the click that focuses it is the browser's own, since a `tabIndex` element
+// takes focus on mousedown
 const TypingSurface = ({
   onType, enabled = true, label = 'Typing area', veilNote, className, children,
 }: TypingSurfaceProps) => {
@@ -53,9 +50,8 @@ const TypingSurface = ({
       : t('surface.rightShift', { character });
   };
 
-  // the keypad puts the hands on the home row while the veil is up, and it is a sibling of this
-  // box rather than inside it. the cleanup is what takes them away again, on unveiling or on
-  // leaving the page
+  // the keypad puts the hands on the home row while the veil is up, and it is a sibling of this box
+  // rather than inside it. the cleanup takes them away again, on unveiling or on leaving the page
   useEffect(() => {
     if (!veiled) {
       return undefined;
@@ -79,13 +75,9 @@ const TypingSurface = ({
       )}
 
       {/* over the thing it is about rather than beside it: that is where the visitor is looking
-          when nothing they type appears. the click and the Enter that focus it back belong to
-          the loop rather than to this, so a surface is no less recoverable while it is up.
-
-          every mode draws it, Race included. it was Race's one exception, on the grounds that
-          the lanes above the line are still running and a panel over the text hides them — but
-          the thing being hidden was a line that had quietly stopped taking keystrokes, which is
-          worse than knowing about it late */}
+          when nothing they type appears. the click and the Enter that focus it back belong to the
+          loop. every mode draws it, Race included: it hides the text, but a line that has quietly
+          stopped taking keystrokes is worse */}
       {veiled && (
         <span className={styles.veil}>
           <span className={styles.panel}>

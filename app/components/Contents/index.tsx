@@ -6,8 +6,8 @@ import Link from '../Link';
 import styles from './contents.module.scss';
 
 export interface Section {
-  // the id of a heading or a block on the page. `top` is the h1 by convention, so that arriving
-  // at the page has somewhere to be marked too: a rail with nothing lit on it reads as broken
+  // the id of a heading or a block on the page. `top` is the h1 by convention, so that arriving at
+  // the page marks something too: a rail with nothing lit on it reads as broken
   id: string;
   label: string;
   // an entry that hangs under the one above it rather than standing beside it — /help's three
@@ -16,28 +16,24 @@ export interface Section {
 }
 
 interface ContentsProps {
-  // the page's sections in the order they appear in it, and the one place they are written
-  // down: the links below and the spy that lights one of them read the same list. an id here
-  // that no heading carries is an entry that never lights, and a section added to the page
-  // without an entry here is one the rail cannot see — nothing but reading the page catches
-  // either, so keep the list beside the markup it describes
+  // the page's sections in the order they appear in it, read by the links below and by the spy that
+  // lights one of them. nothing but reading the page catches an id no heading carries, or a section
+  // with no entry here, so keep the list beside the markup it describes
   sections: Section[];
 }
 
-// the line a section has to have crossed for it to be the one being read. near the top of the
-// window, because that is where the eye is once anybody has scrolled at all — and comfortably
-// past the `scroll-margin-top` a heading lands at, so following one of these links marks it
+// the line a section has to have crossed for it to be the one being read: near the top of the
+// window, where the eye is once anybody has scrolled, and past the `scroll-margin-top` a heading
+// lands at, so following one of these links marks it
 const READING_LINE = 96;
 
-// which section the reader is in: the last one to have crossed the line above. that is a
-// question about where the page is now rather than about what just changed, which is why it is
-// read off the scroll rather than out of an IntersectionObserver — three of /help's ids are mode
-// blocks taller than the window, and an observer does not fire when a tall element's top edge
-// crosses a line it is already straddling. the whole read is a rect per section, coalesced to
-// one a frame, and only while somebody is actually scrolling.
+// which section the reader is in: the last one to have crossed the line above. read off the
+// scroll rather than out of an IntersectionObserver, which does not fire when the top edge
+// of a tall element crosses a line it already straddles, and three of /help's ids are
+// blocks taller than the window.
 //
-// it is null on the server, where there is no window to measure against, so nothing is marked
-// in the server markup and nothing has to agree with it on the way in
+// null on the server, where there is no window to measure against, so nothing is
+// marked in the server markup
 const useCurrentSection = (sections: Section[]) => {
   const [current, setCurrent] = useState<string | null>(null);
 
@@ -58,8 +54,8 @@ const useCurrentSection = (sections: Section[]) => {
       setCurrent((passed.at(-1) ?? elements[0])?.id ?? null);
     };
 
-    // one read per frame at most, however many scroll events the browser fires into it. a
-    // request id is never 0, so it doubles as the "nothing queued" flag
+    // one read per frame at most, however many scroll events the browser fires into it. a request
+    // id is never 0, so it doubles as the "nothing queued" flag
     const queue = () => {
       frame ||= requestAnimationFrame(pick);
     };
@@ -79,10 +75,9 @@ const useCurrentSection = (sections: Section[]) => {
   return current;
 };
 
-// the contents, as a rail beside the prose rather than a row above it. the two pages that are
-// read rather than typed at — /help and /privacy — are both long enough that "where am I in
-// this" is a real question, and the room beside a column of prose is what a 1440px layout has
-// spare. `.prose-page` and `.prose-rail` in static/styles/components/_prose.scss are the frame
+// the contents, as a rail beside the prose rather than a row above it: /help and /privacy are both
+// long enough that "where am I in this" is a real question. `.prose-page` and `.prose-rail` in
+// static/styles/components/_prose.scss are the frame
 const Contents = ({ sections }: ContentsProps) => {
   const { t } = useTranslation();
   const current = useCurrentSection(sections);

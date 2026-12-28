@@ -2,9 +2,9 @@
 // wide, rows 60 apart, home-row key centres at y 145 and the space bar at x 250…590, y 240…290.
 // every layout shares that geometry, so one drawing fits them all.
 //
-// one left hand is described and the right one is its reflection about x 387, where f and j meet
-// — the rows are staggered, so that is left of the board's own middle. the outline is a single
-// path of cubics, which is what lets the glass be one shape with one contour round it
+// one left hand is described and the right one is its reflection about x 387, where f and j meet:
+// the rows are staggered, so that is left of the board's own middle. the outline is a single path
+// of cubics, so the glass is one shape with one contour
 
 import type { Key } from 'constants/languages/types';
 
@@ -37,12 +37,12 @@ const MIRROR = 774;
 
 export const HOME_Y = 145;
 
-// a typist's hand from above, slimmed — a finger is about half a key wide rather than the whole
-// of one, which is what a real hand at this scale would be. nothing in it says whose hand it is:
-// a middling palm, a moderate taper, smooth joints, no nails. the knuckle line is an arch with the
-// middle finger furthest forward, the knuckles fan a little narrower than the tips, and the wrist
-// sits out to the left, because that is where a forearm comes from. the thumb lies nearly flat
-// along the space bar, pointing in towards the other one
+// a typist's hand from above, slimmed: a finger is about half a key wide, where a real one at
+// this scale would be a whole one. nothing in it says whose hand it is: a middling palm, a
+// moderate taper, smooth joints, no nails. the knuckle line is an arch with the middle finger
+// furthest forward, and the knuckles fan a little narrower than the tips. the wrist sits out to
+// the left, where a forearm comes from, and the thumb lies nearly flat along the space bar,
+// pointing in towards the other one
 const HAND: Hand = {
   fingers: [
     { tip: [126, 143], knuckle: [140, 256], wt: 22, wk: 27 },
@@ -141,8 +141,8 @@ const outline = (h: Hand, at: Draw) => {
   return d;
 };
 
-// a knuckle is a short arc across the finger just below the web, rising towards the tip — the
-// one mark inside the glass, so the hand has a back to it rather than being a cutout
+// a knuckle is a short arc across the finger just below the web, rising towards the tip: the one
+// mark inside the glass, so that the hand has a back to it rather than being a cutout
 const knuckles = (h: Hand, at: Draw) => h.fingers.map((f, i) => {
   const below = i === 0 ? h.webs[0] : i === 3 ? h.webs[2] : Math.max(h.webs[i - 1], h.webs[i]);
   const l = sideAt(f, below + 13, 1), r = sideAt(f, below + 13, -1);
@@ -161,13 +161,12 @@ const [, , , index] = HAND.fingers;
 
 export const RIDGES = [index.tip[0], MIRROR - index.tip[0]];
 
-// the eight keys the fingertips rest on, by their place after Caps — not by name, so a layout
-// needs nothing of its own here, and not by `row`, which english leaves off `;`. a s d f · j k l ;
-// on english, ф ы в а · о л д ж on both russian ones
+// the eight keys the fingertips rest on, by their place after Caps, so that a layout needs
+// nothing of its own here. not by `row`, which english leaves off `;`. a s d f · j k l ; on
+// english, ф ы в а · о л д ж on russian
 const HOME = [1, 2, 3, 4, 7, 8, 9, 10];
 
-// the two of those a real board marks with a small bump, under the index fingers: f and j on
-// english, а and о on russian
+// the two of those with a bump, under the index fingers: f and j on english, а and о on russian
 const BUMPS = [4, 7];
 
 const afterCaps = (keys: Key[], places: number[]) => {

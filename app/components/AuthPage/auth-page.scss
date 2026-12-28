@@ -1,17 +1,16 @@
 @use '../../../static/styles/keyboardless' as *;
 
-// the screen the five pages outside the header are drawn on. global rather than a module for
-// the same reason components/RenderField/field.scss is: half of what it sets belongs to the
-// shared field, whose class names come from there, and three of its own classes are the
-// pages' to reach for — the link on a label row, the alert over a submit, and the submit.
+// the screen the five pages outside the header are drawn on. global rather than a module, like
+// components/RenderField/field.scss: half of what it sets belongs to the shared field, and
+// three of its own classes are the pages' to reach for, the link on a label row, the alert over
+// a submit, and the submit.
 //
-// the horizontal padding is the design's minus the 24px `.layout` already carries, so the
-// hairline under the top row stops at the column exactly as the app's header does
+// the horizontal padding is the design's minus the 24px `.layout` already carries, so the hairline
+// under the top row stops at the column exactly as the app's header does
 .auth-page {
   &__ {
-    // the app's header is the same row and has to be the same height, or the hairline moves
-    // when a visitor arrives here from a page that has one. it was `padding: 18px 0`, which
-    // sized the row by the logo where the header is sized by its nav links — 8px apart
+    // as tall as the app's header, or the hairline would move when a visitor arrives here
+    // from a page that has one
     &nav {
       display: flex;
       align-items: center;
@@ -30,9 +29,9 @@
       font-size: var(--tt-text-sm);
     }
 
-    // three quarters welcome, a hairline, then the form. `flex: 1` rather than a height:
-    // `.layout > main` is the column, so the rule runs the full length of the window even
-    // when the form is two fields long
+    // the welcome, a hairline, then the form. `flex: 1` rather than a height: `.layout
+    // > main` is the column, so the rule runs the full length of the window even when
+    // the form is two fields long
     &body {
       flex: 1;
       display: grid;
@@ -52,11 +51,9 @@
       text-transform: uppercase;
       color: var(--tt-chrome);
     }
-    // the largest type in the app, and the only heading set at 400: this half of the screen
-    // is a welcome rather than a form, and the weight is what keeps it from shouting. 36px is
-    // the scale's own step nearest the mock's 46 — a literal would be as much a bug as a hex.
-    // it is about as wide as the intro under it: at 11ch «Начните печатать» and „Willkommen
-    // zurück“ broke over two lines where "Welcome back" did not, and a longer title splits evenly
+    // at 400, since this half of the screen is a welcome rather than a form, and the weight is what
+    // keeps type this large from shouting. 17ch keeps «Начните печатать» and „Willkommen zurück“ on
+    // one line as it does "Welcome back", and a longer title splits evenly
     &title {
       max-width: 17ch;
       font-size: var(--tt-text-3xl);
@@ -89,8 +86,8 @@
       border-bottom: 1px solid var(--tt-rule);
     }
 
-    // the right column, and the <form> inside it: a page renders one or the other depending on
-    // whether the state it is in has anything to fill in, so both are the same column
+    // the right column, and the <form> inside it: a page renders a form only while there is
+    // something to fill in, and both are the same column
     &form,
     &form form {
       display: flex;
@@ -104,9 +101,8 @@
         display: block;
         padding-bottom: 0;
       }
-      // in the flow rather than hung under the field. hanging it means the field reserves
-      // room for a message whether or not there is one, and that room is a gap in the column
-      // that never looks deliberate
+      // in the flow rather than hung under the field, which would have to reserve room for a
+      // message whether or not there is one: a gap in the column that never looks deliberate
       .field__hint {
         position: static;
         margin-top: 8px;
@@ -129,17 +125,17 @@
           color: var(--tt-muted);
         }
       }
-      // the eye is the one button inside a field, and it centres itself on whatever height
-      // the padding above works out to rather than on a number written down twice
+      // the eye centres itself on whatever height the padding above works out to, rather than on a
+      // number written down twice
       .field__eye {
         top: 50%;
         margin-top: -12px;
       }
     }
 
-    // the link that shares a label's row — *Forgot password?* — and the note that does the
-    // same job for a rule the visitor is about to trip over. both sit outside the field's
-    // <label>, because a link inside one is a link that also focuses the input
+    // the link that shares a label's row, *Forgot password?*, and the note that does the same job
+    // for a rule the visitor is about to trip over. both sit outside the field's <label>, because a
+    // link inside one also focuses the input
     &field {
       position: relative;
     }
@@ -155,9 +151,9 @@
       color: var(--tt-muted);
     }
 
-    // a refusal that belongs to the form rather than to one field — a password that did not
-    // match, an address that is already taken. a rule down its left rather than a filled
-    // panel: the error colour is a line colour in this design like every other
+    // a refusal that belongs to the form rather than to one field: a password that did not match,
+    // an address that is already taken. a rule down its left rather than a filled panel: the error
+    // colour is a line colour like every other
     &alert {
       padding-left: 11px;
       border-left: 2px solid var(--tt-error);
@@ -172,9 +168,8 @@
       font-size: var(--tt-text-md);
     }
 
-    // the rule either side of *or*, between the form and the other way in. pseudo-elements
-    // because they are the drawing of a divider — the word is the only part of it a screen
-    // reader has any use for
+    // the rule either side of *or*, between the form and the other way in. pseudo-elements, because
+    // the word is the only part of it a screen reader has any use for
     &or {
       display: flex;
       align-items: center;
@@ -192,15 +187,15 @@
       }
     }
 
-    // the same button as the submit above it, drawn a weight lighter: an address and a
-    // password is what this app is, and the shortcut is not the thing to press by default
+    // the same button as the submit above it, drawn a weight lighter: the shortcut is not the
+    // thing to press by default
     &google {
       width: 100%;
       box-shadow: inset 0 0 0 1px var(--tt-key);
       font-weight: 400;
     }
-    // the mark and the words are one line inside components/Button's own span, which is
-    // inline — so the row is a box of its own rather than a rule on the button
+    // the mark and the words are one line inside components/Button's own span, which is inline, so
+    // the row is a box of its own
     &google-label {
       display: inline-flex;
       align-items: center;
@@ -220,8 +215,8 @@
       font-size: var(--tt-text-xs);
       color: var(--tt-chrome);
     }
-    // a button and, beside it, the quieter way out. the link is smaller than the button on
-    // purpose: only one of the two is the thing to do next
+    // a button and, beside it, the quieter way out, smaller on purpose: only one of the
+    // two is the thing to do next
     &actions {
       display: flex;
       align-items: center;
@@ -239,8 +234,8 @@
   }
 }
 
-// two columns need a window wider than `.layout`'s own minimum, so below that the form goes
-// under the welcome rather than being squeezed beside it
+// two columns need a window wider than `.layout`'s own minimum, so below that the
+// form goes under the welcome
 @media (max-width: 1080px) {
   .auth-page__ {
     &body {
@@ -254,9 +249,9 @@
   }
 }
 
-// these five are the pages a phone must be able to use, since the links in the mail land on two
-// of them — a confirmed address, and the form for a new password — and mail is read on a phone.
-// the one column above already fits; what is left is less air, and a top row that may wrap
+// a phone must be able to use these five pages, since the links in the mail land on two of them: a
+// confirmed address, and the form for a new password. the one column above already fits; what is
+// left is less air, and a top row that may wrap
 @include keyboardless {
   .auth-page__ {
     &nav {

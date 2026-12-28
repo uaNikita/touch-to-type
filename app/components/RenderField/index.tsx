@@ -188,10 +188,9 @@ class RenderField extends Component<RenderFieldProps, RenderFieldState> {
       );
     }
 
-    // the label holds the label and nothing else. it used to wrap the whole field, and a label's
-    // text is the control's name — so a screen reader announced a password field as "Password
-    // No account has this address Show password", and a <div> and a <p> sat where html allows
-    // only phrasing content
+    // the label holds the label and nothing else: a label's text is the control's name, so a hint
+    // or an error inside it would be read out as part of the name, and a <div> or a <p> may not
+    // stand where html allows only phrasing content
     return (
       <div className={classNames('field', className)}>
         {label && (

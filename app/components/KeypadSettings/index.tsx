@@ -16,7 +16,7 @@ import LayoutPicker from './LayoutPicker';
 import styles from './keypad-settings.module.scss';
 
 // the keyboard, and everything about it that is the visitor's to decide: which keys exist and
-// how much the drawing of them gives away. one group, so the gear beside the board can answer
+// how much the drawing of them gives away. one group, so that the gear beside the board answers
 // both halves of the question
 const KeypadSettings = () => {
   const { t } = useTranslation();
@@ -34,10 +34,9 @@ const KeypadSettings = () => {
 
   return (
     <Grid>
-      {/* the one setting here that reaches further than its own paint — the keys the whole app
-          types against and the language every run is spelled in both follow it. what that costs
-          is `changeKeyboard`'s to know: this component reaching into the modes by name is how
-          practice came to be left behind when it was added */}
+      {/* the one setting here that reaches further than its own paint: the keys the whole app types
+          against and the language every run is spelled in both follow it. what that takes is
+          `changeKeyboard`'s to know rather than this component's */}
       <Setting
         title={t('options.layout.title')}
         hint={t('options.layout.hint')}

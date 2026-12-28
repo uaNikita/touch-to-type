@@ -1,6 +1,6 @@
-// react-router's own entry, written out by `react-router reveal entry.client` so that a script
-// failing in a visitor's page is news to more than that visitor: what breaks here is sent to
-// server/reports.mts, which logs it and mails it like a 500. the hydration is the default.
+// react-router's own entry, written out by `react-router reveal entry.client` so that what breaks
+// in a visitor's page is sent to server/reports.mts, which logs it and mails it like a 500. the
+// hydration is the default.
 
 import { startTransition, StrictMode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
@@ -22,10 +22,10 @@ const MISMATCH = /Minified React error #418\b|^Hydration failed/;
 const sent = new Set<string>();
 
 // elements no part of this app renders, which is what an extension puts into a form: a custom
-// element — keeper's `keeper-lock`, 1password's `com-1password-button`, `grammarly-extension` —
-// or lastpass's container, which is a plain div. one of those where react expected its own markup
-// is what a hydration failure usually is. they are noted as they arrive rather than looked for
-// later, since react's redraw takes them out again and the extension puts them back when it likes
+// element, as `keeper-lock` or `grammarly-extension`, or lastpass's container, which is a plain
+// div. one of those where react expected its own markup is what a hydration failure usually is.
+// they are noted as they arrive rather than looked for later, since react's redraw takes them out
+// again and the extension puts them back when it likes
 const foreign = new Set<string>();
 
 const note = (root: Element) => {

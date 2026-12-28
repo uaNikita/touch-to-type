@@ -25,10 +25,9 @@ interface RadioGroupProps<T extends string> {
   className?: string;
 }
 
-// one of several, inside a form. a setting that applies as it is pressed is a Segmented
-// instead — the same question drawn as a track. these are native radios in a fieldset, so the
-// legend names the group, Tab enters it once and the arrows move the choice, all without a
-// line of script: Segmented had to be taught that in radioGroup.ts
+// one of several, inside a form. a setting that applies as it is pressed is a Segmented instead,
+// the same question drawn as a track. these are native radios in a fieldset, so the legend names
+// the group, Tab enters it once and the arrows move the choice, all without a line of script
 const RadioGroup = <T extends string>({
   legend, options, value, defaultValue, onChange, name, className,
 }: RadioGroupProps<T>) => {

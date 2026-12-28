@@ -29,10 +29,9 @@
   cursor: default;
 }
 
-// a step larger than the checkbox on purpose: a circle covers 79% of the square it fits in, so
-// at the same width it reads as the smaller of the two — Material draws the pair 18 and 20 for
-// the same reason. rem for the reason components/Checkbox gives, and the line an inset shadow
-// for the reason it gives too
+// a step larger than the checkbox on purpose: a circle covers 79% of the square it fits in, so at
+// the same width it reads as the smaller of the two. rem, and the line an inset shadow, for the
+// reasons components/Checkbox gives
 .radio {
   flex: none;
   appearance: none;

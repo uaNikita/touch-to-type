@@ -4,10 +4,10 @@ import { HANDS, HOME_Y, KNUCKLES, RIDGES } from './outline';
 
 import styles from './hands.module.scss';
 
-// where the hands go while the line is veiled: on the home row, in frosted glass. a visitor who
-// has stepped away from the line is the one with a moment to look down at the board, and the
-// resting position is the thing worth seeing there. nothing is written on the glass — the letters
-// on the fingertips are the home keys' own labels, which the board lifts above it
+// where the hands go while the line is veiled: on the home row, in frosted glass. a visitor
+// who has stepped away from the line is the one with a moment to look down at the board.
+// nothing is written on the glass: the letters on the fingertips are the home keys' own
+// labels, which the board lifts above it
 const Hands = () => {
   const id = useId();
 

@@ -1,10 +1,9 @@
 import type { KeyboardEvent } from 'react';
 
-// a row of buttons where one is chosen is a radio group, and is announced as one: role
-// radiogroup around buttons with role radio and aria-checked. it was buttons with aria-pressed,
-// which a screen reader reads as so many independent toggles — nothing said that pressing one
-// lets go of the other. what a radio group also owes the keyboard is below: Tab enters it once,
-// on the chosen option, and the arrows move the choice. the drawing does not change at all
+// a row of buttons where one is chosen is a radio group, and is announced as one: role radiogroup
+// around buttons with role radio and aria-checked. aria-pressed would read as so many independent
+// toggles, with nothing saying that pressing one lets go of the other. what a radio group also owes
+// the keyboard is below: Tab enters it once, on the chosen option, and the arrows move the choice
 
 const STEP: Record<string, number> = {
   ArrowRight: 1,
@@ -19,10 +18,10 @@ export const tabIndexOf = <T>(values: T[], value: T, index: number) => (
   values[index] === value || (!values.includes(value) && index === 0) ? 0 : -1
 );
 
-// the arrows move to the neighbouring option and choose it, wrapping at the ends, and Home and
-// End go to the ends — the radio group's own keys. it is handed to every option rather than to
-// the group, which is not focusable itself, and the options are found in the dom rather than
-// through refs, since they are rendered from `values` in the same order
+// the radio group's own keys: the arrows move to the neighbouring option and choose it, wrapping at
+// the ends, and Home and End go to the ends. handed to every option rather than to the group, which
+// is not focusable itself, and the options are found in the dom rather than through refs, since
+// they are rendered from `values` in the same order
 export const radioKeyDown = <T>(values: T[], onChange: (value: T) => void) => (
   (e: KeyboardEvent<HTMLElement>) => {
     const group = e.currentTarget.closest('[role="radiogroup"]');

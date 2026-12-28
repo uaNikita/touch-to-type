@@ -16,26 +16,25 @@ interface TypingTextProps {
   // the text split at the caret
   typed: string;
   rest: string;
-  // Race hides it between the countdown and the finish — a text on screen nobody is typing yet
+  // Race draws it only while the race is on: before the gun the text is on
+  // screen and nobody is typing it
   caret?: boolean;
-  // the gear beside the line, which every mode wants and the options page's own preview must
-  // not have: the settings it opens are the ones that page is already showing
+  // the gear beside the line. the settings page's own preview goes without: the settings it opens
+  // are the ones that page is already showing
   settings?: boolean;
-  // what a keystroke means in this mode. giving it is what makes the line a typing surface at
-  // all: it owns its listeners and its focus, and without one it is a drawing of a line — the
-  // preview on the options page is the one place that is what it is for
+  // what a keystroke means in this mode. without one the line is a drawing of a line, as on
+  // the settings page's preview
   onType?: (character: string) => void;
-  // Race is on screen for a while before it is typed into: the text arrives with the race and
-  // the countdown has to finish first
+  // a race is on screen for a while before it is typed into: the countdown has to finish first
   enabled?: boolean;
-  // something to read on the veil — see TypingSurface
+  // something to read on the veil, see TypingSurface
   veilNote?: ReactNode;
   // what to show when there is nothing to type: a loader, or a sentence saying why
   children?: ReactNode;
 }
 
-// the box of the character the line is waiting on, in the line's own coordinates — what the
-// caret's layer is laid over
+// the box of the character the line is waiting on, in the line's own coordinates: the
+// caret's layer is laid over it
 interface CaretBox {
   left: number;
   top: number;
@@ -57,14 +56,13 @@ const caretShapes: Record<Line['caret'], string> = {
   underline: styles.caretUnderline,
 };
 
-// splitting on a capture group keeps the separators, so ordinary text stays in whole strings
-// and only whitespace becomes an element — a 200-character passage is a handful of nodes.
+// splitting on a capture group keeps the separators, so ordinary text stays in whole strings and
+// only whitespace becomes an element: a 200-character passage is a handful of nodes.
 //
-// the <wbr> is load-bearing: the space itself is replaced by a mark, so without it the line has
-// no break opportunity at all and a practice text runs off the side of its column.
+// the <wbr> is load-bearing: the space itself is replaced by a mark, so without it the line has no
+// break opportunity at all and a practice text runs off the side of its column.
 //
-// don't go back to building an html string for dangerouslySetInnerHTML — a module's class names
-// are build-time hashes, and nothing outside this file can know them
+// not an html string for dangerouslySetInnerHTML: a module's class names are build-time hashes
 const nodes = (text: string, mark: string) => text.split(/([ \n])/).map((part, index) => {
   const key = `${index}-${part}`;
 
@@ -89,13 +87,12 @@ const nodes = (text: string, mark: string) => text.split(/([ \n])/).map((part, i
   return <Fragment key={key}>{part}</Fragment>;
 });
 
-// the typing line, and the one place it is drawn — all three modes render through this. when
-// they each rolled their own, Race's was plain spans and the hidden-characters setting quietly
-// did nothing there. see typing-text.module.scss for what the block looks like and why.
+// the typing line, and the one place it is drawn: all three modes render through this, or a setting
+// would quietly do nothing in one of them.
 //
-// the caret is laid over the character the line is waiting for rather than sitting between two
-// of them, which is what lets one setting choose between a hairline, a filled block, a box and
-// an underline: all four are that character's box painted differently
+// the caret is laid over the character the line is waiting for rather than sitting between two of
+// them, so one setting can choose between a hairline, a filled block, a box and an underline: all
+// four are that character's box painted differently
 const TypingText = ({
   typed, rest, caret = true, settings = true, onType, enabled = true, veilNote, children,
 }: TypingTextProps) => {
@@ -103,7 +100,7 @@ const TypingText = ({
 
   const { line, missed } = useSelector(({ user, main }) => ({
     line: user.line,
-    // a line nobody types on has nothing to miss — the options page's preview may be opened
+    // a line nobody types on has nothing to miss: the settings page's preview may be opened
     // straight off a run that was left on one
     missed: main.missed && !!onType,
   }));
@@ -112,8 +109,7 @@ const TypingText = ({
     font, size, weight, whitespace, whitespaceMark, caretMovement,
   } = line;
 
-  // the mark is always in the markup and only ever hidden, so switching it off does not reflow
-  // the line — see the stylesheet
+  // always in the markup and only ever hidden, so switching it off does not reflow the line
   const mark = whitespaceMarks[whitespaceMark];
   const smooth = caretMovement === 'smooth';
 
@@ -124,15 +120,13 @@ const TypingText = ({
   const hostRef = useRef<HTMLSpanElement>(null);
   const [box, setBox] = useState<CaretBox | null>(null);
 
-  // the caret is a layer of its own rather than the character painted — the stylesheet says
-  // why — so the character it sits on is measured on every keystroke. a layout effect, because
-  // it has to land before the browser paints: a frame late, the caret would stand on the letter
-  // just typed, which the smooth mode's slide hid and the jumping mode would show.
+  // the caret is a layer of its own rather than the character painted (the stylesheet says why), so
+  // the character it sits on is measured. a layout effect, because it has to land before the
+  // browser paints: a frame late, the caret would stand on the letter just typed.
   //
-  // measuring every time is what keeps it right through a line wrap, a resize and the web font
-  // arriving — the box is the character's own, so there is nothing to keep in step. a server
-  // render has no caret at all: there is nothing to measure, and the line takes no keystroke
-  // before it hydrates anyway
+  // measuring on every keystroke is what keeps it right through a line wrap, a resize and the web
+  // font arriving. a server render has no caret at all: there is nothing to measure, and the line
+  // takes no keystroke before it hydrates anyway
   useLayoutEffect(() => {
     const element = hostRef.current;
     const parent = element?.offsetParent;
@@ -143,8 +137,8 @@ const TypingText = ({
       return undefined;
     }
 
-    // rects rather than offsetLeft and friends, which round to whole pixels — half a pixel is
-    // the difference between the hairline touching the letter and standing in the gap before it
+    // rects rather than offsetLeft and friends, which round to whole pixels: half a pixel is the
+    // difference between the hairline touching the letter and standing in the gap before it
     const measure = () => {
       const own = element.getBoundingClientRect();
       const origin = parent.getBoundingClientRect();
@@ -161,9 +155,7 @@ const TypingText = ({
 
     window.addEventListener('resize', measure);
 
-    // all three faces are fetched, so the first measurement can be of the fallback. a mono
-    // face makes this steadier rather than redundant: the advance is fixed, but the box is
-    // still the character's own and a wrap still moves it
+    // the first measurement can be of the fallback face
     document.fonts?.ready.then(measure).catch(() => {});
 
     return () => window.removeEventListener('resize', measure);
@@ -172,8 +164,8 @@ const TypingText = ({
   const shape = caretShapes[line.caret];
 
   const caretNode = () => {
-    // nothing left to type: the caret has no character to be, so it is the bare mark it has
-    // always been, sitting after the last one
+    // nothing left to type: the caret has no character to be, so it is a
+    // bare mark after the last one
     if (!current) {
       return <span className={styles.caretEnd} />;
     }
@@ -197,7 +189,7 @@ const TypingText = ({
     );
   };
 
-  // first in the line, ahead of every character — see `.caret` for why the place matters
+  // first in the line, ahead of every character: `.caret` says why the place matters
   const layer = (caret && current && box)
     ? (
       <span
@@ -230,8 +222,8 @@ const TypingText = ({
     : children;
 
   return (
-    // the font and the size sit on the column rather than on the line, since the line is a
-    // component now and both are custom properties: they cascade either way
+    // on the column rather than on the line, since the line is a component and both are custom
+    // properties: they cascade either way
     <div className={styles.wrap} data-line-font={font} data-line-size={size}>
       {settings && (
         <ContextualSettings title={t('surface.lineSettings')} typingChrome>

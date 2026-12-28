@@ -10,8 +10,8 @@ import Join from './Join';
 import styles from './global-message.module.scss';
 
 // the parent keys this on the message, so a new one remounts and both timers start over.
-// `entered` is what the transition animates against — it is set a frame or two after the
-// mount rather than during it, or there would be nothing to transition from
+// `entered` is set a frame or two after the mount rather than during it, or there would be
+// nothing to transition from
 const GlobalMessage = ({ text, join }: { text: string; join?: string }) => {
   const [entered, setEntered] = useState(false);
 
@@ -31,10 +31,9 @@ const GlobalMessage = ({ text, join }: { text: string; join?: string }) => {
   }, [close]);
 
   return (
-    // a message here arrives from a request or with a new lesson rather than from anything the
-    // visitor just did, and it takes itself away after five seconds — so without a live region
-    // a screen reader is never told, and the one channel the app has for saying "that failed"
-    // says nothing at all. `status` rather than `alert`: it is announced at the next pause instead
+    // a message arrives from a request or with a new lesson rather than from anything the visitor
+    // just did, and it takes itself away after five seconds, so without a live region a screen
+    // reader is never told. `status` rather than `alert`: it is announced at the next pause instead
     // of interrupting, which is right for something that also carries successes
     <div className={classNames(styles.root, { [styles.entered]: entered })} role="status">
       <div className={styles.content}>

@@ -6,24 +6,22 @@ import Button from 'components/Button';
 import { useLocale } from 'components/useLocale';
 import { localePath } from 'utils/locale';
 
-// the other way into the same account, under the form rather than over it: an address and a
-// password is what this app is, and google is the shortcut for people who would rather not
-// keep another one.
+// the other way into the same account, under the form rather than over it: an address
+// and a password is what this app is, and google is the shortcut for people who would
+// rather not keep another one.
 //
-// it is drawn only when the server says the provider exists — see `googleEnabled` in
-// server/auth.mts, which the two forms read through their own loaders.
+// drawn only when the server says the provider exists, see `googleEnabled` in server/auth.mts,
+// which the two forms read through their own loaders
 
-// better-auth answers a url to send the browser to rather than a session: the exchange happens
-// at google and comes back as a fresh document request, which is why nothing is done to the
-// store here. hydrateStore picks the session up on the way in and clears the anonymous cookies
-// with it, exactly as the email form does for itself
+// better-auth answers a url to send the browser to rather than a session. the exchange happens at
+// google and comes back as a fresh document request, so nothing is done to the store here:
+// hydrateStore picks the session up on the way in
 interface SocialResponse {
   url?: string;
 }
 
-// google's mark in one colour at four weights rather than the four-colour G. this design has
-// one accent and the button is chrome around a word, so a second brand's palette in the middle
-// of it would be the loudest thing on the page — and a flat monochrome G is unreadable
+// google's mark in one colour at four weights: the four-colour G would put a second brand's palette
+// into a design with one accent, and a flat monochrome G is unreadable
 const Mark = () => (
   <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
     <path fill="currentColor" opacity="0.9" d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.6h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.2z" />
@@ -38,8 +36,8 @@ const GoogleButton = () => {
   const locale = useLocale();
   const { t } = useTranslation();
 
-  // the press and the browser leaving are two different moments, and there is a round trip in
-  // between. without this the button sits there looking unpressed for the whole of it
+  // there is a round trip between the press and the browser leaving, and without this the button
+  // looks unpressed for the whole of it
   const [leaving, setLeaving] = useState(false);
 
   const go = () => {
@@ -49,8 +47,8 @@ const GoogleButton = () => {
       body: {
         provider: 'google',
         callbackURL: localePath(locale, '/'),
-        // where google sends somebody who changed their mind at the consent screen. without
-        // it they land on better-auth's own error page, which is not a page of this app
+        // where google sends somebody who changed their mind at the consent screen. without it they
+        // land on better-auth's own error page
         errorCallbackURL: localePath(locale, '/authorization/sign-in'),
       },
     })
@@ -62,8 +60,7 @@ const GoogleButton = () => {
           setLeaving(false);
         }
       })
-      // fetchJSON has already put the message on screen; what is left is to give the button
-      // back, since the browser is staying where it is after all
+      // fetchJSON has already put the message on screen, and the browser is staying here after all
       .catch(() => setLeaving(false));
   };
 

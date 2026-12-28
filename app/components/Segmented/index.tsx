@@ -21,10 +21,10 @@ interface SegmentedProps<T extends string | number | boolean> {
   name: string;
 }
 
-// the design's segmented control: a quiet track with one lifted capsule, and the shape every
-// choice of two to four options is made with. it is not a form control — these settings apply
-// as they are pressed, so there is nothing to submit and no validity to hold. to a screen
-// reader and the keyboard it is a radio group; radioGroup.ts says what that takes
+// the design's segmented control: a quiet track with one lifted capsule, and the shape every choice
+// of two to four options is made with. not a form control: these settings apply as they are
+// pressed, so there is nothing to submit. to a screen reader and the keyboard it is a radio group;
+// radioGroup.ts says what that takes
 const Segmented = <T extends string | number | boolean>({
   value, options, onChange, name,
 }: SegmentedProps<T>) => {

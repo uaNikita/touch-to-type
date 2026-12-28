@@ -1,8 +1,8 @@
-// the auth screen's left half on its own — a kicker, a heading at 400 and a paragraph in chrome —
-// since it is the same kind of thing: a welcome rather than a form. drawn here rather than by
-// borrowing that screen's global classes, whose sheet only arrives with the pages that use it.
+// the auth screen's left half on its own, since it is the same kind of thing: a welcome rather than
+// a form. drawn here rather than by borrowing that screen's global classes, whose sheet only
+// arrives with the pages that use it.
 //
-// it is `display: none` until _layout.scss turns it on for a screen with no keyboard
+// `display: none` until _layout.scss turns it on for a screen with no keyboard
 .root {
   display: none;
   flex-direction: column;

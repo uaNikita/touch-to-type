@@ -36,10 +36,10 @@ const word = () => {
   return keys;
 };
 
-// a new word every time, typed the way a person types one: the strokes are not evenly spaced,
-// the space bar comes a touch late, and there is a breath before the next word. a timer rather
-// than keyframes, since css can only repeat. the first render presses nothing, so the server's
-// markup and the browser's agree, and asked for less motion it never starts
+// a new word every time, typed the way a person types one: uneven strokes, the space bar a touch
+// late, and a breath before the next word. a timer rather than keyframes, since css can only
+// repeat. the first render presses nothing, so the server's markup and the browser's agree, and
+// asked for less motion it never starts
 const usePressedKey = () => {
   const [pressed, setPressed] = useState<number | null>(null);
 

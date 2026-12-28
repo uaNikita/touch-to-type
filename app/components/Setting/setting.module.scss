@@ -1,15 +1,14 @@
 // two to a row while both controls fit in half of it, and a setting alone on its row when its
 // control is wider than half. the russian and german labels run up to half as long again as the
-// english — the keyboard's four designs are 572px in russian — and a control squeezed into half
-// a row broke every label on it over two lines
+// english, and a control squeezed into half a row would break every label on it over two lines
 .grid {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tt-space-4) var(--tt-space-5);
 }
 
-// the row stacks its three parts and stays narrow, so a page of them can be laid out in
-// however many columns the page has room for — see the settings pages' own stylesheet
+// the row stacks its three parts and stays narrow, so a page of them can be laid out in however
+// many columns there is room for
 .root {
   // half the row, less half the gap between the two; alone on a row it grows to the whole of it
   flex: 1 1 calc(50% - var(--tt-space-5) / 2);
